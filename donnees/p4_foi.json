@@ -1,0 +1,35 @@
+{
+ "_note": "Palier 4 — STRUCTURE VIDE à remplir avec le lore d'Arche (Arthy). Rien n'est inventé ici volontairement.",
+ "divinites": {
+  "exemple_a_remplacer": {
+   "nom": "",
+   "domaine": "",
+   "preceptes": [],
+   "offrandes_aimees": [],
+   "benedictions": [
+    {
+     "id": "",
+     "effet": "",
+     "duree_min": 0
+    }
+   ],
+   "interdits": []
+  }
+ },
+ "veilleurs": {
+  "role": "Gardiens mystiques, accueillent les réincarnés (GDD §1.5, §3)",
+  "hierarchie": [],
+  "rites": []
+ },
+ "lieux_sacres": {
+  "autel_village": {
+   "x": 195,
+   "z": 262,
+   "divinites": []
+  }
+ },
+ "heresie": {
+  "karma": -5,
+  "reputation_ordre": -20
+ }
+}
