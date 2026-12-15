@@ -1,0 +1,71 @@
+{
+ "_note": "Palier 7 (proposition). Courrier, guildes, cartes, routes, territoires, régulation monétaire.",
+ "echange": {
+  "distance_max": 4.0,
+  "expiration_s": 120
+ },
+ "courrier": {
+  "delai_heures_jeu_par_100m": 1.0,
+  "delai_min_heures_jeu": 1,
+  "port_bronze": {
+   "lettre": 1,
+   "colis": 5
+  },
+  "longueur_max": 2000,
+  "boite": {
+   "nom": "Boîte aux lettres",
+   "ingredients": {
+    "Item_Res_Planche": 4
+   },
+   "place": "boite_lettres",
+   "emprise": 0.6
+  }
+ },
+ "guildes": {
+  "creation_bronze": 200,
+  "rangs": [
+   "recrue",
+   "membre",
+   "officier",
+   "maitre"
+  ],
+  "droits": {
+   "inviter": "officier",
+   "coffre_prendre": "membre",
+   "coffre_gerer": "officier",
+   "parler_au_nom": "maitre"
+  },
+  "membres_max": 30
+ },
+ "cartographie": {
+  "case_m": 16,
+  "talent": "cartographie",
+  "usure_jours": 30,
+  "falsification_talent_min": 30
+ },
+ "routes": {
+  "vitesse_x": 1.25,
+  "cout_par_10m": {
+   "Item_Res_Pierre": 3,
+   "Item_Res_Bois": 1
+  },
+  "delai_heures_jeu_par_100m": 6
+ },
+ "territoires": {
+  "revendication": "guilde_ou_faction",
+  "impot_vassal_part": 0.1,
+  "conflits": "hardcore_seulement"
+ },
+ "regulation": {
+  "masse_monetaire_seuils_par_joueur_actif": [
+   400,
+   800,
+   1500
+  ],
+  "effets": [
+   "brigands_plus",
+   "pillages_convois",
+   "raids"
+  ]
+ }
+}
