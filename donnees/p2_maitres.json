@@ -1,0 +1,85 @@
+{
+ "_note": "Palier 2 (proposition). Maîtres PNJ qui enseignent les synergies. niveau_requis s'applique aux 2 talents de la synergie.",
+ "niveau_requis": 20,
+ "maitres": {
+  "maitre_luthier": {
+   "nom": "Ombeline la luthière",
+   "skin": "robot_1",
+   "lieu": "village",
+   "enseigne": [
+    "lutherie"
+   ],
+   "quete": {
+    "apporter": {
+     "Item_Res_Planche": 6,
+     "Item_Res_Corde": 2
+    },
+    "ecot_bronze": 60,
+    "epreuve": {
+     "fabriquer": "tabouret",
+     "qualite_min": "bonne"
+    }
+   }
+  },
+  "maitre_sculpteur": {
+   "nom": "Anselme le sculpteur",
+   "skin": "robot_0",
+   "lieu": "village",
+   "enseigne": [
+    "moulure_sur_bois"
+   ],
+   "quete": {
+    "apporter": {
+     "Item_Res_Planche": 8
+    },
+    "ecot_bronze": 60,
+    "epreuve": {
+     "fabriquer": "coffre",
+     "qualite_min": "bonne"
+    }
+   }
+  },
+  "maitre_tisserand": {
+   "nom": "Clémence la tisserande",
+   "skin": "robot_3",
+   "lieu": "village",
+   "enseigne": [
+    "mise_en_forme",
+    "tressage_d_art"
+   ],
+   "quete": {
+    "apporter": {
+     "Item_Res_Fibre": 20
+    },
+    "ecot_bronze": 50,
+    "epreuve": {
+     "fabriquer": "sac_toile",
+     "qualite_min": "correcte"
+    }
+   }
+  },
+  "maitre_forgeron": {
+   "nom": "(cité, palier 4)",
+   "lieu": "cite",
+   "enseigne": [
+    "forgeage",
+    "ingenierie_de_siege"
+   ]
+  },
+  "maitre_pecheur": {
+   "nom": "(palier 6)",
+   "lieu": "lac",
+   "enseigne": [
+    "aquaculture"
+   ]
+  },
+  "maitre_armes": {
+   "nom": "(cité, palier 4)",
+   "lieu": "cite",
+   "enseigne": [
+    "strategie_militaire",
+    "chevalerie"
+   ]
+  }
+ }
+}
