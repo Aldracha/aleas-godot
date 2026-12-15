@@ -1,0 +1,67 @@
+{
+ "_note": "Palier 5 (proposition). Calendrier en temps réel (GDD : 1 saison = 2 semaines, 1 an = 2 mois).",
+ "epoque_depart_unix": 1767225600,
+ "_epoque": "1er janvier 2026 00:00 UTC = début du printemps de l'an 1 (à fixer à l'ouverture du serveur)",
+ "duree_saison_jours_reels": 14,
+ "saisons": {
+  "printemps": {
+   "nom": "Printemps",
+   "lever": 6.0,
+   "coucher": 20.0,
+   "temperature_jour": 14,
+   "temperature_nuit": 5,
+   "repousse": 1.0,
+   "teinte_herbe": [
+    0.95,
+    1.0,
+    0.9
+   ],
+   "neige_altitude": 95
+  },
+  "ete": {
+   "nom": "Été",
+   "lever": 5.5,
+   "coucher": 21.5,
+   "temperature_jour": 26,
+   "temperature_nuit": 14,
+   "repousse": 1.2,
+   "teinte_herbe": [
+    1.05,
+    1.0,
+    0.8
+   ],
+   "neige_altitude": 999
+  },
+  "automne": {
+   "nom": "Automne",
+   "lever": 7.0,
+   "coucher": 18.5,
+   "temperature_jour": 12,
+   "temperature_nuit": 4,
+   "repousse": 0.8,
+   "teinte_herbe": [
+    1.1,
+    0.9,
+    0.7
+   ],
+   "neige_altitude": 80
+  },
+  "hiver": {
+   "nom": "Hiver",
+   "lever": 8.0,
+   "coucher": 17.0,
+   "temperature_jour": 2,
+   "temperature_nuit": -6,
+   "repousse": 0.2,
+   "teinte_herbe": [
+    0.9,
+    0.92,
+    0.95
+   ],
+   "neige_altitude": 25,
+   "sans_repousse": [
+    "buisson_baies"
+   ]
+  }
+ }
+}

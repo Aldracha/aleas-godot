@@ -1,0 +1,105 @@
+{
+ "_note": "Palier 5 (proposition). Probabilités par saison (une table par biome plus tard). Effets ignorés en mode Sécurisé.",
+ "duree_heures_jeu": [
+  2,
+  4
+ ],
+ "types": {
+  "beau": {
+   "nom": "Beau temps",
+   "temperature": 2,
+   "visibilite": 1.0
+  },
+  "nuageux": {
+   "nom": "Nuageux",
+   "temperature": 0,
+   "visibilite": 0.95
+  },
+  "pluie": {
+   "nom": "Pluie",
+   "temperature": -3,
+   "visibilite": 0.7,
+   "arrose_champs": true
+  },
+  "orage": {
+   "nom": "Orage",
+   "temperature": -4,
+   "visibilite": 0.6,
+   "arrose_champs": true,
+   "foudre": 0.02
+  },
+  "brouillard": {
+   "nom": "Brouillard",
+   "temperature": -1,
+   "visibilite": 0.35
+  },
+  "neige": {
+   "nom": "Neige",
+   "temperature": -5,
+   "visibilite": 0.6,
+   "ralentit": 0.9
+  },
+  "blizzard": {
+   "nom": "Blizzard",
+   "temperature": -12,
+   "visibilite": 0.25,
+   "ralentit": 0.7
+  }
+ },
+ "probabilites": {
+  "printemps": {
+   "beau": 0.35,
+   "nuageux": 0.3,
+   "pluie": 0.25,
+   "orage": 0.05,
+   "brouillard": 0.05
+  },
+  "ete": {
+   "beau": 0.55,
+   "nuageux": 0.2,
+   "pluie": 0.1,
+   "orage": 0.12,
+   "brouillard": 0.03
+  },
+  "automne": {
+   "beau": 0.2,
+   "nuageux": 0.3,
+   "pluie": 0.3,
+   "orage": 0.05,
+   "brouillard": 0.15
+  },
+  "hiver": {
+   "beau": 0.2,
+   "nuageux": 0.3,
+   "neige": 0.35,
+   "brouillard": 0.1,
+   "blizzard": 0.05
+  }
+ },
+ "temperature": {
+  "confort": [
+   10,
+   26
+  ],
+  "altitude_par_100m": -0.65,
+  "nuit": 0,
+  "feu_proche": 12,
+  "toit": 5,
+  "vetement_chaud": 8,
+  "effets": {
+   "froid": {
+    "seuil": 5,
+    "energie_x": 1.5,
+    "faim_x": 1.3
+   },
+   "froid_extreme": {
+    "seuil": -5,
+    "vie_par_minute": -3
+   },
+   "chaud": {
+    "seuil": 30,
+    "soif_x": 1.6
+   }
+  }
+ }
+}

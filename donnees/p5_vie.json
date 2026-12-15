@@ -1,0 +1,52 @@
+{
+ "_note": "Palier 5 (proposition). Âge, mort selon le mode, héritier ou réincarnation, liens.",
+ "age_creation": [
+  15,
+  60
+ ],
+ "esperance": [
+  60,
+  80
+ ],
+ "effets_age": {
+  "jeune": {
+   "jusqu_a": 24,
+   "progression_x": 1.1
+  },
+  "ancien": {
+   "des": 55,
+   "endurance_x": 0.85
+  }
+ },
+ "mort": {
+  "securise": {
+   "type": "retour_veilleur"
+  },
+  "modere": {
+   "type": "blessure",
+   "perte_sac_part": 0.3,
+   "butin_au_sol_minutes": 30
+  },
+  "hardcore": {
+   "type": "definitive_possible",
+   "choix": [
+    "heritier",
+    "reincarnation"
+   ],
+   "transmission_talents_part": 0.5,
+   "karma_ame_part": 0.5,
+   "tombe": true
+  }
+ },
+ "liens": {
+  "mariage": {
+   "consentement_des_deux": true,
+   "lieu": "temple",
+   "foyer_partage": true
+  },
+  "enfant": {
+   "age_heritier": 15,
+   "pnj": true
+  }
+ }
+}
