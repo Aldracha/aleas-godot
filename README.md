@@ -5,7 +5,7 @@ Projet de Cédric (développement) et Arthy (art, lore). Version simplifiée d'A
 on quitte Unreal pour Godot, en gardant le multijoueur.
 
 Ce dépôt contient la **phase 0** : quatre tests techniques pour vérifier les choix avant de construire le jeu.
-Bilans : [`docs/phase0.md`](docs/phase0.md) (tests techniques) et [`docs/palier1.md`](docs/palier1.md) (talents, construction, villageois, économie).
+Feuille de route et branches : [`docs/feuille-de-route.md`](docs/feuille-de-route.md). Bilans : [`docs/phase0.md`](docs/phase0.md) (tests techniques) et [`docs/palier1.md`](docs/palier1.md) (talents, construction, villageois, économie).
 
 ## Jouer
 

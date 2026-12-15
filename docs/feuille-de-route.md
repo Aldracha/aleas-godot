@@ -1,0 +1,51 @@
+# Aléas : feuille de route (préparée le 15 décembre 2026)
+
+Chaque étape a **sa branche Git**. Elle contient le plan détaillé (`docs/paliers/`), les données proposées (`donnees/pN_*.json`)
+et le squelette du code (fichiers nouveaux, qui compilent mais ne font encore rien), **sans l'implémentation**.
+
+Règle des branches : une branche n'ajoute que **des fichiers nouveaux**. Ainsi on peut les fusionner dans n'importe quel
+ordre sans conflit. Le branchement dans le code existant (Simulation, HUD…) se fait au moment de l'implémentation ;
+chaque plan liste les « points d'accroche » à modifier.
+
+| Ordre | Branche | Contenu | Dépend de |
+|---|---|---|---|
+| fait | `main` | Phase 0 (tests techniques) et palier 1 : talents, construction, villageois, économie | — |
+| 2 | `palier-2-artisanat` | Maîtres et synergies, atelier et outils, qualité et usure, cultures, conservation des aliments | palier 1 |
+| 3 | `palier-3-en-ligne` | Serveur hébergé (wss://), Nakama et PostgreSQL en production, comptes dans le jeu, outils des MJ, sauvegardes | phase 0 |
+| 4 | `palier-4-cite-factions-foi` | La lettre et la cité mère, factions, foi et Veilleurs, modes d'implication (Sécurisé, Modéré, Hardcore) | 2, 3 |
+| 5 | `palier-5-saisons-dynastie` | Saisons et météo, température, vieillissement, mort, héritier ou réincarnation, liens (mariage) | 4 |
+| 6 | `palier-6-faune-chasse-combat` | Animaux, chasse, pêche, cuir, combat simple selon le mode, brigands | 4, 5 |
+| 7 | `palier-7-economie-sociale` | Échange entre joueurs, guildes, courrier RP, cartographie et routes, territoires et vassalité | 3, 4 |
+| 8 | `palier-8-application-compagnon` | Application téléphone de gestion à distance (GDD §17.2) | 3, 7 |
+| en parallèle | `piste-art` | Guide pour Arthy : gabarit de skin annoté, formats Blender et Godot, conventions, liste des besoins | — |
+
+## Pourquoi cet ordre (et ce que je change par rapport au GDD)
+
+- **Je recommande de passer en ligne tôt (palier 3).** Aujourd'hui, on ne peut jouer à plusieurs qu'en réseau local.
+  Tant qu'Arthy et des testeurs ne peuvent pas jouer ensemble depuis chez eux, le jeu de rôle (le cœur du projet)
+  n'est pas vraiment testé. C'est aussi la partie la plus risquée techniquement : mieux vaut la faire avant d'empiler
+  du contenu.
+- **L'artisanat (palier 2) passe avant la cité** : il donne un sens aux talents débloqués au palier 1, et les
+  villageois en ont besoin (outils, meubles).
+- **Les saisons et la dynastie (palier 5) passent après la foi (palier 4)** : la réincarnation dépend du lore des
+  Veilleurs et du mode d'implication.
+- **Le combat arrive tard (palier 6)**, comme le prévoit le GDD : c'est un système optionnel, limité en mode Sécurisé.
+- **L'application compagnon arrive en dernier** : elle n'a de sens qu'avec des comptes, un monde persistant et du
+  courrier.
+
+## Ce qu'il faudra trancher (récapitulatif ; détails dans chaque plan)
+
+1. Hébergement : quel VPS, quel budget mensuel, quel nom de domaine (palier 3).
+2. Lore d'Arche : nom de la cité mère, factions, divinités, Veilleurs. **À écrire par Arthy** (palier 4).
+3. Durée d'une saison en jeu (le GDD dit 2 semaines réelles) et durée de vie d'un personnage (palier 5).
+4. Règles de mort par mode : perte d'objets, réincarnation ou héritier (paliers 4 et 5).
+5. Monétisation : **rien avant une version publique** (rappel du GDD : jamais d'avantage en jeu).
+
+## Comment travailler une branche
+
+```bash
+git fetch
+git switch palier-2-artisanat        # lire docs/paliers/palier-2.md
+# … implémentation …
+git switch main && git merge palier-2-artisanat
+```
