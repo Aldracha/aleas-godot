@@ -171,7 +171,7 @@ func _chat(racine: Control) -> void:
 	_chat_log.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(_chat_log)
 	_chat_saisie = LineEdit.new()
-	_chat_saisie.placeholder_text = "Parler… (/me action, /c crier, /hrp hors jeu)"
+	_chat_saisie.placeholder_text = "Parler… (/ch chuchoter, /c crier, /me action, /hrp hors jeu)"
 	_chat_saisie.visible = false
 	_chat_saisie.text_submitted.connect(_envoyer_chat)
 	v.add_child(_chat_saisie)
@@ -292,6 +292,10 @@ func afficher_evenement(ev: Dictionary) -> void:
 					journal("[color=#ffd080][b]%s crie :[/b] %s[/color]" % [nom, texte])
 				"hrp":
 					journal("[color=#8a8a8a]((HRP) %s : %s)[/color]" % [nom, texte])
+				"chuchoter":
+					journal("[i][color=#9fb4c8]%s chuchote : %s[/color][/i]" % [nom, texte])
+				"chuchotement_vu":
+					journal("[i][color=#7f8a94]* %s chuchote quelque chose, trop bas pour que tu entendes.[/color][/i]" % nom)
 				_:
 					journal("[b]%s :[/b] %s" % [nom, texte])
 		"message":
@@ -379,7 +383,7 @@ func _envoyer_chat(t: String) -> void:
 	if t == "":
 		return
 	var mode := "dire"
-	for pref in [["/me ", "emote"], ["/c ", "crier"], ["/hrp ", "hrp"]]:
+	for pref in [["/me ", "emote"], ["/ch ", "chuchoter"], ["/chuchoter ", "chuchoter"], ["/c ", "crier"], ["/hrp ", "hrp"]]:
 		if t.begins_with(pref[0]):
 			mode = pref[1]
 			t = t.substr(pref[0].length())

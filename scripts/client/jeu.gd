@@ -221,28 +221,32 @@ func _unhandled_input(e: InputEvent) -> void:
 # ================================================================ interactions
 func _chercher_interaction() -> void:
 	var p := etat.pos
+	var ici := Vector2(p.x, p.z)
 	var A: Dictionary = Donnees.regles.actions
 	_interaction = []
+	# 1) les personnes et la réserve : on prend la PLUS PROCHE (pas un ordre fixe)
+	var candidats := []      # [distance, interaction]
 	var v := monde.point("veilleur")
-	if Vector2(p.x, p.z).distance_to(v) < A.portee_veilleur:
-		_interaction = ["veilleur", 0, "[E] Parler au Veilleur"]
+	if ici.distance_to(v) < A.portee_veilleur:
+		candidats.append([ici.distance_to(v), ["veilleur", 0, "[E] Parler au Veilleur"]])
 	for qui in ["marchande", "intendant"]:
-		if _interaction.is_empty() and Vector2(p.x, p.z).distance_to(monde.point(qui)) < A.portee_veilleur:
-			_interaction = ["parler", qui, "[E] Parler à %s" % Donnees.village.pnj[qui].nom]
-	if _interaction.is_empty():
-		for s in etat.structures.values():
-			if s.type == "reserve" and Vector2(p.x, p.z).distance_to(Vector2(s.x, s.z)) < A.portee_station:
-				var a_moi: bool = s.get("proprio", "") == etat.cle
-				_interaction = ["ouvrir_reserve", int(s.id), "[E] Ouvrir %s" % ("ta réserve" if a_moi else "la réserve de " + str(s.get("par", "?")))]
-				break
-	if _interaction.is_empty():
-		for oid in _autres:
-			if etat.autres[oid].get("pnj", false):
-				var pa := etat.position_autre(oid)
-				if not pa.is_empty() and pa[0].distance_to(p) < 3.0:
-					var nom: String = etat.autres[oid].nom
-					_interaction = ["se_presenter", oid, "[E] Parler à %s" % ("cette personne" if nom == "Inconnu(e)" else nom)]
-					break
+		var d_pnj := ici.distance_to(monde.point(qui))
+		if d_pnj < A.portee_veilleur:
+			candidats.append([d_pnj, ["parler", qui, "[E] Parler à %s" % Donnees.village.pnj[qui].nom]])
+	for s in etat.structures.values():
+		var d_s := ici.distance_to(Vector2(s.x, s.z))
+		if s.type == "reserve" and d_s < A.portee_station:
+			var a_moi: bool = s.get("proprio", "") == etat.cle
+			candidats.append([d_s + 0.5, ["ouvrir_reserve", int(s.id), "[E] Ouvrir %s" % ("ta réserve" if a_moi else "la réserve de " + str(s.get("par", "?")))]])
+	for oid in _autres:
+		if etat.autres[oid].get("pnj", false):
+			var pa := etat.position_autre(oid)
+			if not pa.is_empty() and pa[0].distance_to(p) < 3.0:
+				var nom: String = etat.autres[oid].nom
+				candidats.append([pa[0].distance_to(p), ["se_presenter", oid, "[E] Parler à %s" % ("cette personne" if nom == "Inconnu(e)" else nom)]])
+	if not candidats.is_empty():
+		candidats.sort_custom(func(x, y): return x[0] < y[0])
+		_interaction = candidats[0][1]
 	if _interaction.is_empty():
 		var meilleur := float(A.portee_recolte)
 		var c := Vector2i(int(p.x) >> 3, int(p.z) >> 3)
@@ -309,14 +313,17 @@ func _maj_construction() -> void:
 	var f := visuel.fantome(rec.place)
 	f.position = monde.position_3d(_cons_pos.x, _cons_pos.y)
 	f.rotation.y = _cons_angle
-	var raison := Regles.refus_pose(monde, etat.structures.values(), func(id): return not etat.epuisees.has(id), etat.pos, _construction, _cons_pos.x, _cons_pos.y)
-	if raison == "" and rec.has("talent") and not rec.talent in etat.talents:
+	# l'ordre des messages : d'abord ce qui ne dépend pas de l'endroit (talent, matériaux), puis l'emplacement
+	var raison := ""
+	if rec.has("talent") and not rec.talent in etat.talents:
 		raison = "Il te faut le talent « %s » (K)." % Donnees.nom_talent(rec.talent)
 	if raison == "":
 		for o in rec.ingredients:
 			if int(etat.inventaire.get(o, 0)) < int(rec.ingredients[o]):
 				raison = "Il te manque des matériaux (%s)." % Donnees.nom_objet(o).to_lower()
 				break
+	if raison == "":
+		raison = Regles.refus_pose(monde, etat.structures.values(), func(id): return not etat.epuisees.has(id), etat.pos, _construction, _cons_pos.x, _cons_pos.y)
 	_cons_ok = raison == ""
 	visuel.fantome_valide(_cons_ok)
 	hud.invite(("[E] Construire : %s   ·   A/R : tourner   ·   Échap : annuler" % rec.nom) if _cons_ok else raison)
@@ -346,7 +353,11 @@ func _sur_evenement(ev: Dictionary) -> void:
 			visuel.ajouter_structure(ev.s)
 		"chat":
 			var qui: Personnage = moi if int(ev.de) == etat.id else _autres.get(int(ev.de))
-			if qui and ev.mode != "hrp":
+			if qui and ev.mode == "chuchotement_vu":
+				qui.dire("…", 2.5)
+			elif qui and ev.mode == "chuchoter":
+				qui.dire("(" + ev.texte + ")", 5.0)
+			elif qui and ev.mode != "hrp":
 				qui.dire(("* " + ev.texte) if ev.mode == "emote" else ev.texte)
 
 

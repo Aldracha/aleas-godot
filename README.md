@@ -5,7 +5,7 @@ Projet de Cédric (développement) et Arthy (art, lore). Version simplifiée d'A
 on quitte Unreal pour Godot, en gardant le multijoueur.
 
 Ce dépôt contient la **phase 0** : quatre tests techniques pour vérifier les choix avant de construire le jeu.
-Feuille de route et branches : [`docs/feuille-de-route.md`](docs/feuille-de-route.md). Bilans : [`docs/phase0.md`](docs/phase0.md) (tests techniques) et [`docs/palier1.md`](docs/palier1.md) (talents, construction, villageois, économie).
+Tests : [`docs/tests.md`](docs/tests.md). Héberger sur son PC : [`docs/heberger-sur-mon-pc.md`](docs/heberger-sur-mon-pc.md). Feuille de route et branches : [`docs/feuille-de-route.md`](docs/feuille-de-route.md). Bilans : [`docs/phase0.md`](docs/phase0.md) (tests techniques) et [`docs/palier1.md`](docs/palier1.md) (talents, construction, villageois, économie).
 
 ## Jouer
 
@@ -15,7 +15,7 @@ Feuille de route et branches : [`docs/feuille-de-route.md`](docs/feuille-de-rout
   peut alors « Rejoindre » avec `ws://ADRESSE-DU-PC:9080`.
 
 Commandes : ZQSD / flèches pour marcher, Maj pour courir, E pour interagir, Tab pour le sac, la fabrication et la construction, K pour le personnage et les talents,
-C pour s'asseoir, Entrée pour parler (`/me` action, `/c` crier, `/hrp` hors jeu), clic droit glissé ou A/R pour
+C pour s'asseoir, Entrée pour parler (`/ch` chuchoter, `/c` crier, `/me` action, `/hrp` hors jeu), clic droit glissé ou A/R pour
 tourner la caméra, molette pour le zoom, F3 pour les performances.
 Sur téléphone : manette virtuelle à gauche, boutons à droite, glisser à droite de l'écran pour tourner la caméra.
 

@@ -776,21 +776,29 @@ func _repousses() -> void:
 
 
 # ================================================================ chat de proximité
+const MODES_CHAT := ["chuchoter", "dire", "crier", "emote", "hrp"]
+
+
 func _chat(j: Dictionary, mode: String, texte: String) -> void:
 	texte = texte.strip_edges().replace("[", "(").replace("]", ")").left(int(R.chat.longueur_max))
-	if texte == "":
+	if texte == "" or not mode in MODES_CHAT:
 		return
 	stats.chats += 1
 	var global := mode == "hrp"
-	var portee: float = 1e9 if global else float(R.chat.get(mode, R.chat.dire))
+	var portee: float = 1e9 if global else float(R.chat[mode])
+	var vu: float = float(R.chat.chuchotement_visible) if mode == "chuchoter" else 0.0
 	for autre in joueurs.values():
+		var d: float = j.pos.distance_to(autre.pos)
 		if autre.robot:
-			if autre.id != j.id and j.pos.distance_to(autre.pos) <= portee:
+			if autre.id != j.id and d <= portee:
 				autre.cerveau["entendu"] = [j.id, texte]
 			continue
-		if j.pos.distance_to(autre.pos) <= portee:
+		if d <= portee:
 			var nom: String = j.pseudo if global else _nom_vu_par(autre, j)
 			reseau.vers(autre.id, "s_evenement", [{"t": "chat", "de": j.id, "nom": nom, "mode": mode, "texte": texte}])
+		elif d <= vu:
+			# on voit les lèvres bouger, sans entendre : de la matière pour le RP (et la méfiance)
+			reseau.vers(autre.id, "s_evenement", [{"t": "chat", "de": j.id, "nom": _nom_vu_par(autre, j), "mode": "chuchotement_vu", "texte": ""}])
 
 
 func _message(j: Dictionary, texte: String, genre: String) -> void:
