@@ -1,0 +1,238 @@
+class_name EtatClient
+extends RefCounted
+## Ce que le client sait du monde, reconstruit à partir des messages du serveur.
+## Il prédit son propre déplacement (pas d'attente du serveur) et se recale sur la position
+## que le serveur lui renvoie, en rejouant les entrées que celui-ci n'a pas encore traitées.
+## Sert au jeu (affichage) comme aux robots clients des tests réseau.
+
+signal evenement(ev: Dictionary)
+signal perso_change
+signal joueur_arrive(id: int)
+signal joueur_parti(id: int)
+signal teleporte
+
+const RETARD_INTERPOLATION := 0.15   # on affiche les autres joueurs 150 ms dans le passé (mouvement fluide)
+
+var monde: Monde
+var R: Dictionary
+var id := 0
+var pseudo := ""
+var pos := Vector3.ZERO           # position prédite
+var pos_precedente := Vector3.ZERO
+var angle := 0.0
+var etat := 0
+var jauges := {"vie": 100.0, "faim": 100.0, "soif": 100.0, "energie": 100.0, "endurance": 100.0}
+var inventaire := {}
+var assis := false
+var veilleur_vu := false
+var seq := 0
+var en_attente: Array = []        # [seq, dir, course] envoyées mais pas encore acquittées
+var autres := {}                  # id -> {nom, skin, tampon: [[t, x, z, angle, etat]...]}
+var epuisees := {}                # id de ressource -> true
+var entamees := {}                # id -> coups restants
+var structures := {}              # id -> dict
+var temps_serveur := 0.0
+var _decalage_horloge := 0.0      # temps_serveur ≈ horloge locale + décalage
+var duree_jour := 1200.0
+var corrections := 0              # nombre de recalages (mesure de la qualité de la prédiction)
+var ecart_max := 0.0
+var cerveau := {}                 # pour les robots clients
+
+
+func _init() -> void:
+	monde = Donnees.monde
+	R = Donnees.regles
+
+
+static func horloge() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+
+func recevoir_bienvenue(d: Dictionary) -> void:
+	id = int(d.id)
+	pseudo = d.pseudo
+	pos = d.pos
+	pos_precedente = pos
+	temps_serveur = float(d.temps)
+	_decalage_horloge = temps_serveur - horloge()
+	duree_jour = float(d.duree_jour)
+	jauges = d.jauges
+	inventaire = d.inventaire
+	veilleur_vu = d.veilleur
+	for e in d.epuisees:
+		epuisees[int(e)] = true
+	for k in d.entamees:
+		entamees[int(k)] = int(d.entamees[k])
+	for s in d.structures:
+		structures[int(s.id)] = s
+	for j in d.joueurs:
+		_ajouter_autre(j)
+
+
+## Un pas de déplacement local (appelé 20 fois par seconde) ; renvoie l'entrée à envoyer au serveur.
+func pas_local(dir: Vector2, course: bool) -> Array:
+	seq += 1
+	if dir.length() > 1.0:
+		dir = dir.normalized()
+	var course_eff: bool = course and jauges.endurance > 0.0
+	pos_precedente = pos
+	pos = Regles.deplacer(monde, R, pos, dir, course_eff)
+	if dir.length_squared() > 0.01:
+		angle = atan2(dir.x, dir.y)
+		assis = false
+		if course_eff:
+			jauges.endurance = maxf(0.0, jauges.endurance - R.jauges.endurance_course_par_seconde * Regles.PAS)
+	else:
+		jauges.endurance = minf(100.0, jauges.endurance + R.jauges.endurance_recuperation_par_seconde * Regles.PAS)
+	en_attente.append([seq, dir, course])
+	if en_attente.size() > 120:
+		en_attente.pop_front()
+	return [seq, dir, course]
+
+
+func recevoir_instantane(data: PackedFloat32Array) -> void:
+	temps_serveur = data[0]
+	var cible_decalage := temps_serveur - horloge()
+	_decalage_horloge = cible_decalage if absf(cible_decalage - _decalage_horloge) > 1.0 else lerpf(_decalage_horloge, cible_decalage, 0.1)
+	var ack := int(data[1])
+	var serveur_pos := Vector3(data[2], data[3], data[4])
+	etat = int(data[6])
+	# recalage : on repart de la position du serveur et on rejoue ce qu'il n'a pas encore vu
+	while not en_attente.is_empty() and en_attente[0][0] <= ack:
+		en_attente.pop_front()
+	var p := serveur_pos
+	var endu := float(data[5])
+	for e in en_attente:
+		var course_eff: bool = e[2] and endu > 0.0
+		p = Regles.deplacer(monde, R, p, e[1], course_eff)
+	var ecart := p.distance_to(pos)
+	if ecart > 0.02:
+		corrections += 1
+		ecart_max = maxf(ecart_max, ecart)
+		pos = p
+	# autres joueurs
+	var t := temps_serveur
+	var vus := {}
+	var i := 7
+	while i + 4 < data.size():
+		var oid := int(data[i])
+		vus[oid] = true
+		if autres.has(oid):
+			var tampon: Array = autres[oid].tampon
+			tampon.append([t, data[i + 1], data[i + 2], data[i + 3], int(data[i + 4])])
+			while tampon.size() > 20:
+				tampon.pop_front()
+			autres[oid].visible = true
+		i += 5
+	for oid in autres:
+		if not vus.has(oid):
+			autres[oid].visible = false
+
+
+func temps_estime() -> float:
+	return horloge() + _decalage_horloge
+
+
+## Position interpolée d'un autre joueur : [Vector3, angle, etat] ou [] s'il est hors de vue.
+func position_autre(oid: int) -> Array:
+	var a: Dictionary = autres.get(oid, {})
+	if a.is_empty() or not a.visible or a.tampon.is_empty():
+		return []
+	var t := temps_estime() - RETARD_INTERPOLATION
+	var tampon: Array = a.tampon
+	var dernier: Array = tampon[-1]
+	if t >= dernier[0] or tampon.size() == 1:
+		return [monde.position_3d(dernier[1], dernier[2]), dernier[3], dernier[4]]
+	for k in range(tampon.size() - 1, 0, -1):
+		var b: Array = tampon[k]
+		var av: Array = tampon[k - 1]
+		if t >= av[0]:
+			var f := clampf((t - av[0]) / maxf(b[0] - av[0], 0.001), 0.0, 1.0)
+			var x := lerpf(av[1], b[1], f)
+			var z := lerpf(av[2], b[2], f)
+			return [monde.position_3d(x, z), lerp_angle(av[3], b[3], f), b[4]]
+	var premier: Array = tampon[0]
+	return [monde.position_3d(premier[1], premier[2]), premier[3], premier[4]]
+
+
+func recevoir_perso(d: Dictionary) -> void:
+	for k in ["vie", "faim", "soif", "energie"]:
+		jauges[k] = float(d[k])
+	inventaire = d.inventaire
+	assis = d.assis
+	perso_change.emit()
+
+
+func recevoir_evenement(ev: Dictionary) -> void:
+	match ev.t:
+		"arrivee":
+			_ajouter_autre(ev)
+		"depart":
+			autres.erase(int(ev.id))
+			joueur_parti.emit(int(ev.id))
+		"identite":
+			if autres.has(int(ev.id)):
+				autres[int(ev.id)].nom = ev.nom
+		"ressource":
+			if ev.epuisee:
+				epuisees[int(ev.id)] = true
+			else:
+				epuisees.erase(int(ev.id))
+			entamees.erase(int(ev.id))
+		"coup":
+			entamees[int(ev.id)] = int(ev.reste)
+		"structure":
+			structures[int(ev.s.id)] = ev.s
+		"dialogue":
+			if ev.qui == "Le Veilleur":
+				veilleur_vu = true
+	evenement.emit(ev)
+
+
+func recevoir_teleporte(p: Vector3, ack: int) -> void:
+	pos = p
+	pos_precedente = p
+	en_attente.clear()
+	teleporte.emit()
+
+
+func _ajouter_autre(j: Dictionary) -> void:
+	var oid := int(j.id)
+	autres[oid] = {"nom": j.nom, "skin": j.skin, "tampon": [], "visible": false}
+	joueur_arrive.emit(oid)
+
+
+# ---------------------------------------------------------------- interface « vue » pour CerveauRobot
+func vue_moi(_id: int) -> Dictionary:
+	return {"pos": pos, "jauges": jauges, "inventaire": inventaire, "assis": assis}
+
+
+func vue_ressources_proches(p: Vector3, types: Array, rayon: float) -> Array:
+	var res := []
+	for r in monde.ressources:
+		if r[1] in types and not epuisees.has(int(r[0])):
+			var d: float = Vector2(p.x, p.z).distance_to(Vector2(r[2], r[3]))
+			if d <= rayon:
+				res.append([d, int(r[0]), float(r[2]), float(r[3])])
+	res.sort_custom(func(a, b): return a[0] < b[0])
+	return res
+
+
+func vue_joueurs_proches(_id: int, rayon: float) -> Array:
+	var res := []
+	for oid in autres:
+		var pa := position_autre(oid)
+		if not pa.is_empty() and pa[0].distance_to(pos) <= rayon:
+			res.append([oid, pa[0], autres[oid].nom != "Inconnu(e)"])
+	return res
+
+
+func vue_points_eau() -> Array[Vector2]:
+	return monde.points_eau()
+
+
+func vue_structure_proche(p: Vector3, type: String, rayon: float) -> int:
+	for s in structures.values():
+		if s.type == type and Vector2(p.x, p.z).distance_to(Vector2(s.x, s.z)) <= rayon:
+			return int(s.id)
+	return -1

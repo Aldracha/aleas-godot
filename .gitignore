@@ -1,0 +1,5 @@
+.godot/
+/export/
+*.import.bak
+outils/apercu_vallee.png
+__pycache__/

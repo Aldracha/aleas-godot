@@ -1,0 +1,7 @@
+{
+  "_note": "Ressources récoltables du monde. coups = nombre d'actions pour l'épuiser ; outil = outil qui divise les coups par 2.",
+  "pin": {"nom": "Pin", "coups": 4, "outil": "Item_Out_HachePierre", "butin": {"Item_Res_Bois": 3}, "repousse": 600},
+  "chene": {"nom": "Chêne", "coups": 5, "outil": "Item_Out_HachePierre", "butin": {"Item_Res_Bois": 4}, "repousse": 720},
+  "rocher": {"nom": "Rocher", "coups": 3, "butin": {"Item_Res_Pierre": 3}, "repousse": 900},
+  "buisson_baies": {"nom": "Buisson de baies", "coups": 1, "butin": {"Item_Ali_Baies": 3, "Item_Res_Fibre": 1}, "repousse": 180}
+}

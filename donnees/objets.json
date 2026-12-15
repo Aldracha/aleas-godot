@@ -1,0 +1,11 @@
+{
+  "_note": "Format inspiré du GDD v0.2 §10.1 (Item_Type_Nom). Phase 0 : sous-ensemble minimal.",
+  "Item_Res_Bois": {"nom": "Bois", "type": "Ressource", "stack": 50, "poids": 1.2},
+  "Item_Res_Pierre": {"nom": "Pierre", "type": "Ressource", "stack": 50, "poids": 1.5},
+  "Item_Res_Fibre": {"nom": "Fibres végétales", "type": "Ressource", "stack": 50, "poids": 0.1},
+  "Item_Ali_Baies": {"nom": "Baies sauvages", "type": "Alimentation", "stack": 30, "poids": 0.05, "faim": 8, "soif": 2},
+  "Item_Ali_BaiesGrillees": {"nom": "Galette de baies", "type": "Alimentation", "stack": 20, "poids": 0.1, "faim": 22},
+  "Item_Out_HachePierre": {"nom": "Hache de pierre", "type": "Outil", "stack": 1, "poids": 1.6, "durabilite": 60},
+  "Item_Vet_TuniqueVeilleur": {"nom": "Tunique du Veilleur", "type": "Vêtement", "stack": 1, "poids": 0.6},
+  "Item_Mon_Bronze": {"nom": "Pièce de bronze", "type": "Monnaie", "stack": 999, "poids": 0.01}
+}

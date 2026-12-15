@@ -1,0 +1,38 @@
+; Aléas — prototype Godot (phase 0)
+config_version=5
+
+[application]
+
+config/name="Aléas"
+config/description="Aléas — survie, gestion et jeu de rôle multijoueur (prototype de phase 0)"
+config/version="0.0.1"
+run/main_scene="res://scenes/accueil.tscn"
+config/features=PackedStringArray("4.8", "GL Compatibility")
+
+[autoload]
+
+Donnees="*res://scripts/commun/donnees.gd"
+Reseau="*res://scripts/commun/reseau.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/terrain_3d/plugin.cfg")
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=false
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+anti_aliasing/quality/msaa_3d=1

@@ -1,0 +1,7 @@
+{
+  "_note": "Recettes de la phase 0. 'place' = structure posée devant le joueur ; 'station' = structure qu'il faut avoir à portée.",
+  "hache_pierre": {"nom": "Hache de pierre", "ingredients": {"Item_Res_Bois": 2, "Item_Res_Pierre": 2, "Item_Res_Fibre": 1}, "produit": {"Item_Out_HachePierre": 1}},
+  "feu_de_camp": {"nom": "Feu de camp", "ingredients": {"Item_Res_Bois": 5, "Item_Res_Pierre": 4}, "place": "feu_de_camp"},
+  "abri": {"nom": "Abri de branches", "ingredients": {"Item_Res_Bois": 12, "Item_Res_Fibre": 3}, "place": "abri"},
+  "galette_baies": {"nom": "Galette de baies", "ingredients": {"Item_Ali_Baies": 4}, "produit": {"Item_Ali_BaiesGrillees": 1}, "station": "feu_de_camp"}
+}

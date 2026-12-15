@@ -1,0 +1,343 @@
+class_name MondeVisuel
+extends Node3D
+## Tout ce qu'on voit du monde : relief (Terrain3D), eau, végétation, rochers, constructions,
+## village-base, ciel et cycle jour/nuit. Ne contient aucune règle : il affiche l'EtatClient.
+
+const TYPES := ["pin", "chene", "rocher", "buisson_baies"]
+
+var monde: Monde
+var terrain: Node3D           # Terrain3D (extension)
+var soleil: DirectionalLight3D
+var lune: DirectionalLight3D
+var environnement: Environment
+var ciel: ProceduralSkyMaterial
+var eau: MeshInstance3D
+var _multimesh := {}          # type -> MultiMeshInstance3D
+var _souches: MultiMeshInstance3D
+var _baies: MultiMeshInstance3D
+var _index := {}              # id de ressource -> [type, index d'instance, Transform3D]
+var _structures := {}         # id -> Node3D
+var _feux: Array[OmniLight3D] = []
+var ombres := true
+
+
+func _init(p_monde: Monde) -> void:
+	monde = p_monde
+
+
+func _ready() -> void:
+	_ciel_et_lumiere()
+	_relief()
+	_eau()
+	_vegetation()
+	_village()
+
+
+# ================================================================ relief
+func _relief() -> void:
+	var t: Node3D = ClassDB.instantiate("Terrain3D")
+	terrain = t
+	t.name = "Relief"
+	var assets: Resource = ClassDB.instantiate("Terrain3DAssets")
+	var noms := ["herbe", "roche", "terre", "sable"]
+	for i in noms.size():
+		var ta: Resource = ClassDB.instantiate("Terrain3DTextureAsset")
+		ta.set_name(noms[i])
+		ta.set_albedo_texture(load("res://monde/textures/%s.png" % noms[i]))
+		ta.set_uv_scale([0.12, 0.08, 0.15, 0.15][i])
+		ta.set_roughness(0.0)
+		assets.set_texture_asset(i, ta)
+	t.set_assets(assets)
+	var mat: Resource = ClassDB.instantiate("Terrain3DMaterial")
+	mat.set_auto_shader_enabled(false)
+	mat.set_shader_param("blend_sharpness", 0.85)
+	t.set_material(mat)
+	t.set_mesh_lods(5)
+	t.set_mesh_size(48)
+	add_child(t)
+	var n := monde.taille
+	var images := [
+		Image.create_from_data(n, n, false, Image.FORMAT_RF, FileAccess.get_file_as_bytes("res://monde/vallee_hauteurs.bin")),
+		Image.create_from_data(n, n, false, Image.FORMAT_RF, FileAccess.get_file_as_bytes("res://monde/vallee_controle.bin")),
+		Image.create_from_data(n, n, false, Image.FORMAT_RGBA8, FileAccess.get_file_as_bytes("res://monde/vallee_couleur.bin")),
+	]
+	t.get_data().import_images(images, Vector3.ZERO, 0.0, 1.0)
+
+
+## Hauteur vue par Terrain3D (sert au test de cohérence avec Monde.hauteur, utilisé par le serveur).
+func hauteur_affichee(x: float, z: float) -> float:
+	return terrain.get_data().get_height(Vector3(x, 0, z))
+
+
+# ================================================================ eau
+func _eau() -> void:
+	eau = MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(monde.taille + 200, monde.taille + 200)
+	pm.subdivide_width = 1
+	pm.subdivide_depth = 1
+	eau.mesh = pm
+	eau.position = Vector3(monde.taille / 2.0, monde.niveau_eau - 0.05, monde.taille / 2.0)
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode blend_mix, depth_draw_opaque, cull_back, specular_schlick_ggx;
+uniform vec4 couleur_profonde : source_color = vec4(0.10, 0.25, 0.32, 0.86);
+uniform vec4 couleur_claire : source_color = vec4(0.28, 0.52, 0.55, 0.72);
+float vague(vec2 p, float t) {
+	return sin(p.x * 0.9 + t * 1.3) * 0.5 + sin(p.y * 1.3 - t * 1.1) * 0.35 + sin((p.x + p.y) * 2.7 + t * 2.0) * 0.15;
+}
+void fragment() {
+	vec3 wp = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float t = TIME;
+	float e = 0.08;
+	float h0 = vague(wp.xz, t);
+	vec3 n = normalize(vec3(-(vague(wp.xz + vec2(e, 0.0), t) - h0) / e * 0.06, 1.0, -(vague(wp.xz + vec2(0.0, e), t) - h0) / e * 0.06));
+	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	vec4 c = mix(couleur_claire, couleur_profonde, 0.5 + 0.5 * fres);
+	ALBEDO = c.rgb;
+	ALPHA = clamp(c.a + fres * 0.2, 0.0, 0.95);
+	ROUGHNESS = 0.08;
+	SPECULAR = 0.6;
+}
+"""
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	eau.material_override = m
+	eau.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(eau)
+
+
+# ================================================================ végétation et rochers
+func _vegetation() -> void:
+	var listes := {}
+	for t in TYPES:
+		listes[t] = []
+	for r in monde.ressources:
+		listes[r[1]].append(r)
+	for t in TYPES:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = Formes.mesh(t)
+		mm.instance_count = listes[t].size()
+		for i in listes[t].size():
+			var r: Array = listes[t][i]
+			var x: float = r[2]
+			var z: float = r[3]
+			var tr := Transform3D(Basis(Vector3.UP, r[4]).scaled(Vector3.ONE * float(r[5])), Vector3(x, monde.hauteur(x, z) - 0.15, z))
+			mm.set_instance_transform(i, tr)
+			_index[int(r[0])] = [t, i, tr]
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.name = t
+		if t == "buisson_baies" or t == "rocher":
+			mi.visibility_range_end = 140.0
+		add_child(mi)
+		_multimesh[t] = mi
+	# souches (arbres abattus) et baies (buissons non cueillis)
+	var arbres: Array = listes.pin + listes.chene
+	_souches = _mm_secondaire(Formes.mesh("souche"), arbres.size())
+	_baies = _mm_secondaire(Formes.mesh("baies"), listes.buisson_baies.size())
+	for i in arbres.size():
+		_index[int(arbres[i][0])].append(i)        # index de souche
+	for i in listes.buisson_baies.size():
+		var r: Array = listes.buisson_baies[i]
+		var e: Array = _index[int(r[0])]
+		_baies.multimesh.set_instance_transform(i, e[2])
+		e.append(i)
+
+
+func _mm_secondaire(mesh: Mesh, n: int) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = n
+	for i in n:
+		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), Vector3.ZERO))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.visibility_range_end = 140.0
+	add_child(mi)
+	return mi
+
+
+func ressource_epuisee(id: int, epuisee: bool) -> void:
+	var e: Array = _index.get(id, [])
+	if e.is_empty():
+		return
+	var tr: Transform3D = e[2]
+	var cache := Transform3D(Basis().scaled(Vector3.ZERO), tr.origin)
+	match e[0]:
+		"pin", "chene":
+			_multimesh[e[0]].multimesh.set_instance_transform(e[1], cache if epuisee else tr)
+			_souches.multimesh.set_instance_transform(e[3], tr if epuisee else cache)
+		"rocher":
+			_multimesh.rocher.multimesh.set_instance_transform(e[1], cache if epuisee else tr)
+		"buisson_baies":
+			_baies.multimesh.set_instance_transform(e[3], cache if epuisee else tr)
+
+
+func position_ressource(id: int) -> Vector3:
+	var e: Array = _index.get(id, [])
+	return e[2].origin if not e.is_empty() else Vector3.INF
+
+
+func eclats(pos: Vector3, couleur: Color) -> void:
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.emitting = true
+	p.amount = 14
+	p.lifetime = 0.7
+	p.explosiveness = 0.95
+	p.direction = Vector3.UP
+	p.spread = 70.0
+	p.initial_velocity_min = 2.0
+	p.initial_velocity_max = 4.0
+	p.gravity = Vector3(0, -12, 0)
+	p.scale_amount_min = 0.6
+	var bm := BoxMesh.new()
+	bm.size = Vector3.ONE * 0.08
+	var m := StandardMaterial3D.new()
+	m.albedo_color = couleur
+	bm.material = m
+	p.mesh = bm
+	p.position = pos + Vector3(0, 1.0, 0)
+	add_child(p)
+	get_tree().create_timer(1.5).timeout.connect(p.queue_free)
+
+
+# ================================================================ constructions
+func ajouter_structure(s: Dictionary) -> void:
+	var id := int(s.id)
+	if _structures.has(id):
+		return
+	var n := Node3D.new()
+	var mi := MeshInstance3D.new()
+	mi.mesh = Formes.mesh(s.type)
+	n.add_child(mi)
+	n.position = Vector3(float(s.x), monde.hauteur(float(s.x), float(s.z)), float(s.z))
+	n.rotation.y = float(s.angle)
+	if s.type == "feu_de_camp":
+		_ajouter_feu(n)
+	add_child(n)
+	_structures[id] = n
+
+
+func _ajouter_feu(n: Node3D) -> void:
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.62, 0.3)
+	l.omni_range = 9.0
+	l.light_energy = 1.6
+	l.position = Vector3(0, 0.8, 0)
+	l.shadow_enabled = false
+	n.add_child(l)
+	_feux.append(l)
+	var f := CPUParticles3D.new()
+	f.amount = 24
+	f.lifetime = 0.9
+	f.direction = Vector3.UP
+	f.spread = 12.0
+	f.initial_velocity_min = 0.8
+	f.initial_velocity_max = 1.6
+	f.gravity = Vector3(0, 0.6, 0)
+	f.scale_amount_min = 0.5
+	f.scale_amount_max = 1.0
+	f.color_ramp = Gradient.new()
+	f.color_ramp.set_color(0, Color(1.0, 0.85, 0.3))
+	f.color_ramp.set_color(1, Color(0.8, 0.2, 0.05, 0.0))
+	var q := QuadMesh.new()
+	q.size = Vector2(0.22, 0.22)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.vertex_color_use_as_albedo = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	q.material = m
+	f.mesh = q
+	f.position = Vector3(0, 0.25, 0)
+	n.add_child(f)
+
+
+# ================================================================ village-base (décor)
+func _village() -> void:
+	var v := monde.point("village")
+	var feu := {"id": -1, "type": "feu_de_camp", "x": v.x - 1.0, "z": v.y + 1.0, "angle": 0.0}
+	ajouter_structure(feu)
+	for k in 5:
+		var a := TAU * k / 5.0 + 0.4
+		var r := 17.0 + (k % 2) * 4.0
+		var p := v + Vector2(cos(a), sin(a)) * r
+		var hutte := MeshInstance3D.new()
+		hutte.mesh = Formes.mesh("hutte")
+		hutte.position = Vector3(p.x, monde.hauteur(p.x, p.y) - 0.1, p.y)
+		hutte.rotation.y = -a + PI / 2.0
+		add_child(hutte)
+	var veilleur := Personnage.creer("veilleur", "Le Veilleur")
+	var pv := monde.point("veilleur")
+	veilleur.position = monde.position_3d(pv.x, pv.y)
+	veilleur.rotation.y = atan2(v.x - pv.x, v.y - pv.y) + 0.6
+	veilleur.etiquette.modulate = Color("c8d0ff")
+	veilleur.name = "Veilleur"
+	add_child(veilleur)
+
+
+# ================================================================ ciel et jour/nuit
+func _ciel_et_lumiere() -> void:
+	environnement = Environment.new()
+	ciel = ProceduralSkyMaterial.new()
+	ciel.sky_horizon_color = Color(0.72, 0.78, 0.82)
+	ciel.ground_horizon_color = Color(0.55, 0.6, 0.6)
+	var sky := Sky.new()
+	sky.sky_material = ciel
+	environnement.background_mode = Environment.BG_SKY
+	environnement.sky = sky
+	environnement.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	environnement.ambient_light_energy = 0.8
+	environnement.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environnement.tonemap_white = 6.0
+	environnement.fog_enabled = true
+	environnement.fog_light_color = Color(0.7, 0.76, 0.8)
+	environnement.fog_density = 0.0035
+	environnement.fog_sky_affect = 0.3
+	var we := WorldEnvironment.new()
+	we.environment = environnement
+	add_child(we)
+	soleil = DirectionalLight3D.new()
+	soleil.shadow_enabled = true
+	soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	soleil.directional_shadow_max_distance = 70.0
+	soleil.shadow_blur = 1.5
+	add_child(soleil)
+	lune = DirectionalLight3D.new()
+	lune.light_color = Color(0.55, 0.65, 1.0)
+	lune.shadow_enabled = false
+	add_child(lune)
+
+
+## heure de 0 à 24 ; met à jour soleil, lune, ciel, brouillard
+func regler_heure(heure: float) -> void:
+	var a := (heure - 6.0) / 24.0 * TAU       # 6 h : lever, 18 h : coucher
+	var haut := sin(a)
+	soleil.rotation = Vector3(-a, deg_to_rad(-35.0), 0)
+	var jour := clampf(haut * 3.0 + 0.3, 0.0, 1.0)
+	var aube := clampf(1.0 - absf(haut) * 4.0, 0.0, 1.0) * clampf(haut + 0.3, 0.0, 1.0)
+	soleil.light_energy = jour * 0.85
+	soleil.light_color = Color(1.0, 0.95, 0.88).lerp(Color(1.0, 0.55, 0.3), aube)
+	soleil.visible = jour > 0.01
+	soleil.shadow_enabled = ombres and jour > 0.2
+	lune.rotation = Vector3(-a - PI, deg_to_rad(20.0), 0)
+	lune.light_energy = (1.0 - jour) * 0.35
+	lune.visible = jour < 0.99
+	var c_jour := Color(0.36, 0.55, 0.85)
+	var c_nuit := Color(0.02, 0.03, 0.08)
+	ciel.sky_top_color = c_nuit.lerp(c_jour, jour)
+	ciel.sky_horizon_color = Color(0.06, 0.07, 0.12).lerp(Color(0.72, 0.78, 0.82), jour).lerp(Color(0.95, 0.6, 0.4), aube * 0.7)
+	ciel.ground_horizon_color = ciel.sky_horizon_color
+	ciel.ground_bottom_color = Color(0.05, 0.05, 0.06).lerp(Color(0.3, 0.32, 0.3), jour)
+	environnement.ambient_light_energy = lerpf(0.3, 0.45, jour)
+	environnement.fog_light_color = ciel.sky_horizon_color
+	var scintille := 1.4 + sin(Time.get_ticks_msec() / 90.0) * 0.15 + sin(Time.get_ticks_msec() / 37.0) * 0.1
+	for f in _feux:
+		f.light_energy = scintille * lerpf(2.2, 1.0, jour)

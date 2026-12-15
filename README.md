@@ -1,0 +1,54 @@
+# Aléas — prototype Godot (phase 0)
+
+Survie, gestion et jeu de rôle **multijoueur**, dans l'univers d'Arche.
+Projet de Cédric (développement) et Arthy (art, lore). Version simplifiée d'Aléas 3.0 :
+on quitte Unreal pour Godot, en gardant le multijoueur.
+
+Ce dépôt contient la **phase 0** : quatre tests techniques pour vérifier les choix avant de construire le jeu.
+Le bilan est dans [`docs/phase0.md`](docs/phase0.md).
+
+## Jouer
+
+- **Dans le navigateur** (mode local avec robots) : la version web est publiée sur la branche `gh-pages`.
+- **Sur PC**, ouvrir le projet dans **Godot 4.8** (version standard, pas .NET), puis F5.
+  Sur PC, l'accueil propose aussi « Héberger une partie » (port 9080) : un autre PC du réseau local
+  peut alors « Rejoindre » avec `ws://ADRESSE-DU-PC:9080`.
+
+Commandes : ZQSD / flèches pour marcher, Maj pour courir, E pour interagir, Tab pour le sac et la fabrication,
+C pour s'asseoir, Entrée pour parler (`/me` action, `/c` crier, `/hrp` hors jeu), clic droit glissé ou A/R pour
+tourner la caméra, molette pour le zoom, F3 pour les performances.
+Sur téléphone : manette virtuelle à gauche, boutons à droite, glisser à droite de l'écran pour tourner la caméra.
+
+## Organisation
+
+| Dossier | Contenu |
+|---|---|
+| `donnees/` | Règles, objets, ressources, recettes en JSON (à remplir depuis les tableurs) |
+| `monde/` | La vallée : relief, sol, ressources (générés par `outils/generer_vallee.py`) |
+| `personnages/skins/` | Skins 64 x 64 au format Minecraft (provisoires, à remplacer par celles d'Arthy) |
+| `scripts/commun/` | Code partagé client et serveur : données, monde, règles de déplacement, réseau, robots |
+| `scripts/serveur/` | Simulation qui fait autorité, vérification des jetons de compte Nakama |
+| `scripts/client/` | Affichage : relief Terrain3D, personnages, interface, caméra |
+| `tests/` | Tests de la phase 0 (relief, réseau, comptes) |
+| `addons/terrain_3d/` | Terrain3D 1.1 (licence MIT) |
+
+**Règle de travail** : Claude écrit les scripts ; Cédric et Arthy montent les scènes dans l'éditeur.
+On évite de modifier les mêmes fichiers `.tscn` à plusieurs.
+
+## Lancer les modes sans affichage
+
+```bash
+godot --headless -- --serveur [--port 9080] [--nakama-cle CLE]   # serveur dédié
+godot --headless -- --robot --nom Aubin --adresse ws://hote:9080    # client robot
+godot --headless -- --simulation --robots 8 --duree 300             # robots seuls, sans réseau
+godot --headless res://tests/test_relief.tscn                       # test 1 : relief serveur = relief affiché
+bash tests/test_reseau.sh 60                                         # test 2 : serveur + 8 clients (dont un tricheur)
+bash tests/test_comptes.sh                                           # test 3 : comptes Nakama (Nakama requis)
+```
+
+## Régénérer la vallée et les skins
+
+```bash
+python3 outils/generer_vallee.py [graine]
+python3 outils/generer_skins.py
+```
