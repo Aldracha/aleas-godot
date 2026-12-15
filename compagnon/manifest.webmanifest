@@ -1,0 +1,10 @@
+{
+  "name": "Aléas — Le Domaine",
+  "short_name": "Le Domaine",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#1b1f1a",
+  "theme_color": "#1b1f1a",
+  "lang": "fr",
+  "icons": []
+}

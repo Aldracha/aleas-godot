@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1b1f1a">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Aléas — Le Domaine</title>
+<style>
+  :root { --fond: #1b1f1a; --carte: #262b24; --or: #e8d090; --texte: #e8e4d8; --doux: #9a978c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: var(--fond); color: var(--texte); }
+  header { padding: 16px; background: var(--carte); }
+  h1 { margin: 0; font-size: 20px; color: var(--or); }
+  main { padding: 12px; display: grid; gap: 12px; max-width: 640px; margin: auto; }
+  section { background: var(--carte); border-radius: 10px; padding: 12px; }
+  h2 { margin: 0 0 8px; font-size: 16px; color: var(--or); }
+  input, button { font: inherit; padding: 10px; border-radius: 8px; border: 1px solid #444; background: #1f231d; color: var(--texte); width: 100%; margin: 4px 0; }
+  button { background: #4a5a3a; border: 0; }
+  .doux { color: var(--doux); font-size: 14px; }
+  .cache { display: none; }
+</style>
+</head>
+<body>
+<header><h1>Aléas — Le Domaine</h1><div class="doux">Tes affaires, depuis tes appartements.</div></header>
+<main>
+  <section id="connexion">
+    <h2>Connexion</h2>
+    <input id="serveur" placeholder="Service de comptes" value="http://127.0.0.1:7350">
+    <input id="email" type="email" placeholder="e-mail">
+    <input id="mdp" type="password" placeholder="mot de passe">
+    <button id="seconnecter">Se connecter</button>
+    <div id="erreur" class="doux"></div>
+  </section>
+  <section id="tableau" class="cache"><h2>Tableau de bord</h2><div id="compte"></div><p class="doux">Bourse, réputation, karma, saison, météo — à brancher (résumé publié par le serveur de jeu).</p></section>
+  <section class="cache"><h2>Courrier</h2><p class="doux">Lettres reçues et envoyées (palier 7). Délai d'acheminement identique au jeu.</p></section>
+  <section class="cache"><h2>Foyer</h2><p class="doux">Villageois : métier, humeur, repas. Consignes à l'intendant (appliquées en jeu avec délai).</p></section>
+  <section class="cache"><h2>Réserves</h2><p class="doux">Contenu et alertes de seuil.</p></section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
