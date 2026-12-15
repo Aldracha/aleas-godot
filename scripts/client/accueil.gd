@@ -27,6 +27,14 @@ func _ready() -> void:
 		_lancer_robot(args.get("adresse", "ws://127.0.0.1:%d" % Reseau.PORT), args.get("nom", "Robot"))
 		return
 	_construire_interface()
+	if args.has("skin"):
+		_skin.selected = max(0, SKINS.find(str(args.skin)))
+	if args.has("nom"):
+		_pseudo.text = str(args.nom)
+	if args.has("rejoindre"):   # connexion directe : --rejoindre ws://127.0.0.1:9080 --nom Jehan [--skin voyageuse]
+		_adresse.text = str(args.rejoindre)
+		_rejoindre.call_deferred()
+		return
 	if args.has("demo"):        # démarrage direct (tests, captures d'écran)
 		_pseudo.text = str(args.get("nom", "Jehan"))
 		_robots.value = int(args.get("robots", 6))
