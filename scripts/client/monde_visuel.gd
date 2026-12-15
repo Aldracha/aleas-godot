@@ -274,6 +274,20 @@ func _village() -> void:
 		hutte.position = Vector3(p.x, monde.hauteur(p.x, p.y) - 0.1, p.y)
 		hutte.rotation.y = -a + PI / 2.0
 		add_child(hutte)
+	var pnj: Dictionary = Donnees.village.pnj
+	for qui in ["marchande", "intendant"]:
+		var pq := monde.point(qui)
+		var decor := MeshInstance3D.new()
+		decor.mesh = Formes.mesh("etal" if qui == "marchande" else "panneau")
+		var dir := (v - pq).normalized()
+		decor.position = monde.position_3d(pq.x - dir.x * 1.6, pq.y - dir.y * 1.6)
+		decor.rotation.y = atan2(dir.x, dir.y)
+		add_child(decor)
+		var p := Personnage.creer(pnj[qui].skin, pnj[qui].nom)
+		p.position = monde.position_3d(pq.x, pq.y)
+		p.rotation.y = atan2(dir.x, dir.y)
+		p.etiquette.modulate = Color("f0e0b0")
+		add_child(p)
 	var veilleur := Personnage.creer("veilleur", "Le Veilleur")
 	var pv := monde.point("veilleur")
 	veilleur.position = monde.position_3d(pv.x, pv.y)
@@ -341,3 +355,38 @@ func regler_heure(heure: float) -> void:
 	var scintille := 1.4 + sin(Time.get_ticks_msec() / 90.0) * 0.15 + sin(Time.get_ticks_msec() / 37.0) * 0.1
 	for f in _feux:
 		f.light_energy = scintille * lerpf(2.2, 1.0, jour)
+
+
+# ================================================================ aperçu de construction
+var _fantome: MeshInstance3D
+var _mat_ok: StandardMaterial3D
+var _mat_non: StandardMaterial3D
+
+
+func fantome(type: String) -> MeshInstance3D:
+	if _fantome == null:
+		_fantome = MeshInstance3D.new()
+		_mat_ok = _mat_fantome(Color(0.3, 1.0, 0.4, 0.45))
+		_mat_non = _mat_fantome(Color(1.0, 0.3, 0.25, 0.45))
+		add_child(_fantome)
+	_fantome.mesh = Formes.mesh(type)
+	_fantome.visible = true
+	_fantome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return _fantome
+
+
+func fantome_valide(ok: bool) -> void:
+	_fantome.material_override = _mat_ok if ok else _mat_non
+
+
+func cacher_fantome() -> void:
+	if _fantome:
+		_fantome.visible = false
+
+
+static func _mat_fantome(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return m

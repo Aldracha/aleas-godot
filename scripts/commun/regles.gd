@@ -43,3 +43,48 @@ static func _bloque(monde: Monde, d: Dictionary, pos: Vector3, cible: Vector2) -
 		return false
 	var montee := monde.hauteur(cible.x, cible.y) - pos.y
 	return montee > 0.0 and rad_to_deg(atan(montee / dist)) > float(d.pente_max_degres)
+
+
+## Heure du jour (0-24) : le monde démarre à 8 h.
+static func heure(temps: float, duree_jour: float) -> float:
+	return fmod(8.0 + temps / duree_jour * 24.0, 24.0)
+
+
+static func jour(temps: float, duree_jour: float) -> int:
+	return int((temps / duree_jour * 24.0 + 8.0) / 24.0) + 1
+
+
+## Peut-on poser ce bâtiment ici ? Renvoie "" si oui, sinon la raison (affichée au joueur).
+## Utilisé par le client (aperçu vert/rouge) ET par le serveur (qui tranche).
+## `structures` : liste de dictionnaires {type, x, z} ; `ressource_presente` : Callable(id) -> bool.
+static func refus_pose(monde: Monde, structures: Array, ressource_presente: Callable, pos_joueur: Vector3,
+		type_recette: String, x: float, z: float) -> String:
+	var rec: Dictionary = Donnees.recettes.get(type_recette, {})
+	if not rec.has("place"):
+		return "Ceci ne se construit pas."
+	var r: float = float(rec.get("emprise", 1.5))
+	var V: Dictionary = Donnees.regles.village
+	if Vector2(pos_joueur.x, pos_joueur.z).distance_to(Vector2(x, z)) > float(V.distance_pose_max):
+		return "Trop loin de toi."
+	if Vector2(x, z).distance_to(monde.point("village")) < float(V.rayon_construction_interdite) + r:
+		return "Le village appartient à tous : construis en dehors."
+	var hmin := INF
+	var hmax := -INF
+	for i in 9:
+		var p := Vector2(x, z) + (Vector2.ZERO if i == 0 else Vector2.from_angle(TAU * i / 8.0) * r)
+		var h := monde.hauteur(p.x, p.y)
+		hmin = minf(hmin, h)
+		hmax = maxf(hmax, h)
+		if monde.profondeur_eau(p.x, p.y) > -0.15:
+			return "Le sol est trop humide ici."
+	if hmax - hmin > 0.6 + r * 0.25:
+		return "Le terrain est trop en pente."
+	for s in structures:
+		var rs: float = float(Donnees.recettes.get(s.type, {}).get("emprise", 1.5))
+		if Vector2(x, z).distance_to(Vector2(float(s.x), float(s.z))) < r + rs + 0.4:
+			return "Il y a déjà une construction ici."
+	for res in monde.ressources:
+		if absf(float(res[2]) - x) < r + 1.0 and absf(float(res[3]) - z) < r + 1.0:
+			if Vector2(x, z).distance_to(Vector2(res[2], res[3])) < r + 0.7 and ressource_presente.call(int(res[0])):
+				return "Dégage d'abord le terrain (arbre, rocher ou buisson)."
+	return ""

@@ -1,0 +1,153 @@
+{
+ "_note": "Village de départ : PNJ fixes, candidats au recrutement, commandes possibles de l'intendant.",
+ "nom": "le Village du Gué",
+ "pnj": {
+  "veilleur": {
+   "nom": "Le Veilleur",
+   "skin": "veilleur"
+  },
+  "marchande": {
+   "nom": "Berthe la marchande",
+   "skin": "robot_3"
+  },
+  "intendant": {
+   "nom": "Aldebert l'intendant",
+   "skin": "robot_2"
+  }
+ },
+ "candidats": [
+  {
+   "nom": "Gaspard",
+   "skin": "robot_0",
+   "trait": "bourru mais loyal",
+   "metier_prefere": "bucheron",
+   "talents": {
+    "abattage": 22
+   },
+   "phrase": "Donne-moi une hache et un toit, je te fais une forêt de bûches."
+  },
+  {
+   "nom": "Ysolde",
+   "skin": "robot_1",
+   "trait": "curieuse et bavarde",
+   "metier_prefere": "cueilleur",
+   "talents": {
+    "botanique": 18
+   },
+   "phrase": "Je connais chaque buisson de cette vallée. Enfin, presque."
+  },
+  {
+   "nom": "Thibaut",
+   "skin": "robot_2",
+   "trait": "silencieux",
+   "metier_prefere": "carrier",
+   "talents": {
+    "excavation": 20
+   },
+   "phrase": "…La pierre ne parle pas. Moi non plus."
+  },
+  {
+   "nom": "Aliénor",
+   "skin": "robot_3",
+   "trait": "rieuse",
+   "metier_prefere": "cuisinier",
+   "talents": {
+    "cuisine": 25
+   },
+   "phrase": "Un ventre vide fait de tristes villageois. Laisse-moi m'en charger."
+  },
+  {
+   "nom": "Perceval",
+   "skin": "voyageur",
+   "trait": "rêveur",
+   "metier_prefere": "bucheron",
+   "talents": {
+    "abattage": 8
+   },
+   "phrase": "On dit que les Veilleurs étaient des hommes, autrefois. Tu y crois ?"
+  },
+  {
+   "nom": "Mélisende",
+   "skin": "voyageuse",
+   "trait": "pragmatique",
+   "metier_prefere": "carrier",
+   "talents": {
+    "excavation": 12
+   },
+   "phrase": "Je travaille dur. Je mange beaucoup. C'est honnête, non ?"
+  }
+ ],
+ "metiers": {
+  "bucheron": {
+   "nom": "Bûcheron",
+   "ressources": [
+    "pin",
+    "chene"
+   ],
+   "talent": "abattage"
+  },
+  "carrier": {
+   "nom": "Carrier",
+   "ressources": [
+    "rocher"
+   ],
+   "talent": "excavation"
+  },
+  "cueilleur": {
+   "nom": "Cueilleur",
+   "ressources": [
+    "buisson_baies"
+   ],
+   "talent": "botanique"
+  },
+  "cuisinier": {
+   "nom": "Cuisinier",
+   "station": "feu_de_camp",
+   "talent": "cuisine"
+  }
+ },
+ "commandes": [
+  {
+   "objet": "Item_Res_Bois",
+   "qte": 20,
+   "bronze": 45,
+   "reputation": 4
+  },
+  {
+   "objet": "Item_Res_Pierre",
+   "qte": 15,
+   "bronze": 40,
+   "reputation": 4
+  },
+  {
+   "objet": "Item_Ali_Baies",
+   "qte": 12,
+   "bronze": 18,
+   "reputation": 3
+  },
+  {
+   "objet": "Item_Res_Corde",
+   "qte": 4,
+   "bronze": 30,
+   "reputation": 3
+  },
+  {
+   "objet": "Item_Ali_BaiesGrillees",
+   "qte": 3,
+   "bronze": 30,
+   "reputation": 5
+  },
+  {
+   "objet": "Item_Res_Fibre",
+   "qte": 10,
+   "bronze": 14,
+   "reputation": 2
+  },
+  {
+   "objet": "Item_Out_HachePierre",
+   "qte": 1,
+   "bronze": 22,
+   "reputation": 4
+  }
+ ]
+}

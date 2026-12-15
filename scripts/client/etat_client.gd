@@ -17,6 +17,15 @@ var monde: Monde
 var R: Dictionary
 var id := 0
 var pseudo := ""
+var cle := ""                     # identifiant du personnage (sert à reconnaître ses bâtiments)
+var bourse := 0
+var karma := 0.0
+var reputation := 0.0
+var talents: Array = []
+var niveaux := {}
+var points := 0
+var villageois: Array = []        # mes villageois : [{id, nom, metier, humeur}]
+var reserves := {}                # id de réserve -> contenu (celles qu'on a ouvertes / les siennes)
 var pos := Vector3.ZERO           # position prédite
 var pos_precedente := Vector3.ZERO
 var angle := 0.0
@@ -51,6 +60,7 @@ static func horloge() -> float:
 func recevoir_bienvenue(d: Dictionary) -> void:
 	id = int(d.id)
 	pseudo = d.pseudo
+	cle = d.get("cle", "")
 	pos = d.pos
 	pos_precedente = pos
 	temps_serveur = float(d.temps)
@@ -160,6 +170,13 @@ func recevoir_perso(d: Dictionary) -> void:
 		jauges[k] = float(d[k])
 	inventaire = d.inventaire
 	assis = d.assis
+	bourse = int(d.get("bourse", 0))
+	karma = float(d.get("karma", 0.0))
+	reputation = float(d.get("reputation", 0.0))
+	talents = d.get("talents", [])
+	niveaux = d.get("niveaux", {})
+	points = int(d.get("points", 0))
+	villageois = d.get("villageois", [])
 	perso_change.emit()
 
 
@@ -186,6 +203,8 @@ func recevoir_evenement(ev: Dictionary) -> void:
 		"dialogue":
 			if ev.qui == "Le Veilleur":
 				veilleur_vu = true
+		"reserve", "reserve_maj":
+			reserves[int(ev.id)] = ev.contenu
 	evenement.emit(ev)
 
 
@@ -198,7 +217,7 @@ func recevoir_teleporte(p: Vector3, ack: int) -> void:
 
 func _ajouter_autre(j: Dictionary) -> void:
 	var oid := int(j.id)
-	autres[oid] = {"nom": j.nom, "skin": j.skin, "tampon": [], "visible": false}
+	autres[oid] = {"nom": j.nom, "skin": j.skin, "pnj": j.get("pnj", false), "tampon": [], "visible": false}
 	joueur_arrive.emit(oid)
 
 

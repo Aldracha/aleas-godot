@@ -42,5 +42,96 @@
     "crier": 55,
     "emote": 20,
     "longueur_max": 220
+  },
+  "talents": {
+    "points_depart": 8,
+    "minutes_par_point": 20,
+    "plafond_sans_talent": 9,
+    "gain_par_action": 0.3,
+    "titres": [
+      "Apprenti",
+      "Compagnon",
+      "Artisan Novice",
+      "Artisan Confirmé",
+      "Artisan",
+      "Artisan Expert",
+      "Artisan Émérite",
+      "Artisan Honoré",
+      "Maître Artisan",
+      "Grand Maître Artisan"
+    ]
+  },
+  "village": {
+    "rayon_protege": 55,
+    "rayon_construction_interdite": 30,
+    "distance_pose_max": 9,
+    "reputation_recrutement": 10,
+    "humeur_depart": 60,
+    "cadence_villageois_s": 8.0
+  },
+  "reputation": {
+    "titres": [
+      [
+        -1000,
+        "Mal vu"
+      ],
+      [
+        0,
+        "Inconnu"
+      ],
+      [
+        10,
+        "Visage familier"
+      ],
+      [
+        30,
+        "Respecté"
+      ],
+      [
+        60,
+        "Honoré"
+      ],
+      [
+        90,
+        "Pilier du village"
+      ]
+    ],
+    "abattage_village": -2,
+    "vol": -5,
+    "commande": 0,
+    "villageois_parti": -5
+  },
+  "karma": {
+    "titres": [
+      [
+        -1000,
+        "Âme noire"
+      ],
+      [
+        -40,
+        "Âme trouble"
+      ],
+      [
+        -10,
+        "Âme incertaine"
+      ],
+      [
+        10,
+        "Âme claire"
+      ],
+      [
+        40,
+        "Âme lumineuse"
+      ]
+    ],
+    "abattage_village": -1,
+    "vol": -3,
+    "don": 1,
+    "commande": 1
+  },
+  "monnaie": {
+    "argent_en_bronze": 20,
+    "or_en_argent": 20,
+    "don_veilleur": 15
   }
 }

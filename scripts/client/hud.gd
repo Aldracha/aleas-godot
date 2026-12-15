@@ -1,18 +1,21 @@
 class_name Hud
 extends CanvasLayer
-## Interface en jeu : jauges, heure, sac et fabrication, chat RP, messages, dialogue, performances,
-## et commandes tactiles sur téléphone. Construite par code (pas de scène à maintenir à la main).
+## Interface en jeu : jauges, bourse, heure, panneaux (sac, personnage et talents, commerce, réserve),
+## chat RP, messages, dialogues à choix, performances, commandes tactiles. Construite par code.
 
 signal interagir
 signal quitter
+signal construire(recette: String)
 
 const COULEURS := {"vie": Color("c0453a"), "faim": Color("c58b3a"), "soif": Color("3a8cc5"), "energie": Color("8bbf4a"), "endurance": Color("e0e0d0")}
 const NOMS_JAUGES := {"vie": "Vie", "faim": "Faim", "soif": "Soif", "energie": "Énergie"}
+const NOMS_BRANCHES := {"artisanat": "Artisanat", "environnement": "Environnement", "scientifique": "Scientifique", "physique": "Physique", "art": "Art"}
 
 var etat: EtatClient
 var _barres := {}
 var _endurance: ProgressBar
 var _heure: Label
+var _bourse: Label
 var _invent: Label
 var _invite: Label
 var _chat_log: RichTextLabel
@@ -21,12 +24,17 @@ var _toast: Label
 var _toast_t := 0.0
 var _dialogue: PanelContainer
 var _dialogue_texte: RichTextLabel
+var _dialogue_choix: VBoxContainer
 var _dialogue_lignes: Array = []
-var _sac: PanelContainer
-var _sac_liste: VBoxContainer
+var _dialogue_options: Array = []
+var _panneau: PanelContainer
+var _panneau_liste: VBoxContainer
+var _mode := ""                 # "sac", "perso", "commerce", "reserve"
+var _commerce: Dictionary = {}
+var _reserve_id := -1
+var _branche := "environnement"
 var _perf: Label
 var joystick: Joystick
-var _btn_tactiles: Control
 
 
 func _init(p_etat: EtatClient) -> void:
@@ -49,7 +57,7 @@ func _ready() -> void:
 	rafraichir_perso()
 
 
-# ---------------------------------------------------------------- construction
+# ---------------------------------------------------------------- construction de l'interface
 func _style(fond := Color(0.08, 0.09, 0.08, 0.72)) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = fond
@@ -100,33 +108,22 @@ func _jauges(racine: Control) -> void:
 	_heure.add_theme_font_size_override("font_size", 13)
 	_heure.modulate = Color(1, 1, 1, 0.8)
 	v.add_child(_heure)
+	_bourse = Label.new()
+	_bourse.add_theme_font_size_override("font_size", 13)
+	_bourse.modulate = Color("e8d090")
+	v.add_child(_bourse)
 
 
 func _bas(racine: Control) -> void:
-	_invite = Label.new()
-	_invite.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_invite.position = Vector2(-300, -110)
-	_invite.size = Vector2(600, 30)
-	_invite.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_invite.add_theme_font_size_override("font_size", 18)
-	_invite.add_theme_color_override("font_outline_color", Color.BLACK)
-	_invite.add_theme_constant_override("outline_size", 6)
-	racine.add_child(_invite)
-	_invent = Label.new()
-	_invent.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_invent.position = Vector2(-360, -64)
-	_invent.size = Vector2(720, 40)
-	_invent.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_invite = _etiquette_centree(racine, Vector2(-330, -110), Vector2(660, 30), 18)
+	_invent = _etiquette_centree(racine, Vector2(-380, -64), Vector2(760, 40), 14)
 	_invent.autowrap_mode = TextServer.AUTOWRAP_WORD
-	_invent.add_theme_font_size_override("font_size", 14)
-	_invent.add_theme_color_override("font_outline_color", Color.BLACK)
-	_invent.add_theme_constant_override("outline_size", 5)
-	racine.add_child(_invent)
 	_toast = Label.new()
 	_toast.set_anchors_preset(Control.PRESET_CENTER)
-	_toast.position = Vector2(-300, 60)
-	_toast.size = Vector2(600, 30)
+	_toast.position = Vector2(-320, 60)
+	_toast.size = Vector2(640, 30)
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast.autowrap_mode = TextServer.AUTOWRAP_WORD
 	_toast.add_theme_color_override("font_color", Color("f0b060"))
 	_toast.add_theme_color_override("font_outline_color", Color.BLACK)
 	_toast.add_theme_constant_override("outline_size", 6)
@@ -138,8 +135,21 @@ func _bas(racine: Control) -> void:
 	_perf.size = Vector2(238, 120)
 	_perf.add_theme_font_size_override("font_size", 12)
 	_perf.add_theme_stylebox_override("normal", _style())
-	_perf.visible = OS.has_feature("web") or OS.is_debug_build()
+	_perf.visible = OS.has_feature("web")
 	racine.add_child(_perf)
+
+
+func _etiquette_centree(racine: Control, pos: Vector2, taille: Vector2, police: int) -> Label:
+	var l := Label.new()
+	l.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	l.position = pos
+	l.size = taille
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", police)
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.add_theme_constant_override("outline_size", 6)
+	racine.add_child(l)
+	return l
 
 
 func _chat(racine: Control) -> void:
@@ -169,32 +179,36 @@ func _chat(racine: Control) -> void:
 
 func _panneaux(racine: Control) -> void:
 	_dialogue = PanelContainer.new()
-	_dialogue.add_theme_stylebox_override("panel", _style(Color(0.06, 0.06, 0.1, 0.9)))
+	_dialogue.add_theme_stylebox_override("panel", _style(Color(0.06, 0.06, 0.1, 0.92)))
 	_dialogue.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_dialogue.position = Vector2(-330, -260)
-	_dialogue.size = Vector2(660, 130)
+	_dialogue.position = Vector2(-340, -300)
+	_dialogue.size = Vector2(680, 150)
 	_dialogue.visible = false
 	racine.add_child(_dialogue)
+	var dv := VBoxContainer.new()
+	_dialogue.add_child(dv)
 	_dialogue_texte = RichTextLabel.new()
 	_dialogue_texte.bbcode_enabled = true
 	_dialogue_texte.fit_content = true
 	_dialogue_texte.add_theme_font_size_override("normal_font_size", 16)
-	_dialogue.add_child(_dialogue_texte)
-	_dialogue.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: dialogue_suivant())
+	dv.add_child(_dialogue_texte)
+	_dialogue_choix = VBoxContainer.new()
+	dv.add_child(_dialogue_choix)
+	_dialogue.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and _dialogue_options.is_empty(): dialogue_suivant())
 
-	_sac = PanelContainer.new()
-	_sac.add_theme_stylebox_override("panel", _style(Color(0.08, 0.08, 0.07, 0.92)))
-	_sac.set_anchors_preset(Control.PRESET_CENTER)
-	_sac.position = Vector2(-240, -220)
-	_sac.size = Vector2(480, 440)
-	_sac.visible = false
-	racine.add_child(_sac)
+	_panneau = PanelContainer.new()
+	_panneau.add_theme_stylebox_override("panel", _style(Color(0.08, 0.08, 0.07, 0.94)))
+	_panneau.set_anchors_preset(Control.PRESET_CENTER)
+	_panneau.position = Vector2(-300, -250)
+	_panneau.size = Vector2(600, 500)
+	_panneau.visible = false
+	racine.add_child(_panneau)
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_sac.add_child(sc)
-	_sac_liste = VBoxContainer.new()
-	_sac_liste.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sc.add_child(_sac_liste)
+	_panneau.add_child(sc)
+	_panneau_liste = VBoxContainer.new()
+	_panneau_liste.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(_panneau_liste)
 
 
 func _tactile(racine: Control) -> void:
@@ -203,19 +217,20 @@ func _tactile(racine: Control) -> void:
 	joystick.position = Vector2(30, -230)
 	joystick.size = Vector2(200, 200)
 	racine.add_child(joystick)
-	_btn_tactiles = VBoxContainer.new()
-	_btn_tactiles.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_btn_tactiles.position = Vector2(-150, -330)
-	_btn_tactiles.size = Vector2(130, 310)
-	racine.add_child(_btn_tactiles)
+	var boutons := VBoxContainer.new()
+	boutons.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	boutons.position = Vector2(-150, -390)
+	boutons.size = Vector2(130, 370)
+	racine.add_child(boutons)
 	for b in [["Agir", func(): interagir.emit()], ["Courir", func(): Reseau.entree_course = not Reseau.entree_course],
-			["Sac", basculer_sac], ["Parler", ouvrir_chat], ["S'asseoir", func(): Reseau.action("s_asseoir", 0)]]:
+			["Sac", func(): basculer("sac")], ["Perso", func(): basculer("perso")], ["Parler", ouvrir_chat],
+			["S'asseoir", func(): Reseau.action("s_asseoir", 0)]]:
 		var btn := Button.new()
 		btn.text = b[0]
 		btn.custom_minimum_size = Vector2(130, 54)
 		btn.add_theme_font_size_override("font_size", 20)
 		btn.pressed.connect(b[1])
-		_btn_tactiles.add_child(btn)
+		boutons.add_child(btn)
 	_chat_log.get_parent().get_parent().position = Vector2(12, -470)
 
 
@@ -228,8 +243,8 @@ func _process(delta: float) -> void:
 	_endurance.value = etat.jauges.endurance
 	_endurance.visible = etat.jauges.endurance < 99.0
 	var t := etat.temps_estime()
-	var h := fmod(8.0 + t / etat.duree_jour * 24.0, 24.0)
-	_heure.text = "Jour %d — %02d:%02d" % [int((t / etat.duree_jour * 24.0 + 8.0) / 24.0) + 1, int(h), int(fmod(h, 1.0) * 60)]
+	var h := Regles.heure(t, etat.duree_jour)
+	_heure.text = "Jour %d — %02d:%02d" % [Regles.jour(t, etat.duree_jour), int(h), int(fmod(h, 1.0) * 60)]
 	if _toast_t > 0.0:
 		_toast_t -= delta
 		_toast.modulate.a = clampf(_toast_t, 0.0, 1.0)
@@ -250,14 +265,15 @@ func rafraichir_perso() -> void:
 	var parts := []
 	for o in etat.inventaire:
 		parts.append("%s ×%d" % [Donnees.nom_objet(o), etat.inventaire[o]])
-	_invent.text = "   ·   ".join(parts) if not parts.is_empty() else "(sac vide — Tab pour le sac et la fabrication)"
-	if _sac.visible:
-		_remplir_sac()
+	_invent.text = "   ·   ".join(parts) if not parts.is_empty() else "(sac vide — Tab : sac et construction · K : personnage et talents)"
+	_bourse.text = "Bourse : %s" % Donnees.monnaie(etat.bourse)
+	if _panneau.visible and _mode in ["sac", "perso", "commerce", "reserve"]:
+		_remplir()
 
 
 func toast(texte: String) -> void:
 	_toast.text = texte
-	_toast_t = 2.5
+	_toast_t = 3.0
 
 
 func journal(bbcode: String) -> void:
@@ -291,25 +307,58 @@ func afficher_evenement(ev: Dictionary) -> void:
 			journal("[color=#808080]Quelqu'un arrive dans la vallée.[/color]")
 		"dialogue":
 			_dialogue_lignes = ev.lignes.duplicate()
+			_dialogue_options = ev.get("choix", [])
 			_dialogue_texte.set_meta("qui", ev.qui)
 			dialogue_suivant()
+		"commerce":
+			_commerce = ev
+			_ouvrir("commerce")
+		"reserve":
+			_reserve_id = int(ev.id)
+			_panneau.set_meta("reserve", ev)
+			_ouvrir("reserve")
+		"reserve_maj":
+			if _mode == "reserve" and int(ev.id) == _reserve_id and _panneau.visible:
+				_remplir()
 
 
 static func _echapper(t: String) -> String:
 	return t.replace("[", "(").replace("]", ")")
 
 
+# ---------------------------------------------------------------- dialogues (avec choix)
 func dialogue_ouvert() -> bool:
 	return _dialogue.visible
 
 
 func dialogue_suivant() -> void:
+	for c in _dialogue_choix.get_children():
+		c.queue_free()
 	if _dialogue_lignes.is_empty():
 		_dialogue.visible = false
 		return
 	_dialogue.visible = true
-	_dialogue_texte.text = "[color=#b0b8ff][b]%s[/b][/color]\n%s\n[right][color=#808080][font_size=12]E ou clic : suite[/font_size][/color][/right]" % [
-		_dialogue_texte.get_meta("qui"), _dialogue_lignes.pop_front()]
+	var ligne: String = _dialogue_lignes.pop_front()
+	var fin := _dialogue_lignes.is_empty()
+	var suite := "" if fin and not _dialogue_options.is_empty() else "\n[right][color=#808080][font_size=12]E ou clic : %s[/font_size][/color][/right]" % ("fermer" if fin else "suite")
+	_dialogue_texte.text = "[color=#b0b8ff][b]%s[/b][/color]\n%s%s" % [_echapper(_dialogue_texte.get_meta("qui")), _echapper(ligne), suite]
+	if fin and not _dialogue_options.is_empty():
+		for c in _dialogue_options:
+			var b := Button.new()
+			b.text = c.texte
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			b.pressed.connect(func():
+				_dialogue.visible = false
+				_dialogue_options = []
+				Reseau.action_ext(c.type, c.args))
+			_dialogue_choix.add_child(b)
+		var fermer := Button.new()
+		fermer.text = "Au revoir"
+		fermer.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		fermer.pressed.connect(func():
+			_dialogue.visible = false
+			_dialogue_options = [])
+		_dialogue_choix.add_child(fermer)
 
 
 # ---------------------------------------------------------------- chat
@@ -337,72 +386,219 @@ func _envoyer_chat(t: String) -> void:
 	Reseau.chat(mode, t)
 
 
-# ---------------------------------------------------------------- sac et fabrication
-func sac_ouvert() -> bool:
-	return _sac.visible
+# ---------------------------------------------------------------- panneaux
+func panneau_ouvert() -> bool:
+	return _panneau.visible
 
 
-func basculer_sac() -> void:
-	_sac.visible = not _sac.visible
-	if _sac.visible:
-		_remplir_sac()
+func fermer_panneau() -> void:
+	_panneau.visible = false
+	_mode = ""
+
+
+func basculer(mode: String) -> void:
+	if _panneau.visible and _mode == mode:
+		fermer_panneau()
+	else:
+		_ouvrir(mode)
+
+
+func _ouvrir(mode: String) -> void:
+	_mode = mode
+	_panneau.visible = true
+	_remplir()
+
+
+func _remplir() -> void:
+	for c in _panneau_liste.get_children():
+		c.queue_free()
+	match _mode:
+		"sac":
+			_remplir_sac()
+		"perso":
+			_remplir_perso()
+		"commerce":
+			_remplir_commerce()
+		"reserve":
+			_remplir_reserve()
 
 
 func _remplir_sac() -> void:
-	for c in _sac_liste.get_children():
-		c.queue_free()
-	_titre_sac("Sac")
+	_titre("Sac — %s" % Donnees.monnaie(etat.bourse))
 	var cles := Donnees.objets.keys()
 	if etat.inventaire.is_empty():
-		_ligne_sac("Rien pour l'instant.", "", Callable())
+		_ligne("Rien pour l'instant.", [])
 	for o in etat.inventaire:
 		var def: Dictionary = Donnees.objets.get(o, {})
 		var idx := cles.find(o)
-		_ligne_sac("%s ×%d" % [Donnees.nom_objet(o), etat.inventaire[o]], "Manger" if def.has("faim") else "",
-			func(): Reseau.action("manger", idx))
-	_titre_sac("Fabriquer")
+		var boutons := []
+		if def.has("faim") or def.has("soif"):
+			boutons.append(["Consommer", func(): Reseau.action("manger", idx)])
+		var proche := _joueur_proche()
+		if proche >= 0:
+			boutons.append(["Donner 1", func(): Reseau.action_ext("donner", [proche, idx, 1])])
+		_ligne("%s ×%d" % [Donnees.nom_objet(o), etat.inventaire[o]], boutons)
+	_titre("Fabriquer")
 	var rk := Donnees.recettes.keys()
 	for r in rk:
 		var rec: Dictionary = Donnees.recettes[r]
-		var ok := true
-		var ing := []
-		for o in rec.ingredients:
-			var a := int(etat.inventaire.get(o, 0))
-			ok = ok and a >= int(rec.ingredients[o])
-			ing.append("%s %d/%d" % [Donnees.nom_objet(o).to_lower(), a, int(rec.ingredients[o])])
-		var info := "%s — %s%s" % [rec.nom, ", ".join(ing), " (près d'un feu)" if rec.has("station") else ""]
-		var i := rk.find(r)
-		_ligne_sac(info, "Fabriquer" if ok else "", func(): Reseau.action("fabriquer", i))
-	_titre_sac("")
-	_ligne_sac("Se reposer (l'énergie revient plus vite assis, près d'un feu ou sous un abri)", "Se lever" if etat.assis else "S'asseoir",
-		func(): Reseau.action("s_asseoir", 0))
-	_ligne_sac("Quitter la vallée (retour à l'accueil)", "Quitter", func(): quitter.emit())
+		if rec.has("place"):
+			continue
+		_ligne_recette(r, rec, ["Fabriquer", func(): Reseau.action("fabriquer", rk.find(r))])
+	_titre("Construire")
+	for r in rk:
+		var rec: Dictionary = Donnees.recettes[r]
+		if rec.has("place"):
+			_ligne_recette(r, rec, ["Placer…", func():
+				fermer_panneau()
+				construire.emit(r)])
+	_titre("")
+	_ligne("Se reposer (l'énergie revient plus vite assis, près d'un feu ou sous un toit)", [["Se lever" if etat.assis else "S'asseoir", func(): Reseau.action("s_asseoir", 0)]])
+	_ligne("Quitter la vallée (retour à l'accueil)", [["Quitter", func(): quitter.emit()]])
 
 
-func _titre_sac(t: String) -> void:
+func _ligne_recette(_id: String, rec: Dictionary, bouton: Array) -> void:
+	var ok := true
+	var ing := []
+	for o in rec.ingredients:
+		var a := int(etat.inventaire.get(o, 0))
+		ok = ok and a >= int(rec.ingredients[o])
+		ing.append("%s %d/%d" % [Donnees.nom_objet(o).to_lower(), a, int(rec.ingredients[o])])
+	var info := "%s — %s" % [rec.nom, ", ".join(ing)]
+	if rec.has("station"):
+		info += " (près d'un feu)"
+	if rec.has("talent"):
+		var a_talent: bool = rec.talent in etat.talents
+		ok = ok and a_talent
+		info += " · talent : %s%s" % [Donnees.nom_talent(rec.talent), "" if a_talent else " (à débloquer)"]
+	_ligne(info, [bouton] if ok else [])
+
+
+func _remplir_perso() -> void:
+	var R: Dictionary = Donnees.regles
+	_titre(etat.pseudo)
+	_ligne("Bourse : %s" % Donnees.monnaie(etat.bourse), [])
+	_ligne("Réputation au village : %s (%d)" % [Donnees.titre_seuil(R.reputation.titres, etat.reputation), int(etat.reputation)], [])
+	_ligne("Karma : %s (%d)" % [Donnees.titre_seuil(R.karma.titres, etat.karma), int(etat.karma)], [])
+	if not etat.villageois.is_empty():
+		_titre("Mon foyer")
+		for v in etat.villageois:
+			var metier: String = Donnees.village.metiers.get(v.metier, {}).get("nom", "sans métier")
+			_ligne("%s — %s, humeur %d/100" % [v.nom, metier, int(v.humeur)], [])
+	_titre("Talents — %d point%s à dépenser" % [etat.points, "s" if etat.points > 1 else ""])
+	_ligne("Primaire 3 points · secondaire 2 · tertiaire 1 · Éducation 2. Sans le talent, on progresse jusqu'à Apprenti (9). Un point de plus toutes les %d minutes de jeu." % int(R.talents.minutes_par_point), [])
+	var onglets := HBoxContainer.new()
+	for b in NOMS_BRANCHES:
+		var bt := Button.new()
+		bt.text = NOMS_BRANCHES[b]
+		bt.toggle_mode = true
+		bt.button_pressed = b == _branche
+		bt.pressed.connect(func():
+			_branche = b
+			_remplir())
+		onglets.add_child(bt)
+	_panneau_liste.add_child(onglets)
+	for id in Donnees.talents:
+		var t: Dictionary = Donnees.talents[id]
+		if t.branche != _branche:
+			continue
+		var niveau := float(etat.niveaux.get(id, 0.0))
+		var acquis: bool = id in etat.talents
+		var marge := "      " if t.type in ["secondaire", "tertiaire"] else ("   ✦ " if t.type == "synergie" else "")
+		var texte := "%s%s (%s, %d pt)" % [marge, t.nom, t.type, int(t.cout)]
+		if acquis or niveau > 0.0:
+			texte += " — %s %d" % [Progression.titre(niveau), int(niveau)]
+		var boutons := []
+		if acquis:
+			texte += "  ✔"
+		else:
+			var refus := Progression.refus_deblocage(etat.talents, etat.points, id)
+			if refus == "":
+				boutons.append(["Débloquer", func(): Reseau.action_ext("debloquer", [id])])
+			else:
+				texte += "\n" + marge + "      [%s]" % refus
+		var l := _ligne(texte, boutons)
+		l.tooltip_text = t.definition
+		if acquis:
+			l.modulate = Color("c8f0b0")
+		elif boutons.is_empty():
+			l.modulate = Color(1, 1, 1, 0.55)
+
+
+func _remplir_commerce() -> void:
+	_titre("Étal de Berthe — ta bourse : %s" % Donnees.monnaie(etat.bourse))
+	_ligne("Berthe peut encore dépenser %s aujourd'hui." % Donnees.monnaie(int(_commerce.get("bourse_marchande", 0))), [])
+	var cles := Donnees.objets.keys()
+	_titre("Acheter")
+	for a in _commerce.get("articles", []):
+		if a.vend:
+			var idx := cles.find(a.objet)
+			_ligne("%s — %s" % [Donnees.nom_objet(a.objet), Donnees.monnaie(int(a.prix_achat))],
+				[["Acheter", func(): Reseau.action_ext("acheter", [idx, 1])]])
+	_titre("Vendre")
+	for a in _commerce.get("articles", []):
+		if a.achete and int(etat.inventaire.get(a.objet, 0)) > 0:
+			var idx := cles.find(a.objet)
+			var n := int(etat.inventaire[a.objet])
+			_ligne("%s ×%d — %s pièce" % [Donnees.nom_objet(a.objet), n, Donnees.monnaie(int(a.prix_vente))],
+				[["Vendre 1", func(): Reseau.action_ext("vendre", [idx, 1])], ["Tout", func(): Reseau.action_ext("vendre", [idx, n])]])
+
+
+func _remplir_reserve() -> void:
+	var ev: Dictionary = _panneau.get_meta("reserve", {})
+	var contenu: Dictionary = etat.reserves.get(_reserve_id, {})
+	var a_moi: bool = ev.get("a_moi", false)
+	_titre("Réserve de %s%s" % [ev.get("proprio", "?"), "" if a_moi else " — se servir ici, c'est voler"])
+	var cles := Donnees.objets.keys()
+	if contenu.is_empty():
+		_ligne("Vide.", [])
+	for o in contenu:
+		var idx := cles.find(o)
+		var n := int(contenu[o])
+		_ligne("%s ×%d" % [Donnees.nom_objet(o), n], [["Prendre 1", func(): Reseau.action_ext("retirer", [_reserve_id, idx, 1])],
+			["Tout", func(): Reseau.action_ext("retirer", [_reserve_id, idx, n])]])
+	_titre("Déposer depuis le sac")
+	for o in etat.inventaire:
+		var idx := cles.find(o)
+		var n := int(etat.inventaire[o])
+		_ligne("%s ×%d" % [Donnees.nom_objet(o), n], [["Déposer 1", func(): Reseau.action_ext("deposer", [_reserve_id, idx, 1])],
+			["Tout", func(): Reseau.action_ext("deposer", [_reserve_id, idx, n])]])
+
+
+func _joueur_proche() -> int:
+	for oid in etat.autres:
+		if etat.autres[oid].get("pnj", false):
+			continue
+		var pa := etat.position_autre(oid)
+		if not pa.is_empty() and pa[0].distance_to(etat.pos) < 3.0:
+			return oid
+	return -1
+
+
+func _titre(t: String) -> void:
 	var l := Label.new()
 	l.text = t
 	l.add_theme_font_size_override("font_size", 18)
 	l.modulate = Color("e8d090")
-	_sac_liste.add_child(l)
+	_panneau_liste.add_child(l)
 
 
-func _ligne_sac(texte: String, bouton: String, action: Callable) -> void:
+func _ligne(texte: String, boutons: Array) -> Control:
 	var h := HBoxContainer.new()
 	var l := Label.new()
 	l.text = texte
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.add_theme_font_size_override("font_size", 14)
+	l.mouse_filter = Control.MOUSE_FILTER_PASS
 	h.add_child(l)
-	if bouton != "":
-		var b := Button.new()
-		b.text = bouton
-		b.pressed.connect(func():
-			action.call()
-			get_tree().create_timer(0.3).timeout.connect(func(): if _sac.visible: _remplir_sac()))
-		h.add_child(b)
-	_sac_liste.add_child(h)
+	for b in boutons:
+		var bt := Button.new()
+		bt.text = b[0]
+		bt.pressed.connect(b[1])
+		h.add_child(bt)
+	_panneau_liste.add_child(h)
+	return h
 
 
 func basculer_perf() -> void:

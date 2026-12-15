@@ -1,11 +1,78 @@
 {
-  "_note": "Format inspiré du GDD v0.2 §10.1 (Item_Type_Nom). Phase 0 : sous-ensemble minimal.",
-  "Item_Res_Bois": {"nom": "Bois", "type": "Ressource", "stack": 50, "poids": 1.2},
-  "Item_Res_Pierre": {"nom": "Pierre", "type": "Ressource", "stack": 50, "poids": 1.5},
-  "Item_Res_Fibre": {"nom": "Fibres végétales", "type": "Ressource", "stack": 50, "poids": 0.1},
-  "Item_Ali_Baies": {"nom": "Baies sauvages", "type": "Alimentation", "stack": 30, "poids": 0.05, "faim": 8, "soif": 2},
-  "Item_Ali_BaiesGrillees": {"nom": "Galette de baies", "type": "Alimentation", "stack": 20, "poids": 0.1, "faim": 22},
-  "Item_Out_HachePierre": {"nom": "Hache de pierre", "type": "Outil", "stack": 1, "poids": 1.6, "durabilite": 60},
-  "Item_Vet_TuniqueVeilleur": {"nom": "Tunique du Veilleur", "type": "Vêtement", "stack": 1, "poids": 0.6},
-  "Item_Mon_Bronze": {"nom": "Pièce de bronze", "type": "Monnaie", "stack": 999, "poids": 0.01}
+ "_note": "Format inspiré du GDD v0.2 §10.1 (Item_Type_Nom). 'force' = multiplicateur de récolte des outils. La monnaie n'est pas un objet : c'est la bourse (en pièces de bronze).",
+ "Item_Res_Bois": {
+  "nom": "Bois",
+  "type": "Ressource",
+  "stack": 50,
+  "poids": 1.2
+ },
+ "Item_Res_Pierre": {
+  "nom": "Pierre",
+  "type": "Ressource",
+  "stack": 50,
+  "poids": 1.5
+ },
+ "Item_Res_Fibre": {
+  "nom": "Fibres végétales",
+  "type": "Ressource",
+  "stack": 50,
+  "poids": 0.1
+ },
+ "Item_Ali_Baies": {
+  "nom": "Baies sauvages",
+  "type": "Alimentation",
+  "stack": 30,
+  "poids": 0.05,
+  "faim": 8,
+  "soif": 2
+ },
+ "Item_Ali_BaiesGrillees": {
+  "nom": "Galette de baies",
+  "type": "Alimentation",
+  "stack": 20,
+  "poids": 0.1,
+  "faim": 22
+ },
+ "Item_Out_HachePierre": {
+  "nom": "Hache de pierre",
+  "type": "Outil",
+  "stack": 1,
+  "poids": 1.6,
+  "durabilite": 60,
+  "force": 2
+ },
+ "Item_Vet_TuniqueVeilleur": {
+  "nom": "Tunique du Veilleur",
+  "type": "Vêtement",
+  "stack": 1,
+  "poids": 0.6
+ },
+ "Item_Res_Corde": {
+  "nom": "Corde de fibres",
+  "type": "Ressource",
+  "stack": 30,
+  "poids": 0.3
+ },
+ "Item_Ali_Pain": {
+  "nom": "Pain de seigle",
+  "type": "Alimentation",
+  "stack": 10,
+  "poids": 0.4,
+  "faim": 32
+ },
+ "Item_Ali_OutreEau": {
+  "nom": "Outre d'eau",
+  "type": "Alimentation",
+  "stack": 5,
+  "poids": 1.0,
+  "soif": 35,
+  "faim": 0
+ },
+ "Item_Out_HacheFer": {
+  "nom": "Hache de fer",
+  "type": "Outil",
+  "stack": 1,
+  "poids": 2.0,
+  "force": 3
+ }
 }

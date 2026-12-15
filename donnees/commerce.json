@@ -1,0 +1,48 @@
+{
+ "_note": "Marchande du village. prix = prix de base en pièces de bronze ; vend = la marchande en vend ; achete = elle en rachète. Les prix réels dépendent de la réputation.",
+ "bourse_marchande_par_jour": 250,
+ "articles": {
+  "Item_Res_Bois": {
+   "prix": 2,
+   "achete": true
+  },
+  "Item_Res_Pierre": {
+   "prix": 2,
+   "achete": true
+  },
+  "Item_Res_Fibre": {
+   "prix": 1,
+   "achete": true
+  },
+  "Item_Res_Corde": {
+   "prix": 5,
+   "achete": true,
+   "vend": true
+  },
+  "Item_Ali_Baies": {
+   "prix": 1,
+   "achete": true
+  },
+  "Item_Ali_BaiesGrillees": {
+   "prix": 6,
+   "achete": true
+  },
+  "Item_Ali_Pain": {
+   "prix": 8,
+   "vend": true
+  },
+  "Item_Ali_OutreEau": {
+   "prix": 6,
+   "vend": true
+  },
+  "Item_Out_HachePierre": {
+   "prix": 14,
+   "achete": true,
+   "vend": true
+  },
+  "Item_Out_HacheFer": {
+   "prix": 70,
+   "vend": true
+  }
+ }
+}

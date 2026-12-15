@@ -1,7 +1,91 @@
 {
-  "_note": "Recettes de la phase 0. 'place' = structure posée devant le joueur ; 'station' = structure qu'il faut avoir à portée.",
-  "hache_pierre": {"nom": "Hache de pierre", "ingredients": {"Item_Res_Bois": 2, "Item_Res_Pierre": 2, "Item_Res_Fibre": 1}, "produit": {"Item_Out_HachePierre": 1}},
-  "feu_de_camp": {"nom": "Feu de camp", "ingredients": {"Item_Res_Bois": 5, "Item_Res_Pierre": 4}, "place": "feu_de_camp"},
-  "abri": {"nom": "Abri de branches", "ingredients": {"Item_Res_Bois": 12, "Item_Res_Fibre": 3}, "place": "abri"},
-  "galette_baies": {"nom": "Galette de baies", "ingredients": {"Item_Ali_Baies": 4}, "produit": {"Item_Ali_BaiesGrillees": 1}, "station": "feu_de_camp"}
+ "_note": "Recettes. 'place' = bâtiment posé (mode construction) ; 'emprise' = rayon au sol en m ; 'talent' = compétence débloquée requise ; 'xp' = compétence qui progresse ; 'station' = bâtiment à portée.",
+ "corde": {
+  "nom": "Corde de fibres",
+  "ingredients": {
+   "Item_Res_Fibre": 3
+  },
+  "produit": {
+   "Item_Res_Corde": 1
+  },
+  "xp": "tissage"
+ },
+ "hache_pierre": {
+  "nom": "Hache de pierre",
+  "ingredients": {
+   "Item_Res_Bois": 2,
+   "Item_Res_Pierre": 2,
+   "Item_Res_Corde": 1
+  },
+  "produit": {
+   "Item_Out_HachePierre": 1
+  },
+  "xp": "taille_de_pierre"
+ },
+ "galette_baies": {
+  "nom": "Galette de baies",
+  "ingredients": {
+   "Item_Ali_Baies": 4
+  },
+  "produit": {
+   "Item_Ali_BaiesGrillees": 1
+  },
+  "station": "feu_de_camp",
+  "xp": "cuisine"
+ },
+ "feu_de_camp": {
+  "nom": "Feu de camp",
+  "ingredients": {
+   "Item_Res_Bois": 5,
+   "Item_Res_Pierre": 4
+  },
+  "place": "feu_de_camp",
+  "emprise": 1.2
+ },
+ "abri": {
+  "nom": "Abri de branches",
+  "ingredients": {
+   "Item_Res_Bois": 12,
+   "Item_Res_Fibre": 3
+  },
+  "place": "abri",
+  "emprise": 1.8,
+  "xp": "assemblage_de_charpente"
+ },
+ "reserve": {
+  "nom": "Réserve",
+  "ingredients": {
+   "Item_Res_Bois": 16,
+   "Item_Res_Corde": 2
+  },
+  "place": "reserve",
+  "emprise": 1.4,
+  "talent": "travail_du_bois",
+  "xp": "travail_du_bois"
+ },
+ "cabane": {
+  "nom": "Cabane (2 lits)",
+  "ingredients": {
+   "Item_Res_Bois": 40,
+   "Item_Res_Pierre": 12,
+   "Item_Res_Corde": 4
+  },
+  "place": "cabane",
+  "emprise": 3.0,
+  "talent": "assemblage_de_charpente",
+  "xp": "assemblage_de_charpente",
+  "lits": 2
+ },
+ "atelier": {
+  "nom": "Atelier",
+  "ingredients": {
+   "Item_Res_Bois": 30,
+   "Item_Res_Pierre": 8,
+   "Item_Res_Corde": 2
+  },
+  "place": "atelier",
+  "emprise": 2.6,
+  "talent": "menuiserie",
+  "xp": "menuiserie"
+ }
 }

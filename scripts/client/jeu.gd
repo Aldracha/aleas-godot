@@ -19,6 +19,10 @@ var _grille := {}              # case de 8 m -> [id de ressource]
 var _interaction := []         # [type, cible, texte]
 var _acc_interaction := 0.0
 var _heure_forcee := -1.0
+var _construction := ""        # recette en cours de placement ("" = pas en mode construction)
+var _cons_angle := 0.0
+var _cons_pos := Vector2.ZERO
+var _cons_ok := false
 
 
 func _ready() -> void:
@@ -40,6 +44,7 @@ func _ready() -> void:
 	add_child(hud)
 	hud.interagir.connect(_interagir)
 	hud.quitter.connect(_quitter)
+	hud.construire.connect(_entrer_construction)
 	for r in monde.ressources:
 		var c := Vector2i(int(r[2]) >> 3, int(r[3]) >> 3)
 		if not _grille.has(c):
@@ -90,7 +95,7 @@ func _definir_touches() -> void:
 	var touches := {
 		"avancer": [KEY_W, KEY_UP], "reculer": [KEY_S, KEY_DOWN], "gauche": [KEY_A, KEY_LEFT], "droite": [KEY_D, KEY_RIGHT],
 		"courir": [KEY_SHIFT], "interagir": [KEY_E], "sac": [KEY_TAB, KEY_I], "assis": [KEY_C], "parler": [KEY_ENTER, KEY_KP_ENTER],
-		"tourner_g": [KEY_Q], "tourner_d": [KEY_R], "perf": [KEY_F3], "menu": [KEY_ESCAPE],
+		"tourner_g": [KEY_Q], "tourner_d": [KEY_R], "perf": [KEY_F3], "menu": [KEY_ESCAPE], "perso": [KEY_K],
 	}
 	for action in touches:
 		if InputMap.has_action(action):
@@ -126,7 +131,9 @@ func _process(delta: float) -> void:
 	_camera(delta)
 	visuel.regler_heure(_heure_forcee if _heure_forcee >= 0.0 else fmod(8.0 + etat.temps_estime() / etat.duree_jour * 24.0, 24.0))
 	_acc_interaction += delta
-	if _acc_interaction > 0.15:
+	if _construction != "":
+		_maj_construction()
+	elif _acc_interaction > 0.15:
 		_acc_interaction = 0.0
 		_chercher_interaction()
 
@@ -138,10 +145,11 @@ func _entrees(delta: float) -> void:
 		dir = Vector2(Input.get_axis("gauche", "droite"), Input.get_axis("reculer", "avancer"))
 		if hud.joystick and hud.joystick.direction.length() > 0.1:
 			dir = Vector2(hud.joystick.direction.x, -hud.joystick.direction.y)
-		if Input.is_action_pressed("tourner_g"):
-			_cam_yaw += delta * 1.8
-		if Input.is_action_pressed("tourner_d"):
-			_cam_yaw -= delta * 1.8
+		var rot := (1.0 if Input.is_action_pressed("tourner_g") else 0.0) - (1.0 if Input.is_action_pressed("tourner_d") else 0.0)
+		if _construction != "":
+			_cons_angle += rot * delta * 2.0
+		else:
+			_cam_yaw += rot * delta * 1.8
 	# l'avant est la direction où regarde la caméra
 	var avant := Vector2(-sin(_cam_yaw), -cos(_cam_yaw))
 	var droite := Vector2(cos(_cam_yaw), -sin(_cam_yaw))
@@ -169,26 +177,40 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("interagir"):
 		if hud.dialogue_ouvert():
 			hud.dialogue_suivant()
+		elif _construction != "":
+			_valider_construction()
 		else:
 			_interagir()
 	elif e.is_action_pressed("sac"):
-		hud.basculer_sac()
+		hud.basculer("sac")
+	elif e.is_action_pressed("perso"):
+		hud.basculer("perso")
 	elif e.is_action_pressed("assis"):
 		Reseau.action("s_asseoir", 0)
 	elif e.is_action_pressed("perf"):
 		hud.basculer_perf()
 	elif e.is_action_pressed("menu"):
-		if hud.sac_ouvert():
-			hud.basculer_sac()
+		if _construction != "":
+			_sortir_construction()
+		elif hud.panneau_ouvert():
+			hud.fermer_panneau()
 		else:
-			hud.basculer_sac()
+			hud.basculer("sac")
 	elif e is InputEventMouseButton:
 		if e.button_index == MOUSE_BUTTON_RIGHT:
 			_rotation_souris = e.pressed
+		elif e.button_index == MOUSE_BUTTON_LEFT and e.pressed and _construction != "":
+			_valider_construction()
 		elif e.button_index == MOUSE_BUTTON_WHEEL_UP and e.pressed:
-			_cam_dist = clampf(_cam_dist * 0.9, 6.0, 40.0)
+			if _construction != "":
+				_cons_angle += 0.2
+			else:
+				_cam_dist = clampf(_cam_dist * 0.9, 6.0, 40.0)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN and e.pressed:
-			_cam_dist = clampf(_cam_dist * 1.1, 6.0, 40.0)
+			if _construction != "":
+				_cons_angle -= 0.2
+			else:
+				_cam_dist = clampf(_cam_dist * 1.1, 6.0, 40.0)
 	elif e is InputEventMouseMotion and _rotation_souris:
 		_cam_yaw -= e.relative.x * 0.006
 	elif e is InputEventScreenDrag and e.position.x > get_viewport().get_visible_rect().size.x * 0.5:
@@ -204,6 +226,23 @@ func _chercher_interaction() -> void:
 	var v := monde.point("veilleur")
 	if Vector2(p.x, p.z).distance_to(v) < A.portee_veilleur:
 		_interaction = ["veilleur", 0, "[E] Parler au Veilleur"]
+	for qui in ["marchande", "intendant"]:
+		if _interaction.is_empty() and Vector2(p.x, p.z).distance_to(monde.point(qui)) < A.portee_veilleur:
+			_interaction = ["parler", qui, "[E] Parler à %s" % Donnees.village.pnj[qui].nom]
+	if _interaction.is_empty():
+		for s in etat.structures.values():
+			if s.type == "reserve" and Vector2(p.x, p.z).distance_to(Vector2(s.x, s.z)) < A.portee_station:
+				var a_moi: bool = s.get("proprio", "") == etat.cle
+				_interaction = ["ouvrir_reserve", int(s.id), "[E] Ouvrir %s" % ("ta réserve" if a_moi else "la réserve de " + str(s.get("par", "?")))]
+				break
+	if _interaction.is_empty():
+		for oid in _autres:
+			if etat.autres[oid].get("pnj", false):
+				var pa := etat.position_autre(oid)
+				if not pa.is_empty() and pa[0].distance_to(p) < 3.0:
+					var nom: String = etat.autres[oid].nom
+					_interaction = ["se_presenter", oid, "[E] Parler à %s" % ("cette personne" if nom == "Inconnu(e)" else nom)]
+					break
 	if _interaction.is_empty():
 		var meilleur := float(A.portee_recolte)
 		var c := Vector2i(int(p.x) >> 3, int(p.z) >> 3)
@@ -223,7 +262,7 @@ func _chercher_interaction() -> void:
 	if _interaction.is_empty():
 		for oid in _autres:
 			var pa := etat.position_autre(oid)
-			if not pa.is_empty() and pa[0].distance_to(p) < A.portee_presentation - 0.5 and etat.autres[oid].nom == "Inconnu(e)":
+			if not pa.is_empty() and pa[0].distance_to(p) < A.portee_presentation - 0.5 and etat.autres[oid].nom == "Inconnu(e)" and not etat.autres[oid].get("pnj", false):
 				_interaction = ["se_presenter", oid, "[E] Te présenter à cette personne"]
 				break
 	if _interaction.is_empty() and monde.eau_proche(p.x, p.z, A.portee_eau - 0.3):
@@ -234,6 +273,12 @@ func _chercher_interaction() -> void:
 func _interagir() -> void:
 	if _interaction.is_empty():
 		return
+	if _interaction[0] == "parler":
+		Reseau.action_ext("parler", [_interaction[1]])
+		return
+	if _interaction[0] == "ouvrir_reserve":
+		Reseau.action_ext("ouvrir_reserve", [_interaction[1]])
+		return
 	Reseau.action(_interaction[0], _interaction[1])
 	if _interaction[0] in ["recolter", "boire"]:
 		moi.frapper()
@@ -241,6 +286,49 @@ func _interagir() -> void:
 			var rp := visuel.position_ressource(_interaction[1])
 			if rp != Vector3.INF:
 				etat.angle = atan2(rp.x - etat.pos.x, rp.z - etat.pos.z)
+
+
+# ================================================================ construction (aperçu)
+func _entrer_construction(recette: String) -> void:
+	_construction = recette
+	_cons_angle = _cam_yaw + PI
+	visuel.fantome(Donnees.recettes[recette].place)
+	hud.toast("Place ton bâtiment : A/R ou molette pour tourner, E ou clic pour construire, Échap pour annuler.")
+
+
+func _sortir_construction() -> void:
+	_construction = ""
+	visuel.cacher_fantome()
+	hud.invite("")
+
+
+func _maj_construction() -> void:
+	var rec: Dictionary = Donnees.recettes[_construction]
+	var avant := Vector2(-sin(_cam_yaw), -cos(_cam_yaw))
+	_cons_pos = Vector2(etat.pos.x, etat.pos.z) + avant * (float(rec.get("emprise", 1.5)) + 2.5)
+	var f := visuel.fantome(rec.place)
+	f.position = monde.position_3d(_cons_pos.x, _cons_pos.y)
+	f.rotation.y = _cons_angle
+	var raison := Regles.refus_pose(monde, etat.structures.values(), func(id): return not etat.epuisees.has(id), etat.pos, _construction, _cons_pos.x, _cons_pos.y)
+	if raison == "" and rec.has("talent") and not rec.talent in etat.talents:
+		raison = "Il te faut le talent « %s » (K)." % Donnees.nom_talent(rec.talent)
+	if raison == "":
+		for o in rec.ingredients:
+			if int(etat.inventaire.get(o, 0)) < int(rec.ingredients[o]):
+				raison = "Il te manque des matériaux (%s)." % Donnees.nom_objet(o).to_lower()
+				break
+	_cons_ok = raison == ""
+	visuel.fantome_valide(_cons_ok)
+	hud.invite(("[E] Construire : %s   ·   A/R : tourner   ·   Échap : annuler" % rec.nom) if _cons_ok else raison)
+
+
+func _valider_construction() -> void:
+	if not _cons_ok:
+		hud.toast("Impossible de construire ici.")
+		return
+	Reseau.action_ext("construire", [Donnees.recettes.keys().find(_construction), _cons_pos.x, _cons_pos.y, _cons_angle])
+	moi.frapper()
+	_sortir_construction()
 
 
 func _sur_evenement(ev: Dictionary) -> void:
@@ -280,13 +368,55 @@ func _captures(args: Dictionary) -> void:
 			visuel.regler_heure(float(v[5]))
 			_heure_forcee = float(v[5])
 		if v.size() > 6:
-			_chercher_interaction()
-			_interagir()
+			for cmd in v[6].split("+"):
+				_commande_capture(cmd)
 		await get_tree().create_timer(float(v[2])).timeout
 		var img := get_viewport().get_texture().get_image()
 		img.save_png("%s/vue_%d.png" % [dossier, i])
 		print("capture %d : %d i/s, %d appels de dessin" % [i, Engine.get_frames_per_second(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
+	print("structures connues du client : ", etat.structures.values().map(func(s): return s.type))
 	get_tree().quit()
+
+
+func _commande_capture(cmd: String) -> void:
+	match cmd:
+		"E":
+			_chercher_interaction()
+			_interagir()
+		"K":
+			hud.basculer("perso")
+		"C0":
+			if not hud._dialogue_options.is_empty():
+				var c: Dictionary = hud._dialogue_options[0]
+				hud._dialogue.visible = false
+				hud._dialogue_options = []
+				Reseau.action_ext(c.type, c.args)
+		"SAC":
+			hud.basculer("sac")
+		"FERMER":
+			hud.fermer_panneau()
+			hud._dialogue.visible = false
+		"SUITE":
+			for k in 8:
+				hud.dialogue_suivant() if hud._dialogue_options.is_empty() or not hud._dialogue_lignes.is_empty() else null
+		"TRICHE":
+			# capture d'écran uniquement (mode local) : matériaux, talents, réputation
+			var j: Dictionary = Reseau.simulation.joueurs[etat.id]
+			for o in {"Item_Res_Bois": 120, "Item_Res_Pierre": 40, "Item_Res_Corde": 12, "Item_Res_Fibre": 10, "Item_Ali_Baies": 12}:
+				Reseau.simulation.donner_a(j.inventaire, o, {"Item_Res_Bois": 120, "Item_Res_Pierre": 40, "Item_Res_Corde": 12, "Item_Res_Fibre": 10, "Item_Ali_Baies": 12}[o])
+			j.talents.append_array(["assemblage_de_charpente", "travail_du_bois"])
+			j.points = 3
+			j.reputation = 15.0
+			j.bourse = 140
+			j.niveaux = {"abattage": 7.5, "assemblage_de_charpente": 12.0, "travail_du_bois": 4.0, "botanique": 2.0}
+		_:
+			if cmd.begins_with("B:"):
+				_entrer_construction(cmd.substr(2))
+			elif cmd.begins_with("Y:"):
+				_cam_yaw = float(cmd.substr(2))
+			elif cmd == "POSE":
+				_maj_construction()
+				_valider_construction()
 
 
 func _quitter() -> void:

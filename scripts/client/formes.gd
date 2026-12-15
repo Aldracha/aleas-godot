@@ -56,6 +56,46 @@ static func mesh(type: String) -> Mesh:
 			_prim(st, _cyl(2.2, 2.4, 2.0, 8), Transform3D(Basis(), Vector3(0, 1.0, 0)), Color("8c7458"))
 			_prim(st, _cyl(0.0, 3.1, 2.4, 8), Transform3D(Basis(), Vector3(0, 3.2, 0)), Color("b59a5a"))
 			_prim(st, _boite(Vector3(0.9, 1.5, 0.2)), Transform3D(Basis(), Vector3(0, 0.75, 2.3)), Color("3b2a1d"))
+		"cabane":
+			# cabane en rondins : murs, toit à deux pans, porte, cheminée de pierre
+			for z in [-2.2, 2.2]:
+				_prim(st, _boite(Vector3(5.2, 2.3, 0.35)), Transform3D(Basis(), Vector3(0, 1.15, z)), Color("7a5a3c"))
+			for x in [-2.45, 2.45]:
+				_prim(st, _boite(Vector3(0.35, 2.3, 4.6)), Transform3D(Basis(), Vector3(x, 1.15, 0)), Color("74553a"))
+			for k in 2:
+				var sgn := 1.0 if k == 0 else -1.0
+				_prim(st, _boite(Vector3(5.8, 0.18, 3.3)), Transform3D(Basis(Vector3.RIGHT, sgn * 0.62), Vector3(0, 3.05, sgn * 1.25)), Color("8a6a42"))
+			_prim(st, _boite(Vector3(4.6, 1.3, 0.3)), Transform3D(Basis(), Vector3(0, 2.75, 2.2)), Color("74553a"))
+			_prim(st, _boite(Vector3(4.6, 1.3, 0.3)), Transform3D(Basis(), Vector3(0, 2.75, -2.2)), Color("74553a"))
+			_prim(st, _boite(Vector3(1.0, 1.7, 0.1)), Transform3D(Basis(), Vector3(0, 0.85, 2.4)), Color("3b2a1d"))
+			_prim(st, _boite(Vector3(0.8, 4.2, 0.8)), Transform3D(Basis(), Vector3(-2.0, 2.1, -1.4)), Color("8d8a82"))
+		"atelier":
+			for p in [Vector3(-2.1, 1.3, -1.6), Vector3(2.1, 1.3, -1.6), Vector3(-2.1, 1.3, 1.6), Vector3(2.1, 1.3, 1.6)]:
+				_prim(st, _cyl(0.12, 0.14, 2.6, 6), Transform3D(Basis(), p), Color("5a4331"))
+			_prim(st, _boite(Vector3(5.0, 0.15, 4.0)), Transform3D(Basis(Vector3.RIGHT, 0.15), Vector3(0, 2.65, 0)), Color("8a7a4a"))
+			_prim(st, _boite(Vector3(2.4, 0.12, 0.9)), Transform3D(Basis(), Vector3(0, 0.9, -0.8)), Color("9a7650"))
+			for x in [-1.0, 1.0]:
+				_prim(st, _boite(Vector3(0.12, 0.85, 0.8)), Transform3D(Basis(), Vector3(x, 0.43, -0.8)), Color("6b4f38"))
+			_prim(st, _cyl(0.35, 0.35, 0.5, 8), Transform3D(Basis(), Vector3(1.5, 0.25, 0.9)), Color("6b4f38"))
+		"reserve":
+			_prim(st, _boite(Vector3(2.2, 1.6, 1.6)), Transform3D(Basis(), Vector3(0, 0.8, 0)), Color("7a5a3c"))
+			_prim(st, _boite(Vector3(2.5, 0.12, 2.0)), Transform3D(Basis(Vector3.RIGHT, 0.2), Vector3(0, 1.72, 0)), Color("6f6a3c"))
+			_prim(st, _boite(Vector3(0.9, 1.2, 0.08)), Transform3D(Basis(), Vector3(0, 0.6, 0.82)), Color("3b2a1d"))
+			for x in [-1.6, 1.6]:
+				_prim(st, _cyl(0.32, 0.36, 0.8, 8), Transform3D(Basis(), Vector3(x, 0.4, 0.3)), Color("8a6440"))
+		"etal":
+			for p in [Vector3(-1.3, 1.1, -0.7), Vector3(1.3, 1.1, -0.7), Vector3(-1.3, 1.1, 0.7), Vector3(1.3, 1.1, 0.7)]:
+				_prim(st, _cyl(0.07, 0.08, 2.2, 5), Transform3D(Basis(), p), Color("5a4331"))
+			_prim(st, _boite(Vector3(3.0, 0.1, 1.8)), Transform3D(Basis(Vector3.RIGHT, -0.12), Vector3(0, 2.25, 0)), Color("b04a3a"))
+			_prim(st, _boite(Vector3(2.8, 0.8, 0.9)), Transform3D(Basis(), Vector3(0, 0.4, 0.5)), Color("8a6440"))
+			for k in 5:
+				_prim(st, _boule(0.18, 5, 3), Transform3D(Basis(), Vector3(-1.0 + k * 0.5, 0.9, 0.5)), [Color("b3203f"), Color("c9a040"), Color("6a8a3a")][k % 3])
+		"panneau":
+			for x in [-0.8, 0.8]:
+				_prim(st, _cyl(0.07, 0.08, 2.0, 5), Transform3D(Basis(), Vector3(x, 1.0, 0)), Color("5a4331"))
+			_prim(st, _boite(Vector3(1.9, 1.1, 0.08)), Transform3D(Basis(), Vector3(0, 1.45, 0)), Color("9a7650"))
+			for k in 3:
+				_prim(st, _boite(Vector3(0.45, 0.55, 0.02)), Transform3D(Basis(), Vector3(-0.55 + k * 0.55, 1.45, 0.05)), Color("e8e0c8"))
 		_:
 			_prim(st, _boite(Vector3.ONE), Transform3D(), Color.MAGENTA)
 	st.generate_normals()

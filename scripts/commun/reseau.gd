@@ -139,6 +139,11 @@ func action(type: String, cible: int) -> void:
 	_vers_serveur("c_action", [type, cible])
 
 
+## Action à plusieurs paramètres (construire, acheter, déposer, débloquer un talent…)
+func action_ext(type: String, args: Array) -> void:
+	_vers_serveur("c_action_ext", [type, args])
+
+
 func chat(mode: String, texte: String) -> void:
 	_vers_serveur("c_chat", [mode, texte])
 
@@ -186,6 +191,12 @@ func c_entree(seq: int, dir: Vector2, course: bool) -> void:
 func c_action(type: String, cible: int) -> void:
 	if est_serveur():
 		simulation.commande(_expediteur(), "action", [type, cible])
+
+
+@rpc("any_peer", "reliable")
+func c_action_ext(type: String, args: Array) -> void:
+	if est_serveur():
+		simulation.commande(_expediteur(), "action_ext", [type, args])
 
 
 @rpc("any_peer", "reliable")

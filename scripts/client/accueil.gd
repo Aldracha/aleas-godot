@@ -212,7 +212,7 @@ func _construire_interface() -> void:
 	_statut.modulate = Color("e8c070")
 	boite.add_child(_statut)
 	var aide := Label.new()
-	aide.text = "ZQSD / flèches : marcher · Maj : courir · E : interagir · clic droit glissé ou A/R : tourner la caméra · molette : zoom · Entrée : parler · F3 : performances"
+	aide.text = "ZQSD : marcher · Maj : courir · E : interagir · Tab : sac, fabrication, construction · K : personnage et talents · C : s'asseoir · clic droit glissé ou A/R : caméra · molette : zoom · Entrée : parler · F3 : performances"
 	aide.autowrap_mode = TextServer.AUTOWRAP_WORD
 	aide.modulate = Color(1, 1, 1, 0.5)
 	aide.add_theme_font_size_override("font_size", 12)
