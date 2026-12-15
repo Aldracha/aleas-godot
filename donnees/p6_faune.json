@@ -1,0 +1,159 @@
+{
+ "_note": "Palier 6 (proposition). Bestiaire de la vallée (GDD §16.1). comportement : passif | neutre | agressif | ambiance.",
+ "zones_interet": {
+  "rayon": 150,
+  "max_par_joueur": 12,
+  "max_total": 200,
+  "reapparition_s": 120
+ },
+ "especes": {
+  "cerf": {
+   "nom": "Cerf",
+   "silhouette": "quadrupede_grand",
+   "comportement": "passif",
+   "vie": 60,
+   "vitesse": 7.5,
+   "biomes": [
+    "foret_temperee",
+    "plaine"
+   ],
+   "actif": "jour",
+   "densite": 0.5,
+   "butin": {
+    "Item_Res_PeauCerf": 1,
+    "Item_Ali_ViandeCrue": 4,
+    "Item_Res_Bois_Cerf": 1
+   },
+   "talent": "chasse"
+  },
+  "chevreuil": {
+   "nom": "Chevreuil",
+   "silhouette": "quadrupede_moyen",
+   "comportement": "passif",
+   "vie": 35,
+   "vitesse": 8.0,
+   "biomes": [
+    "foret_temperee"
+   ],
+   "actif": "aube_crepuscule",
+   "densite": 0.6,
+   "butin": {
+    "Item_Res_PeauPetite": 1,
+    "Item_Ali_ViandeCrue": 2
+   },
+   "talent": "chasse"
+  },
+  "lapin": {
+   "nom": "Lapin",
+   "silhouette": "petit",
+   "comportement": "passif",
+   "vie": 8,
+   "vitesse": 6.5,
+   "biomes": [
+    "plaine",
+    "foret_temperee"
+   ],
+   "actif": "jour",
+   "densite": 1.2,
+   "butin": {
+    "Item_Res_PeauPetite": 1,
+    "Item_Ali_ViandeCrue": 1
+   },
+   "talent": "chasse",
+   "piegeable": true
+  },
+  "renard": {
+   "nom": "Renard",
+   "silhouette": "quadrupede_petit",
+   "comportement": "passif",
+   "vie": 20,
+   "vitesse": 7.0,
+   "biomes": [
+    "foret_temperee"
+   ],
+   "actif": "nuit",
+   "densite": 0.3,
+   "butin": {
+    "Item_Res_FourrureRenard": 1
+   },
+   "talent": "chasse"
+  },
+  "sanglier": {
+   "nom": "Sanglier",
+   "silhouette": "quadrupede_moyen",
+   "comportement": "neutre",
+   "vie": 80,
+   "vitesse": 6.0,
+   "degats": 12,
+   "biomes": [
+    "foret_temperee"
+   ],
+   "actif": "toujours",
+   "densite": 0.3,
+   "butin": {
+    "Item_Res_PeauSanglier": 1,
+    "Item_Ali_ViandeCrue": 5
+   },
+   "talent": "chasse"
+  },
+  "loup": {
+   "nom": "Loup",
+   "silhouette": "quadrupede_moyen",
+   "comportement": "agressif",
+   "vie": 55,
+   "vitesse": 8.5,
+   "degats": 10,
+   "meute": [
+    2,
+    4
+   ],
+   "biomes": [
+    "foret_temperee",
+    "montagne"
+   ],
+   "actif": "nuit",
+   "densite": 0.15,
+   "butin": {
+    "Item_Res_FourrureLoup": 1
+   },
+   "talent": "chasse",
+   "saisons_plus": [
+    "hiver"
+   ]
+  },
+  "hibou": {
+   "nom": "Hibou",
+   "silhouette": "oiseau",
+   "comportement": "ambiance",
+   "biomes": [
+    "foret_temperee"
+   ],
+   "actif": "nuit",
+   "densite": 0.4
+  },
+  "truite": {
+   "nom": "Truite",
+   "silhouette": "poisson",
+   "comportement": "peche",
+   "biomes": [
+    "eau_douce"
+   ],
+   "butin": {
+    "Item_Ali_PoissonCru": 1
+   },
+   "talent": "peche"
+  },
+  "carpe": {
+   "nom": "Carpe",
+   "silhouette": "poisson",
+   "comportement": "peche",
+   "biomes": [
+    "lac"
+   ],
+   "butin": {
+    "Item_Ali_PoissonCru": 2
+   },
+   "talent": "peche"
+  }
+ }
+}

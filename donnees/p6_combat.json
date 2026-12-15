@@ -1,0 +1,78 @@
+{
+ "_note": "Palier 6 (proposition). Combat simple, temps réel ; duel consenti en tour par tour (mode Modéré).",
+ "par_mode": {
+  "securise": {
+   "pvp": false,
+   "pve_animaux_agressifs": false,
+   "degats_environnement_max": 20
+  },
+  "modere": {
+   "pvp": "duel_consenti",
+   "pve": true,
+   "duel": "tour_par_tour",
+   "mort_en_duel": false
+  },
+  "hardcore": {
+   "pvp": true,
+   "pve": true,
+   "karma_agression_innocent": -10,
+   "reputation_agression": -15,
+   "legitime_defense_s": 30
+  }
+ },
+ "armes": {
+  "poings": {
+   "degats": 3,
+   "portee": 1.6,
+   "recharge": 0.8
+  },
+  "Item_Out_HachePierre": {
+   "degats": 9,
+   "portee": 2.0,
+   "recharge": 1.2
+  },
+  "Item_Out_HacheFer": {
+   "degats": 14,
+   "portee": 2.0,
+   "recharge": 1.1
+  },
+  "Item_Arm_Lance": {
+   "degats": 12,
+   "portee": 2.8,
+   "recharge": 1.3,
+   "talent": "combat"
+  },
+  "Item_Arm_Arc": {
+   "degats": 11,
+   "portee": 35,
+   "recharge": 1.6,
+   "projectile": true,
+   "talent": "chasse",
+   "munition": "Item_Arm_Fleche"
+  }
+ },
+ "blocage": {
+  "bouclier_reduction": 0.7,
+  "sans_bouclier_reduction": 0.3,
+  "endurance_par_coup": 12
+ },
+ "esquive": {
+  "endurance": 20,
+  "invulnerable_s": 0.35
+ },
+ "blessures": {
+  "saignement": {
+   "vie_par_minute": -2,
+   "soin": "bandage"
+  },
+  "jambe": {
+   "vitesse_x": 0.7,
+   "soin": "attelle"
+  }
+ },
+ "brigands": {
+  "seuil_masse_monetaire_par_joueur": 400,
+  "camps_max": 3,
+  "distance_village_min": 180
+ }
+}
