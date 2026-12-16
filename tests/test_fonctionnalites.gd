@@ -32,7 +32,7 @@ func _ready() -> void:
 	R = Donnees.regles
 	var t0 := Time.get_ticks_msec()
 	for f in [_deplacement, _jauges, _actions_de_base, _recolte, _fabrication, _construction, _talents, _chat,
-			_identites, _joueurs, _anti_triche, _economie, _villageois, _sauvegarde, _robots, _client_prediction]:
+			_identites, _joueurs, _anti_triche, _economie, _villageois, _sauvegarde, _robots, _client_prediction, _identifiants_reseau]:
 		_nouvelle_sim()
 		await f.call()
 	var ko := resultats.filter(func(r): return not r[1])
@@ -624,3 +624,44 @@ func _client_prediction() -> void:
 	e._decalage_horloge = 10.25 - EtatClient.horloge()
 	var pa := e.position_autre(77)
 	ok("Les autres joueurs sont interpolés entre deux instantanés", pa[0].x > 100.5 and pa[0].x < 101.5, "x = %.2f" % pa[0].x)
+
+
+# ================================================================ identifiants réseau réels
+## Les vrais identifiants WebSocket sont de grands nombres aléatoires (jusqu'à 32 bits), pas 1, 2, 3.
+## Bogue du 16/12 : ils passaient par un float32 et arrivaient arrondis ; les joueurs ne se voyaient plus.
+func _identifiants_reseau() -> void:
+	titre("Identifiants réseau réels (grands nombres)")
+	var ids := [433439763, 1828200113, 3256450020, 2147483647, 16777217]
+	var base := point_plat_sec(Vector2(200, 300))
+	for k in ids.size():
+		joueur(ids[k], "Joueur%d" % k, base + Vector2(k * 1.5, 0))
+	var etats := {}
+	for id in ids:
+		var e := EtatClient.new()
+		e.recevoir_bienvenue(res.appels(id, "s_bienvenue")[0][1][0])
+		for ev in res.evenements(id, "arrivee"):
+			e.recevoir_evenement(ev)
+		etats[id] = e
+	sim._envoyer_instantanes()
+	var tous_vus := true
+	var detail := ""
+	for id in ids:
+		var e: EtatClient = etats[id]
+		e.recevoir_instantane(res.appels(id, "s_instantane").back()[1][0])
+		for autre in ids:
+			if autre == id:
+				continue
+			var a: Dictionary = e.autres.get(autre, {})
+			var vu: bool = not a.is_empty() and a.visible and not a.tampon.is_empty() \
+				and absf(a.tampon[-1][1] - sim.joueurs[autre].pos.x) < 0.01
+			if not vu:
+				tous_vus = false
+				detail = "#%d ne voit pas #%d" % [id, autre]
+	ok("Chaque joueur voit tous les autres, à la bonne place", tous_vus, detail)
+	var j: Dictionary = sim.joueurs[ids[0]]
+	j.dernier_seq = 20000001      # plus de 2^24 entrées : ~11 jours de jeu continu
+	sim._envoyer_instantanes()
+	var e0: EtatClient = etats[ids[0]]
+	e0.en_attente = [[20000000, Vector2.ZERO, false], [20000001, Vector2.ZERO, false], [20000002, Vector2.ZERO, false]]
+	e0.recevoir_instantane(res.appels(ids[0], "s_instantane").back()[1][0])
+	ok("Le numéro d'entrée acquitté reste exact au-delà de 16 millions", e0.en_attente.size() == 1 and e0.en_attente[0][0] == 20000002)

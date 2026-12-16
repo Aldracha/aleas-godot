@@ -824,10 +824,13 @@ func _envoyer_instantanes() -> void:
 	for o in joueurs.values():
 		if o.robot:
 			continue
-		var data := PackedFloat32Array([temps, o.dernier_seq, o.pos.x, o.pos.y, o.pos.z, o.jauges.endurance, ETATS[o.etat]])
+		# Un float32 ne garde que 24 bits exacts : les identifiants réseau (jusqu'à 32 bits) et le numéro
+		# d'entrée acquitté sont donc coupés en deux moitiés de 16 bits, chacune exacte.
+		var ack: int = maxi(o.dernier_seq, 0)
+		var data := PackedFloat32Array([temps, ack >> 16, ack & 0xFFFF, o.pos.x, o.pos.y, o.pos.z, o.jauges.endurance, ETATS[o.etat]])
 		for p in joueurs.values():
 			if p.id != o.id and o.pos.distance_squared_to(p.pos) < vis2:
-				data.append_array([p.id, p.pos.x, p.pos.z, p.angle, ETATS[p.etat]])
+				data.append_array([p.id >> 16, p.id & 0xFFFF, p.pos.x, p.pos.z, p.angle, ETATS[p.etat]])
 		stats.octets_instantanes += data.size() * 4
 		reseau.vers(o.id, "s_instantane", [data])
 

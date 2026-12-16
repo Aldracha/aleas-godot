@@ -32,7 +32,16 @@ func touche(action: String) -> void:
 	await get_tree().process_frame
 
 
-func teleporter(p: Vector2) -> void:
+## Les villageois flânent ; l'un d'eux peut passer plus près que la personne visée et prendre la touche E
+## (c'est voulu : E vise la personne la plus proche). Avant chaque étape, on les gare à l'écart, espacés,
+## sauf celui que le test aborde (`garder`).
+func teleporter(p: Vector2, garder := -1) -> void:
+	var loin := Donnees.monde.point("village") + Vector2(-20, 45)
+	var n := 0
+	for v in sim.village.villageois():
+		if int(v.id) != garder:
+			v.pos = Donnees.monde.position_3d(loin.x + n * 7.0, loin.y)
+			n += 1
 	var j: Dictionary = sim.joueurs[etat.id]
 	j.pos = Donnees.monde.position_3d(p.x, p.y)
 	j.entrees.clear()
@@ -186,7 +195,7 @@ func _ready() -> void:
 
 	print("\n== Villageois")
 	var v: Dictionary = sim.joueurs[Village.ID_PREMIER_VILLAGEOIS + 1]
-	await teleporter(Vector2(v.pos.x + 1.2, v.pos.z))
+	await teleporter(Vector2(v.pos.x + 1.2, v.pos.z), int(v.id))
 	await attendre(0.3)
 	ok("L'invite propose de parler à cette personne", hud._invite.text.contains("Parler à"), hud._invite.text)
 	await touche("interagir")

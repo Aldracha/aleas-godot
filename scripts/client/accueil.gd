@@ -108,8 +108,14 @@ func _lancer_robot(adresse: String, nom: String) -> void:
 	if duree > 0:
 		get_tree().create_timer(duree).timeout.connect(func():
 			var e := Reseau.etat
+			# joueurs (pas les villageois) réellement affichés : reçus dans les instantanés, pas seulement annoncés
+			var visibles := 0
+			if e:
+				for a in e.autres.values():
+					if not a.pnj and a.visible and not a.tampon.is_empty():
+						visibles += 1
 			print("[robot %s] bilan %s" % [nom, JSON.stringify({"rtt_ms": snappedf(Reseau.rtt_ms, 0.1), "corrections": e.corrections if e else -1,
-				"ecart_max": snappedf(e.ecart_max, 0.01) if e else -1, "inventaire": e.inventaire if e else {}, "autres_vus": e.autres.size() if e else 0, "refus": refus, "jauges": e.jauges if e else {}})])
+				"ecart_max": snappedf(e.ecart_max, 0.01) if e else -1, "inventaire": e.inventaire if e else {}, "autres_vus": e.autres.size() if e else 0, "joueurs_visibles": visibles, "refus": refus, "jauges": e.jauges if e else {}})])
 			get_tree().quit())
 
 
