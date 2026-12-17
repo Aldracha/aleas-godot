@@ -108,6 +108,7 @@ func _ready() -> void:
 	print("\n== Talents depuis le panneau K")
 	await touche("perso")
 	hud._branche = "artisanat"
+	hud._onglet_perso = "talents"
 	hud._remplir()
 	await get_tree().process_frame
 	var bouton := _bouton_dans(hud._panneau_liste, "Débloquer", "Travail du bois")

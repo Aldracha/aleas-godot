@@ -1,6 +1,30 @@
 # Palier 2 : savoir-faire (artisanat, maîtres, cultures)
 
-**Branche** : `palier-2-artisanat`. **Dépend de** : palier 1. **Durée estimée** : 2 à 3 sessions de développement.
+**Branche** : `palier-2-artisanat`. **Dépend de** : palier 1. **État : fait le 17 décembre 2026** (88 tests dans `tests/test_palier2.gd`).
+
+## Ce qui est en place
+
+- **Fiche personnage (K, onglet « Fiche et équipement »)** : 6 emplacements (en main, tête, torse, jambes, pieds, dos),
+  avec la chaleur des vêtements et la protection. On équipe depuis le sac ou la fiche ; « Retirer » remet au sac.
+- **Outils en main** : la hache abat, la pioche casse les rochers (×2), la faucille donne des fibres en plus.
+  Si l'outil est dans le sac, le personnage le prend en main de lui-même. Les autres le voient dans sa main.
+- **Inventaire à exemplaires** : outils, vêtements, armures et meubles ont chacun une qualité (grossière à
+  exceptionnelle), une usure, et la marque de leur fabricant. Ils se brisent à 0 et se réparent au poste où ils se
+  fabriquent (40 % des matériaux, −10 % de solidité à chaque réparation).
+- **Postes de travail** : établi, billot de taille, métier à tisser (constructions bon marché, sans talent).
+  Un atelier compte pour les trois. Le village en a un de chaque, en accès libre, près des trois maîtres.
+- **Vêtements** (tunique, braies, chaperon, sabots) et une première **armure** (gambison). Les armures de métal
+  viendront avec la forge (palier 4), les dégâts avec le combat (palier 6).
+- **Maîtres** : Ombeline (lutherie), Anselme (moulure sur bois), Clémence (mise en forme, tressage d'art).
+- **Champs** (talent Cultures) : semer (graines chez Berthe), arroser chaque jour avec un seau (rempli en buvant à la
+  rivière) ou par la pluie, récolter. Le métier de **cultivateur** fait tout cela pour son maître.
+- **Meubles** : lit (une place de plus dans la cabane), coffre (fermé à clé), table, tabouret. Ils se posent dans ses
+  propres bâtiments, et se reprennent.
+- **Péremption** : les aliments frais pourrissent, deux fois moins vite en réserve ou en coffre.
+
+**Limite connue** : les synergies demandent des talents (musique, armurerie, tannerie, barberie) qu'aucune action ne
+fait encore progresser. L'apprentissage fonctionne, mais en jeu il ne s'atteint qu'avec le mode MJ (`/mj talent`).
+Le sac de toile s'équipe au dos, mais la charge portée n'existe pas encore (palier 7).
 
 ## Objectif
 
@@ -66,7 +90,7 @@ les outils **s'usent**, on **cultive** au lieu de seulement cueillir, et l'on ap
 ## Critères d'acceptation
 
 1. Synergie apprise seulement avec les 2 talents au niveau 20, la quête réussie et l'écot payé.
-2. Un objet fabriqué a une qualité. Sur 1 000 essais, la répartition suit `p2_qualite.json` à ±3 %.
+2. Un objet fabriqué a une qualité. Sur 10 000 essais, la répartition suit `p2_qualite.json` à ±2 % (1 000 essais donnent des écarts de 3 % par simple hasard).
 3. Une hache s'use, casse au bout de sa durabilité, et se répare à l'atelier.
 4. Un champ semé pousse en N jours de jeu, puis donne la récolte prévue (± le bonus de niveau).
 5. Un villageois cultivateur sème, récolte et dépose dans la réserve sur 3 jours de jeu.

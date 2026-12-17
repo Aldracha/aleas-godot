@@ -1,5 +1,5 @@
 {
- "_note": "Palier 2 (proposition). Cultures en champ. pousse_jours = jours de jeu ; saisons = saisons de semis possibles (utilisé à partir du palier 5).",
+ "_note": "Palier 2. Cultures en champ. pousse_jours = jours de jeu ARROSÉS nécessaires (pluie comprise) ; saisons = saisons où l'on peut semer (palier 5).",
  "champ": {
   "taille_m": 6,
   "recette": {
@@ -19,7 +19,6 @@
    "nom": "Seigle",
    "graine": "Item_Gra_Seigle",
    "pousse_jours": 3,
-   "arrosages": 2,
    "recolte": {
     "Item_Res_Seigle": 12,
     "Item_Gra_Seigle": 3
@@ -34,7 +33,6 @@
    "nom": "Lin",
    "graine": "Item_Gra_Lin",
    "pousse_jours": 3,
-   "arrosages": 2,
    "recolte": {
     "Item_Res_Fibre": 14,
     "Item_Gra_Lin": 3
@@ -48,7 +46,6 @@
    "nom": "Chou",
    "graine": "Item_Gra_Chou",
    "pousse_jours": 2,
-   "arrosages": 3,
    "recolte": {
     "Item_Ali_Chou": 6,
     "Item_Gra_Chou": 2
@@ -63,7 +60,6 @@
    "nom": "Navet",
    "graine": "Item_Gra_Navet",
    "pousse_jours": 2,
-   "arrosages": 2,
    "recolte": {
     "Item_Ali_Navet": 8,
     "Item_Gra_Navet": 2
@@ -124,6 +120,7 @@
   }
  },
  "peremption": {
+  "_note": "jours de jeu de conservation moyenne dans le sac ; en réserve ou en coffre, multiplié.",
   "Item_Ali_Baies": 2,
   "Item_Ali_Chou": 4,
   "Item_Ali_Navet": 6,

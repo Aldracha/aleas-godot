@@ -6,6 +6,7 @@ extends CanvasLayer
 signal interagir
 signal quitter
 signal construire(recette: String)
+signal poser_meuble(uid: int)
 
 const COULEURS := {"vie": Color("c0453a"), "faim": Color("c58b3a"), "soif": Color("3a8cc5"), "energie": Color("8bbf4a"), "endurance": Color("e0e0d0")}
 const NOMS_JAUGES := {"vie": "Vie", "faim": "Faim", "soif": "Soif", "energie": "Énergie"}
@@ -33,8 +34,15 @@ var _mode := ""                 # "sac", "perso", "commerce", "reserve"
 var _commerce: Dictionary = {}
 var _reserve_id := -1
 var _branche := "environnement"
+var _onglet_perso := "fiche"     # "fiche" ou "talents"
+var _poste := ""                 # poste de travail ouvert (fabrication filtrée)
 var _perf: Label
+var _emotes: PanelContainer
 var joystick: Joystick
+## Émotes : libellé, commande de chat, clé côté serveur (Simulation.EMOTES)
+const EMOTES := [["Saluer", "/saluer", "saluer"], ["S'incliner", "/incliner", "incliner"], ["Genou à terre", "/agenouiller", "agenouiller"],
+	["S'allonger", "/allonger", "allonger"], ["Bras croisés", "/bras", "bras_croises"], ["Montrer du doigt", "/montrer", "montrer"],
+	["Danser", "/danser", "danser"]]
 
 
 func _init(p_etat: EtatClient) -> void:
@@ -51,6 +59,7 @@ func _ready() -> void:
 	_bas(racine)
 	_chat(racine)
 	_panneaux(racine)
+	_panneau_emotes(racine)
 	if DisplayServer.is_touchscreen_available():
 		_tactile(racine)
 	etat.perso_change.connect(rafraichir_perso)
@@ -171,7 +180,7 @@ func _chat(racine: Control) -> void:
 	_chat_log.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(_chat_log)
 	_chat_saisie = LineEdit.new()
-	_chat_saisie.placeholder_text = "Parler… (/ch chuchoter, /c crier, /me action, /hrp hors jeu)"
+	_chat_saisie.placeholder_text = "Parler… (/ch chuchoter, /c crier, /me action, /hrp hors jeu, /saluer…)"
 	_chat_saisie.visible = false
 	_chat_saisie.text_submitted.connect(_envoyer_chat)
 	v.add_child(_chat_saisie)
@@ -211,6 +220,45 @@ func _panneaux(racine: Control) -> void:
 	sc.add_child(_panneau_liste)
 
 
+## Roue d'émotes (touche G) : un clic = une émote ; la même émote une 2e fois l'arrête (genou, allongé, bras, danse).
+func _panneau_emotes(racine: Control) -> void:
+	_emotes = PanelContainer.new()
+	_emotes.add_theme_stylebox_override("panel", _style(Color(0.08, 0.08, 0.07, 0.9)))
+	_emotes.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	_emotes.position = Vector2(-230, -170)
+	_emotes.visible = false
+	racine.add_child(_emotes)
+	var v := VBoxContainer.new()
+	_emotes.add_child(v)
+	var t := Label.new()
+	t.text = "Émotes (G)"
+	t.modulate = Color("e8d090")
+	v.add_child(t)
+	for e in EMOTES:
+		var b := Button.new()
+		b.text = "%s   %s" % [e[0], e[1]]
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.pressed.connect(func():
+			faire_emote(e[2])
+			_emotes.visible = false)
+		v.add_child(b)
+	var assis := Button.new()
+	assis.text = "S'asseoir / se lever   C"
+	assis.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	assis.pressed.connect(func():
+		Reseau.action("s_asseoir", 0)
+		_emotes.visible = false)
+	v.add_child(assis)
+
+
+func basculer_emotes() -> void:
+	_emotes.visible = not _emotes.visible
+
+
+func faire_emote(cle: String) -> void:
+	Reseau.action("emote", Simulation.EMOTES.keys().find(cle))
+
+
 func _tactile(racine: Control) -> void:
 	joystick = Joystick.new()
 	joystick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
@@ -224,7 +272,7 @@ func _tactile(racine: Control) -> void:
 	racine.add_child(boutons)
 	for b in [["Agir", func(): interagir.emit()], ["Courir", func(): Reseau.entree_course = not Reseau.entree_course],
 			["Sac", func(): basculer("sac")], ["Perso", func(): basculer("perso")], ["Parler", ouvrir_chat],
-			["S'asseoir", func(): Reseau.action("s_asseoir", 0)]]:
+			["Émotes", basculer_emotes]]:
 		var btn := Button.new()
 		btn.text = b[0]
 		btn.custom_minimum_size = Vector2(130, 54)
@@ -263,7 +311,7 @@ func invite(texte: String) -> void:
 
 func rafraichir_perso() -> void:
 	var parts := []
-	for o in etat.inventaire:
+	for o in Inventaire.objets(etat.inventaire):
 		parts.append("%s ×%d" % [Donnees.nom_objet(o), etat.inventaire[o]])
 	_invent.text = "   ·   ".join(parts) if not parts.is_empty() else "(sac vide — Tab : sac et construction · K : personnage et talents)"
 	_bourse.text = "Bourse : %s" % Donnees.monnaie(etat.bourse)
@@ -382,6 +430,13 @@ func _envoyer_chat(t: String) -> void:
 	_chat_saisie.release_focus()
 	if t == "":
 		return
+	for e in EMOTES:
+		if t == e[1] or t.begins_with(e[1] + " "):
+			faire_emote(e[2])
+			return
+	if t == "/assis":
+		Reseau.action("s_asseoir", 0)
+		return
 	var mode := "dire"
 	for pref in [["/me ", "emote"], ["/ch ", "chuchoter"], ["/chuchoter ", "chuchoter"], ["/c ", "crier"], ["/hrp ", "hrp"]]:
 		if t.begins_with(pref[0]):
@@ -398,9 +453,11 @@ func panneau_ouvert() -> bool:
 func fermer_panneau() -> void:
 	_panneau.visible = false
 	_mode = ""
+	_poste = ""
 
 
 func basculer(mode: String) -> void:
+	_poste = ""
 	if _panneau.visible and _mode == mode:
 		fermer_panneau()
 	else:
@@ -430,26 +487,26 @@ func _remplir() -> void:
 func _remplir_sac() -> void:
 	_titre("Sac — %s" % Donnees.monnaie(etat.bourse))
 	var cles := Donnees.objets.keys()
-	if etat.inventaire.is_empty():
+	if Inventaire.objets(etat.inventaire).is_empty():
 		_ligne("Rien pour l'instant.", [])
-	for o in etat.inventaire:
+	var proche := _joueur_proche()
+	for o in Inventaire.objets(etat.inventaire):
+		if Inventaire.est_unique(o):
+			continue
 		var def: Dictionary = Donnees.objets.get(o, {})
 		var idx := cles.find(o)
 		var boutons := []
 		if def.has("faim") or def.has("soif"):
 			boutons.append(["Consommer", func(): Reseau.action("manger", idx)])
-		var proche := _joueur_proche()
 		if proche >= 0:
 			boutons.append(["Donner 1", func(): Reseau.action_ext("donner", [proche, idx, 1])])
 		_ligne("%s ×%d" % [Donnees.nom_objet(o), etat.inventaire[o]], boutons)
-	_titre("Fabriquer")
-	var rk := Donnees.recettes.keys()
-	for r in rk:
-		var rec: Dictionary = Donnees.recettes[r]
-		if rec.has("place"):
-			continue
-		_ligne_recette(r, rec, ["Fabriquer", func(): Reseau.action("fabriquer", rk.find(r))])
+	# objets uniques : un par ligne, avec leur qualité et leur usure
+	for e in Inventaire.exemplaires(etat.inventaire):
+		_ligne_exemplaire(e, proche)
+	_remplir_fabrication()
 	_titre("Construire")
+	var rk := Donnees.recettes.keys()
 	for r in rk:
 		var rec: Dictionary = Donnees.recettes[r]
 		if rec.has("place"):
@@ -461,8 +518,67 @@ func _remplir_sac() -> void:
 	_ligne("Quitter la vallée (retour à l'accueil)", [["Quitter", func(): quitter.emit()]])
 
 
-func _ligne_recette(_id: String, rec: Dictionary, bouton: Array) -> void:
-	var ok := true
+func _ligne_exemplaire(e: Dictionary, proche := -1) -> void:
+	var def: Dictionary = Donnees.objets.get(e.o, {})
+	var uid := int(e.u)
+	var boutons := []
+	if def.has("emplacement"):
+		boutons.append(["Équiper", func(): Reseau.action_ext("equiper", [uid])])
+	if def.has("meuble"):
+		boutons.append(["Poser…", func():
+			fermer_panneau()
+			poser_meuble.emit(uid)])
+	if float(e.get("m", 0)) > 0 and float(e.d) < float(e.m):
+		boutons.append(["Réparer", func(): Reseau.action_ext("reparer", [uid])])
+	if proche >= 0:
+		var idx := Donnees.objets.keys().find(e.o)
+		boutons.append(["Donner", func(): Reseau.action_ext("donner", [proche, idx, 1])])
+	var l := _ligne(Inventaire.decrire(e), boutons)
+	l.modulate = _couleur_qualite(e.q)
+
+
+static func _couleur_qualite(q: String) -> Color:
+	return {"grossiere": Color("b8b0a0"), "correcte": Color.WHITE, "bonne": Color("b0e8a0"), "belle": Color("a0c8ff"), "exceptionnelle": Color("f0c860")}.get(q, Color.WHITE)
+
+
+## Recettes « à la main », puis par poste de travail (établi, billot, métier à tisser) ; filtré si un poste est ouvert.
+func _remplir_fabrication() -> void:
+	var rk := Donnees.recettes.keys()
+	var groupes := {"": "Fabriquer à la main ou au feu"}
+	for p in Donnees.atelier.postes:
+		groupes[p] = "%s (ou atelier)" % Donnees.atelier.postes[p].nom
+	for g in groupes:
+		if _poste != "" and g != _poste:
+			continue
+		var pres: bool = g == "" or _poste_a_portee(g)
+		_titre(groupes[g] + ("" if pres or g == "" else " — va à un %s" % Donnees.atelier.postes[g].nom.to_lower()))
+		for r in rk:
+			var rec: Dictionary = Donnees.recettes[r]
+			if rec.has("place") or str(rec.get("poste", "")) != g:
+				continue
+			_ligne_recette(r, rec, ["Fabriquer", func(): Reseau.action("fabriquer", rk.find(r))], pres)
+
+
+func _poste_a_portee(type: String) -> bool:
+	var ici := Vector2(etat.pos.x, etat.pos.z)
+	var portee := float(Donnees.regles.actions.portee_station)
+	for s in etat.structures.values():
+		if (s.type == type or s.type == "atelier") and ici.distance_to(Vector2(float(s.x), float(s.z))) <= portee + float(Donnees.recettes.get(s.type, {}).get("emprise", 1.0)):
+			return true
+	for p in Artisanat.postes_du_village(Donnees.monde):
+		if p.type == type and ici.distance_to(Vector2(p.x, p.z)) <= portee + 0.5:
+			return true
+	return false
+
+
+## Ouvre la fabrication d'un poste de travail (touche E devant un établi, un billot, un métier à tisser).
+func ouvrir_poste(type: String) -> void:
+	_poste = type
+	_ouvrir("sac")
+
+
+func _ligne_recette(_id: String, rec: Dictionary, bouton: Array, pres := true) -> void:
+	var ok := pres
 	var ing := []
 	for o in rec.ingredients:
 		var a := int(etat.inventaire.get(o, 0))
@@ -471,6 +587,13 @@ func _ligne_recette(_id: String, rec: Dictionary, bouton: Array) -> void:
 	var info := "%s — %s" % [rec.nom, ", ".join(ing)]
 	if rec.has("station"):
 		info += " (près d'un feu)"
+	if rec.has("outil"):
+		var a_outil: bool = Inventaire.exemplaires(etat.inventaire).any(func(e): return Donnees.objets[e.o].get("outil", "") == rec.outil) \
+			or Donnees.objets.get(etat.equipement.get("main", {}).get("o", ""), {}).get("outil", "") == rec.outil
+		ok = ok and a_outil
+		info += " · outil : %s%s" % [rec.outil, "" if a_outil else " (manquant)"]
+	if rec.get("qualite", false):
+		info += " · qualité selon ton niveau"
 	if rec.has("talent"):
 		var a_talent: bool = rec.talent in etat.talents
 		ok = ok and a_talent
@@ -479,16 +602,68 @@ func _ligne_recette(_id: String, rec: Dictionary, bouton: Array) -> void:
 
 
 func _remplir_perso() -> void:
+	var haut := HBoxContainer.new()
+	for o in [["fiche", "Fiche et équipement"], ["talents", "Talents (%d pt)" % etat.points]]:
+		var bt := Button.new()
+		bt.text = o[1]
+		bt.toggle_mode = true
+		bt.button_pressed = _onglet_perso == o[0]
+		bt.pressed.connect(func():
+			_onglet_perso = o[0]
+			_remplir())
+		haut.add_child(bt)
+	_panneau_liste.add_child(haut)
+	if _onglet_perso == "fiche":
+		_remplir_fiche()
+	else:
+		_remplir_talents()
+
+
+func _remplir_fiche() -> void:
 	var R: Dictionary = Donnees.regles
 	_titre(etat.pseudo)
 	_ligne("Bourse : %s" % Donnees.monnaie(etat.bourse), [])
-	_ligne("Réputation au village : %s (%d)" % [Donnees.titre_seuil(R.reputation.titres, etat.reputation), int(etat.reputation)], [])
+	_ligne_reputation()
 	_ligne("Karma : %s (%d)" % [Donnees.titre_seuil(R.karma.titres, etat.karma), int(etat.karma)], [])
+	_titre("Équipement")
+	var chaleur := 0.0
+	var protection := 0.0
+	for place in Donnees.equipement.emplacements:
+		var e: Dictionary = etat.equipement.get(place, {})
+		var nom_place: String = Donnees.equipement.emplacements[place]
+		if e.is_empty():
+			var l := _ligne("%s : —" % nom_place, [])
+			l.modulate = Color(1, 1, 1, 0.5)
+			continue
+		var def: Dictionary = Donnees.objets.get(e.o, {})
+		chaleur += float(def.get("chaleur", 0))
+		protection += float(def.get("protection", 0))
+		var boutons := [["Retirer", func(): Reseau.action_ext("desequiper", [place])]]
+		if float(e.get("m", 0)) > 0 and float(e.d) < float(e.m):
+			boutons.append(["Réparer", func(): Reseau.action_ext("reparer", [int(e.u)])])
+		var l := _ligne("%s : %s" % [nom_place, Inventaire.decrire(e)], boutons)
+		l.modulate = _couleur_qualite(e.q)
+	_ligne("Chaleur des vêtements : +%d °C · protection : %d" % [int(chaleur), int(protection)], [])
+	var equipables := Inventaire.exemplaires(etat.inventaire).filter(func(e): return Donnees.objets.get(e.o, {}).has("emplacement"))
+	if not equipables.is_empty():
+		_titre("Dans le sac, à équiper")
+		for e in equipables:
+			_ligne_exemplaire(e)
 	if not etat.villageois.is_empty():
 		_titre("Mon foyer")
 		for v in etat.villageois:
 			var metier: String = Donnees.village.metiers.get(v.metier, {}).get("nom", "sans métier")
 			_ligne("%s — %s, humeur %d/100" % [v.nom, metier, int(v.humeur)], [])
+
+
+## Réputation (au palier 4 : une ligne par faction).
+func _ligne_reputation() -> void:
+	var R: Dictionary = Donnees.regles
+	_ligne("Réputation au village : %s (%d)" % [Donnees.titre_seuil(R.reputation.titres, etat.reputation), int(etat.reputation)], [])
+
+
+func _remplir_talents() -> void:
+	var R: Dictionary = Donnees.regles
 	_titre("Talents — %d point%s à dépenser" % [etat.points, "s" if etat.points > 1 else ""])
 	_ligne("Primaire 3 points · secondaire 2 · tertiaire 1 · Éducation 2. Sans le talent, on progresse jusqu'à Apprenti (9). Un point de plus toutes les %d minutes de jeu." % int(R.talents.minutes_par_point), [])
 	var onglets := HBoxContainer.new()
@@ -552,17 +727,17 @@ func _remplir_reserve() -> void:
 	var ev: Dictionary = _panneau.get_meta("reserve", {})
 	var contenu: Dictionary = etat.reserves.get(_reserve_id, {})
 	var a_moi: bool = ev.get("a_moi", false)
-	_titre("Réserve de %s%s" % [ev.get("proprio", "?"), "" if a_moi else " — se servir ici, c'est voler"])
+	_titre("%s de %s%s" % ["Coffre" if etat.structures.get(_reserve_id, {}).get("type", "") == "coffre" else "Réserve", ev.get("proprio", "?"), "" if a_moi else " — se servir ici, c'est voler"])
 	var cles := Donnees.objets.keys()
-	if contenu.is_empty():
+	if Inventaire.objets(contenu).is_empty():
 		_ligne("Vide.", [])
-	for o in contenu:
+	for o in Inventaire.objets(contenu):
 		var idx := cles.find(o)
 		var n := int(contenu[o])
 		_ligne("%s ×%d" % [Donnees.nom_objet(o), n], [["Prendre 1", func(): Reseau.action_ext("retirer", [_reserve_id, idx, 1])],
 			["Tout", func(): Reseau.action_ext("retirer", [_reserve_id, idx, n])]])
 	_titre("Déposer depuis le sac")
-	for o in etat.inventaire:
+	for o in Inventaire.objets(etat.inventaire):
 		var idx := cles.find(o)
 		var n := int(etat.inventaire[o])
 		_ligne("%s ×%d" % [Donnees.nom_objet(o), n], [["Déposer 1", func(): Reseau.action_ext("deposer", [_reserve_id, idx, 1])],

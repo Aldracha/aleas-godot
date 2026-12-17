@@ -23,6 +23,8 @@ var _construction := ""        # recette en cours de placement ("" = pas en mode
 var _cons_angle := 0.0
 var _cons_pos := Vector2.ZERO
 var _cons_ok := false
+var _meuble_uid := -1          # mode construction pour poser un meuble (palier 2) : _construction == "meuble"
+const NOMS_POSTES := {"etabli": "l'établi", "billot": "le billot", "metier_tisser": "le métier à tisser", "atelier": "l'atelier"}
 
 
 func _ready() -> void:
@@ -45,6 +47,7 @@ func _ready() -> void:
 	hud.interagir.connect(_interagir)
 	hud.quitter.connect(_quitter)
 	hud.construire.connect(_entrer_construction)
+	hud.poser_meuble.connect(_entrer_pose_meuble)
 	for r in monde.ressources:
 		var c := Vector2i(int(r[2]) >> 3, int(r[3]) >> 3)
 		if not _grille.has(c):
@@ -87,6 +90,7 @@ func _creer_autre(oid: int) -> void:
 	var p := Personnage.creer(etat.autres[oid].skin, etat.autres[oid].nom)
 	p.visible = false
 	add_child(p)
+	p.tenir(str(etat.autres[oid].get("main", "")))
 	_autres[oid] = p
 
 
@@ -96,6 +100,7 @@ func _definir_touches() -> void:
 		"avancer": [KEY_W, KEY_UP], "reculer": [KEY_S, KEY_DOWN], "gauche": [KEY_A, KEY_LEFT], "droite": [KEY_D, KEY_RIGHT],
 		"courir": [KEY_SHIFT], "interagir": [KEY_E], "sac": [KEY_TAB, KEY_I], "assis": [KEY_C], "parler": [KEY_ENTER, KEY_KP_ENTER],
 		"tourner_g": [KEY_Q], "tourner_d": [KEY_R], "perf": [KEY_F3], "menu": [KEY_ESCAPE], "perso": [KEY_K],
+		"emotes": [KEY_G], "mj": [KEY_F10],
 	}
 	for action in touches:
 		if InputMap.has_action(action):
@@ -118,6 +123,9 @@ func _process(delta: float) -> void:
 	var bouge := Reseau.entree_dir.length() > 0.05 and etat.pos.distance_to(etat.pos_precedente) > 0.001
 	moi.etat = Personnage.ETAT_ASSIS if etat.assis else (
 		(Personnage.ETAT_COURSE if Reseau.entree_course and etat.jauges.endurance > 0 else Personnage.ETAT_MARCHE) if bouge else Personnage.ETAT_REPOS)
+	if not bouge and Reseau.entree_dir.length() < 0.05 and etat.etat >= Personnage.ETAT_SALUE:
+		moi.etat = etat.etat          # émote en cours (l'état vient du serveur)
+	moi.tenir(str(etat.equipement.get("main", {}).get("o", "")))
 	# les autres
 	for oid in _autres:
 		var pa := etat.position_autre(oid)
@@ -189,6 +197,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		Reseau.action("s_asseoir", 0)
 	elif e.is_action_pressed("perf"):
 		hud.basculer_perf()
+	elif e.is_action_pressed("emotes"):
+		hud.basculer_emotes()
+	elif e.is_action_pressed("mj"):
+		hud.basculer("mj")
 	elif e.is_action_pressed("menu"):
 		if _construction != "":
 			_sortir_construction()
@@ -233,11 +245,27 @@ func _chercher_interaction() -> void:
 		var d_pnj := ici.distance_to(monde.point(qui))
 		if d_pnj < A.portee_veilleur:
 			candidats.append([d_pnj, ["parler", qui, "[E] Parler à %s" % Donnees.village.pnj[qui].nom]])
+	for id in Donnees.maitres.maitres:
+		var m: Dictionary = Donnees.maitres.maitres[id]
+		if m.has("pos"):
+			var d_m := ici.distance_to(Vector2(float(m.pos[0]), float(m.pos[1])))
+			if d_m < A.portee_veilleur:
+				candidats.append([d_m, ["parler", id, "[E] Parler à %s" % m.nom]])
+	for p_pub in Artisanat.postes_du_village(monde):
+		var d_p := ici.distance_to(Vector2(p_pub.x, p_pub.z))
+		if d_p < A.portee_station:
+			candidats.append([d_p + 0.3, ["poste", p_pub.type, "[E] Travailler à %s du village" % NOMS_POSTES[p_pub.type]]])
 	for s in etat.structures.values():
 		var d_s := ici.distance_to(Vector2(s.x, s.z))
-		if s.type == "reserve" and d_s < A.portee_station:
+		var emprise := float(Donnees.recettes.get(s.type, {}).get("emprise", 0.6))
+		if s.type in ["reserve"] and d_s < A.portee_station:
 			var a_moi: bool = s.get("proprio", "") == etat.cle
 			candidats.append([d_s + 0.5, ["ouvrir_reserve", int(s.id), "[E] Ouvrir %s" % ("ta réserve" if a_moi else "la réserve de " + str(s.get("par", "?")))]])
+		elif s.type in NOMS_POSTES and d_s < A.portee_station + emprise:
+			candidats.append([d_s + 0.6, ["poste", s.type, "[E] Travailler à %s" % NOMS_POSTES[s.type]]])
+		elif s.type in ["champ", "lit", "coffre", "table", "tabouret"] and d_s < A.portee_station + emprise * 0.8:
+			var libelle: String = {"champ": "le champ", "lit": "le lit", "coffre": "le coffre", "table": "la table", "tabouret": "le tabouret"}[s.type]
+			candidats.append([d_s + (1.5 if s.type == "champ" else 0.2), ["examiner", int(s.id), "[E] Voir %s" % libelle]])
 	for oid in _autres:
 		if etat.autres[oid].get("pnj", false):
 			var pa := etat.position_autre(oid)
@@ -283,6 +311,12 @@ func _interagir() -> void:
 	if _interaction[0] == "ouvrir_reserve":
 		Reseau.action_ext("ouvrir_reserve", [_interaction[1]])
 		return
+	if _interaction[0] == "examiner":
+		Reseau.action_ext("examiner", [_interaction[1]])
+		return
+	if _interaction[0] == "poste":
+		hud.ouvrir_poste(_interaction[1])
+		return
 	Reseau.action(_interaction[0], _interaction[1])
 	if _interaction[0] in ["recolter", "boire"]:
 		moi.frapper()
@@ -300,13 +334,40 @@ func _entrer_construction(recette: String) -> void:
 	hud.toast("Place ton bâtiment : A/R ou molette pour tourner, E ou clic pour construire, Échap pour annuler.")
 
 
+func _entrer_pose_meuble(uid: int) -> void:
+	var e := Inventaire.trouver(etat.inventaire, uid)
+	if e.is_empty():
+		return
+	_construction = "meuble"
+	_meuble_uid = uid
+	_cons_angle = _cam_yaw + PI
+	visuel.fantome(Donnees.objets[e.o].meuble)
+	hud.toast("Pose ton meuble dans ta cabane, ton abri ou ton atelier : A/R pour tourner, E ou clic pour poser, Échap pour annuler.")
+
+
 func _sortir_construction() -> void:
 	_construction = ""
+	_meuble_uid = -1
 	visuel.cacher_fantome()
 	hud.invite("")
 
 
 func _maj_construction() -> void:
+	if _construction == "meuble":
+		var e := Inventaire.trouver(etat.inventaire, _meuble_uid)
+		if e.is_empty():
+			_sortir_construction()
+			return
+		var devant := Vector2(-sin(_cam_yaw), -cos(_cam_yaw))
+		_cons_pos = Vector2(etat.pos.x, etat.pos.z) + devant * 1.6
+		var fm := visuel.fantome(Donnees.objets[e.o].meuble)
+		fm.position = monde.position_3d(_cons_pos.x, _cons_pos.y)
+		fm.rotation.y = _cons_angle
+		var r := Regles.refus_meuble(monde, etat.structures.values(), etat.pos, etat.cle, _cons_pos.x, _cons_pos.y)
+		_cons_ok = r == ""
+		visuel.fantome_valide(_cons_ok)
+		hud.invite(("[E] Poser : %s   ·   A/R : tourner   ·   Échap : annuler" % Donnees.nom_objet(e.o)) if _cons_ok else r)
+		return
 	var rec: Dictionary = Donnees.recettes[_construction]
 	var avant := Vector2(-sin(_cam_yaw), -cos(_cam_yaw))
 	_cons_pos = Vector2(etat.pos.x, etat.pos.z) + avant * (float(rec.get("emprise", 1.5)) + 2.5)
@@ -333,7 +394,10 @@ func _valider_construction() -> void:
 	if not _cons_ok:
 		hud.toast("Impossible de construire ici.")
 		return
-	Reseau.action_ext("construire", [Donnees.recettes.keys().find(_construction), _cons_pos.x, _cons_pos.y, _cons_angle])
+	if _construction == "meuble":
+		Reseau.action_ext("poser", [_meuble_uid, _cons_pos.x, _cons_pos.y, _cons_angle])
+	else:
+		Reseau.action_ext("construire", [Donnees.recettes.keys().find(_construction), _cons_pos.x, _cons_pos.y, _cons_angle])
 	moi.frapper()
 	_sortir_construction()
 
@@ -351,6 +415,11 @@ func _sur_evenement(ev: Dictionary) -> void:
 				_autres[int(ev.par)].frapper()
 		"structure":
 			visuel.ajouter_structure(ev.s)
+		"structure_retiree":
+			visuel.retirer_structure(int(ev.id))
+		"apparence":
+			if _autres.has(int(ev.id)):
+				_autres[int(ev.id)].tenir(str(ev.main))
 		"chat":
 			var qui: Personnage = moi if int(ev.de) == etat.id else _autres.get(int(ev.de))
 			if qui and ev.mode == "chuchotement_vu":

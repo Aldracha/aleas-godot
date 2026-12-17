@@ -1,5 +1,5 @@
 {
- "_note": "Palier 2 (proposition). Recettes d'atelier : 'poste' = poste de travail requis dans un atelier à portée. 'qualite' = l'objet reçoit une qualité.",
+ "_note": "Palier 2. Recettes d'atelier : 'poste' = poste de travail requis à portée (un atelier compte pour tous les postes, et le village en a en accès libre près des maîtres). 'qualite' = l'objet reçoit une qualité. 'outil' = type d'outil nécessaire (il s'use).",
  "postes": {
   "etabli": {
    "nom": "Établi",
@@ -38,7 +38,10 @@
    "type": "Outil",
    "stack": 1,
    "poids": 1.2,
-   "durabilite": 120
+   "durabilite": 120,
+   "outil": "scie",
+   "emplacement": "main",
+   "force": 1
   },
   "Item_Out_Pioche": {
    "nom": "Pioche",
@@ -46,59 +49,76 @@
    "stack": 1,
    "poids": 2.2,
    "durabilite": 120,
-   "force": 2
+   "force": 2,
+   "outil": "pioche",
+   "emplacement": "main"
   },
   "Item_Out_Faucille": {
    "nom": "Faucille",
    "type": "Outil",
    "stack": 1,
    "poids": 0.6,
-   "durabilite": 100
+   "durabilite": 100,
+   "outil": "faucille",
+   "emplacement": "main",
+   "force": 1.5
   },
   "Item_Out_Couteau": {
    "nom": "Couteau",
    "type": "Outil",
    "stack": 1,
    "poids": 0.3,
-   "durabilite": 150
+   "durabilite": 150,
+   "outil": "couteau",
+   "emplacement": "main",
+   "force": 1
   },
   "Item_Out_Seau": {
    "nom": "Seau",
    "type": "Outil",
    "stack": 1,
    "poids": 0.8,
-   "durabilite": 200
+   "durabilite": 200,
+   "outil": "seau",
+   "emplacement": "main",
+   "contenance": 4
   },
   "Item_Dec_Lit": {
    "nom": "Lit de paille",
    "type": "Meuble",
    "stack": 1,
-   "poids": 12
+   "poids": 12,
+   "meuble": "lit",
+   "lits": 1
   },
   "Item_Dec_Coffre": {
    "nom": "Coffre",
    "type": "Meuble",
    "stack": 1,
-   "poids": 9
+   "poids": 9,
+   "meuble": "coffre"
   },
   "Item_Dec_Table": {
    "nom": "Table",
    "type": "Meuble",
    "stack": 1,
-   "poids": 10
+   "poids": 10,
+   "meuble": "table"
   },
   "Item_Dec_Tabouret": {
    "nom": "Tabouret",
    "type": "Meuble",
    "stack": 1,
-   "poids": 3
+   "poids": 3,
+   "meuble": "tabouret"
   },
   "Item_Out_SacToile": {
    "nom": "Sac de toile",
    "type": "Outil",
    "stack": 1,
    "poids": 0.5,
-   "capacite_bonus": 20
+   "capacite_bonus": 20,
+   "emplacement": "dos"
   }
  },
  "recettes": {
@@ -111,7 +131,7 @@
    "produit": {
     "Item_Res_Planche": 3
    },
-   "outil": "Item_Out_Scie",
+   "outil": "scie",
    "xp": "travail_du_bois"
   },
   "poutre": {
@@ -138,7 +158,7 @@
   },
   "scie": {
    "nom": "Scie",
-   "poste": "etabli",
+   "poste": "billot",
    "ingredients": {
     "Item_Res_Planche": 1,
     "Item_Res_Pierre": 3
@@ -269,6 +289,36 @@
    "qualite": true,
    "talent": "ouvrage_textile",
    "xp": "ouvrage_textile"
+  },
+  "etabli": {
+   "nom": "Établi",
+   "ingredients": {
+    "Item_Res_Bois": 8
+   },
+   "place": "etabli",
+   "emprise": 1.0,
+   "xp": "travail_du_bois"
+  },
+  "billot": {
+   "nom": "Billot de taille",
+   "ingredients": {
+    "Item_Res_Bois": 3,
+    "Item_Res_Pierre": 6
+   },
+   "place": "billot",
+   "emprise": 0.8,
+   "xp": "taille_de_pierre"
+  },
+  "metier_tisser": {
+   "nom": "Métier à tisser",
+   "ingredients": {
+    "Item_Res_Bois": 10,
+    "Item_Res_Corde": 4
+   },
+   "place": "metier_tisser",
+   "emprise": 1.0,
+   "xp": "tissage"
   }
- }
+ },
+ "postes_publics": "Le village a un établi, un billot et un métier à tisser en accès libre (près des maîtres, voir p2_maitres.json)."
 }

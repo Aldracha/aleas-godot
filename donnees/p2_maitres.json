@@ -1,5 +1,5 @@
 {
- "_note": "Palier 2 (proposition). Maîtres PNJ qui enseignent les synergies. niveau_requis s'applique aux 2 talents de la synergie.",
+ "_note": "Palier 2. Maîtres PNJ qui enseignent les synergies. niveau_requis s'applique aux 2 talents de la synergie. pos = place au village ; poste = poste de travail public à côté (utilisable par tous).",
  "niveau_requis": 20,
  "maitres": {
   "maitre_luthier": {
@@ -19,7 +19,12 @@
      "fabriquer": "tabouret",
      "qualite_min": "bonne"
     }
-   }
+   },
+   "pos": [
+    195.4,
+    260.6
+   ],
+   "poste": "etabli"
   },
   "maitre_sculpteur": {
    "nom": "Anselme le sculpteur",
@@ -37,7 +42,12 @@
      "fabriquer": "coffre",
      "qualite_min": "bonne"
     }
-   }
+   },
+   "pos": [
+    206.2,
+    236.1
+   ],
+   "poste": "billot"
   },
   "maitre_tisserand": {
    "nom": "Clémence la tisserande",
@@ -56,7 +66,12 @@
      "fabriquer": "sac_toile",
      "qualite_min": "correcte"
     }
-   }
+   },
+   "pos": [
+    190.3,
+    243.8
+   ],
+   "poste": "metier_tisser"
   },
   "maitre_forgeron": {
    "nom": "(cité, palier 4)",

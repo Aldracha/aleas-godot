@@ -1,9 +1,9 @@
 {
- "_note": "Ressources récoltables du monde. coups = nombre d'actions pour l'épuiser ; outil = outil qui divise les coups par 2. talent = compétence qui progresse (et accélère la récolte).",
+ "_note": "Ressources récoltables du monde. coups = nombre d'actions pour l'épuiser ; outil = type d'outil (en main) qui multiplie la force ; talent = compétence qui progresse (et accélère la récolte).",
  "pin": {
   "nom": "Pin",
   "coups": 4,
-  "outil": "Item_Out_HachePierre",
+  "outil": "hache",
   "butin": {
    "Item_Res_Bois": 3
   },
@@ -13,7 +13,7 @@
  "chene": {
   "nom": "Chêne",
   "coups": 5,
-  "outil": "Item_Out_HachePierre",
+  "outil": "hache",
   "butin": {
    "Item_Res_Bois": 4
   },
@@ -27,7 +27,8 @@
    "Item_Res_Pierre": 3
   },
   "repousse": 900,
-  "talent": "excavation"
+  "talent": "excavation",
+  "outil": "pioche"
  },
  "buisson_baies": {
   "nom": "Buisson de baies",
@@ -37,6 +38,10 @@
    "Item_Res_Fibre": 1
   },
   "repousse": 180,
-  "talent": "botanique"
+  "talent": "botanique",
+  "outil": "faucille",
+  "bonus_outil": {
+   "Item_Res_Fibre": 2
+  }
  }
 }
