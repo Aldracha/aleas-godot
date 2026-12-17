@@ -34,6 +34,7 @@ func creer_villageois() -> void:
 		j.talents = c.talents.keys()      # un villageois est formé à son métier de prédilection
 		j.vill = {"index": i, "recrute": false, "maitre": "", "maitre_nom": "", "metier": "", "humeur": float(Donnees.regles.village.humeur_depart),
 			"maison": -1, "dernier_repas": 0, "but": Vector2.INF, "but_change": 0.0, "ignores": {}, "cible": -1, "cible_dist": INF, "cible_t": 0.0}
+		sim.vie.initialiser(j, float(c.get("age", 30)))
 
 
 # ================================================================ boucle (appelée chaque seconde)
@@ -77,6 +78,33 @@ func _manger(v: Dictionary) -> bool:
 				sim.signaler_reserve(s)
 				return true
 	return false
+
+
+## Palier 5 : un villageois arrivé au bout de sa vie s'éteint ; un nouveau venu arrive au village à sa place.
+func mort_de_vieillesse(v: Dictionary) -> void:
+	var d: Dictionary = v.vill
+	var ancien_nom: String = v.pseudo
+	var maitre := sim.joueur_par_cle(d.maitre)
+	if d.recrute and not maitre.is_empty():
+		sim._message(maitre, "%s s'est éteint paisiblement, à %d ans. Le foyer est en deuil." % [ancien_nom, int(sim.vie.age(v))], "voix")
+	d.recrute = false
+	d.maitre = ""
+	d.maitre_nom = ""
+	d.metier = ""
+	d.maison = -1
+	d.humeur = float(Donnees.regles.village.humeur_depart)
+	var pris := villageois().map(func(x): return x.pseudo)
+	var libres: Array = D.get("nouveaux_venus", []).filter(func(n): return not n in pris)
+	v.pseudo = libres[randi() % libres.size()] if not libres.is_empty() else ancien_nom + " le jeune"
+	v.inventaire = {}
+	v.niveaux = {}
+	v.talents = []
+	sim.vie.initialiser(v, randf_range(17.0, 30.0))
+	var feu := sim.monde.point("feu_village")
+	v.pos = sim.monde.position_3d(feu.x + 3.0, feu.y + 3.0)
+	for j in sim.joueurs.values():
+		j.get("connus", {}).erase(ancien_nom.to_lower())
+	sim.journal.emit("%s meurt de vieillesse ; %s arrive au village" % [ancien_nom, v.pseudo])
 
 
 func _depart(v: Dictionary, texte: String) -> void:
@@ -413,7 +441,7 @@ func _travailler(v: Dictionary, res: Dictionary, pm: Vector2, ici: Vector2) -> D
 	if c[0] < 2.5:
 		# un villageois travaille à son rythme (plus lentement qu'un joueur qui s'acharne)
 		if sim.temps >= float(d.get("prochaine_action", 0.0)):
-			d.prochaine_action = sim.temps + float(Donnees.regles.village.cadence_villageois_s)
+			d.prochaine_action = sim.temps + _cadence(v)
 			res.action = ["recolter", c[1]]
 		return res
 	return _aller(v, res, Vector2(c[2], c[3]), ici, 1.0)
@@ -447,7 +475,7 @@ func _cultiver(v: Dictionary, res: Dictionary, pm: Vector2, ici: Vector2, reserv
 			return _aller(v, res, lieu, ici, 2.0)
 		if sim.temps < float(d.get("prochaine_action", 0.0)):
 			return res
-		d.prochaine_action = sim.temps + float(Donnees.regles.village.cadence_villageois_s)
+		d.prochaine_action = sim.temps + _cadence(v)
 		v.etat = "action"
 		v.derniere_action = sim.temps
 		match tache:
@@ -465,6 +493,12 @@ func _cultiver(v: Dictionary, res: Dictionary, pm: Vector2, ici: Vector2, reserv
 				A.arroser(v, s)
 		return res
 	return _aller_et_asseoir(v, res, pm, ici)
+
+
+## Rythme de travail d'un villageois (un ancien travaille un peu plus lentement).
+func _cadence(v: Dictionary) -> float:
+	var c := float(Donnees.regles.village.cadence_villageois_s)
+	return c * float(Donnees.vie.effets_age.ancien.cadence_villageois_x) if sim.vie.est_ancien(v) else c
 
 
 func _aller(v: Dictionary, res: Dictionary, cible: Vector2, ici: Vector2, tolerance: float) -> Dictionary:
@@ -493,7 +527,8 @@ func exporter() -> Dictionary:
 		var d: Dictionary = v.vill.duplicate()
 		for transitoire in ["but", "ignores", "cible", "cible_dist", "cible_t"]:
 			d.erase(transitoire)    # état de travail du moment (et INF ne s'écrit pas proprement en JSON)
-		vs[str(d.index)] = {"vill": d, "x": v.pos.x, "z": v.pos.z, "inventaire": v.inventaire, "niveaux": v.niveaux}
+		vs[str(d.index)] = {"vill": d, "x": v.pos.x, "z": v.pos.z, "inventaire": v.inventaire, "niveaux": v.niveaux, "pseudo": v.pseudo,
+			"age_creation": v.get("age_creation", 30.0), "cree_jour": v.get("cree_jour", 0.0), "esperance": v.get("esperance", 70.0)}
 	return {"commandes": commandes, "bourse_marchande": bourse_marchande, "dernier_jour": dernier_jour, "villageois": vs}
 
 
@@ -518,3 +553,7 @@ func importer(data: Dictionary) -> void:
 		v.pos = sim.monde.position_3d(float(s.x), float(s.z))
 		v.inventaire = s.inventaire
 		v.niveaux = s.niveaux
+		v.pseudo = str(s.get("pseudo", v.pseudo))
+		for k in ["age_creation", "cree_jour", "esperance"]:
+			if s.has(k):
+				v[k] = float(s[k])

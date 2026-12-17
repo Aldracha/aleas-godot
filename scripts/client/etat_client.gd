@@ -36,6 +36,12 @@ var jauges := {"vie": 100.0, "faim": 100.0, "soif": 100.0, "energie": 100.0, "en
 var inventaire := {}
 var equipement := {}              # emplacement -> exemplaire (palier 2)
 var quetes := {}                  # synergie -> étape de la quête de maître
+var climat := {}                  # palier 5 : {saison, annee, jour_saison, meteo, lever, coucher, air, jours}
+var temperature: Array = []       # [air, ressentie, sensation] pour son personnage
+var age := 25
+var age_tranche := ""
+var facteur_endurance := 1.0
+signal climat_change
 var assis := false
 var veilleur_vu := false
 var seq := 0
@@ -81,6 +87,7 @@ func recevoir_bienvenue(d: Dictionary) -> void:
 		structures[int(s.id)] = s
 	for j in d.joueurs:
 		_ajouter_autre(j)
+	climat = d.get("climat", {})
 
 
 ## Un pas de déplacement local (appelé 20 fois par seconde) ; renvoie l'entrée à envoyer au serveur.
@@ -97,7 +104,7 @@ func pas_local(dir: Vector2, course: bool) -> Array:
 		if course_eff:
 			jauges.endurance = maxf(0.0, jauges.endurance - R.jauges.endurance_course_par_seconde * Regles.PAS)
 	else:
-		jauges.endurance = minf(100.0, jauges.endurance + R.jauges.endurance_recuperation_par_seconde * Regles.PAS)
+		jauges.endurance = minf(100.0, jauges.endurance + R.jauges.endurance_recuperation_par_seconde * Regles.PAS * facteur_endurance)
 	en_attente.append([seq, dir, course])
 	if en_attente.size() > 120:
 		en_attente.pop_front()
@@ -184,6 +191,10 @@ func recevoir_perso(d: Dictionary) -> void:
 	villageois = d.get("villageois", [])
 	equipement = d.get("equipement", {})
 	quetes = d.get("quetes", {})
+	temperature = d.get("temperature", [])
+	age = int(d.get("age", 25))
+	age_tranche = str(d.get("age_tranche", ""))
+	facteur_endurance = float(d.get("facteur_endurance", 1.0))
 	perso_change.emit()
 
 
@@ -209,6 +220,9 @@ func recevoir_evenement(ev: Dictionary) -> void:
 			structures[int(ev.s.id)] = ev.s
 		"structure_retiree":
 			structures.erase(int(ev.id))
+		"climat":
+			climat = ev.c
+			climat_change.emit()
 		"apparence":
 			if autres.has(int(ev.id)):
 				autres[int(ev.id)].main = ev.main
