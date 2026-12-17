@@ -38,10 +38,13 @@
     "portee_veilleur": 4.5
   },
   "chat": {
+    "chuchoter": 3,
     "dire": 20,
     "crier": 55,
     "emote": 20,
-    "longueur_max": 220
+    "chuchotement_visible": 10,
+    "longueur_max": 220,
+    "_note": "Portées en mètres. chuchotement_visible : à cette distance, on voit que quelqu'un chuchote sans entendre quoi."
   },
   "talents": {
     "points_depart": 8,

@@ -1,0 +1,136 @@
+{
+ "_note": "Palier 2. Cultures en champ. pousse_jours = jours de jeu ARROSÉS nécessaires (pluie comprise) ; saisons = saisons où l'on peut semer (palier 5).",
+ "champ": {
+  "taille_m": 6,
+  "recette": {
+   "nom": "Champ",
+   "ingredients": {
+    "Item_Res_Bois": 6,
+    "Item_Res_Corde": 2
+   },
+   "place": "champ",
+   "emprise": 3.2,
+   "talent": "cultures",
+   "xp": "cultures"
+  }
+ },
+ "cultures": {
+  "seigle": {
+   "nom": "Seigle",
+   "graine": "Item_Gra_Seigle",
+   "pousse_jours": 3,
+   "recolte": {
+    "Item_Res_Seigle": 12,
+    "Item_Gra_Seigle": 3
+   },
+   "talent": "cultures",
+   "saisons": [
+    "printemps",
+    "ete"
+   ]
+  },
+  "lin": {
+   "nom": "Lin",
+   "graine": "Item_Gra_Lin",
+   "pousse_jours": 3,
+   "recolte": {
+    "Item_Res_Fibre": 14,
+    "Item_Gra_Lin": 3
+   },
+   "talent": "cultures",
+   "saisons": [
+    "printemps"
+   ]
+  },
+  "chou": {
+   "nom": "Chou",
+   "graine": "Item_Gra_Chou",
+   "pousse_jours": 2,
+   "recolte": {
+    "Item_Ali_Chou": 6,
+    "Item_Gra_Chou": 2
+   },
+   "talent": "maraichage",
+   "saisons": [
+    "ete",
+    "automne"
+   ]
+  },
+  "navet": {
+   "nom": "Navet",
+   "graine": "Item_Gra_Navet",
+   "pousse_jours": 2,
+   "recolte": {
+    "Item_Ali_Navet": 8,
+    "Item_Gra_Navet": 2
+   },
+   "talent": "maraichage",
+   "saisons": [
+    "printemps",
+    "automne"
+   ]
+  }
+ },
+ "objets": {
+  "Item_Gra_Seigle": {
+   "nom": "Graines de seigle",
+   "type": "Graine",
+   "stack": 50,
+   "poids": 0.02
+  },
+  "Item_Gra_Lin": {
+   "nom": "Graines de lin",
+   "type": "Graine",
+   "stack": 50,
+   "poids": 0.02
+  },
+  "Item_Gra_Chou": {
+   "nom": "Graines de chou",
+   "type": "Graine",
+   "stack": 50,
+   "poids": 0.02
+  },
+  "Item_Gra_Navet": {
+   "nom": "Graines de navet",
+   "type": "Graine",
+   "stack": 50,
+   "poids": 0.02
+  },
+  "Item_Res_Seigle": {
+   "nom": "Gerbe de seigle",
+   "type": "Ressource",
+   "stack": 40,
+   "poids": 0.5
+  },
+  "Item_Ali_Chou": {
+   "nom": "Chou",
+   "type": "Alimentation",
+   "stack": 20,
+   "poids": 0.8,
+   "faim": 14,
+   "perissable_jours": 4
+  },
+  "Item_Ali_Navet": {
+   "nom": "Navet",
+   "type": "Alimentation",
+   "stack": 20,
+   "poids": 0.3,
+   "faim": 9,
+   "perissable_jours": 6
+  }
+ },
+ "peremption": {
+  "_note": "jours de jeu de conservation moyenne dans le sac ; en réserve ou en coffre, multiplié.",
+  "Item_Ali_Baies": 2,
+  "Item_Ali_Chou": 4,
+  "Item_Ali_Navet": 6,
+  "multiplicateur_reserve": 2.0
+ },
+ "metier": {
+  "cultivateur": {
+   "nom": "Cultivateur",
+   "talent": "cultures",
+   "batiment": "champ"
+  }
+ }
+}

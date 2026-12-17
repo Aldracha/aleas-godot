@@ -1,0 +1,127 @@
+{
+ "_note": "Palier 2. Emplacements d'équipement et vêtements/armures. chaleur = °C ressentis en plus (palier 5 : température). protection = réduction des dégâts (combat, palier 6). Les armures de métal viendront avec la forge (palier 4).",
+ "emplacements": {
+  "main": "En main",
+  "tete": "Tête",
+  "torse": "Torse",
+  "jambes": "Jambes",
+  "pieds": "Pieds",
+  "dos": "Dos"
+ },
+ "objets": {
+  "Item_Vet_TuniqueToile": {
+   "nom": "Tunique de toile",
+   "type": "Vêtement",
+   "stack": 1,
+   "poids": 0.6,
+   "emplacement": "torse",
+   "chaleur": 3,
+   "durabilite": 300
+  },
+  "Item_Vet_Braies": {
+   "nom": "Braies de toile",
+   "type": "Vêtement",
+   "stack": 1,
+   "poids": 0.5,
+   "emplacement": "jambes",
+   "chaleur": 2,
+   "durabilite": 300
+  },
+  "Item_Vet_Chaperon": {
+   "nom": "Chaperon",
+   "type": "Vêtement",
+   "stack": 1,
+   "poids": 0.2,
+   "emplacement": "tete",
+   "chaleur": 2,
+   "durabilite": 300
+  },
+  "Item_Vet_Sabots": {
+   "nom": "Sabots de bois",
+   "type": "Vêtement",
+   "stack": 1,
+   "poids": 1.0,
+   "emplacement": "pieds",
+   "chaleur": 1,
+   "durabilite": 300
+  },
+  "Item_Arm_Gambison": {
+   "nom": "Gambison",
+   "type": "Armure",
+   "stack": 1,
+   "poids": 4.0,
+   "emplacement": "torse",
+   "chaleur": 6,
+   "protection": 3,
+   "durabilite": 400
+  }
+ },
+ "recettes": {
+  "tunique_toile": {
+   "nom": "Tunique de toile",
+   "poste": "metier_tisser",
+   "ingredients": {
+    "Item_Res_Toile": 3,
+    "Item_Res_Corde": 1
+   },
+   "produit": {
+    "Item_Vet_TuniqueToile": 1
+   },
+   "qualite": true,
+   "xp": "ouvrage_textile"
+  },
+  "braies": {
+   "nom": "Braies de toile",
+   "poste": "metier_tisser",
+   "ingredients": {
+    "Item_Res_Toile": 2,
+    "Item_Res_Corde": 1
+   },
+   "produit": {
+    "Item_Vet_Braies": 1
+   },
+   "qualite": true,
+   "xp": "ouvrage_textile"
+  },
+  "chaperon": {
+   "nom": "Chaperon",
+   "poste": "metier_tisser",
+   "ingredients": {
+    "Item_Res_Toile": 1,
+    "Item_Res_Fibre": 4
+   },
+   "produit": {
+    "Item_Vet_Chaperon": 1
+   },
+   "qualite": true,
+   "xp": "ouvrage_textile"
+  },
+  "sabots": {
+   "nom": "Sabots de bois",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Res_Planche": 2
+   },
+   "produit": {
+    "Item_Vet_Sabots": 1
+   },
+   "qualite": true,
+   "xp": "travail_du_bois"
+  },
+  "gambison": {
+   "nom": "Gambison",
+   "poste": "metier_tisser",
+   "ingredients": {
+    "Item_Res_Toile": 6,
+    "Item_Res_Fibre": 12,
+    "Item_Res_Corde": 2
+   },
+   "produit": {
+    "Item_Arm_Gambison": 1
+   },
+   "qualite": true,
+   "talent": "ouvrage_textile",
+   "xp": "ouvrage_textile"
+  }
+ }
+}

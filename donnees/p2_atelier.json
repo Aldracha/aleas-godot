@@ -1,0 +1,324 @@
+{
+ "_note": "Palier 2. Recettes d'atelier : 'poste' = poste de travail requis à portée (un atelier compte pour tous les postes, et le village en a en accès libre près des maîtres). 'qualite' = l'objet reçoit une qualité. 'outil' = type d'outil nécessaire (il s'use).",
+ "postes": {
+  "etabli": {
+   "nom": "Établi",
+   "talent": "travail_du_bois"
+  },
+  "billot": {
+   "nom": "Billot de taille",
+   "talent": "taille_de_pierre"
+  },
+  "metier_tisser": {
+   "nom": "Métier à tisser",
+   "talent": "tissage"
+  }
+ },
+ "objets": {
+  "Item_Res_Planche": {
+   "nom": "Planche",
+   "type": "Ressource",
+   "stack": 40,
+   "poids": 1.0
+  },
+  "Item_Res_Poutre": {
+   "nom": "Poutre",
+   "type": "Ressource",
+   "stack": 20,
+   "poids": 3.0
+  },
+  "Item_Res_Toile": {
+   "nom": "Toile",
+   "type": "Ressource",
+   "stack": 30,
+   "poids": 0.3
+  },
+  "Item_Out_Scie": {
+   "nom": "Scie",
+   "type": "Outil",
+   "stack": 1,
+   "poids": 1.2,
+   "durabilite": 120,
+   "outil": "scie",
+   "emplacement": "main",
+   "force": 1
+  },
+  "Item_Out_Pioche": {
+   "nom": "Pioche",
+   "type": "Outil",
+   "stack": 1,
+   "poids": 2.2,
+   "durabilite": 120,
+   "force": 2,
+   "outil": "pioche",
+   "emplacement": "main"
+  },
+  "Item_Out_Faucille": {
+   "nom": "Faucille",
+   "type": "Outil",
+   "stack": 1,
+   "poids": 0.6,
+   "durabilite": 100,
+   "outil": "faucille",
+   "emplacement": "main",
+   "force": 1.5
+  },
+  "Item_Out_Couteau": {
+   "nom": "Couteau",
+   "type": "Outil",
+   "stack": 1,
+   "poids": 0.3,
+   "durabilite": 150,
+   "outil": "couteau",
+   "emplacement": "main",
+   "force": 1
+  },
+  "Item_Out_Seau": {
+   "nom": "Seau",
+   "type": "Outil",
+   "stack": 1,
+   "poids": 0.8,
+   "durabilite": 200,
+   "outil": "seau",
+   "emplacement": "main",
+   "contenance": 4
+  },
+  "Item_Dec_Lit": {
+   "nom": "Lit de paille",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 12,
+   "meuble": "lit",
+   "lits": 1
+  },
+  "Item_Dec_Coffre": {
+   "nom": "Coffre",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 9,
+   "meuble": "coffre"
+  },
+  "Item_Dec_Table": {
+   "nom": "Table",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 10,
+   "meuble": "table"
+  },
+  "Item_Dec_Tabouret": {
+   "nom": "Tabouret",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 3,
+   "meuble": "tabouret"
+  },
+  "Item_Out_SacToile": {
+   "nom": "Sac de toile",
+   "type": "Outil",
+   "stack": 1,
+   "poids": 0.5,
+   "capacite_bonus": 20,
+   "emplacement": "dos"
+  }
+ },
+ "recettes": {
+  "planche": {
+   "nom": "Planches",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Res_Bois": 2
+   },
+   "produit": {
+    "Item_Res_Planche": 3
+   },
+   "outil": "scie",
+   "xp": "travail_du_bois"
+  },
+  "poutre": {
+   "nom": "Poutre",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Res_Bois": 3
+   },
+   "produit": {
+    "Item_Res_Poutre": 1
+   },
+   "xp": "assemblage_de_charpente"
+  },
+  "toile": {
+   "nom": "Toile",
+   "poste": "metier_tisser",
+   "ingredients": {
+    "Item_Res_Fibre": 4
+   },
+   "produit": {
+    "Item_Res_Toile": 1
+   },
+   "xp": "tissage"
+  },
+  "scie": {
+   "nom": "Scie",
+   "poste": "billot",
+   "ingredients": {
+    "Item_Res_Planche": 1,
+    "Item_Res_Pierre": 3
+   },
+   "produit": {
+    "Item_Out_Scie": 1
+   },
+   "qualite": true,
+   "xp": "taille_de_pierre"
+  },
+  "pioche": {
+   "nom": "Pioche",
+   "poste": "billot",
+   "ingredients": {
+    "Item_Res_Bois": 2,
+    "Item_Res_Pierre": 4,
+    "Item_Res_Corde": 1
+   },
+   "produit": {
+    "Item_Out_Pioche": 1
+   },
+   "qualite": true,
+   "xp": "taille_de_pierre"
+  },
+  "faucille": {
+   "nom": "Faucille",
+   "poste": "billot",
+   "ingredients": {
+    "Item_Res_Bois": 1,
+    "Item_Res_Pierre": 3
+   },
+   "produit": {
+    "Item_Out_Faucille": 1
+   },
+   "qualite": true,
+   "xp": "taille_de_pierre"
+  },
+  "couteau": {
+   "nom": "Couteau",
+   "poste": "billot",
+   "ingredients": {
+    "Item_Res_Bois": 1,
+    "Item_Res_Pierre": 2
+   },
+   "produit": {
+    "Item_Out_Couteau": 1
+   },
+   "qualite": true,
+   "xp": "taille_de_pierre"
+  },
+  "seau": {
+   "nom": "Seau",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Res_Planche": 4,
+    "Item_Res_Corde": 1
+   },
+   "produit": {
+    "Item_Out_Seau": 1
+   },
+   "qualite": true,
+   "xp": "menuiserie"
+  },
+  "lit": {
+   "nom": "Lit de paille",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Res_Planche": 6,
+    "Item_Res_Fibre": 8
+   },
+   "produit": {
+    "Item_Dec_Lit": 1
+   },
+   "qualite": true,
+   "talent": "menuiserie",
+   "xp": "menuiserie"
+  },
+  "coffre": {
+   "nom": "Coffre",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Res_Planche": 8,
+    "Item_Res_Corde": 1
+   },
+   "produit": {
+    "Item_Dec_Coffre": 1
+   },
+   "qualite": true,
+   "talent": "menuiserie",
+   "xp": "menuiserie"
+  },
+  "table": {
+   "nom": "Table",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Res_Planche": 6,
+    "Item_Res_Poutre": 1
+   },
+   "produit": {
+    "Item_Dec_Table": 1
+   },
+   "qualite": true,
+   "talent": "menuiserie",
+   "xp": "menuiserie"
+  },
+  "tabouret": {
+   "nom": "Tabouret",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Res_Planche": 2
+   },
+   "produit": {
+    "Item_Dec_Tabouret": 1
+   },
+   "qualite": true,
+   "xp": "menuiserie"
+  },
+  "sac_toile": {
+   "nom": "Sac de toile",
+   "poste": "metier_tisser",
+   "ingredients": {
+    "Item_Res_Toile": 3,
+    "Item_Res_Corde": 1
+   },
+   "produit": {
+    "Item_Out_SacToile": 1
+   },
+   "qualite": true,
+   "talent": "ouvrage_textile",
+   "xp": "ouvrage_textile"
+  },
+  "etabli": {
+   "nom": "Établi",
+   "ingredients": {
+    "Item_Res_Bois": 8
+   },
+   "place": "etabli",
+   "emprise": 1.0,
+   "xp": "travail_du_bois"
+  },
+  "billot": {
+   "nom": "Billot de taille",
+   "ingredients": {
+    "Item_Res_Bois": 3,
+    "Item_Res_Pierre": 6
+   },
+   "place": "billot",
+   "emprise": 0.8,
+   "xp": "taille_de_pierre"
+  },
+  "metier_tisser": {
+   "nom": "Métier à tisser",
+   "ingredients": {
+    "Item_Res_Bois": 10,
+    "Item_Res_Corde": 4
+   },
+   "place": "metier_tisser",
+   "emprise": 1.0,
+   "xp": "tissage"
+  }
+ },
+ "postes_publics": "Le village a un établi, un billot et un métier à tisser en accès libre (près des maîtres, voir p2_maitres.json)."
+}

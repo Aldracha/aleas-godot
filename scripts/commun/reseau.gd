@@ -45,17 +45,18 @@ func demarrer_serveur_dedie(port := PORT, sauvegarde := "user://monde_serveur.js
 	return OK
 
 
-func demarrer_local(pseudo: String, skin: String, robots := 0, sauvegarde := "user://monde_local.json") -> void:
+func demarrer_local(pseudo: String, skin: String, robots := 0, sauvegarde := "user://monde_local.json", options := {}) -> void:
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	_creer_simulation(sauvegarde)
 	_preparer_client(pseudo, skin, false)
-	simulation.ajouter_joueur(1, pseudo, skin)
+	simulation.ajouter_joueur(1, pseudo, skin, false, "", options)
 	for i in robots:
 		simulation.ajouter_robot()
 
 
 ## `jeton` : jeton de session Nakama (serveurs avec comptes) ; sinon le pseudo suffit.
-func rejoindre(adresse: String, pseudo: String, skin: String, robot := false, jeton := "") -> void:
+## `options` : choix de création du personnage (âge…), utilisés seulement s'il est nouveau.
+func rejoindre(adresse: String, pseudo: String, skin: String, robot := false, jeton := "", options := {}) -> void:
 	_preparer_client(pseudo, skin, robot)
 	var identite := jeton if jeton != "" else pseudo
 	var peer := WebSocketMultiplayerPeer.new()
@@ -66,7 +67,7 @@ func rejoindre(adresse: String, pseudo: String, skin: String, robot := false, je
 	multiplayer.multiplayer_peer = peer
 	multiplayer.connected_to_server.connect(func():
 		connecte.emit()
-		c_rejoindre.rpc_id(1, identite, _skin), CONNECT_ONE_SHOT)
+		c_rejoindre.rpc_id(1, identite, _skin, options), CONNECT_ONE_SHOT)
 	multiplayer.connection_failed.connect(func(): echec.emit("Connexion impossible à %s" % adresse), CONNECT_ONE_SHOT)
 	multiplayer.server_disconnected.connect(func(): echec.emit("Le serveur a fermé la connexion."), CONNECT_ONE_SHOT)
 
@@ -176,9 +177,9 @@ func _expediteur() -> int:
 
 # ---------------------------------------------------------------- client -> serveur
 @rpc("any_peer", "reliable")
-func c_rejoindre(pseudo: String, skin: String) -> void:
+func c_rejoindre(pseudo: String, skin: String, options: Dictionary) -> void:
 	if est_serveur():
-		simulation.commande(_expediteur(), "rejoindre", [pseudo, skin])
+		simulation.commande(_expediteur(), "rejoindre", [pseudo, skin, options])
 
 
 @rpc("any_peer", "unreliable_ordered")
