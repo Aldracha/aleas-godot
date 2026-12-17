@@ -24,7 +24,8 @@
    "talents": {
     "abattage": 22
    },
-   "phrase": "Donne-moi une hache et un toit, je te fais une forêt de bûches."
+   "phrase": "Donne-moi une hache et un toit, je te fais une forêt de bûches.",
+   "age": 34
   },
   {
    "nom": "Ysolde",
@@ -34,7 +35,8 @@
    "talents": {
     "botanique": 18
    },
-   "phrase": "Je connais chaque buisson de cette vallée. Enfin, presque."
+   "phrase": "Je connais chaque buisson de cette vallée. Enfin, presque.",
+   "age": 22
   },
   {
    "nom": "Thibaut",
@@ -44,7 +46,8 @@
    "talents": {
     "excavation": 20
    },
-   "phrase": "…La pierre ne parle pas. Moi non plus."
+   "phrase": "…La pierre ne parle pas. Moi non plus.",
+   "age": 41
   },
   {
    "nom": "Aliénor",
@@ -54,7 +57,8 @@
    "talents": {
     "cuisine": 25
    },
-   "phrase": "Un ventre vide fait de tristes villageois. Laisse-moi m'en charger."
+   "phrase": "Un ventre vide fait de tristes villageois. Laisse-moi m'en charger.",
+   "age": 29
   },
   {
    "nom": "Perceval",
@@ -64,7 +68,8 @@
    "talents": {
     "abattage": 8
    },
-   "phrase": "On dit que les Veilleurs étaient des hommes, autrefois. Tu y crois ?"
+   "phrase": "On dit que les Veilleurs étaient des hommes, autrefois. Tu y crois ?",
+   "age": 19
   },
   {
    "nom": "Mélisende",
@@ -74,7 +79,8 @@
    "talents": {
     "excavation": 12
    },
-   "phrase": "Je travaille dur. Je mange beaucoup. C'est honnête, non ?"
+   "phrase": "Je travaille dur. Je mange beaucoup. C'est honnête, non ?",
+   "age": 47
   }
  ],
  "metiers": {
@@ -104,6 +110,11 @@
    "nom": "Cuisinier",
    "station": "feu_de_camp",
    "talent": "cuisine"
+  },
+  "cultivateur": {
+   "nom": "Cultivateur",
+   "talent": "cultures",
+   "champs": true
   }
  },
  "commandes": [
@@ -149,5 +160,19 @@
    "bronze": 22,
    "reputation": 4
   }
+ ],
+ "nouveaux_venus": [
+  "Amaury",
+  "Bertille",
+  "Clovis",
+  "Domitille",
+  "Eudes",
+  "Flore",
+  "Guérin",
+  "Héloïse",
+  "Isaure",
+  "Josselin",
+  "Laudine",
+  "Milon"
  ]
 }

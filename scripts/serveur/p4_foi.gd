@@ -1,0 +1,182 @@
+class_name Foi
+extends RefCounted
+## PALIER 4 — foi : autel du village, prière (une fois par jour de jeu), offrandes, bénédictions temporaires,
+## voie suivie (ferveur) et hérésie. Le CONTENU (divinités, préceptes, rites) viendra du lore d'Arche (Arthy) :
+## la seule divinité de donnees/p4_foi.json est provisoire. Les modes d'implication (Sécurisé : pas de foi) viendront
+## avec la suite du palier 4. Plan : docs/paliers/palier-4.md
+
+const PORTEE := 3.5
+
+var sim: Simulation
+var D: Dictionary
+
+
+func _init(p_sim: Simulation) -> void:
+	sim = p_sim
+	D = Donnees.foi
+
+
+static func preparer(j: Dictionary) -> void:
+	if not j.has("foi"):
+		j.foi = {"voie": "", "ferveur": 0, "derniere_priere": -1}
+	if not j.has("benedictions"):
+		j.benedictions = {}
+
+
+func position(lieu: String) -> Vector2:
+	var l: Dictionary = D.lieux_sacres[lieu]
+	return Vector2(float(l.x), float(l.z))
+
+
+func a_portee(j: Dictionary, lieu: String) -> bool:
+	return D.lieux_sacres.has(lieu) and Vector2(j.pos.x, j.pos.z).distance_to(position(lieu)) <= PORTEE
+
+
+func nom_divinite(d: String) -> String:
+	return str(D.divinites.get(d, {}).get("nom", d))
+
+
+func dialogue(j: Dictionary, lieu: String) -> String:
+	if not a_portee(j, lieu):
+		return "L'autel est trop loin."
+	preparer(j)
+	var l: Dictionary = D.lieux_sacres[lieu]
+	var lignes := []
+	var choix := []
+	var div: Array = l.get("divinites", [])
+	lignes.append("%s. On y vient prier, laisser une offrande, ou simplement se taire un moment." % l.nom)
+	if j.foi.voie != "":
+		lignes.append("Tu suis la voie : %s (ferveur %d)." % [nom_divinite(j.foi.voie), int(j.foi.ferveur)])
+	if int(j.foi.derniere_priere) != _jour():
+		choix.append({"texte": "Prier", "type": "prier", "args": [lieu]})
+	else:
+		lignes.append("Tu as déjà prié aujourd'hui.")
+	for d in div:
+		var aimees: Dictionary = D.divinites[d].get("offrandes_aimees", {})
+		for o in aimees:
+			if int(j.inventaire.get(o, 0)) > 0:
+				var b: Dictionary = D.benedictions[aimees[o]]
+				choix.append({"texte": "Offrir : %s (%s)" % [Donnees.nom_objet(o).to_lower(), b.nom.to_lower()], "type": "offrir", "args": [lieu, Donnees.objets.keys().find(o)]})
+		if j.foi.voie == "":
+			choix.append({"texte": "Suivre la voie : %s" % nom_divinite(d), "type": "suivre_voie", "args": [d]})
+	if j.foi.voie != "":
+		choix.append({"texte": "Renoncer à ta voie (hérésie)", "type": "renoncer", "args": []})
+	sim._dialogue(j, l.nom, lignes, choix)
+	return ""
+
+
+func _jour() -> int:
+	return Regles.jour(sim.temps, float(sim.R.duree_jour))
+
+
+func prier(j: Dictionary, lieu: String) -> String:
+	if not a_portee(j, lieu):
+		return "L'autel est trop loin."
+	preparer(j)
+	if int(j.foi.derniere_priere) == _jour():
+		return "Tu as déjà prié aujourd'hui."
+	j.foi.derniere_priere = _jour()
+	sim.modifier_karma(j, float(D.priere.karma))
+	sim.factions.action(j, "priere")
+	_ferveur(j)
+	j.assis = false
+	j.emote = "agenouille"
+	j.emote_fin = sim.temps + 4.0
+	j.etat = "agenouille"
+	benir(j, str(D.priere.benediction))
+	sim._message(j, "Tu t'agenouilles et tu pries. Un calme étrange t'envahit.", "voix")
+	return ""
+
+
+func offrir(j: Dictionary, lieu: String, objet: String) -> String:
+	if not a_portee(j, lieu):
+		return "L'autel est trop loin."
+	preparer(j)
+	var benediction := ""
+	for d in D.lieux_sacres[lieu].get("divinites", []):
+		benediction = str(D.divinites[d].get("offrandes_aimees", {}).get(objet, benediction))
+	if benediction == "":
+		return "Cette offrande ne convient pas ici."
+	if int(j.inventaire.get(objet, 0)) <= 0:
+		return "Tu n'en as pas."
+	sim.retirer_de(j.inventaire, objet, 1)
+	sim.factions.action(j, "offrande")
+	_ferveur(j)
+	benir(j, benediction)
+	sim._message(j, "Tu déposes %s sur l'autel." % Donnees.nom_objet(objet).to_lower(), "info")
+	return ""
+
+
+func suivre(j: Dictionary, divinite: String) -> String:
+	preparer(j)
+	if not D.divinites.has(divinite) or divinite.begins_with("_"):
+		return "Voie inconnue."
+	if j.foi.voie != "":
+		return "Tu suis déjà une voie."
+	j.foi.voie = divinite
+	j.foi.ferveur = 0
+	sim._message(j, "Tu choisis de suivre la voie : %s." % nom_divinite(divinite), "voix")
+	sim.journal.emit("%s suit la voie %s" % [j.pseudo, divinite])
+	return ""
+
+
+func renoncer(j: Dictionary) -> String:
+	preparer(j)
+	if j.foi.voie == "":
+		return "Tu ne suis aucune voie."
+	var ancienne := nom_divinite(j.foi.voie)
+	j.foi.voie = ""
+	j.foi.ferveur = 0
+	j.benedictions.clear()
+	sim.modifier_karma(j, float(D.heresie.karma))
+	sim.factions.action(j, "heresie")
+	sim._message(j, "Tu renies %s. On le saura." % ancienne, "voix")
+	sim.journal.emit("hérésie : %s renie %s" % [j.pseudo, ancienne])
+	return ""
+
+
+func _ferveur(j: Dictionary) -> void:
+	if j.foi.voie != "":
+		j.foi.ferveur = mini(int(j.foi.ferveur) + 1, int(D.ferveur.max))
+
+
+func benir(j: Dictionary, id: String) -> void:
+	var b: Dictionary = D.benedictions.get(id, {})
+	if b.is_empty():
+		return
+	preparer(j)
+	var duree := float(b.duree_min) * 60.0 * (1.0 + float(j.foi.ferveur) / 50.0)
+	j.benedictions[id] = maxf(float(j.benedictions.get(id, 0.0)), sim.temps + duree)
+	sim._message(j, "Bénédiction : %s (%s, %d min)." % [b.nom, b.effet, roundi(duree / 60.0)], "info")
+
+
+func active(j: Dictionary, id: String) -> bool:
+	return float(j.get("benedictions", {}).get(id, 0.0)) > sim.temps
+
+
+## Chaque seconde : les bénédictions expirées s'éteignent.
+func entretenir(j: Dictionary) -> void:
+	var b: Dictionary = j.get("benedictions", {})
+	for id in b.keys():
+		if float(b[id]) <= sim.temps:
+			b.erase(id)
+			sim._message(j, "La bénédiction « %s » s'estompe." % str(D.benedictions.get(id, {}).get("nom", id)), "info")
+
+
+func restantes(j: Dictionary) -> Dictionary:
+	var res := {}
+	for id in j.get("benedictions", {}):
+		res[id] = maxi(0, int(float(j.benedictions[id]) - sim.temps))
+	return res
+
+
+func bonus_chaleur(j: Dictionary) -> float:
+	return float(D.benedictions.chaleur.get("chaleur", 0)) if active(j, "chaleur") else 0.0
+
+
+func facteur_force(j: Dictionary) -> float:
+	return float(D.benedictions.main_sure.get("force", 1.0)) if active(j, "main_sure") else 1.0
+
+
+func facteur_repos(j: Dictionary) -> float:
+	return 1.5 if active(j, "vigueur") else (1.25 if active(j, "serenite") else 1.0)

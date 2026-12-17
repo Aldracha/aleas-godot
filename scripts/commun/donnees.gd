@@ -9,6 +9,16 @@ var recettes: Dictionary
 var talents: Dictionary
 var commerce: Dictionary
 var village: Dictionary
+var atelier: Dictionary          # palier 2 : postes de travail
+var cultures: Dictionary         # palier 2 : champs, cultures, péremption
+var maitres: Dictionary          # palier 2 : maîtres et synergies
+var qualite: Dictionary          # palier 2 : qualité des objets
+var equipement: Dictionary       # palier 2 : emplacements, vêtements, armures
+var saisons: Dictionary          # palier 5 : calendrier et saisons
+var meteo: Dictionary            # palier 5 : météo et température
+var vie: Dictionary              # palier 5 : âge
+var factions: Dictionary         # palier 4 : factions et réputation
+var foi: Dictionary              # palier 4 : foi (structure, contenu à venir du lore)
 var monde: Monde
 
 
@@ -22,6 +32,21 @@ func _init() -> void:
 	village = lire("res://donnees/village.json")
 	for d in [objets, types_ressources, recettes, commerce, village]:
 		d.erase("_note")
+	# palier 2 : les fichiers p2_* ajoutent leurs objets et recettes à la liste commune
+	atelier = lire("res://donnees/p2_atelier.json")
+	cultures = lire("res://donnees/p2_cultures.json")
+	maitres = lire("res://donnees/p2_maitres.json")
+	qualite = lire("res://donnees/p2_qualite.json")
+	equipement = lire("res://donnees/p2_equipement.json")
+	for source in [atelier, cultures, equipement]:
+		objets.merge(source.get("objets", {}))
+		recettes.merge(source.get("recettes", {}))
+	recettes["champ"] = cultures.champ.recette
+	saisons = lire("res://donnees/p5_saisons.json")
+	meteo = lire("res://donnees/p5_meteo.json")
+	vie = lire("res://donnees/p5_vie.json")
+	factions = lire("res://donnees/p4_factions.json")
+	foi = lire("res://donnees/p4_foi.json")
 	monde = Monde.charger("res://monde/vallee")
 
 
@@ -33,6 +58,32 @@ static func lire(chemin: String) -> Dictionary:
 
 func nom_objet(id: String) -> String:
 	return objets.get(id, {}).get("nom", id)
+
+
+func nom_qualite(q: String) -> String:
+	return qualite.noms.get(q, q)
+
+
+## Retrouve un objet par son identifiant ou par son nom (sans accents ni majuscules) : « hache de pierre », « hache ».
+func objet_par_nom(texte: String) -> String:
+	if objets.has(texte):
+		return texte
+	var t := _simplifier(texte)
+	var partiel := ""
+	for id in objets:
+		var n := _simplifier(objets[id].nom)
+		if n == t:
+			return id
+		if partiel == "" and (n.begins_with(t) or id.to_lower().ends_with(t)):
+			partiel = id
+	return partiel
+
+
+static func _simplifier(t: String) -> String:
+	t = t.to_lower().strip_edges()
+	for paire in [["é", "e"], ["è", "e"], ["ê", "e"], ["à", "a"], ["â", "a"], ["î", "i"], ["ô", "o"], ["û", "u"], ["ù", "u"], ["ç", "c"], ["'", " "]]:
+		t = t.replace(paire[0], paire[1])
+	return t
 
 
 func nom_talent(id: String) -> String:

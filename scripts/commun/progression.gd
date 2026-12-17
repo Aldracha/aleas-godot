@@ -22,7 +22,7 @@ static func refus_deblocage(talents_acquis: Array, points: int, id: String) -> S
 		for s in t.synergie_de:
 			if not s in talents_acquis:
 				return "Synergie : il faut d'abord %s." % " et ".join(t.synergie_de.map(func(x): return Donnees.nom_talent(x)))
-		return "Synergie : à apprendre auprès d'un maître (bientôt)."
+		return "Synergie : à apprendre auprès d'un maître du village (niveau 20 dans les deux talents)."
 	for p in t.prerequis:
 		if not p in talents_acquis:
 			return "Il faut d'abord : %s." % Donnees.nom_talent(p)

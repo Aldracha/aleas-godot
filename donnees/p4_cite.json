@@ -1,0 +1,94 @@
+{
+ "_note": "Palier 4 (proposition). Plan de la cité mère, au nord de la vallée (monde agrandi à 1024 m).",
+ "monde": {
+  "taille": 1024,
+  "cite": {
+   "x": 512,
+   "z": 140,
+   "rayon": 120
+  },
+  "col": {
+   "x": 470,
+   "z": 330
+  },
+  "route": [
+   [
+    205,
+    250
+   ],
+   [
+    300,
+    262
+   ],
+   [
+    420,
+    300
+   ],
+   [
+    470,
+    330
+   ],
+   [
+    512,
+    240
+   ]
+  ]
+ },
+ "quartiers": [
+  {
+   "id": "marche",
+   "nom": "Place du marché",
+   "pnj": [
+    "marchands (4)",
+    "crieur public"
+   ]
+  },
+  {
+   "id": "temple",
+   "nom": "Temple des Veilleurs",
+   "pnj": [
+    "grand Veilleur",
+    "novices"
+   ],
+   "maitres": []
+  },
+  {
+   "id": "caserne",
+   "nom": "Caserne",
+   "pnj": [
+    "capitaine",
+    "gardes (patrouilles)"
+   ],
+   "maitres": [
+    "maitre_armes"
+   ]
+  },
+  {
+   "id": "guildes",
+   "nom": "Rue des guildes",
+   "pnj": [
+    "maître forgeron",
+    "maître tisserand"
+   ],
+   "maitres": [
+    "maitre_forgeron"
+   ]
+  },
+  {
+   "id": "port",
+   "nom": "Port fluvial",
+   "pnj": [
+    "passeur",
+    "pêcheurs"
+   ]
+  },
+  {
+   "id": "chateau",
+   "nom": "Château du gouverneur",
+   "pnj": [
+    "gouverneur (PNJ, non prenable)",
+    "intendant de la cité"
+   ]
+  }
+ ]
+}

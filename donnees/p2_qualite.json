@@ -1,0 +1,86 @@
+{
+ "_note": "Palier 2 (proposition). Qualité des objets fabriqués : tirage selon le niveau du fabricant.",
+ "niveaux": [
+  "grossiere",
+  "correcte",
+  "bonne",
+  "belle",
+  "exceptionnelle"
+ ],
+ "noms": {
+  "grossiere": "Grossière",
+  "correcte": "Correcte",
+  "bonne": "Bonne",
+  "belle": "Belle",
+  "exceptionnelle": "Exceptionnelle"
+ },
+ "effets": {
+  "grossiere": {
+   "force": 0.8,
+   "durabilite": 0.6,
+   "prix": 0.6
+  },
+  "correcte": {
+   "force": 1.0,
+   "durabilite": 1.0,
+   "prix": 1.0
+  },
+  "bonne": {
+   "force": 1.15,
+   "durabilite": 1.4,
+   "prix": 1.5
+  },
+  "belle": {
+   "force": 1.3,
+   "durabilite": 1.9,
+   "prix": 2.4
+  },
+  "exceptionnelle": {
+   "force": 1.5,
+   "durabilite": 2.6,
+   "prix": 4.0
+  }
+ },
+ "_tirage": "probabilités par tranche de niveau du talent (0-9, 10-29, 30-59, 60-89, 90-100)",
+ "tirage": [
+  [
+   0.55,
+   0.4,
+   0.05,
+   0,
+   0
+  ],
+  [
+   0.25,
+   0.5,
+   0.22,
+   0.03,
+   0
+  ],
+  [
+   0.08,
+   0.37,
+   0.4,
+   0.13,
+   0.02
+  ],
+  [
+   0.02,
+   0.18,
+   0.42,
+   0.3,
+   0.08
+  ],
+  [
+   0,
+   0.08,
+   0.32,
+   0.4,
+   0.2
+  ]
+ ],
+ "reparation": {
+  "cout_part_ingredients": 0.4,
+  "durabilite_max_perdue": 0.1
+ }
+}

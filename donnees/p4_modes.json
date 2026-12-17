@@ -1,0 +1,51 @@
+{
+ "_note": "Palier 4 (proposition). Modes d'implication du GDD §2.3. Les règles Modéré/Hardcore sont à fixer par Cédric et Arthy.",
+ "changement": {
+  "gratuit": 1,
+  "delai_jours_jeu": 14
+ },
+ "modes": {
+  "securise": {
+   "nom": "Errant",
+   "titre_gdd": "Sécurisé",
+   "signe": "◇",
+   "mort": "retour_veilleur",
+   "maladies": false,
+   "meteo_nefaste": false,
+   "crime": false,
+   "foi": false,
+   "politique": false,
+   "pvp": false,
+   "progression": 0.75,
+   "description": "Pas de mort, pas de maladies ni de météo néfaste, pas de RP criminel. Foi et politique fermées."
+  },
+  "modere": {
+   "nom": "Initié",
+   "titre_gdd": "Modéré",
+   "signe": "◈",
+   "mort": "blessure_et_perte_partielle",
+   "maladies": true,
+   "meteo_nefaste": true,
+   "crime": "leger",
+   "foi": true,
+   "politique": "locale",
+   "pvp": "consentement",
+   "progression": 1.0,
+   "description": "Risques modérés, petite criminalité (vol, contrebande), foi ouverte."
+  },
+  "hardcore": {
+   "nom": "Marqué",
+   "titre_gdd": "Hardcore",
+   "signe": "◆",
+   "mort": "definitive_possible",
+   "maladies": true,
+   "meteo_nefaste": true,
+   "crime": true,
+   "foi": true,
+   "politique": true,
+   "pvp": true,
+   "progression": 1.25,
+   "description": "Aucun filtre : mort définitive possible, karma complet, progression plus rapide."
+  }
+ }
+}

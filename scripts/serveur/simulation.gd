@@ -6,7 +6,15 @@ extends Node
 
 signal journal(texte: String)
 
-const ETATS := {"repos": 0, "marche": 1, "course": 2, "action": 3, "assis": 4}
+const ETATS := {"repos": 0, "marche": 1, "course": 2, "action": 3, "assis": 4,
+	"salue": 5, "incline": 6, "agenouille": 7, "allonge": 8, "bras_croises": 9, "montre": 10, "danse": 11}
+## Émotes : [état animé, durée en secondes (0 = jusqu'au prochain pas), texte RP affiché aux voisins]
+const EMOTES := {
+	"saluer": ["salue", 2.5, "salue."], "incliner": ["incline", 2.2, "s'incline."],
+	"agenouiller": ["agenouille", 0.0, "pose un genou à terre."], "allonger": ["allonge", 0.0, "s'allonge."],
+	"bras_croises": ["bras_croises", 0.0, "croise les bras."], "montrer": ["montre", 3.0, "montre quelque chose du doigt."],
+	"danser": ["danse", 0.0, "se met à danser."],
+}
 const NOMS_ROBOTS := ["Aubin", "Bérengère", "Clotaire", "Douce", "Enguerrand", "Firmine", "Gautier", "Hersende",
 	"Isembard", "Jehanne", "Landry", "Mahaut", "Odon", "Pétronille", "Raoul", "Sibylle"]
 
@@ -14,6 +22,16 @@ var R: Dictionary
 var monde: Monde
 var reseau: Node
 var village: Village
+var artisanat: Artisanat      # palier 2 : qualité, usure, réparation, maîtres, postes publics
+var agriculture: Agriculture  # palier 2 : champs, cultures, péremption
+var meteo: Meteo              # palier 5 : météo et température
+var vie: Vie                  # palier 5 : âge
+var factions: Factions        # palier 4 : réputation par faction
+var foi: Foi                  # palier 4 : autel, prière, offrandes, bénédictions
+var calendrier_debut := 0.0   # palier 5 : date réelle (unix) de la création du monde = printemps de l'an 1
+var decalage_jours := 0.0     # palier 5 : avance du calendrier donnée par un MJ (/mj saison)
+var unix_force := -1.0        # tests : date réelle imposée
+var _climat_cle := ""
 var joueurs := {}          # id -> Dictionary (joueurs, robots et villageois)
 var ressources := {}       # id -> {type, x, z, coups, repousse_a}
 var structures := {}       # id -> {id, type, x, z, angle, par, proprio, contenu?}
@@ -29,6 +47,8 @@ var _sauvegardes := {}     # clé de personnage -> données de joueur déconnect
 var _points_eau: Array[Vector2] = []
 var _prochain_robot := 1000
 var _dons := {}            # "a>b" -> temps du dernier don (karma : pas de farm)
+var prochain_uid := 1      # numéro du prochain exemplaire d'objet unique (outil, vêtement, meuble)
+var pluie_du_jour := false # a-t-il plu depuis le dernier matin ? (arrose les champs ; palier 5 : météo)
 
 
 func _init(p_reseau: Node, p_chemin_sauvegarde := "") -> void:
@@ -44,8 +64,15 @@ func _init(p_reseau: Node, p_chemin_sauvegarde := "") -> void:
 			_grille[c] = []
 		_grille[c].append(id)
 	_points_eau = monde.points_eau()
+	calendrier_debut = unix_now()
+	meteo = Meteo.new(self)
+	vie = Vie.new(self)
+	factions = Factions.new(self)
+	foi = Foi.new(self)
 	village = Village.new(self)
 	village.creer_villageois()
+	artisanat = Artisanat.new(self)
+	agriculture = Agriculture.new(self)
 	_charger()
 
 
@@ -81,6 +108,7 @@ func tick() -> void:
 	if _tick % 20 == 0:
 		_repousses()
 		village.chaque_seconde()
+		_climat_seconde()
 	if _tick % int(R.tick_serveur / R.instantanes_par_seconde) == 0:
 		_envoyer_instantanes()
 	if _tick % 10 == 0:
@@ -103,9 +131,9 @@ func commande(id: int, type: String, args: Array) -> void:
 				reseau.vers(id, "s_refuse", ["Compte non reconnu ou session expirée. Reconnecte-toi."])
 				reseau.expulser(id)
 				return
-			ajouter_joueur(id, str(infos.get("usn", "")), str(args[1]), false, str(infos.uid))
+			ajouter_joueur(id, str(infos.get("usn", "")), str(args[1]), false, str(infos.uid), _options(args))
 		else:
-			ajouter_joueur(id, str(args[0]), str(args[1]))
+			ajouter_joueur(id, str(args[0]), str(args[1]), false, "", _options(args))
 		return
 	if not joueurs.has(id):
 		return
@@ -129,10 +157,16 @@ func nouveau_personnage(id: int, pseudo: String, skin: String, robot: bool, cle:
 		"inventaire": {}, "connus": {}, "veilleur": false, "cerveau": {}, "_perso_envoye": "",
 		"bourse": 0, "karma": 0.0, "reputation": 0.0, "talents": [], "niveaux": {},
 		"points": int(R.talents.points_depart), "temps_jeu": 0.0,
+		"equipement": {}, "emote": "", "emote_fin": 0.0, "quetes": {},
+		"reputations": {}, "foi": {"voie": "", "ferveur": 0, "derniere_priere": -1}, "benedictions": {}, "avertissements": {},
 	}
 
 
-func ajouter_joueur(id: int, pseudo: String, skin: String, robot := false, compte := "") -> void:
+static func _options(args: Array) -> Dictionary:
+	return args[2] if args.size() > 2 and typeof(args[2]) == TYPE_DICTIONARY else {}
+
+
+func ajouter_joueur(id: int, pseudo: String, skin: String, robot := false, compte := "", options := {}) -> void:
 	pseudo = _nettoyer_pseudo(pseudo)
 	if pseudo == "":
 		reseau.vers(id, "s_refuse", ["Nom de personnage invalide (2 à 20 lettres)."])
@@ -147,11 +181,16 @@ func ajouter_joueur(id: int, pseudo: String, skin: String, robot := false, compt
 	var sauve: Dictionary = _sauvegardes.get(cle_perso, {})
 	if not sauve.is_empty():
 		j.pos = monde.position_3d(float(sauve.x), float(sauve.z))
-		for k in ["jauges", "inventaire", "connus", "veilleur", "bourse", "karma", "reputation", "talents", "niveaux", "points", "temps_jeu"]:
+		for k in ["jauges", "inventaire", "connus", "veilleur", "bourse", "karma", "reputation", "talents", "niveaux", "points", "temps_jeu",
+				"equipement", "quetes", "age_creation", "cree_jour", "esperance", "reputations", "foi", "benedictions", "avertissements"]:
 			if sauve.has(k):
 				j[k] = sauve[k]
 		j.bourse = int(j.bourse)
 		j.points = int(j.points)
+	migrer_inventaire(j.inventaire)
+	if not j.has("age_creation"):
+		var age_voulu: Variant = options.get("age", Donnees.vie.age_defaut if not robot else randi_range(18, 50))
+		vie.initialiser(j, float(age_voulu) if typeof(age_voulu) in [TYPE_INT, TYPE_FLOAT] else float(Donnees.vie.age_defaut))
 	if j.inventaire.has("Item_Mon_Bronze"):      # anciennes sauvegardes : les pièces étaient des objets
 		j.bourse += int(j.inventaire.Item_Mon_Bronze)
 		j.inventaire.erase("Item_Mon_Bronze")
@@ -162,7 +201,7 @@ func ajouter_joueur(id: int, pseudo: String, skin: String, robot := false, compt
 		reseau.vers(id, "s_bienvenue", [_etat_initial(j)])
 	for autre in joueurs.values():
 		if autre.id != id and not autre.robot:
-			reseau.vers(autre.id, "s_evenement", [{"t": "arrivee", "id": id, "nom": _nom_vu_par(autre, j), "skin": skin}])
+			reseau.vers(autre.id, "s_evenement", [{"t": "arrivee", "id": id, "nom": _nom_vu_par(autre, j), "skin": skin, "main": objet_en_main(j)}])
 	if not robot and sauve.is_empty():
 		_message(j, "Une voix, en toi : « Tu ne te souviens de rien. Va voir la silhouette encapuchonnée, près du feu du village. »", "voix")
 
@@ -217,15 +256,19 @@ func _etat_initial(j: Dictionary) -> Dictionary:
 	var autres := []
 	for a in joueurs.values():
 		if a.id != j.id:
-			autres.append({"id": a.id, "nom": _nom_vu_par(j, a), "skin": a.skin, "pnj": a.get("pnj", false)})
+			autres.append({"id": a.id, "nom": _nom_vu_par(j, a), "skin": a.skin, "pnj": a.get("pnj", false), "main": objet_en_main(a)})
 	return {"id": j.id, "pseudo": j.pseudo, "cle": j.cle, "temps": temps, "duree_jour": R.duree_jour,
 		"pos": j.pos, "epuisees": epuisees, "entamees": entamees, "structures": structures.values().map(_structure_publique),
-		"joueurs": autres, "jauges": j.jauges, "inventaire": j.inventaire, "veilleur": j.veilleur}
+		"joueurs": autres, "jauges": j.jauges, "inventaire": j.inventaire, "veilleur": j.veilleur, "climat": climat_public()}
 
 
 static func _structure_publique(s: Dictionary) -> Dictionary:
 	var p := s.duplicate()
 	p.erase("contenu")      # le contenu d'une réserve n'est envoyé qu'à qui l'ouvre
+	if p.has("ex"):
+		p.objet = p.ex.o
+		p.qualite = p.ex.q
+		p.erase("ex")
 	return p
 
 
@@ -258,6 +301,8 @@ func _appliquer_entrees(j: Dictionary) -> void:
 			bouge = true
 			j.angle = atan2(dir.x, dir.y)
 			j.assis = false
+			j.emote = ""
+			j.au_lit = false
 			j.etat = "course" if course else "marche"
 			if course:
 				j.jauges.endurance = maxf(0.0, j.jauges.endurance - R.jauges.endurance_course_par_seconde * Regles.PAS)
@@ -270,6 +315,12 @@ func _appliquer_entrees(j: Dictionary) -> void:
 			j.etat = "repos"
 		if j.assis:
 			j.etat = "assis"
+		elif j.emote != "":
+			if j.emote_fin > 0.0 and temps >= j.emote_fin:
+				j.emote = ""
+				j.etat = "repos"
+			else:
+				j.etat = j.emote
 
 
 func _jauges(j: Dictionary, dt: float) -> void:
@@ -280,10 +331,12 @@ func _jauges(j: Dictionary, dt: float) -> void:
 		J.faim = maxf(0.0, J.faim - g.faim_par_minute * dt / 60.0)
 		J.soif = maxf(0.0, J.soif - g.soif_par_minute * dt / 60.0)
 	if j.etat != "course":
-		J.endurance = minf(100.0, J.endurance + g.endurance_recuperation_par_seconde * dt)
+		J.endurance = minf(100.0, J.endurance + g.endurance_recuperation_par_seconde * dt * (1.0 if pnj else vie.facteur_endurance(j)))
 	var repos: float = g.energie_repos_par_seconde
 	if j.assis:
 		repos *= g.multiplicateur_repos_assis
+	elif j.emote == "allonge":
+		repos *= float(g.get("multiplicateur_repos_couche", 4.0)) * (1.5 if j.get("au_lit", false) else 1.0)
 	if _tick % 20 == 0:
 		j["_pres_feu"] = _structure_proche(j.pos, "feu_de_camp", 6.0) >= 0 or j.pos.distance_to(monde.position_3d(monde.point("feu_village").x, monde.point("feu_village").y)) < 6.0
 		j["_pres_abri"] = _structure_proche(j.pos, "abri", 4.0) >= 0 or _structure_proche(j.pos, "cabane", 5.0) >= 0
@@ -291,13 +344,18 @@ func _jauges(j: Dictionary, dt: float) -> void:
 		repos *= g.multiplicateur_repos_feu
 	if j.get("_pres_abri", false):
 		repos *= g.multiplicateur_repos_abri
-	if j.etat in ["repos", "assis"] or pnj:
+	if not pnj:
+		repos *= foi.facteur_repos(j)
+	var sens: String = "" if pnj else str(j.get("temperature", [0, 0, ""])[2])
+	if sens in ["froid", "froid_extreme"] and not j.get("au_lit", false):
+		repos = 0.0       # palier 5 : on ne récupère pas en grelottant (un feu, un toit, des vêtements, ou un lit)
+	if j.etat in ["repos", "assis", "allonge", "agenouille", "bras_croises"] or pnj:
 		J.energie = minf(100.0, J.energie + repos * dt * (3.0 if pnj else 1.0))
 	if pnj:
 		return
 	if J.faim <= 0.0 or J.soif <= 0.0:
 		J.vie = maxf(0.0, J.vie - g.vie_perdue_par_seconde_si_vide * dt)
-	elif J.faim > g.seuil_regen_vie and J.soif > g.seuil_regen_vie:
+	elif J.faim > g.seuil_regen_vie and J.soif > g.seuil_regen_vie and sens != "froid_extreme":
 		J.vie = minf(100.0, J.vie + g.vie_regen_par_seconde * dt)
 	if J.vie <= 0.0:
 		_mort(j)
@@ -337,11 +395,17 @@ func _action(j: Dictionary, type: String, cible: int) -> void:
 				return _refus(j, "Il n'y a pas d'eau à portée.")
 			j.jauges.soif = minf(100.0, j.jauges.soif + R.jauges.boire_gain)
 			_debut_action(j, j.pos.x, j.pos.z)
-			_message(j, "L'eau est froide et claire.", "info")
+			var seau := outil_disponible(j, "seau")
+			if not seau.is_empty() and int(seau.get("eau", 0)) < int(Donnees.objets[seau.o].get("contenance", 4)):
+				seau.eau = int(Donnees.objets[seau.o].get("contenance", 4))
+				user(j, seau)
+				_message(j, "L'eau est froide et claire. Tu remplis aussi ton seau.", "info")
+			else:
+				_message(j, "L'eau est froide et claire.", "info")
 		"manger":
 			var objet: String = _objet_par_index(cible)
 			var def_o: Dictionary = Donnees.objets.get(objet, {})
-			if not (def_o.has("faim") or def_o.has("soif")) or j.inventaire.get(objet, 0) <= 0:
+			if not (def_o.has("faim") or def_o.has("soif")) or Inventaire.est_unique(objet) or j.inventaire.get(objet, 0) <= 0:
 				return _refus(j, "Tu n'as rien de tel à manger.")
 			retirer_de(j.inventaire, objet, 1)
 			j.jauges.faim = minf(100.0, j.jauges.faim + float(def_o.get("faim", 0)))
@@ -351,7 +415,23 @@ func _action(j: Dictionary, type: String, cible: int) -> void:
 			_fabriquer(j, _recette_par_index(cible))
 		"s_asseoir":
 			j.assis = not j.assis
+			j.emote = ""
 			j.etat = "assis" if j.assis else "repos"
+		"emote":
+			var cles_e := EMOTES.keys()
+			if cible < 0 or cible >= cles_e.size():
+				return _refus(j, "")
+			var em: Array = EMOTES[cles_e[cible]]
+			if j.emote == em[0] and float(em[1]) == 0.0:
+				j.emote = ""          # même émote une 2e fois : on arrête (comme s'asseoir / se lever)
+				j.etat = "repos"
+			else:
+				j.assis = false
+				j.au_lit = false
+				j.emote = em[0]
+				j.emote_fin = temps + float(em[1]) if float(em[1]) > 0.0 else 0.0
+				j.etat = em[0]
+				_chat(j, "emote", em[2])
 		"se_presenter":
 			var autre: Dictionary = joueurs.get(cible, {})
 			if autre.is_empty() or j.pos.distance_to(autre.pos) > A.portee_presentation:
@@ -396,24 +476,31 @@ func _recolter(j: Dictionary, cible: int) -> bool:
 		return false
 	var def: Dictionary = Donnees.types_ressources[r.type]
 	var force := 1.0
-	if def.has("outil"):
-		for o in ["Item_Out_HacheFer", "Item_Out_HachePierre"]:
-			if j.inventaire.get(o, 0) > 0:
-				force = float(Donnees.objets[o].get("force", 2))
-				break
+	var outil := {}
+	if def.has("outil") and not j.get("pnj", false):
+		outil = outil_en_main(j, def.outil)
+		if not outil.is_empty():
+			force = float(Donnees.objets[outil.o].get("force", 2)) * Inventaire.effet(outil.q, "force")
+		force *= foi.facteur_force(j)
 	var talent: String = def.get("talent", "")
 	var niveau: float = float(j.niveaux.get(talent, 0.0))
 	r.coups -= force * Progression.efficacite(niveau)
 	j.jauges.energie -= R.jauges.energie_par_action
 	_debut_action(j, r.x, r.z)
 	_diffuser(j.pos, 60.0, {"t": "coup", "id": cible, "par": j.id, "reste": maxi(ceili(r.coups), 0)})
-	if Progression.gagner(j.niveaux, j.talents, talent):
+	if not outil.is_empty():
+		user(j, outil)
+	if Progression.gagner(j.niveaux, j.talents, talent, vie.facteur_progression(j)):
 		_message(j, "Tu progresses en %s : te voilà %s." % [Donnees.nom_talent(talent).to_lower(), Progression.titre(j.niveaux[talent]).to_lower()], "info")
 	if r.coups <= 0.0:
-		r.repousse_a = temps + float(def.repousse)
+		r.repousse_a = temps + float(def.repousse) / climat_repousse(r.type)
 		var butin := {}
-		for objet in def.butin:
-			var n := int(def.butin[objet])
+		var gains: Dictionary = def.butin.duplicate()
+		if not outil.is_empty():
+			for objet in def.get("bonus_outil", {}):
+				gains[objet] = int(gains.get(objet, 0)) + int(def.bonus_outil[objet])
+		for objet in gains:
+			var n := int(gains[objet])
 			if randf() < niveau / 150.0:
 				n += 1
 			butin[objet] = n
@@ -422,9 +509,13 @@ func _recolter(j: Dictionary, cible: int) -> bool:
 		_message(j, "Tu récupères : " + _liste_objets(butin), "info")
 		# couper dans le village : on le remarque
 		if Vector2(r.x, r.z).distance_to(monde.point("village")) < float(R.village.rayon_protege) and not j.get("pnj", false):
-			modifier_reputation(j, float(R.reputation.abattage_village))
-			modifier_karma(j, float(R.karma.abattage_village))
-			_message(j, "Des villageois te regardent de travers : on ne dépouille pas le village.", "voix")
+			if not j.avertissements.get("abattage", false):
+				j.avertissements.abattage = true
+				_message(j, "Un villageois t'interpelle : « Ces arbres-là, entre les bornes, sont au village. Pour cette fois, passe. La prochaine fois, ça se saura. »", "voix")
+			else:
+				factions.action(j, "abattage_village")
+				modifier_karma(j, float(R.karma.abattage_village))
+				_message(j, "Des villageois te regardent de travers : on ne dépouille pas le village.", "voix")
 	return true
 
 
@@ -441,16 +532,28 @@ func _fabriquer(j: Dictionary, id_recette: String) -> void:
 	if rec.has("station") and _structure_proche(j.pos, rec.station, R.actions.portee_station) < 0 \
 			and not (rec.station == "feu_de_camp" and Vector2(j.pos.x, j.pos.z).distance_to(monde.point("feu_village")) < R.actions.portee_station):
 		return _refus(j, "Il faut être près d'un %s." % Donnees.recettes[rec.station].nom.to_lower())
+	if rec.has("poste") and not artisanat.poste_proche(j.pos, rec.poste):
+		return _refus(j, "Il faut être à un %s (ou dans un atelier)." % Donnees.atelier.postes[rec.poste].nom.to_lower())
+	var outil_requis := {}
+	if rec.has("outil") and not rec.has("place"):
+		outil_requis = outil_disponible(j, rec.outil)
+		if outil_requis.is_empty():
+			return _refus(j, "Il te faut un outil : %s." % rec.outil)
 	if rec.has("place"):
 		# robots de test : pose devant eux
 		var pose := Vector2(j.pos.x, j.pos.z) + Vector2(sin(j.angle), cos(j.angle)) * 3.5
 		_construire(j, id_recette, pose.x, pose.y, j.angle)
 		return
 	_consommer(j, rec)
+	var q := ""
+	if rec.get("qualite", false):
+		q = artisanat.tirer_qualite(float(j.niveaux.get(rec.get("xp", rec.get("talent", "")), 0.0)))
 	for objet in rec.produit:
-		donner_a(j.inventaire, objet, int(rec.produit[objet]))
+		donner_a(j.inventaire, objet, int(rec.produit[objet]), q if q != "" else "correcte", j.cle)
+	if not outil_requis.is_empty():
+		user(j, outil_requis)
 	_gagner(j, rec.get("xp", ""))
-	_message(j, "Tu as fabriqué : %s." % rec.nom.to_lower(), "info")
+	_message(j, "Tu as fabriqué : %s%s." % [rec.nom.to_lower(), "" if q == "" else " (%s)" % Donnees.nom_qualite(q).to_lower()], "info")
 	_debut_action(j, j.pos.x, j.pos.z)
 
 
@@ -467,7 +570,7 @@ func _consommer(j: Dictionary, rec: Dictionary) -> void:
 
 
 func _gagner(j: Dictionary, talent: String) -> void:
-	if talent != "" and Progression.gagner(j.niveaux, j.talents, talent, 3.0):
+	if talent != "" and Progression.gagner(j.niveaux, j.talents, talent, 3.0 * vie.facteur_progression(j)):
 		_message(j, "Tu progresses en %s : te voilà %s." % [Donnees.nom_talent(talent).to_lower(), Progression.titre(j.niveaux[talent]).to_lower()], "info")
 
 
@@ -486,6 +589,8 @@ func _construire(j: Dictionary, id_recette: String, x: float, z: float, angle: f
 	var s := {"id": prochaine_structure, "type": rec.place, "x": x, "z": z, "angle": angle, "par": j.pseudo, "proprio": j.cle}
 	if rec.place == "reserve":
 		s.contenu = {}
+	if rec.place == "champ":
+		agriculture.preparer(s)
 	structures[prochaine_structure] = s
 	prochaine_structure += 1
 	_diffuser_tous({"t": "structure", "s": _structure_publique(s)})
@@ -493,6 +598,99 @@ func _construire(j: Dictionary, id_recette: String, x: float, z: float, angle: f
 	_debut_action(j, x, z)
 	journal.emit("%s construit : %s" % [j.pseudo, rec.place])
 	_message(j, "Construction terminée : %s." % rec.nom.to_lower(), "info")
+
+
+# ================================================================ meubles et structures à examiner (palier 2)
+func _poser_meuble(j: Dictionary, uid: int, x: float, z: float, angle: float) -> String:
+	var e := Inventaire.trouver(j.inventaire, uid)
+	if e.is_empty():
+		return "Tu n'as pas ce meuble sur toi."
+	var def: Dictionary = Donnees.objets.get(e.o, {})
+	if not def.has("meuble"):
+		return "Ce n'est pas un meuble."
+	var raison := Regles.refus_meuble(monde, structures.values(), j.pos, j.cle, x, z)
+	if raison != "":
+		return raison
+	retirer_exemplaire(j.inventaire, uid)
+	var s := {"id": prochaine_structure, "type": def.meuble, "x": x, "z": z, "angle": angle, "par": j.pseudo, "proprio": j.cle, "ex": e}
+	if def.meuble == "coffre":
+		s.contenu = {}
+	structures[prochaine_structure] = s
+	prochaine_structure += 1
+	_diffuser_tous({"t": "structure", "s": _structure_publique(s)})
+	_debut_action(j, x, z)
+	_message(j, "Tu installes %s." % Donnees.nom_objet(e.o).to_lower(), "info")
+	return ""
+
+
+func retirer_structure(s: Dictionary) -> void:
+	structures.erase(int(s.id))
+	_diffuser_tous({"t": "structure_retiree", "id": int(s.id)})
+
+
+func maj_structure(s: Dictionary) -> void:
+	_diffuser_tous({"t": "structure", "s": _structure_publique(s)})
+
+
+func _agir_structure(j: Dictionary, type: String, s: Dictionary) -> String:
+	var a_moi: bool = s.get("proprio", "") == j.cle
+	match type:
+		"examiner":
+			if s.type == "champ":
+				agriculture.dialogue(j, s)
+			elif s.type in ["lit", "table", "tabouret", "coffre"]:
+				var choix := []
+				if s.type == "lit":
+					choix.append({"texte": "Se coucher", "type": "se_coucher", "args": [int(s.id)]})
+				if s.type == "tabouret":
+					choix.append({"texte": "S'asseoir", "type": "s_asseoir_meuble", "args": [int(s.id)]})
+				if s.type == "coffre" and a_moi:
+					choix.append({"texte": "Ouvrir le coffre", "type": "ouvrir_reserve", "args": [int(s.id)]})
+				if a_moi:
+					choix.append({"texte": "Reprendre (dans le sac)", "type": "ramasser", "args": [int(s.id)]})
+				var e: Dictionary = s.get("ex", {})
+				_dialogue(j, Donnees.nom_objet(e.get("o", "")), ["%s, posé par %s." % [Inventaire.decrire(e), s.par] if not e.is_empty() else s.type], choix)
+			else:
+				return "Rien de particulier."
+		"ramasser":
+			if not a_moi:
+				return "Ce n'est pas à toi."
+			if not s.has("ex"):
+				return "Cela ne se ramasse pas."
+			if s.type == "coffre" and not Inventaire.objets(s.get("contenu", {})).is_empty():
+				return "Vide d'abord le coffre."
+			ajouter_exemplaire(j.inventaire, s.ex)
+			retirer_structure(s)
+			_message(j, "Tu reprends %s." % Donnees.nom_objet(s.ex.o).to_lower(), "info")
+		"se_coucher":
+			if s.type != "lit":
+				return "Ce n'est pas un lit."
+			j.pos = monde.position_3d(s.x, s.z)
+			j.entrees.clear()
+			reseau.vers(j.id, "s_teleporte", [j.pos, j.dernier_seq])
+			j.assis = false
+			j.emote = "allonge"
+			j.emote_fin = 0.0
+			j.etat = "allonge"
+			j.au_lit = true
+			_message(j, "Tu t'allonges. Tu récupères bien mieux ainsi. (Un pas pour te lever.)", "info")
+		"s_asseoir_meuble":
+			j.pos = monde.position_3d(s.x, s.z)
+			j.entrees.clear()
+			reseau.vers(j.id, "s_teleporte", [j.pos, j.dernier_seq])
+			j.emote = ""
+			j.assis = true
+			j.etat = "assis"
+		"arroser":
+			return agriculture.arroser(j, s)
+		"recolter_champ":
+			return agriculture.recolter(j, s)
+	return ""
+
+
+func _dialogue(j: Dictionary, qui: String, lignes: Array, choix: Array) -> void:
+	if not j.robot:
+		reseau.vers(j.id, "s_evenement", [{"t": "dialogue", "qui": qui, "lignes": lignes, "choix": choix}])
 
 
 func _dialogue_veilleur(j: Dictionary) -> void:
@@ -540,12 +738,67 @@ func _action_ext(j: Dictionary, type: String, a: Array) -> void:
 			if not _args(a, [TYPE_STRING]):
 				return
 			var qui: String = a[0]
-			if not qui in ["marchande", "intendant"]:
+			if qui in ["marchande", "intendant"]:
+				if Vector2(j.pos.x, j.pos.z).distance_to(monde.point(qui)) > A.portee_veilleur + 1.0:
+					erreur = "C'est trop loin."
+				else:
+					village.parler(j, qui)
+			elif artisanat.est_maitre(qui):
+				erreur = artisanat.parler(j, qui)
+			else:
 				return
-			if Vector2(j.pos.x, j.pos.z).distance_to(monde.point(qui)) > A.portee_veilleur + 1.0:
+		"apprendre":
+			if not _args(a, [TYPE_STRING, TYPE_STRING]):
+				return
+			erreur = artisanat.apprendre(j, a[0], a[1])
+		"autel", "prier":
+			if not _args(a, [TYPE_STRING]):
+				return
+			erreur = foi.dialogue(j, a[0]) if type == "autel" else foi.prier(j, a[0])
+		"offrir":
+			if not _args(a, [TYPE_STRING, TYPE_INT]):
+				return
+			erreur = foi.offrir(j, a[0], _objet_par_index(a[1]))
+		"suivre_voie":
+			if not _args(a, [TYPE_STRING]):
+				return
+			erreur = foi.suivre(j, a[0])
+		"renoncer":
+			erreur = foi.renoncer(j)
+		"equiper":
+			if not _args(a, [TYPE_INT]):
+				return
+			erreur = equiper(j, a[0])
+		"desequiper":
+			if not _args(a, [TYPE_STRING]):
+				return
+			erreur = desequiper(j, a[0])
+		"reparer":
+			if not _args(a, [TYPE_INT]):
+				return
+			erreur = artisanat.reparer(j, a[0])
+		"poser":
+			if not _args(a, [TYPE_INT, TYPE_FLOAT, TYPE_FLOAT, TYPE_FLOAT]):
+				return
+			erreur = _poser_meuble(j, a[0], a[1], a[2], a[3])
+		"examiner", "ramasser", "se_coucher", "s_asseoir_meuble", "arroser", "recolter_champ":
+			if a.is_empty() or typeof(a[0]) != TYPE_INT:
+				return
+			var st: Dictionary = structures.get(a[0], {})
+			if st.is_empty():
+				erreur = "Il n'y a rien ici."
+			elif Vector2(j.pos.x, j.pos.z).distance_to(Vector2(st.x, st.z)) > A.portee_station + float(Donnees.recettes.get(st.type, {}).get("emprise", 0.5)):
 				erreur = "C'est trop loin."
 			else:
-				village.parler(j, qui)
+				erreur = _agir_structure(j, type, st)
+		"semer":
+			if not _args(a, [TYPE_INT, TYPE_STRING]):
+				return
+			var champ: Dictionary = structures.get(a[0], {})
+			if champ.is_empty() or champ.type != "champ" or Vector2(j.pos.x, j.pos.z).distance_to(Vector2(champ.x, champ.z)) > A.portee_station + 3.2:
+				erreur = "Il n'y a pas de champ à portée."
+			else:
+				erreur = agriculture.semer(j, champ, a[1])
 		"commerce":
 			if Vector2(j.pos.x, j.pos.z).distance_to(monde.point("marchande")) > A.portee_veilleur + 1.5:
 				erreur = "Berthe est trop loin."
@@ -573,8 +826,10 @@ func _action_ext(j: Dictionary, type: String, a: Array) -> void:
 			if a.is_empty() or typeof(a[0]) != TYPE_INT:
 				return
 			var s: Dictionary = structures.get(a[0], {})
-			if s.is_empty() or s.type != "reserve":
+			if s.is_empty() or not s.type in ["reserve", "coffre"]:
 				erreur = "Ce n'est pas une réserve."
+			elif s.type == "coffre" and s.get("proprio", "") != j.cle:
+				erreur = "Le coffre est fermé à clé."
 			elif Vector2(j.pos.x, j.pos.z).distance_to(Vector2(s.x, s.z)) > A.portee_station + 0.5:
 				erreur = "La réserve est trop loin."
 			elif type == "ouvrir_reserve":
@@ -631,14 +886,13 @@ func _transferer_reserve(j: Dictionary, s: Dictionary, deposer: bool, objet: Str
 	var source: Dictionary = j.inventaire if deposer else s.contenu
 	var dest: Dictionary = s.contenu if deposer else j.inventaire
 	qte = mini(qte, int(source.get(objet, 0)))
-	if qte <= 0:
+	if qte <= 0 or objet == Inventaire.CLE:
 		return "Il n'y en a pas."
-	retirer_de(source, objet, qte)
-	donner_a(dest, objet, qte)
+	transferer(source, dest, objet, qte)
 	if not deposer and s.proprio != j.cle:
 		# se servir chez les autres : c'est possible… et ça se sait
 		modifier_karma(j, float(R.karma.vol))
-		modifier_reputation(j, float(R.reputation.vol))
+		factions.action(j, "vol")
 		var proprio := joueur_par_cle(s.proprio)
 		if not proprio.is_empty():
 			_message(proprio, "%s a pris %d %s dans ta réserve !" % [_nom_vu_par(proprio, j), qte, Donnees.nom_objet(objet).to_lower()], "voix")
@@ -655,8 +909,7 @@ func _donner_a_joueur(j: Dictionary, cible: int, objet: String, qte: int) -> Str
 		return "Personne n'est assez près pour recevoir."
 	if objet == "" or int(j.inventaire.get(objet, 0)) < qte:
 		return "Tu n'en as pas assez."
-	retirer_de(j.inventaire, objet, qte)
-	donner_a(autre.inventaire, objet, qte)
+	transferer(j.inventaire, autre.inventaire, objet, qte)
 	var cle := "%s>%s" % [j.cle, autre.cle]
 	if temps - float(_dons.get(cle, -1e9)) > 120.0:
 		_dons[cle] = temps
@@ -682,24 +935,248 @@ func _refus(j: Dictionary, raison: String) -> void:
 		j.cerveau["refus"] = raison
 
 
-func donner_a(d: Dictionary, objet: String, n: int) -> void:
+## Ajoute n objets à un inventaire. Les objets uniques y entrent comme exemplaires neufs de la qualité donnée.
+func donner_a(d: Dictionary, objet: String, n: int, q := "correcte", fabricant := "") -> void:
+	if n <= 0:
+		return
+	if Inventaire.est_unique(objet):
+		for i in n:
+			ajouter_exemplaire(d, Inventaire.nouvel(prochain_uid, objet, q, fabricant))
+			prochain_uid += 1
+		return
 	d[objet] = int(d.get(objet, 0)) + n
 
 
-func retirer_de(d: Dictionary, objet: String, n: int) -> void:
+func ajouter_exemplaire(d: Dictionary, e: Dictionary) -> void:
+	if not d.has(Inventaire.CLE):
+		d[Inventaire.CLE] = []
+	d[Inventaire.CLE].append(e)
+	d[e.o] = int(d.get(e.o, 0)) + 1
+
+
+## Retire n objets ; pour les objets uniques, renvoie les exemplaires retirés (les moins bons et les plus usés d'abord).
+func retirer_de(d: Dictionary, objet: String, n: int) -> Array:
+	if Inventaire.est_unique(objet):
+		return prendre_exemplaires(d, objet, n)
 	var reste := int(d.get(objet, 0)) - n
 	if reste <= 0:
 		d.erase(objet)
 	else:
 		d[objet] = reste
+	return []
 
 
-func modifier_reputation(j: Dictionary, delta: float) -> void:
-	var avant := Donnees.titre_seuil(R.reputation.titres, j.reputation)
-	j.reputation = clampf(float(j.reputation) + delta, -100.0, 100.0)
-	var apres := Donnees.titre_seuil(R.reputation.titres, j.reputation)
-	if apres != avant:
-		_message(j, "Au village, on te considère désormais comme : %s." % apres.to_lower(), "voix")
+func prendre_exemplaires(d: Dictionary, objet: String, n: int) -> Array:
+	var ex: Array = d.get(Inventaire.CLE, [])
+	var candidats := ex.filter(func(e): return e.o == objet)
+	candidats.sort_custom(func(a, b):
+		var ra := Inventaire.rang_qualite(a.q)
+		var rb := Inventaire.rang_qualite(b.q)
+		return ra < rb if ra != rb else float(a.d) < float(b.d))
+	var pris := candidats.slice(0, n)
+	for e in pris:
+		ex.erase(e)
+	_recompter(d, objet)
+	return pris
+
+
+func retirer_exemplaire(d: Dictionary, uid: int) -> Dictionary:
+	var e := Inventaire.trouver(d, uid)
+	if not e.is_empty():
+		d[Inventaire.CLE].erase(e)
+		_recompter(d, e.o)
+	return e
+
+
+func _recompter(d: Dictionary, objet: String) -> void:
+	var n := Inventaire.exemplaires(d, objet).size()
+	if n > 0:
+		d[objet] = n
+	else:
+		d.erase(objet)
+	if d.has(Inventaire.CLE) and d[Inventaire.CLE].is_empty():
+		d.erase(Inventaire.CLE)
+
+
+## Déplace n objets d'un inventaire à l'autre, exemplaires compris (qualité et usure conservées).
+func transferer(source: Dictionary, dest: Dictionary, objet: String, n: int) -> void:
+	if Inventaire.est_unique(objet):
+		for e in prendre_exemplaires(source, objet, n):
+			ajouter_exemplaire(dest, e)
+	else:
+		retirer_de(source, objet, n)
+		donner_a(dest, objet, n)
+
+
+## Anciennes sauvegardes (et JSON relu) : un objet unique compté sans exemplaire en reçoit un, de qualité correcte.
+func migrer_inventaire(d: Dictionary) -> void:
+	for e in d.get(Inventaire.CLE, []):
+		e.u = int(e.u)
+		prochain_uid = maxi(prochain_uid, int(e.u) + 1)
+	for objet in Inventaire.objets(d):
+		if Inventaire.est_unique(objet):
+			var manque := int(d[objet]) - Inventaire.exemplaires(d, objet).size()
+			for i in maxi(manque, 0):
+				if not d.has(Inventaire.CLE):
+					d[Inventaire.CLE] = []
+				d[Inventaire.CLE].append(Inventaire.nouvel(prochain_uid, objet))
+				prochain_uid += 1
+			_recompter(d, objet)
+		else:
+			d[objet] = int(d[objet])
+
+
+# ================================================================ équipement (palier 2)
+func equiper(j: Dictionary, uid: int) -> String:
+	var e := Inventaire.trouver(j.inventaire, uid)
+	if e.is_empty():
+		return "Tu n'as pas cet objet sur toi."
+	var place: String = Donnees.objets.get(e.o, {}).get("emplacement", "")
+	if place == "":
+		return "Cela ne s'équipe pas."
+	retirer_exemplaire(j.inventaire, uid)
+	if j.equipement.has(place):
+		ajouter_exemplaire(j.inventaire, j.equipement[place])
+	j.equipement[place] = e
+	if place == "main":
+		_signaler_apparence(j)
+	return ""
+
+
+func desequiper(j: Dictionary, place: String) -> String:
+	if not j.equipement.has(place):
+		return "Rien à retirer."
+	ajouter_exemplaire(j.inventaire, j.equipement[place])
+	j.equipement.erase(place)
+	if place == "main":
+		_signaler_apparence(j)
+	return ""
+
+
+func objet_en_main(j: Dictionary) -> String:
+	var e: Dictionary = j.get("equipement", {}).get("main", {})
+	return "" if e.is_empty() else str(e.o)
+
+
+func _signaler_apparence(j: Dictionary) -> void:
+	_diffuser(j.pos, float(R.distance_visibilite), {"t": "apparence", "id": j.id, "main": objet_en_main(j)})
+
+
+## Outil du bon type en main. S'il est dans le sac, on le prend en main (le meilleur) ; sinon {}.
+func outil_en_main(j: Dictionary, type: String) -> Dictionary:
+	var m: Dictionary = j.equipement.get("main", {})
+	if not m.is_empty() and Donnees.objets.get(m.o, {}).get("outil", "") == type:
+		return m
+	var e := _meilleur_outil(j.inventaire, type)
+	if e.is_empty():
+		return {}
+	equiper(j, int(e.u))
+	_message(j, "Tu prends %s en main." % Donnees.nom_objet(e.o).to_lower(), "info")
+	return e
+
+
+## Outil du bon type, en main ou dans le sac, sans changer ce qu'on tient (fabrication).
+func outil_disponible(j: Dictionary, type: String) -> Dictionary:
+	var m: Dictionary = j.equipement.get("main", {})
+	if not m.is_empty() and Donnees.objets.get(m.o, {}).get("outil", "") == type:
+		return m
+	return _meilleur_outil(j.inventaire, type)
+
+
+func _meilleur_outil(d: Dictionary, type: String) -> Dictionary:
+	var meilleur := {}
+	for e in Inventaire.exemplaires(d):
+		if Donnees.objets.get(e.o, {}).get("outil", "") == type:
+			if meilleur.is_empty() or Inventaire.effet(e.q, "force") * float(Donnees.objets[e.o].get("force", 1)) > Inventaire.effet(meilleur.q, "force") * float(Donnees.objets[meilleur.o].get("force", 1)):
+				meilleur = e
+	return meilleur
+
+
+## Use un exemplaire (outil, vêtement) ; il se brise à 0. Renvoie false s'il s'est brisé.
+func user(j: Dictionary, e: Dictionary, n := 1.0) -> bool:
+	if float(e.get("m", 0)) <= 0.0:
+		return true
+	e.d = maxf(0.0, float(e.d) - n)
+	if e.d > 0.0:
+		return true
+	var place := ""
+	for p in j.equipement:
+		if j.equipement[p] == e:
+			place = p
+	if place != "":
+		j.equipement.erase(place)
+		if place == "main":
+			_signaler_apparence(j)
+	else:
+		retirer_exemplaire(j.inventaire, int(e.u))
+	_message(j, "%s se brise ! (Un objet usé se répare au poste où il se fabrique, avant d'en arriver là.)" % Donnees.nom_objet(e.o), "voix")
+	return false
+
+
+## Chaleur apportée par les vêtements portés (°C ressentis), pour la température (palier 5).
+func chaleur_vetements(j: Dictionary) -> float:
+	var c := 0.0
+	for p in j.get("equipement", {}):
+		var e: Dictionary = j.equipement[p]
+		c += float(Donnees.objets.get(e.o, {}).get("chaleur", 0)) * (0.7 + 0.3 * Inventaire.effet(e.q, "force"))
+	return c
+
+
+# ================================================================ climat et âge (palier 5)
+func unix_now() -> float:
+	return unix_force if unix_force >= 0.0 else Time.get_unix_time_from_system()
+
+
+## Jours (réels) écoulés depuis la création du monde, avance des MJ comprise : la base du calendrier.
+func jours_calendrier() -> float:
+	return (unix_now() - calendrier_debut) / 86400.0 + decalage_jours
+
+
+func saison_actuelle() -> String:
+	return Calendrier.date(jours_calendrier())[1]
+
+
+## Repousse des ressources selon la saison : 1 = normale ; les baies ne repoussent (presque) pas en hiver.
+func climat_repousse(type: String) -> float:
+	var s := Calendrier.saison(jours_calendrier())
+	if type in s.get("sans_repousse", []):
+		return 0.05
+	return maxf(0.05, float(s.get("repousse", 1.0)))
+
+
+## Chaleur apportée par les bénédictions (palier 4 : foi).
+func bonus_chaleur(j: Dictionary) -> float:
+	return foi.bonus_chaleur(j)
+
+
+func climat_public() -> Dictionary:
+	var jours := jours_calendrier()
+	var d := Calendrier.date(jours)
+	var s := Calendrier.saison(jours)
+	var v := monde.point("village")
+	return {"jours": snappedf(jours, 0.001), "annee": d[0], "saison": d[1], "jour_saison": d[3], "meteo": meteo.actuelle,
+		"lever": s.lever, "coucher": s.coucher, "air": snappedf(meteo.temperature_air(monde.position_3d(v.x, v.y)), 0.1)}
+
+
+func _climat_seconde() -> void:
+	meteo.entretenir()
+	for j in joueurs.values():
+		if not j.get("pnj", false):
+			meteo.appliquer(j)
+			foi.entretenir(j)
+	if _tick % 200 == 0:
+		for j in joueurs.values():
+			vie.verifier(j)
+	var c := climat_public()
+	var cle := "%s|%s|%d|%d" % [c.saison, c.meteo, c.jour_saison, int(c.air)]
+	if cle != _climat_cle:
+		_climat_cle = cle
+		_diffuser_tous({"t": "climat", "c": c})
+
+
+## Réputation au village du Gué (palier 1) ; les autres factions passent par `factions` (palier 4).
+func modifier_reputation(j: Dictionary, delta: float, faction := Factions.VILLAGE) -> void:
+	factions.modifier(j, faction, delta)
 
 
 func modifier_reputation_cle(cle: String, delta: float) -> void:
@@ -776,21 +1253,29 @@ func _repousses() -> void:
 
 
 # ================================================================ chat de proximité
+const MODES_CHAT := ["chuchoter", "dire", "crier", "emote", "hrp"]
+
+
 func _chat(j: Dictionary, mode: String, texte: String) -> void:
 	texte = texte.strip_edges().replace("[", "(").replace("]", ")").left(int(R.chat.longueur_max))
-	if texte == "":
+	if texte == "" or not mode in MODES_CHAT:
 		return
 	stats.chats += 1
 	var global := mode == "hrp"
-	var portee: float = 1e9 if global else float(R.chat.get(mode, R.chat.dire))
+	var portee: float = 1e9 if global else float(R.chat[mode])
+	var vu: float = float(R.chat.chuchotement_visible) if mode == "chuchoter" else 0.0
 	for autre in joueurs.values():
+		var d: float = j.pos.distance_to(autre.pos)
 		if autre.robot:
-			if autre.id != j.id and j.pos.distance_to(autre.pos) <= portee:
+			if autre.id != j.id and d <= portee:
 				autre.cerveau["entendu"] = [j.id, texte]
 			continue
-		if j.pos.distance_to(autre.pos) <= portee:
+		if d <= portee:
 			var nom: String = j.pseudo if global else _nom_vu_par(autre, j)
 			reseau.vers(autre.id, "s_evenement", [{"t": "chat", "de": j.id, "nom": nom, "mode": mode, "texte": texte}])
+		elif d <= vu:
+			# on voit les lèvres bouger, sans entendre : de la matière pour le RP (et la méfiance)
+			reseau.vers(autre.id, "s_evenement", [{"t": "chat", "de": j.id, "nom": _nom_vu_par(autre, j), "mode": "chuchotement_vu", "texte": ""}])
 
 
 func _message(j: Dictionary, texte: String, genre: String) -> void:
@@ -816,10 +1301,13 @@ func _envoyer_instantanes() -> void:
 	for o in joueurs.values():
 		if o.robot:
 			continue
-		var data := PackedFloat32Array([temps, o.dernier_seq, o.pos.x, o.pos.y, o.pos.z, o.jauges.endurance, ETATS[o.etat]])
+		# Un float32 ne garde que 24 bits exacts : les identifiants réseau (jusqu'à 32 bits) et le numéro
+		# d'entrée acquitté sont donc coupés en deux moitiés de 16 bits, chacune exacte.
+		var ack: int = maxi(o.dernier_seq, 0)
+		var data := PackedFloat32Array([temps, ack >> 16, ack & 0xFFFF, o.pos.x, o.pos.y, o.pos.z, o.jauges.endurance, ETATS[o.etat]])
 		for p in joueurs.values():
 			if p.id != o.id and o.pos.distance_squared_to(p.pos) < vis2:
-				data.append_array([p.id, p.pos.x, p.pos.z, p.angle, ETATS[p.etat]])
+				data.append_array([p.id >> 16, p.id & 0xFFFF, p.pos.x, p.pos.z, p.angle, ETATS[p.etat]])
 		stats.octets_instantanes += data.size() * 4
 		reseau.vers(o.id, "s_instantane", [data])
 
@@ -834,7 +1322,11 @@ func _envoyer_perso(j: Dictionary) -> void:
 	var etat := {"vie": snappedf(J.vie, 0.1), "faim": snappedf(J.faim, 0.1), "soif": snappedf(J.soif, 0.1),
 		"energie": snappedf(J.energie, 0.1), "inventaire": j.inventaire, "assis": j.assis,
 		"bourse": j.bourse, "karma": snappedf(j.karma, 0.1), "reputation": snappedf(j.reputation, 0.1),
-		"talents": j.talents, "niveaux": j.niveaux, "points": j.points, "villageois": mes_villageois}
+		"talents": j.talents, "niveaux": j.niveaux, "points": j.points, "villageois": mes_villageois,
+		"equipement": j.equipement, "quetes": j.quetes,
+		"temperature": j.get("temperature", []), "age": int(vie.age(j)), "age_tranche": vie.tranche(j),
+		"facteur_endurance": vie.facteur_endurance(j),
+		"reputations": factions.toutes(j), "foi": j.foi, "benedictions": foi.restantes(j)}
 	var cle := str(etat)
 	if cle != j._perso_envoye:
 		j._perso_envoye = cle
@@ -847,7 +1339,10 @@ func _memoriser(j: Dictionary) -> void:
 		return
 	_sauvegardes[j.cle] = {"x": j.pos.x, "z": j.pos.z, "jauges": j.jauges, "inventaire": j.inventaire,
 		"connus": j.connus, "veilleur": j.veilleur, "bourse": j.bourse, "karma": j.karma, "reputation": j.reputation,
-		"talents": j.talents, "niveaux": j.niveaux, "points": j.points, "temps_jeu": j.temps_jeu}
+		"talents": j.talents, "niveaux": j.niveaux, "points": j.points, "temps_jeu": j.temps_jeu,
+		"equipement": j.equipement, "quetes": j.quetes,
+		"age_creation": j.get("age_creation", 25.0), "cree_jour": j.get("cree_jour", 0.0), "esperance": j.get("esperance", 70.0),
+		"reputations": j.reputations, "foi": j.foi, "benedictions": j.benedictions, "avertissements": j.avertissements}
 
 
 func sauvegarder() -> void:
@@ -860,8 +1355,10 @@ func sauvegarder() -> void:
 		var r: Dictionary = ressources[id]
 		if r.repousse_a >= 0.0 or r.coups < _coups_max(r.type):
 			res[str(id)] = [r.coups, r.repousse_a]
-	var data := {"version": 2, "temps": temps, "ressources": res, "structures": structures.values(),
-		"joueurs": _sauvegardes, "village": village.exporter()}
+	var data := {"version": 3, "temps": temps, "ressources": res, "structures": structures.values(),
+		"joueurs": _sauvegardes, "village": village.exporter(), "prochain_uid": prochain_uid,
+		"calendrier": {"debut": calendrier_debut, "decalage_jours": decalage_jours},
+		"meteo": {"actuelle": meteo.actuelle, "jusqu_a": meteo.jusqu_a, "forcee": meteo.forcee, "temperature_forcee": meteo.temperature_forcee}}
 	var f := FileAccess.open(chemin_sauvegarde, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(data))
@@ -874,6 +1371,15 @@ func _charger() -> void:
 	if typeof(data) != TYPE_DICTIONARY:
 		return
 	temps = float(data.get("temps", 0.0))
+	prochain_uid = maxi(prochain_uid, int(data.get("prochain_uid", 1)))
+	var cal: Dictionary = data.get("calendrier", {})
+	calendrier_debut = float(cal.get("debut", calendrier_debut))
+	decalage_jours = float(cal.get("decalage_jours", 0.0))
+	var met: Dictionary = data.get("meteo", {})
+	meteo.actuelle = str(met.get("actuelle", "beau"))
+	meteo.jusqu_a = float(met.get("jusqu_a", 0.0))
+	meteo.forcee = str(met.get("forcee", ""))
+	meteo.temperature_forcee = float(met.get("temperature_forcee", Meteo.PAS_DE_FORCAGE))
 	for k in data.get("ressources", {}):
 		var id := int(k)
 		if ressources.has(id):
@@ -883,11 +1389,22 @@ func _charger() -> void:
 		s.id = int(s.id)
 		if not s.has("proprio"):
 			s.proprio = str(s.get("par", "")).to_lower()
-		if s.type == "reserve" and not s.has("contenu"):
+		if s.type in ["reserve", "coffre"] and not s.has("contenu"):
 			s.contenu = {}
+		if s.has("contenu"):
+			migrer_inventaire(s.contenu)
+		if s.has("ex"):
+			s.ex.u = int(s.ex.u)
+			prochain_uid = maxi(prochain_uid, int(s.ex.u) + 1)
 		structures[s.id] = s
 		prochaine_structure = max(prochaine_structure, s.id + 1)
 	_sauvegardes = data.get("joueurs", {})
+	for cle in _sauvegardes:
+		migrer_inventaire(_sauvegardes[cle].get("inventaire", {}))
+		for p in _sauvegardes[cle].get("equipement", {}):
+			var e: Dictionary = _sauvegardes[cle].equipement[p]
+			e.u = int(e.u)
+			prochain_uid = maxi(prochain_uid, int(e.u) + 1)
 	village.importer(data.get("village", {}))
 	journal.emit("monde rechargé : %d structures, %d personnages connus" % [structures.size(), _sauvegardes.size()])
 

@@ -1,5 +1,5 @@
 {
- "_note": "Format inspiré du GDD v0.2 §10.1 (Item_Type_Nom). 'force' = multiplicateur de récolte des outils. La monnaie n'est pas un objet : c'est la bourse (en pièces de bronze).",
+ "_note": "Format inspiré du GDD v0.2 §10.1 (Item_Type_Nom). 'force' = multiplicateur de récolte des outils. La monnaie n'est pas un objet : c'est la bourse (en pièces de bronze). Objets uniques (stack 1 : outils, vêtements, armures, meubles) : chaque exemplaire a une qualité et une usure. 'emplacement' = où il s'équipe (main, tete, torse, jambes, pieds, dos) ; 'outil' = type d'outil ; 'chaleur' en °C ressentis ; 'protection' (combat, palier 6).",
  "Item_Res_Bois": {
   "nom": "Bois",
   "type": "Ressource",
@@ -39,13 +39,17 @@
   "stack": 1,
   "poids": 1.6,
   "durabilite": 60,
-  "force": 2
+  "force": 2,
+  "outil": "hache",
+  "emplacement": "main"
  },
  "Item_Vet_TuniqueVeilleur": {
   "nom": "Tunique du Veilleur",
   "type": "Vêtement",
   "stack": 1,
-  "poids": 0.6
+  "poids": 0.6,
+  "emplacement": "torse",
+  "chaleur": 3
  },
  "Item_Res_Corde": {
   "nom": "Corde de fibres",
@@ -73,6 +77,9 @@
   "type": "Outil",
   "stack": 1,
   "poids": 2.0,
-  "force": 3
+  "force": 3,
+  "outil": "hache",
+  "emplacement": "main",
+  "durabilite": 220
  }
 }
