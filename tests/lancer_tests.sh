@@ -13,6 +13,7 @@ lancer "Relief (serveur = affichage)"  "timeout 120 godot --headless res://tests
 lancer "Fonctionnalités (serveur)"     "timeout 300 godot --headless res://tests/test_fonctionnalites.tscn" "^FONCTIONNALITES"
 lancer "Scénario du palier 1"          "timeout 300 godot --headless res://tests/test_palier1.tscn" "^PALIER1"
 lancer "Palier 2 (équipement, artisanat, cultures)" "timeout 300 godot --headless res://tests/test_palier2.tscn" "^PALIER2"
+lancer "Palier 4 (factions, foi)" "timeout 300 godot --headless res://tests/test_palier4.tscn" "^PALIER4"
 lancer "Palier 5 (saisons, météo, température, âge)" "timeout 300 godot --headless res://tests/test_palier5.tscn" "^PALIER5"
 lancer "Interface (partie jouée)"      "timeout 300 godot --headless res://tests/test_client.tscn" "^CLIENT"
 if [ "$1" != "--rapide" ]; then

@@ -257,6 +257,11 @@ func _chercher_interaction() -> void:
 			var d_m := ici.distance_to(Vector2(float(m.pos[0]), float(m.pos[1])))
 			if d_m < A.portee_veilleur:
 				candidats.append([d_m, ["parler", id, "[E] Parler à %s" % m.nom]])
+	for lieu in Donnees.foi.lieux_sacres:
+		var ls: Dictionary = Donnees.foi.lieux_sacres[lieu]
+		var d_l := ici.distance_to(Vector2(float(ls.x), float(ls.z)))
+		if d_l < Foi.PORTEE:
+			candidats.append([d_l, ["autel", lieu, "[E] S'approcher de l'autel"]])
 	for p_pub in Artisanat.postes_du_village(monde):
 		var d_p := ici.distance_to(Vector2(p_pub.x, p_pub.z))
 		if d_p < A.portee_station:
@@ -296,6 +301,8 @@ func _chercher_interaction() -> void:
 						var reste := ""
 						if etat.entamees.has(id):
 							reste = " (encore %d)" % etat.entamees[id]
+						if r[1] in ["pin", "chene"] and Vector2(r[2], r[3]).distance_to(monde.point("village")) < float(Donnees.regles.village.rayon_protege):
+							reste += " — arbre du village, mal vu"
 						_interaction = ["recolter", id, "[E] %s%s" % [NOMS_ACTIONS[r[1]], reste]]
 	if _interaction.is_empty():
 		for oid in _autres:
@@ -316,6 +323,9 @@ func _interagir() -> void:
 		return
 	if _interaction[0] == "ouvrir_reserve":
 		Reseau.action_ext("ouvrir_reserve", [_interaction[1]])
+		return
+	if _interaction[0] == "autel":
+		Reseau.action_ext("autel", [_interaction[1]])
 		return
 	if _interaction[0] == "examiner":
 		Reseau.action_ext("examiner", [_interaction[1]])

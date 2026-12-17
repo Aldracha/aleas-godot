@@ -292,7 +292,15 @@ func acheter(j: Dictionary, objet: String, qte: int) -> String:
 	j.bourse -= total
 	bourse_marchande += total
 	sim.donner_a(j.inventaire, objet, qte)
+	_commerce_fait(j)
 	return ""
+
+
+## Palier 4 : commercer fait connaître auprès de la guilde marchande (pas plus d'une fois toutes les 2 minutes).
+func _commerce_fait(j: Dictionary) -> void:
+	if sim.temps - float(j.get("_dernier_commerce", -1e9)) >= float(Donnees.factions.get("commerce_pause_s", 120)):
+		j._dernier_commerce = sim.temps
+		sim.factions.action(j, "commerce")
 
 
 ## Prix de vente d'objets précis (les objets à qualité valent selon leur qualité et leur usure).
@@ -320,6 +328,7 @@ func vendre(j: Dictionary, objet: String, qte: int) -> String:
 	bourse_marchande -= total
 	j.bourse += total
 	sim.retirer_de(j.inventaire, objet, qte)
+	_commerce_fait(j)
 	return ""
 
 
@@ -332,6 +341,7 @@ func livrer(j: Dictionary, i: int) -> String:
 	sim.retirer_de(j.inventaire, c.objet, int(c.qte))
 	j.bourse += int(c.bronze)
 	sim.modifier_reputation(j, float(c.reputation))
+	sim.factions.action(j, "commande")
 	sim.modifier_karma(j, float(Donnees.regles.karma.commande))
 	sim._message(j, "Aldebert compte la livraison et te remet %s. « Le village s'en souviendra. »" % Donnees.monnaie(int(c.bronze)), "info")
 	commandes.remove_at(i)

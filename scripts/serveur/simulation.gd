@@ -26,6 +26,8 @@ var artisanat: Artisanat      # palier 2 : qualité, usure, réparation, maître
 var agriculture: Agriculture  # palier 2 : champs, cultures, péremption
 var meteo: Meteo              # palier 5 : météo et température
 var vie: Vie                  # palier 5 : âge
+var factions: Factions        # palier 4 : réputation par faction
+var foi: Foi                  # palier 4 : autel, prière, offrandes, bénédictions
 var calendrier_debut := 0.0   # palier 5 : date réelle (unix) de la création du monde = printemps de l'an 1
 var decalage_jours := 0.0     # palier 5 : avance du calendrier donnée par un MJ (/mj saison)
 var unix_force := -1.0        # tests : date réelle imposée
@@ -65,6 +67,8 @@ func _init(p_reseau: Node, p_chemin_sauvegarde := "") -> void:
 	calendrier_debut = unix_now()
 	meteo = Meteo.new(self)
 	vie = Vie.new(self)
+	factions = Factions.new(self)
+	foi = Foi.new(self)
 	village = Village.new(self)
 	village.creer_villageois()
 	artisanat = Artisanat.new(self)
@@ -154,6 +158,7 @@ func nouveau_personnage(id: int, pseudo: String, skin: String, robot: bool, cle:
 		"bourse": 0, "karma": 0.0, "reputation": 0.0, "talents": [], "niveaux": {},
 		"points": int(R.talents.points_depart), "temps_jeu": 0.0,
 		"equipement": {}, "emote": "", "emote_fin": 0.0, "quetes": {},
+		"reputations": {}, "foi": {"voie": "", "ferveur": 0, "derniere_priere": -1}, "benedictions": {}, "avertissements": {},
 	}
 
 
@@ -177,7 +182,7 @@ func ajouter_joueur(id: int, pseudo: String, skin: String, robot := false, compt
 	if not sauve.is_empty():
 		j.pos = monde.position_3d(float(sauve.x), float(sauve.z))
 		for k in ["jauges", "inventaire", "connus", "veilleur", "bourse", "karma", "reputation", "talents", "niveaux", "points", "temps_jeu",
-				"equipement", "quetes", "age_creation", "cree_jour", "esperance"]:
+				"equipement", "quetes", "age_creation", "cree_jour", "esperance", "reputations", "foi", "benedictions", "avertissements"]:
 			if sauve.has(k):
 				j[k] = sauve[k]
 		j.bourse = int(j.bourse)
@@ -339,6 +344,8 @@ func _jauges(j: Dictionary, dt: float) -> void:
 		repos *= g.multiplicateur_repos_feu
 	if j.get("_pres_abri", false):
 		repos *= g.multiplicateur_repos_abri
+	if not pnj:
+		repos *= foi.facteur_repos(j)
 	var sens: String = "" if pnj else str(j.get("temperature", [0, 0, ""])[2])
 	if sens in ["froid", "froid_extreme"] and not j.get("au_lit", false):
 		repos = 0.0       # palier 5 : on ne récupère pas en grelottant (un feu, un toit, des vêtements, ou un lit)
@@ -474,6 +481,7 @@ func _recolter(j: Dictionary, cible: int) -> bool:
 		outil = outil_en_main(j, def.outil)
 		if not outil.is_empty():
 			force = float(Donnees.objets[outil.o].get("force", 2)) * Inventaire.effet(outil.q, "force")
+		force *= foi.facteur_force(j)
 	var talent: String = def.get("talent", "")
 	var niveau: float = float(j.niveaux.get(talent, 0.0))
 	r.coups -= force * Progression.efficacite(niveau)
@@ -501,9 +509,13 @@ func _recolter(j: Dictionary, cible: int) -> bool:
 		_message(j, "Tu récupères : " + _liste_objets(butin), "info")
 		# couper dans le village : on le remarque
 		if Vector2(r.x, r.z).distance_to(monde.point("village")) < float(R.village.rayon_protege) and not j.get("pnj", false):
-			modifier_reputation(j, float(R.reputation.abattage_village))
-			modifier_karma(j, float(R.karma.abattage_village))
-			_message(j, "Des villageois te regardent de travers : on ne dépouille pas le village.", "voix")
+			if not j.avertissements.get("abattage", false):
+				j.avertissements.abattage = true
+				_message(j, "Un villageois t'interpelle : « Ces arbres-là, entre les bornes, sont au village. Pour cette fois, passe. La prochaine fois, ça se saura. »", "voix")
+			else:
+				factions.action(j, "abattage_village")
+				modifier_karma(j, float(R.karma.abattage_village))
+				_message(j, "Des villageois te regardent de travers : on ne dépouille pas le village.", "voix")
 	return true
 
 
@@ -739,6 +751,20 @@ func _action_ext(j: Dictionary, type: String, a: Array) -> void:
 			if not _args(a, [TYPE_STRING, TYPE_STRING]):
 				return
 			erreur = artisanat.apprendre(j, a[0], a[1])
+		"autel", "prier":
+			if not _args(a, [TYPE_STRING]):
+				return
+			erreur = foi.dialogue(j, a[0]) if type == "autel" else foi.prier(j, a[0])
+		"offrir":
+			if not _args(a, [TYPE_STRING, TYPE_INT]):
+				return
+			erreur = foi.offrir(j, a[0], _objet_par_index(a[1]))
+		"suivre_voie":
+			if not _args(a, [TYPE_STRING]):
+				return
+			erreur = foi.suivre(j, a[0])
+		"renoncer":
+			erreur = foi.renoncer(j)
 		"equiper":
 			if not _args(a, [TYPE_INT]):
 				return
@@ -866,7 +892,7 @@ func _transferer_reserve(j: Dictionary, s: Dictionary, deposer: bool, objet: Str
 	if not deposer and s.proprio != j.cle:
 		# se servir chez les autres : c'est possible… et ça se sait
 		modifier_karma(j, float(R.karma.vol))
-		modifier_reputation(j, float(R.reputation.vol))
+		factions.action(j, "vol")
 		var proprio := joueur_par_cle(s.proprio)
 		if not proprio.is_empty():
 			_message(proprio, "%s a pris %d %s dans ta réserve !" % [_nom_vu_par(proprio, j), qte, Donnees.nom_objet(objet).to_lower()], "voix")
@@ -1119,8 +1145,8 @@ func climat_repousse(type: String) -> float:
 
 
 ## Chaleur apportée par les bénédictions (palier 4 : foi).
-func bonus_chaleur(_j: Dictionary) -> float:
-	return 0.0
+func bonus_chaleur(j: Dictionary) -> float:
+	return foi.bonus_chaleur(j)
 
 
 func climat_public() -> Dictionary:
@@ -1137,6 +1163,7 @@ func _climat_seconde() -> void:
 	for j in joueurs.values():
 		if not j.get("pnj", false):
 			meteo.appliquer(j)
+			foi.entretenir(j)
 	if _tick % 200 == 0:
 		for j in joueurs.values():
 			vie.verifier(j)
@@ -1147,12 +1174,9 @@ func _climat_seconde() -> void:
 		_diffuser_tous({"t": "climat", "c": c})
 
 
-func modifier_reputation(j: Dictionary, delta: float) -> void:
-	var avant := Donnees.titre_seuil(R.reputation.titres, j.reputation)
-	j.reputation = clampf(float(j.reputation) + delta, -100.0, 100.0)
-	var apres := Donnees.titre_seuil(R.reputation.titres, j.reputation)
-	if apres != avant:
-		_message(j, "Au village, on te considère désormais comme : %s." % apres.to_lower(), "voix")
+## Réputation au village du Gué (palier 1) ; les autres factions passent par `factions` (palier 4).
+func modifier_reputation(j: Dictionary, delta: float, faction := Factions.VILLAGE) -> void:
+	factions.modifier(j, faction, delta)
 
 
 func modifier_reputation_cle(cle: String, delta: float) -> void:
@@ -1301,7 +1325,8 @@ func _envoyer_perso(j: Dictionary) -> void:
 		"talents": j.talents, "niveaux": j.niveaux, "points": j.points, "villageois": mes_villageois,
 		"equipement": j.equipement, "quetes": j.quetes,
 		"temperature": j.get("temperature", []), "age": int(vie.age(j)), "age_tranche": vie.tranche(j),
-		"facteur_endurance": vie.facteur_endurance(j)}
+		"facteur_endurance": vie.facteur_endurance(j),
+		"reputations": factions.toutes(j), "foi": j.foi, "benedictions": foi.restantes(j)}
 	var cle := str(etat)
 	if cle != j._perso_envoye:
 		j._perso_envoye = cle
@@ -1316,7 +1341,8 @@ func _memoriser(j: Dictionary) -> void:
 		"connus": j.connus, "veilleur": j.veilleur, "bourse": j.bourse, "karma": j.karma, "reputation": j.reputation,
 		"talents": j.talents, "niveaux": j.niveaux, "points": j.points, "temps_jeu": j.temps_jeu,
 		"equipement": j.equipement, "quetes": j.quetes,
-		"age_creation": j.get("age_creation", 25.0), "cree_jour": j.get("cree_jour", 0.0), "esperance": j.get("esperance", 70.0)}
+		"age_creation": j.get("age_creation", 25.0), "cree_jour": j.get("cree_jour", 0.0), "esperance": j.get("esperance", 70.0),
+		"reputations": j.reputations, "foi": j.foi, "benedictions": j.benedictions, "avertissements": j.avertissements}
 
 
 func sauvegarder() -> void:

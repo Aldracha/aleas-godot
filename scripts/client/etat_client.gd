@@ -41,6 +41,9 @@ var temperature: Array = []       # [air, ressentie, sensation] pour son personn
 var age := 25
 var age_tranche := ""
 var facteur_endurance := 1.0
+var reputations := {}             # palier 4 : faction -> valeur
+var foi := {}                     # palier 4 : {voie, ferveur, derniere_priere}
+var benedictions := {}            # palier 4 : id -> secondes restantes
 signal climat_change
 var assis := false
 var veilleur_vu := false
@@ -195,6 +198,9 @@ func recevoir_perso(d: Dictionary) -> void:
 	age = int(d.get("age", 25))
 	age_tranche = str(d.get("age_tranche", ""))
 	facteur_endurance = float(d.get("facteur_endurance", 1.0))
+	reputations = d.get("reputations", {})
+	foi = d.get("foi", {})
+	benedictions = d.get("benedictions", {})
 	perso_change.emit()
 
 

@@ -201,6 +201,7 @@ func apprendre(j: Dictionary, maitre: String, syn: String) -> String:
 			j.quetes[syn] = "faite"
 			j.talents.append(syn)
 			sim.modifier_karma(j, 1.0)
+			sim.factions.action(j, "synergie")
 			sim._dialogue(j, m.nom, ["%s… Oui. Tu as la main. Je t'enseigne ce que je sais de %s." % [Inventaire.decrire(ouvrage[0]), Donnees.nom_talent(syn).to_lower()],
 				"(Synergie acquise : %s.)" % Donnees.nom_talent(syn)], [])
 			sim.journal.emit("%s apprend la synergie %s auprès de %s" % [j.pseudo, syn, m.nom])
