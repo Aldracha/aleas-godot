@@ -6,13 +6,17 @@ Dans l'éditeur Godot : ouvrir une scène `tests/test_*.tscn` puis F6. Le résul
 
 | Test | Ce qu'il vérifie | Vérifications |
 |---|---|---|
-| `test_fonctionnalites` | **Chaque règle du serveur, une par une** (voir ci-dessous) | 112 |
-| `test_client` | **L'interface en jouant vraiment** : touches, invites, dialogues, panneaux, chat, talents, construction avec aperçu, réserve, commerce, villageois | 29 |
+| `test_fonctionnalites` | **Chaque règle du serveur, une par une** (voir ci-dessous) | 114 |
+| `test_client` | **L'interface en jouant vraiment** : touches, invites, dialogues, panneaux, chat, talents, construction avec aperçu, réserve, commerce, villageois, équipement, poste du village, autel, émotes, panneau MJ | 43 |
 | `test_palier1` | Un scénario de partie complet : talents, construction, recrutement, une journée de villageois, commerce, vol, pénalités | 26 |
 | `test_relief` | Le relief calculé par le serveur colle au relief affiché | 1 |
 | `test_reseau.sh` | Serveur dédié et 8 clients WebSocket, dont un tricheur | bilans |
 | `test_comptes.sh` | Comptes Nakama : valide, sans compte, jeton falsifié, reconnexion | 5 cas |
-| `test_palier2` à `8` (branches) | Critères d'acceptation des paliers à venir, avec ce qui est déjà vérifiable | — |
+| `test_palier2` | Équipement, outils (force, usure, bris), qualité, postes et réparation, vêtements, champs, cultivateur, péremption, maîtres, meubles, commerce, migration des sauvegardes, émotes | 88 |
+| `test_palier3` | Mode MJ : rôles, commandes du MJ, commandes de test, passage par le chat | 40 |
+| `test_palier4` | Réputation par faction et oppositions, vol, commandes, commerce, arbres du village, prière, offrandes, bénédictions, voie et hérésie, sauvegarde | 45 |
+| `test_palier5` | Calendrier, saisons et repousse, météo, température et ses effets, âge (joueurs et villageois), sauvegarde | 50 |
+| `test_palier6` à `8` (branches) | Critères d'acceptation des paliers à venir, avec ce qui est déjà vérifiable | — |
 
 ## Détail de `test_fonctionnalites` (112 vérifications)
 
@@ -43,6 +47,19 @@ Dans l'éditeur Godot : ouvrir une scène `tests/test_*.tscn` puis F6. Le résul
 - **Client** : prédiction sans correction, recalage, interpolation des autres joueurs.
 
 ## Défauts trouvés par ces tests (et corrigés)
+
+Le 16 décembre :
+- **Les joueurs ne se voyaient pas en multijoueur** : les numéros de connexion (jusqu'à 32 bits) passaient par un
+  nombre à virgule de 32 bits, qui n'en garde que 24 exacts. Corrigé (deux moitiés de 16 bits) ; le test réseau
+  compte désormais les joueurs vraiment affichés.
+
+Le 17 décembre :
+- Le froid n'avait aucun effet visible : au repos, on récupérait plus vite que le froid ne fatiguait. Désormais,
+  quand on a froid, l'énergie ne se recharge plus (sauf au lit).
+- En hiver, l'herbe devenait vert pâle au lieu de blanche : une teinte ne fait que multiplier. L'hiver remplace
+  maintenant la texture d'herbe par une texture de neige.
+
+Le 15 décembre :
 
 - La sauvegarde des villageois écrivait une valeur infinie, mal relue au chargement.
 - La touche E choisissait le PNJ d'une liste fixe au lieu du plus proche (Berthe passait avant un villageois collé

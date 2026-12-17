@@ -446,7 +446,10 @@ func regler_saison(saison: String) -> void:
 	var th: Array = s.get("teinte_herbe", [1, 1, 1])
 	var tf: Array = s.get("teinte_feuillage", [1, 1, 1])
 	if _herbe:
-		_herbe.set_albedo_color(Color(float(th[0]), float(th[1]), float(th[2])))
+		# l'hiver recouvre l'herbe d'une texture de neige ; les autres saisons la teintent
+		var neige: bool = s.get("neige_sol", false)
+		_herbe.set_albedo_texture(load("res://monde/textures/%s.png" % ("neige" if neige else "herbe")))
+		_herbe.set_albedo_color(Color.WHITE if neige else Color(float(th[0]), float(th[1]), float(th[2])))
 	for t in ["pin", "chene", "buisson_baies"]:
 		if _multimesh.has(t):
 			var m: StandardMaterial3D = Formes.materiau().duplicate()
@@ -476,8 +479,8 @@ func _creer_precipitations() -> void:
 		return
 	precipitations = Node3D.new()
 	add_child(precipitations)
-	_pluie = _particules(Color(0.75, 0.8, 0.9, 0.55), Vector2(0.025, 0.55), Vector3(0, -24, 0), 1.1)
-	_neige = _particules(Color(1, 1, 1, 0.9), Vector2(0.08, 0.08), Vector3(0.6, -1.2, 0), 7.0)
+	_pluie = _particules(Color(0.75, 0.8, 0.9, 0.55), Vector2(0.03, 0.6), Vector3(0, -24, 0), 1.1)
+	_neige = _particules(Color(1, 1, 1, 0.95), Vector2(0.16, 0.16), Vector3(0.6, -1.2, 0), 7.0)
 
 
 func _particules(couleur: Color, taille: Vector2, gravite: Vector3, vie_s: float) -> CPUParticles3D:

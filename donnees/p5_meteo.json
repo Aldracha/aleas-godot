@@ -81,7 +81,7 @@
  "temperature": {
   "_note": "°C. altitude_par_100m : écart par 100 m au-dessus du village. feu_proche, toit : °C ressentis en plus. Les vêtements ajoutent leur chaleur. Quand on a froid, l'énergie ne se recharge plus (sauf au lit) ; par grand froid, la vie ne se régénère plus.",
   "altitude_par_100m": -6.0,
-  "feu_proche": 12,
+  "feu_proche": 15,
   "toit": 5,
   "effets": {
    "froid": {

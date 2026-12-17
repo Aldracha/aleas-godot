@@ -143,7 +143,7 @@ func _process(delta: float) -> void:
 	visuel.regler_heure(_heure_forcee if _heure_forcee >= 0.0 else fmod(8.0 + etat.temps_estime() / etat.duree_jour * 24.0, 24.0),
 		float(c.get("lever", 6.0)), float(c.get("coucher", 18.0)))
 	if visuel.precipitations:
-		visuel.precipitations.position = camera.position
+		visuel.precipitations.position = _cam_cible       # autour du personnage, là où regarde la caméra
 	_acc_interaction += delta
 	if _construction != "":
 		_maj_construction()
@@ -520,6 +520,34 @@ func _commande_capture(cmd: String) -> void:
 			elif cmd == "POSE":
 				_maj_construction()
 				_valider_construction()
+			elif cmd.begins_with("MJ:"):
+				Reseau.chat("mj", "/mj " + cmd.substr(3))
+			elif cmd.begins_with("EMOTE:"):
+				hud.faire_emote(cmd.substr(6))
+			elif cmd == "FICHE":
+				hud._onglet_perso = "fiche"
+				hud.basculer("perso")
+			elif cmd == "PANNEAU_MJ":
+				hud.basculer("mj")
+			elif cmd == "EQ":
+				var js: Dictionary = Reseau.simulation.joueurs[etat.id]
+				for e in Inventaire.exemplaires(js.inventaire):
+					if Donnees.objets[e.o].has("emplacement"):
+						Reseau.simulation.equiper(js, int(e.u))
+			elif cmd.begins_with("POSER:"):
+				# capture d'écran uniquement (mode local) : POSER:type:dx:dz[:culture:jours]
+				var a: PackedStringArray = cmd.split(":")
+				var sim_l: Simulation = Reseau.simulation
+				var jl: Dictionary = sim_l.joueurs[etat.id]
+				var st := {"id": sim_l.prochaine_structure, "type": a[1], "x": jl.pos.x + float(a[2]), "z": jl.pos.z + float(a[3]), "angle": 0.3, "par": jl.pseudo, "proprio": jl.cle}
+				if a[1] == "champ":
+					sim_l.agriculture.preparer(st)
+					if a.size() > 5:
+						st.culture = a[4]
+						st.jours = int(a[5])
+				sim_l.structures[st.id] = st
+				sim_l.prochaine_structure += 1
+				sim_l.maj_structure(st)
 
 
 func _quitter() -> void:

@@ -11,8 +11,8 @@
   repousse des ressources (les baies ne repoussent pas en hiver), cultures semées selon la saison.
 - **Météo** : beau, nuageux, pluie, orage, brouillard, neige, blizzard, tirés selon la saison toutes les 3 à 8 heures
   de jeu ; pluie et neige visibles, brouillard, éclairs. La pluie arrose les champs.
-- **Température ressentie** (cachée tant qu'elle ne compte pas) : saison, heure, météo, altitude, feu proche (+12),
-  toit (+5), vêtements. Froid : l'énergie baisse et ne se recharge plus, la faim va plus vite. Grand froid : la vie
+- **Température ressentie** (cachée tant qu'elle ne compte pas) : saison, heure, météo, altitude, feu proche (+15),
+  toit (+5), vêtements (+1 à +6 chacun). Près d'un feu (+15), un jour d'hiver devient supportable. Froid : l'énergie baisse et ne se recharge plus, la faim va plus vite. Grand froid : la vie
   baisse. Chaleur : la soif va plus vite.
 - **Âge** : choisi à la création (15 à 60 ans), avance avec le calendrier. Jeune (24 ans au plus) : apprend 10 %
   plus vite. Ancien (55 ans et plus) : un peu moins d'endurance ; un villageois ancien travaille plus lentement.

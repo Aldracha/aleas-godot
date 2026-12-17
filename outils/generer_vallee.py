@@ -199,6 +199,7 @@ texture("herbe", (46, 70, 28), (84, 108, 42), 8, 5, 1.6, 21, grain=0.35)
 texture("roche", (70, 67, 62), (118, 112, 102), 6, 6, 2.0, 22, grain=0.25)
 texture("terre", (98, 74, 50), (140, 110, 78), 10, 5, 1.5, 23, grain=0.4)
 texture("sable", (170, 152, 112), (206, 190, 150), 12, 4, 1.2, 24, grain=0.5)
+texture("neige", (214, 222, 232), (248, 250, 255), 8, 5, 1.4, 25, grain=0.2)   # palier 5 : remplace l'herbe en hiver
 
 # ---------------------------------------------------------------- écriture
 SORTIE.mkdir(exist_ok=True)

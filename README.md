@@ -15,8 +15,10 @@ Tests : [`docs/tests.md`](docs/tests.md). Héberger sur son PC : [`docs/heberger
   peut alors « Rejoindre » avec `ws://ADRESSE-DU-PC:9080`.
 
 Commandes : ZQSD / flèches pour marcher, Maj pour courir, E pour interagir, Tab pour le sac, la fabrication et la construction, K pour le personnage et les talents,
-C pour s'asseoir, Entrée pour parler (`/ch` chuchoter, `/c` crier, `/me` action, `/hrp` hors jeu), clic droit glissé ou A/R pour
-tourner la caméra, molette pour le zoom, F3 pour les performances.
+C pour s'asseoir, G pour les émotes, Entrée pour parler (`/ch` chuchoter, `/c` crier, `/me` action, `/hrp` hors jeu,
+`/saluer`, `/danser`…), F10 pour le mode MJ (`docs/mode-mj.md`), clic droit glissé ou A/R pour tourner la caméra,
+molette pour le zoom, F3 pour les performances. La fiche personnage (K) montre l'équipement, l'âge, la température,
+les réputations et la foi.
 Sur téléphone : manette virtuelle à gauche, boutons à droite, glisser à droite de l'écran pour tourner la caméra.
 
 ## Organisation
