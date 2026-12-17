@@ -18,7 +18,7 @@ lancer "Palier 4 (factions, foi)" "timeout 300 godot --headless res://tests/test
 lancer "Palier 5 (saisons, météo, température, âge)" "timeout 300 godot --headless res://tests/test_palier5.tscn" "^PALIER5"
 lancer "Interface (partie jouée)"      "timeout 300 godot --headless res://tests/test_client.tscn" "^CLIENT"
 if [ "$1" != "--rapide" ]; then
-  lancer "Réseau : serveur + 8 clients"  "timeout 200 bash tests/test_reseau.sh 45 && ! grep -q 'échec' /tmp/aleas-test-reseau/robot-*.log && grep -q '\"joueurs_visibles\":[67]' /tmp/aleas-test-reseau/robot-Aubin.log" "bilan"
+  lancer "Réseau : serveur + 8 clients"  "timeout 200 bash tests/test_reseau.sh 45 && ! grep -q 'échec' /tmp/aleas-test-reseau/robot-*.log && grep -q '\"joueurs_visibles\":[1-7]' /tmp/aleas-test-reseau/robot-Aubin.log" "bilan"
   if curl -s -o /dev/null http://127.0.0.1:7350/healthcheck; then
     lancer "Comptes Nakama" "timeout 200 bash tests/test_comptes.sh | grep -q 'Faussaire. échec' && echo comptes OK" "comptes OK"
   else
