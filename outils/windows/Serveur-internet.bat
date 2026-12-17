@@ -2,6 +2,10 @@
 rem Aleas - serveur sur ce PC + tunnel Cloudflare (adresse publique chiffree, sans ouvrir la box).
 rem Prerequis : cloudflared.exe dans ce dossier (telechargement sur le site officiel de Cloudflare).
 cd /d "%~dp0"
+rem Mode MJ (touche F10 en jeu, ou /mj aide dans le chat) : mets les noms de vos personnages, separes par des virgules.
+rem MJ_TEST=--mj-test donne aussi les commandes de test (age, talents, objets...) : a retirer sur un vrai serveur.
+set MJ=Jehan,Mahaut
+set MJ_TEST=--mj-test
 if not exist cloudflared.exe (
   echo.
   echo  cloudflared.exe est introuvable dans ce dossier.
@@ -11,7 +15,7 @@ if not exist cloudflared.exe (
   pause
   exit /b 1
 )
-start "Serveur Aleas" Aleas.console.exe --headless -- --serveur
+start "Serveur Aleas" Aleas.console.exe --headless -- --serveur --mj "%MJ%" %MJ_TEST%
 timeout /t 3 /nobreak >nul
 echo.
 echo  Le tunnel demarre. Cherche ci-dessous la ligne https://....trycloudflare.com

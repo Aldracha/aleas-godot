@@ -370,6 +370,11 @@ func afficher_evenement(ev: Dictionary) -> void:
 		"message":
 			if ev.genre == "voix":
 				journal("[i][color=#e8d090]%s[/color][/i]" % _echapper(ev.texte))
+			elif ev.genre == "mj":
+				journal("[color=#ff9cf0][MJ] %s[/color]" % _echapper(ev.texte))
+				if _mode == "mj" and _panneau.visible:
+					_panneau.set_meta("mj_reponse", ev.texte)
+					_remplir()
 			else:
 				journal("[color=#c8c8c0]%s[/color]" % _echapper(ev.texte))
 		"refus":
@@ -458,6 +463,9 @@ func _envoyer_chat(t: String) -> void:
 	if t == "/assis":
 		Reseau.action("s_asseoir", 0)
 		return
+	if t == "/mj" or t.begins_with("/mj "):
+		Reseau.chat("mj", t)
+		return
 	var mode := "dire"
 	for pref in [["/me ", "emote"], ["/ch ", "chuchoter"], ["/chuchoter ", "chuchoter"], ["/c ", "crier"], ["/hrp ", "hrp"]]:
 		if t.begins_with(pref[0]):
@@ -479,6 +487,9 @@ func fermer_panneau() -> void:
 
 func basculer(mode: String) -> void:
 	_poste = ""
+	if mode == "mj" and etat.role == "joueur":
+		toast("Le mode MJ est réservé aux maîtres du jeu.")
+		return
 	if _panneau.visible and _mode == mode:
 		fermer_panneau()
 	else:
@@ -503,6 +514,8 @@ func _remplir() -> void:
 			_remplir_commerce()
 		"reserve":
 			_remplir_reserve()
+		"mj":
+			_remplir_mj()
 
 
 func _remplir_sac() -> void:
@@ -780,6 +793,41 @@ func _remplir_reserve() -> void:
 		var n := int(etat.inventaire[o])
 		_ligne("%s ×%d" % [Donnees.nom_objet(o), n], [["Déposer 1", func(): Reseau.action_ext("deposer", [_reserve_id, idx, 1])],
 			["Tout", func(): Reseau.action_ext("deposer", [_reserve_id, idx, n])]])
+
+
+## Panneau MJ (F10) : raccourcis pour tester les saisons, la météo, l'heure, la température, et une ligne de commande.
+func _remplir_mj() -> void:
+	_titre("Mode MJ — rôle : %s" % etat.role)
+	var rep: String = str(_panneau.get_meta("mj_reponse", "Choisis une action, ou tape une commande (/mj aide)."))
+	var l := _ligne(rep, [])
+	l.modulate = Color("ffc8f0")
+	var champ := LineEdit.new()
+	champ.placeholder_text = "/mj donner moi hache de pierre 1 belle"
+	champ.text_submitted.connect(func(t):
+		Reseau.chat("mj", t if t.begins_with("/mj") else "/mj " + t))
+	_panneau_liste.add_child(champ)
+	var groupes := [
+		["Saison", [["Printemps", "saison printemps"], ["Été", "saison ete"], ["Automne", "saison automne"], ["Hiver", "saison hiver"]]],
+		["Météo", [["Beau", "meteo beau"], ["Pluie", "meteo pluie"], ["Orage", "meteo orage"], ["Brouillard", "meteo brouillard"], ["Neige", "meteo neige"], ["Blizzard", "meteo blizzard"], ["Auto", "meteo auto"]]],
+		["Heure", [["6 h", "heure 6"], ["12 h", "heure 12"], ["18 h", "heure 18"], ["23 h", "heure 23"], ["Jour suivant", "jour"]]],
+		["Température", [["−15 °C", "temperature -15"], ["0 °C", "temperature 0"], ["15 °C", "temperature 15"], ["34 °C", "temperature 34"], ["Auto", "temperature auto"]]],
+	]
+	if etat.role == "test":
+		groupes.append(["Mon personnage (test)", [["Âge 18", "age moi 18"], ["Âge 58", "age moi 58"], ["Énergie 100", "jauge moi energie 100"],
+			["Bourse 500", "bourse moi 500"], ["Points +10", "points moi 10"]]])
+		groupes.append(["Me donner (test)", [["Bois ×50", "donner moi bois 50"], ["Pierre ×30", "donner moi pierre 30"], ["Hache (belle)", "donner moi hache de pierre 1 belle"],
+			["Seau", "donner moi seau"], ["Graines", "donner moi graines de seigle 6"], ["Toile ×10", "donner moi toile 10"], ["Lit", "donner moi lit de paille"]]])
+	for g in groupes:
+		_titre(g[0])
+		var h := HFlowContainer.new()
+		for b in g[1]:
+			var bt := Button.new()
+			bt.text = b[0]
+			bt.pressed.connect(func(): Reseau.chat("mj", "/mj " + b[1]))
+			h.add_child(bt)
+		_panneau_liste.add_child(h)
+	_titre("Toutes les commandes")
+	_ligne("/mj aide affiche la liste complète dans le chat. Le nom peut être « moi », un joueur ou un villageois (début du nom accepté).", [])
 
 
 func _joueur_proche() -> int:

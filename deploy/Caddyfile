@@ -1,0 +1,12 @@
+# PALIER 3 — porte d'entrée : TLS automatique, wss:// pour le jeu, https:// pour les comptes.
+{$DOMAINE} {
+	handle_path /jeu* {
+		reverse_proxy jeu:9080
+	}
+	handle_path /comptes* {
+		reverse_proxy nakama:7350
+	}
+	handle {
+		respond "Aléas — serveur de jeu" 200
+	}
+}

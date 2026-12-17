@@ -1,0 +1,37 @@
+# PALIER 3 — mise en ligne (préparation, non testé sur un vrai VPS).
+# Usage sur le serveur : cp .env.exemple .env (puis remplir) ; docker compose up -d
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: aleas
+      POSTGRES_PASSWORD: ${POSTGRES_MDP}
+      POSTGRES_DB: aleas
+    volumes: [ "pgdata:/var/lib/postgresql/data" ]
+
+  nakama:
+    image: heroiclabs/nakama:3.43.0
+    restart: unless-stopped
+    depends_on: [ postgres ]
+    entrypoint: [ "/bin/sh", "-ecx", "/nakama/nakama migrate up --database.address aleas:${POSTGRES_MDP}@postgres:5432/aleas && exec /nakama/nakama --config /nakama/data/nakama.yml --database.address aleas:${POSTGRES_MDP}@postgres:5432/aleas --session.encryption_key ${NAKAMA_CLE_SESSION} --socket.server_key ${NAKAMA_CLE_SERVEUR} --console.password ${NAKAMA_CONSOLE_MDP}" ]
+    volumes: [ "./nakama.yml:/nakama/data/nakama.yml:ro" ]
+    ports: [ "127.0.0.1:7351:7351" ]       # console : seulement par tunnel SSH
+
+  jeu:
+    build: { context: .., dockerfile: deploy/Dockerfile.serveur }
+    restart: unless-stopped
+    depends_on: [ nakama ]
+    environment:
+      NAKAMA_CLE_SESSION: ${NAKAMA_CLE_SESSION}
+    volumes: [ "jeu:/root/.local/share/godot" ]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: [ "80:80", "443:443" ]
+    environment:
+      DOMAINE: ${DOMAINE}
+    volumes: [ "./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data" ]
+
+volumes: { pgdata: {}, jeu: {}, caddy: {} }

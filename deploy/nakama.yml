@@ -1,0 +1,12 @@
+# PALIER 3 — configuration Nakama de production (les clés passent par la ligne de commande, depuis .env)
+name: aleas
+logger:
+  level: warn
+session:
+  token_expiry_sec: 7200
+  refresh_token_expiry_sec: 2592000
+socket:
+  port: 7350
+console:
+  port: 7351
+  username: admin

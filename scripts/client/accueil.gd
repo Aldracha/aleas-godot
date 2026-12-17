@@ -67,6 +67,11 @@ func _lancer_serveur(port: int) -> void:
 		printerr("impossible d'ouvrir le port %d (erreur %d)" % [port, err])
 		get_tree().quit(1)
 		return
+	# mode MJ : --mj "Nom1,Nom2" (rôle mj), --mj-test (ces noms ont aussi le rôle test), --mj-tous (tout le monde est test)
+	var a := _arguments()
+	Reseau.simulation.admin.configurer(str(a.get("mj", "")) if typeof(a.get("mj", "")) == TYPE_STRING else "", a.has("mj-test"), a.has("mj-tous"))
+	if a.has("mj") or a.has("mj-tous"):
+		print("[serveur] mode MJ : %s%s" % [str(Reseau.simulation.admin.roles), " (tout le monde : test)" if a.has("mj-tous") else ""])
 	var duree := float(_arguments().get("duree", 0))
 	if duree > 0:
 		get_tree().create_timer(duree).timeout.connect(func():
@@ -277,6 +282,7 @@ func _heberger() -> void:
 		return
 	# l'hôte joue aussi : il est à la fois serveur (id 1) et joueur
 	Reseau._preparer_client(_pseudo.text, _skin_choisie(), false)
+	Reseau.simulation.admin.roles[_pseudo.text.strip_edges().to_lower()] = "test"   # celui qui héberge est MJ de test
 	Reseau.simulation.ajouter_joueur(1, _pseudo.text, _skin_choisie(), false, "", _options())
 	for i in int(_robots.value):
 		Reseau.simulation.ajouter_robot()

@@ -203,6 +203,74 @@ func _ready() -> void:
 	await attendre(0.4)
 	ok("Elle se présente (nom connu ensuite)", etat.autres[v.id].nom == v.pseudo, etat.autres[v.id].nom)
 
+	print("\n== Fiche et équipement (palier 2)")
+	hud._dialogue.visible = false
+	hud.fermer_panneau()
+	var moi_s: Dictionary = sim.joueurs[etat.id]
+	sim.donner_a(moi_s.inventaire, "Item_Out_HachePierre", 1, "belle")
+	await attendre(0.7)
+	hud._onglet_perso = "fiche"
+	await touche("perso")
+	await attendre(0.2)
+	var equiper := _bouton_dans(hud._panneau_liste, "Équiper", "Hache de pierre")
+	ok("La fiche propose d'équiper la hache (belle)", equiper != null)
+	if equiper:
+		equiper.pressed.emit()
+	await attendre(0.7)
+	ok("La hache est en main (fiche et personnage)", str(etat.equipement.get("main", {}).get("o", "")) == "Item_Out_HachePierre" and jeu.moi.objet_tenu == "Item_Out_HachePierre")
+	await touche("perso")
+
+	print("\n== Postes du village, autel")
+	var pp: Dictionary = Artisanat.postes_du_village(Donnees.monde)[0]
+	await teleporter(Vector2(pp.x + 1.2, pp.z))
+	await attendre(0.3)
+	ok("L'invite propose le poste du village", hud._invite.text.contains("Travailler"), hud._invite.text)
+	await touche("interagir")
+	await attendre(0.2)
+	ok("E ouvre la fabrication de ce poste", hud.panneau_ouvert() and hud._poste == pp.type)
+	hud.fermer_panneau()
+	var autel: Dictionary = Donnees.foi.lieux_sacres.autel_village
+	await teleporter(Vector2(float(autel.x) + 1.8, float(autel.z)))
+	await attendre(0.3)
+	ok("L'invite propose l'autel", hud._invite.text.contains("autel"), hud._invite.text)
+	await touche("interagir")
+	await attendre(0.4)
+	ok("L'autel répond (dialogue avec « Prier »)", hud.dialogue_ouvert() and _bouton_dans(hud._dialogue_choix, "Prier", "") != null)
+	var prier := _bouton_dans(hud._dialogue_choix, "Prier", "")
+	if prier:
+		prier.pressed.emit()
+	await attendre(0.6)
+	ok("Prier : une bénédiction apparaît dans la fiche", etat.benedictions.has("serenite"))
+
+	print("\n== Émotes (G)")
+	await touche("emotes")
+	ok("G ouvre la roue d'émotes", hud._emotes.visible)
+	var saluer := _bouton_dans(hud._emotes, "Saluer   /saluer", "")
+	if saluer:
+		saluer.pressed.emit()
+	await attendre(0.4)
+	ok("Saluer : le serveur et l'affichage passent en « salue »", sim.joueurs[etat.id].etat == "salue" and jeu.moi.etat == Personnage.ETAT_SALUE, "%s / %d" % [sim.joueurs[etat.id].etat, jeu.moi.etat])
+	await attendre(0.6)                 # délai minimal entre deux actions (0,75 s)
+	hud._envoyer_chat("/danser")
+	await attendre(0.4)
+	ok("« /danser » dans le chat fait danser", sim.joueurs[etat.id].etat == "danse")
+
+	print("\n== Mode MJ (F10, en solo : rôle test)")
+	ok("En solo, on est MJ de test", etat.role == "test")
+	await touche("mj")
+	ok("F10 ouvre le panneau MJ", hud.panneau_ouvert() and hud._mode == "mj")
+	var hiver := _bouton_dans(hud._panneau_liste, "Hiver", "")
+	if hiver:
+		hiver.pressed.emit()
+	await attendre(1.5)
+	ok("Bouton « Hiver » : la vallée passe en hiver", str(etat.climat.get("saison", "")) == "hiver" and jeu.visuel._saison == "hiver", str(etat.climat.get("saison", "")))
+	var neige := _bouton_dans(hud._panneau_liste, "Neige", "")
+	if neige:
+		neige.pressed.emit()
+	await attendre(1.5)
+	ok("Bouton « Neige » : il neige (particules)", str(etat.climat.get("meteo", "")) == "neige" and jeu.visuel._neige.emitting)
+	await touche("menu")
+
 	var ko := resultats.filter(func(r): return not r[1])
 	print("\nCLIENT %d/%d en %.1f s : %s" % [resultats.size() - ko.size(), resultats.size(), (Time.get_ticks_msec() - t0) / 1000.0, "OK" if ko.is_empty() else "ÉCHEC"])
 	for r in ko:

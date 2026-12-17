@@ -28,6 +28,7 @@ var meteo: Meteo              # palier 5 : météo et température
 var vie: Vie                  # palier 5 : âge
 var factions: Factions        # palier 4 : réputation par faction
 var foi: Foi                  # palier 4 : autel, prière, offrandes, bénédictions
+var admin: AdminMJ            # palier 3 : mode MJ (/mj)
 var calendrier_debut := 0.0   # palier 5 : date réelle (unix) de la création du monde = printemps de l'an 1
 var decalage_jours := 0.0     # palier 5 : avance du calendrier donnée par un MJ (/mj saison)
 var unix_force := -1.0        # tests : date réelle imposée
@@ -69,6 +70,7 @@ func _init(p_reseau: Node, p_chemin_sauvegarde := "") -> void:
 	vie = Vie.new(self)
 	factions = Factions.new(self)
 	foi = Foi.new(self)
+	admin = AdminMJ.new(self)
 	village = Village.new(self)
 	village.creer_villageois()
 	artisanat = Artisanat.new(self)
@@ -1253,12 +1255,15 @@ func _repousses() -> void:
 
 
 # ================================================================ chat de proximité
-const MODES_CHAT := ["chuchoter", "dire", "crier", "emote", "hrp"]
+const MODES_CHAT := ["chuchoter", "dire", "crier", "emote", "hrp", "mj"]
 
 
 func _chat(j: Dictionary, mode: String, texte: String) -> void:
 	texte = texte.strip_edges().replace("[", "(").replace("]", ")").left(int(R.chat.longueur_max))
 	if texte == "" or not mode in MODES_CHAT:
+		return
+	if mode == "mj":
+		_message(j, admin.executer(j, texte), "mj")
 		return
 	stats.chats += 1
 	var global := mode == "hrp"
@@ -1326,7 +1331,7 @@ func _envoyer_perso(j: Dictionary) -> void:
 		"equipement": j.equipement, "quetes": j.quetes,
 		"temperature": j.get("temperature", []), "age": int(vie.age(j)), "age_tranche": vie.tranche(j),
 		"facteur_endurance": vie.facteur_endurance(j),
-		"reputations": factions.toutes(j), "foi": j.foi, "benedictions": foi.restantes(j)}
+		"reputations": factions.toutes(j), "foi": j.foi, "benedictions": foi.restantes(j), "role": admin.role(j)}
 	var cle := str(etat)
 	if cle != j._perso_envoye:
 		j._perso_envoye = cle

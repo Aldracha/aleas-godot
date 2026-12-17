@@ -21,6 +21,7 @@ var _feux: Array[OmniLight3D] = []
 var ombres := true
 # palier 5 : saison et météo
 var _assets: Resource
+var _herbe: Resource            # texture d'herbe de Terrain3D (teintée selon la saison)
 var _saison := ""
 var _meteo := ""
 var _lum_meteo := 1.0           # 1 = beau temps ; moins sous la pluie, la neige, le brouillard
@@ -57,6 +58,8 @@ func _relief() -> void:
 		ta.set_uv_scale([0.12, 0.08, 0.15, 0.15][i])
 		ta.set_roughness(0.0)
 		assets.set_texture_asset(i, ta)
+		if i == 0:
+			_herbe = ta
 	t.set_assets(assets)
 	_assets = assets
 	var mat: Resource = ClassDB.instantiate("Terrain3DMaterial")
@@ -442,10 +445,8 @@ func regler_saison(saison: String) -> void:
 	var s: Dictionary = Donnees.saisons.saisons[saison]
 	var th: Array = s.get("teinte_herbe", [1, 1, 1])
 	var tf: Array = s.get("teinte_feuillage", [1, 1, 1])
-	if _assets:
-		var herbe: Resource = _assets.get_texture(0)
-		if herbe:
-			herbe.set_albedo_color(Color(float(th[0]), float(th[1]), float(th[2])))
+	if _herbe:
+		_herbe.set_albedo_color(Color(float(th[0]), float(th[1]), float(th[2])))
 	for t in ["pin", "chene", "buisson_baies"]:
 		if _multimesh.has(t):
 			var m: StandardMaterial3D = Formes.materiau().duplicate()
