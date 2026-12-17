@@ -24,6 +24,12 @@ var reseau: Node
 var village: Village
 var artisanat: Artisanat      # palier 2 : qualité, usure, réparation, maîtres, postes publics
 var agriculture: Agriculture  # palier 2 : champs, cultures, péremption
+var meteo: Meteo              # palier 5 : météo et température
+var vie: Vie                  # palier 5 : âge
+var calendrier_debut := 0.0   # palier 5 : date réelle (unix) de la création du monde = printemps de l'an 1
+var decalage_jours := 0.0     # palier 5 : avance du calendrier donnée par un MJ (/mj saison)
+var unix_force := -1.0        # tests : date réelle imposée
+var _climat_cle := ""
 var joueurs := {}          # id -> Dictionary (joueurs, robots et villageois)
 var ressources := {}       # id -> {type, x, z, coups, repousse_a}
 var structures := {}       # id -> {id, type, x, z, angle, par, proprio, contenu?}
@@ -56,6 +62,9 @@ func _init(p_reseau: Node, p_chemin_sauvegarde := "") -> void:
 			_grille[c] = []
 		_grille[c].append(id)
 	_points_eau = monde.points_eau()
+	calendrier_debut = unix_now()
+	meteo = Meteo.new(self)
+	vie = Vie.new(self)
 	village = Village.new(self)
 	village.creer_villageois()
 	artisanat = Artisanat.new(self)
@@ -95,6 +104,7 @@ func tick() -> void:
 	if _tick % 20 == 0:
 		_repousses()
 		village.chaque_seconde()
+		_climat_seconde()
 	if _tick % int(R.tick_serveur / R.instantanes_par_seconde) == 0:
 		_envoyer_instantanes()
 	if _tick % 10 == 0:
@@ -117,9 +127,9 @@ func commande(id: int, type: String, args: Array) -> void:
 				reseau.vers(id, "s_refuse", ["Compte non reconnu ou session expirée. Reconnecte-toi."])
 				reseau.expulser(id)
 				return
-			ajouter_joueur(id, str(infos.get("usn", "")), str(args[1]), false, str(infos.uid))
+			ajouter_joueur(id, str(infos.get("usn", "")), str(args[1]), false, str(infos.uid), _options(args))
 		else:
-			ajouter_joueur(id, str(args[0]), str(args[1]))
+			ajouter_joueur(id, str(args[0]), str(args[1]), false, "", _options(args))
 		return
 	if not joueurs.has(id):
 		return
@@ -147,7 +157,11 @@ func nouveau_personnage(id: int, pseudo: String, skin: String, robot: bool, cle:
 	}
 
 
-func ajouter_joueur(id: int, pseudo: String, skin: String, robot := false, compte := "") -> void:
+static func _options(args: Array) -> Dictionary:
+	return args[2] if args.size() > 2 and typeof(args[2]) == TYPE_DICTIONARY else {}
+
+
+func ajouter_joueur(id: int, pseudo: String, skin: String, robot := false, compte := "", options := {}) -> void:
 	pseudo = _nettoyer_pseudo(pseudo)
 	if pseudo == "":
 		reseau.vers(id, "s_refuse", ["Nom de personnage invalide (2 à 20 lettres)."])
@@ -163,12 +177,15 @@ func ajouter_joueur(id: int, pseudo: String, skin: String, robot := false, compt
 	if not sauve.is_empty():
 		j.pos = monde.position_3d(float(sauve.x), float(sauve.z))
 		for k in ["jauges", "inventaire", "connus", "veilleur", "bourse", "karma", "reputation", "talents", "niveaux", "points", "temps_jeu",
-				"equipement", "quetes"]:
+				"equipement", "quetes", "age_creation", "cree_jour", "esperance"]:
 			if sauve.has(k):
 				j[k] = sauve[k]
 		j.bourse = int(j.bourse)
 		j.points = int(j.points)
 	migrer_inventaire(j.inventaire)
+	if not j.has("age_creation"):
+		var age_voulu: Variant = options.get("age", Donnees.vie.age_defaut if not robot else randi_range(18, 50))
+		vie.initialiser(j, float(age_voulu) if typeof(age_voulu) in [TYPE_INT, TYPE_FLOAT] else float(Donnees.vie.age_defaut))
 	if j.inventaire.has("Item_Mon_Bronze"):      # anciennes sauvegardes : les pièces étaient des objets
 		j.bourse += int(j.inventaire.Item_Mon_Bronze)
 		j.inventaire.erase("Item_Mon_Bronze")
@@ -237,7 +254,7 @@ func _etat_initial(j: Dictionary) -> Dictionary:
 			autres.append({"id": a.id, "nom": _nom_vu_par(j, a), "skin": a.skin, "pnj": a.get("pnj", false), "main": objet_en_main(a)})
 	return {"id": j.id, "pseudo": j.pseudo, "cle": j.cle, "temps": temps, "duree_jour": R.duree_jour,
 		"pos": j.pos, "epuisees": epuisees, "entamees": entamees, "structures": structures.values().map(_structure_publique),
-		"joueurs": autres, "jauges": j.jauges, "inventaire": j.inventaire, "veilleur": j.veilleur}
+		"joueurs": autres, "jauges": j.jauges, "inventaire": j.inventaire, "veilleur": j.veilleur, "climat": climat_public()}
 
 
 static func _structure_publique(s: Dictionary) -> Dictionary:
@@ -309,7 +326,7 @@ func _jauges(j: Dictionary, dt: float) -> void:
 		J.faim = maxf(0.0, J.faim - g.faim_par_minute * dt / 60.0)
 		J.soif = maxf(0.0, J.soif - g.soif_par_minute * dt / 60.0)
 	if j.etat != "course":
-		J.endurance = minf(100.0, J.endurance + g.endurance_recuperation_par_seconde * dt)
+		J.endurance = minf(100.0, J.endurance + g.endurance_recuperation_par_seconde * dt * (1.0 if pnj else vie.facteur_endurance(j)))
 	var repos: float = g.energie_repos_par_seconde
 	if j.assis:
 		repos *= g.multiplicateur_repos_assis
@@ -322,13 +339,16 @@ func _jauges(j: Dictionary, dt: float) -> void:
 		repos *= g.multiplicateur_repos_feu
 	if j.get("_pres_abri", false):
 		repos *= g.multiplicateur_repos_abri
+	var sens: String = "" if pnj else str(j.get("temperature", [0, 0, ""])[2])
+	if sens in ["froid", "froid_extreme"] and not j.get("au_lit", false):
+		repos = 0.0       # palier 5 : on ne récupère pas en grelottant (un feu, un toit, des vêtements, ou un lit)
 	if j.etat in ["repos", "assis", "allonge", "agenouille", "bras_croises"] or pnj:
 		J.energie = minf(100.0, J.energie + repos * dt * (3.0 if pnj else 1.0))
 	if pnj:
 		return
 	if J.faim <= 0.0 or J.soif <= 0.0:
 		J.vie = maxf(0.0, J.vie - g.vie_perdue_par_seconde_si_vide * dt)
-	elif J.faim > g.seuil_regen_vie and J.soif > g.seuil_regen_vie:
+	elif J.faim > g.seuil_regen_vie and J.soif > g.seuil_regen_vie and sens != "froid_extreme":
 		J.vie = minf(100.0, J.vie + g.vie_regen_par_seconde * dt)
 	if J.vie <= 0.0:
 		_mort(j)
@@ -462,7 +482,7 @@ func _recolter(j: Dictionary, cible: int) -> bool:
 	_diffuser(j.pos, 60.0, {"t": "coup", "id": cible, "par": j.id, "reste": maxi(ceili(r.coups), 0)})
 	if not outil.is_empty():
 		user(j, outil)
-	if Progression.gagner(j.niveaux, j.talents, talent):
+	if Progression.gagner(j.niveaux, j.talents, talent, vie.facteur_progression(j)):
 		_message(j, "Tu progresses en %s : te voilà %s." % [Donnees.nom_talent(talent).to_lower(), Progression.titre(j.niveaux[talent]).to_lower()], "info")
 	if r.coups <= 0.0:
 		r.repousse_a = temps + float(def.repousse) / climat_repousse(r.type)
@@ -538,7 +558,7 @@ func _consommer(j: Dictionary, rec: Dictionary) -> void:
 
 
 func _gagner(j: Dictionary, talent: String) -> void:
-	if talent != "" and Progression.gagner(j.niveaux, j.talents, talent, 3.0):
+	if talent != "" and Progression.gagner(j.niveaux, j.talents, talent, 3.0 * vie.facteur_progression(j)):
 		_message(j, "Tu progresses en %s : te voilà %s." % [Donnees.nom_talent(talent).to_lower(), Progression.titre(j.niveaux[talent]).to_lower()], "info")
 
 
@@ -1076,14 +1096,55 @@ func chaleur_vetements(j: Dictionary) -> float:
 	return c
 
 
-## Saison en cours ("" tant que le calendrier n'existe pas : palier 5).
+# ================================================================ climat et âge (palier 5)
+func unix_now() -> float:
+	return unix_force if unix_force >= 0.0 else Time.get_unix_time_from_system()
+
+
+## Jours (réels) écoulés depuis la création du monde, avance des MJ comprise : la base du calendrier.
+func jours_calendrier() -> float:
+	return (unix_now() - calendrier_debut) / 86400.0 + decalage_jours
+
+
 func saison_actuelle() -> String:
-	return ""
+	return Calendrier.date(jours_calendrier())[1]
 
 
-## Repousse des ressources selon la saison (palier 5) : 1 = normale.
-func climat_repousse(_type: String) -> float:
-	return 1.0
+## Repousse des ressources selon la saison : 1 = normale ; les baies ne repoussent (presque) pas en hiver.
+func climat_repousse(type: String) -> float:
+	var s := Calendrier.saison(jours_calendrier())
+	if type in s.get("sans_repousse", []):
+		return 0.05
+	return maxf(0.05, float(s.get("repousse", 1.0)))
+
+
+## Chaleur apportée par les bénédictions (palier 4 : foi).
+func bonus_chaleur(_j: Dictionary) -> float:
+	return 0.0
+
+
+func climat_public() -> Dictionary:
+	var jours := jours_calendrier()
+	var d := Calendrier.date(jours)
+	var s := Calendrier.saison(jours)
+	var v := monde.point("village")
+	return {"jours": snappedf(jours, 0.001), "annee": d[0], "saison": d[1], "jour_saison": d[3], "meteo": meteo.actuelle,
+		"lever": s.lever, "coucher": s.coucher, "air": snappedf(meteo.temperature_air(monde.position_3d(v.x, v.y)), 0.1)}
+
+
+func _climat_seconde() -> void:
+	meteo.entretenir()
+	for j in joueurs.values():
+		if not j.get("pnj", false):
+			meteo.appliquer(j)
+	if _tick % 200 == 0:
+		for j in joueurs.values():
+			vie.verifier(j)
+	var c := climat_public()
+	var cle := "%s|%s|%d|%d" % [c.saison, c.meteo, c.jour_saison, int(c.air)]
+	if cle != _climat_cle:
+		_climat_cle = cle
+		_diffuser_tous({"t": "climat", "c": c})
 
 
 func modifier_reputation(j: Dictionary, delta: float) -> void:
@@ -1238,7 +1299,9 @@ func _envoyer_perso(j: Dictionary) -> void:
 		"energie": snappedf(J.energie, 0.1), "inventaire": j.inventaire, "assis": j.assis,
 		"bourse": j.bourse, "karma": snappedf(j.karma, 0.1), "reputation": snappedf(j.reputation, 0.1),
 		"talents": j.talents, "niveaux": j.niveaux, "points": j.points, "villageois": mes_villageois,
-		"equipement": j.equipement, "quetes": j.quetes}
+		"equipement": j.equipement, "quetes": j.quetes,
+		"temperature": j.get("temperature", []), "age": int(vie.age(j)), "age_tranche": vie.tranche(j),
+		"facteur_endurance": vie.facteur_endurance(j)}
 	var cle := str(etat)
 	if cle != j._perso_envoye:
 		j._perso_envoye = cle
@@ -1252,7 +1315,8 @@ func _memoriser(j: Dictionary) -> void:
 	_sauvegardes[j.cle] = {"x": j.pos.x, "z": j.pos.z, "jauges": j.jauges, "inventaire": j.inventaire,
 		"connus": j.connus, "veilleur": j.veilleur, "bourse": j.bourse, "karma": j.karma, "reputation": j.reputation,
 		"talents": j.talents, "niveaux": j.niveaux, "points": j.points, "temps_jeu": j.temps_jeu,
-		"equipement": j.equipement, "quetes": j.quetes}
+		"equipement": j.equipement, "quetes": j.quetes,
+		"age_creation": j.get("age_creation", 25.0), "cree_jour": j.get("cree_jour", 0.0), "esperance": j.get("esperance", 70.0)}
 
 
 func sauvegarder() -> void:
@@ -1266,7 +1330,9 @@ func sauvegarder() -> void:
 		if r.repousse_a >= 0.0 or r.coups < _coups_max(r.type):
 			res[str(id)] = [r.coups, r.repousse_a]
 	var data := {"version": 3, "temps": temps, "ressources": res, "structures": structures.values(),
-		"joueurs": _sauvegardes, "village": village.exporter(), "prochain_uid": prochain_uid}
+		"joueurs": _sauvegardes, "village": village.exporter(), "prochain_uid": prochain_uid,
+		"calendrier": {"debut": calendrier_debut, "decalage_jours": decalage_jours},
+		"meteo": {"actuelle": meteo.actuelle, "jusqu_a": meteo.jusqu_a, "forcee": meteo.forcee, "temperature_forcee": meteo.temperature_forcee}}
 	var f := FileAccess.open(chemin_sauvegarde, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(data))
@@ -1280,6 +1346,14 @@ func _charger() -> void:
 		return
 	temps = float(data.get("temps", 0.0))
 	prochain_uid = maxi(prochain_uid, int(data.get("prochain_uid", 1)))
+	var cal: Dictionary = data.get("calendrier", {})
+	calendrier_debut = float(cal.get("debut", calendrier_debut))
+	decalage_jours = float(cal.get("decalage_jours", 0.0))
+	var met: Dictionary = data.get("meteo", {})
+	meteo.actuelle = str(met.get("actuelle", "beau"))
+	meteo.jusqu_a = float(met.get("jusqu_a", 0.0))
+	meteo.forcee = str(met.get("forcee", ""))
+	meteo.temperature_forcee = float(met.get("temperature_forcee", Meteo.PAS_DE_FORCAGE))
 	for k in data.get("ressources", {}):
 		var id := int(k)
 		if ressources.has(id):

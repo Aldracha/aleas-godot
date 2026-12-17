@@ -1,8 +1,8 @@
 {
- "_note": "Palier 5 (proposition). Probabilités par saison (une table par biome plus tard). Effets ignorés en mode Sécurisé.",
+ "_note": "Palier 5. Météo tirée par le serveur pour toute la vallée (par biome plus tard), qui change toutes les 3 à 8 heures de jeu. Les MJ peuvent la forcer (/mj meteo). Effets sur les jauges : voir temperature.effets.",
  "duree_heures_jeu": [
-  2,
-  4
+  3,
+  8
  ],
  "types": {
   "beau": {
@@ -19,14 +19,16 @@
    "nom": "Pluie",
    "temperature": -3,
    "visibilite": 0.7,
-   "arrose_champs": true
+   "arrose_champs": true,
+   "particules": "pluie"
   },
   "orage": {
    "nom": "Orage",
    "temperature": -4,
    "visibilite": 0.6,
    "arrose_champs": true,
-   "foudre": 0.02
+   "foudre": 0.02,
+   "particules": "pluie"
   },
   "brouillard": {
    "nom": "Brouillard",
@@ -37,13 +39,13 @@
    "nom": "Neige",
    "temperature": -5,
    "visibilite": 0.6,
-   "ralentit": 0.9
+   "particules": "neige"
   },
   "blizzard": {
    "nom": "Blizzard",
    "temperature": -12,
    "visibilite": 0.25,
-   "ralentit": 0.7
+   "particules": "neige"
   }
  },
  "probabilites": {
@@ -77,24 +79,19 @@
   }
  },
  "temperature": {
-  "confort": [
-   10,
-   26
-  ],
-  "altitude_par_100m": -0.65,
-  "nuit": 0,
+  "_note": "°C. altitude_par_100m : écart par 100 m au-dessus du village. feu_proche, toit : °C ressentis en plus. Les vêtements ajoutent leur chaleur. Quand on a froid, l'énergie ne se recharge plus (sauf au lit) ; par grand froid, la vie ne se régénère plus.",
+  "altitude_par_100m": -6.0,
   "feu_proche": 12,
   "toit": 5,
-  "vetement_chaud": 8,
   "effets": {
    "froid": {
     "seuil": 5,
-    "energie_x": 1.5,
+    "energie_par_minute": 1.5,
     "faim_x": 1.3
    },
    "froid_extreme": {
     "seuil": -5,
-    "vie_par_minute": -3
+    "vie_par_minute": 3
    },
    "chaud": {
     "seuil": 30,

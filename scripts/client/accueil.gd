@@ -12,6 +12,7 @@ var _mdp: LineEdit
 var _nakama: LineEdit
 var _robots: SpinBox
 var _skin: OptionButton
+var _age: SpinBox
 var _statut: Label
 
 
@@ -170,6 +171,13 @@ func _construire_interface() -> void:
 		_skin.add_item(s)
 	boite.add_child(_etiquette("Apparence (skin provisoire)"))
 	boite.add_child(_skin)
+	_age = SpinBox.new()
+	_age.min_value = 15
+	_age.max_value = 60
+	_age.value = 25
+	_age.suffix = "ans"
+	boite.add_child(_etiquette("Âge du personnage à sa création (il vieillit avec les saisons)"))
+	boite.add_child(_age)
 
 	boite.add_child(_etiquette("Jouer seul : le monde tourne dans ton navigateur, avec des robots pour voisins"))
 	var ligne := HBoxContainer.new()
@@ -242,12 +250,19 @@ func _etiquette(t: String) -> Label:
 	return l
 
 
+func _options() -> Dictionary:
+	var age := int(_age.value) if _age else 25
+	if _arguments().has("age"):
+		age = int(_arguments().age)
+	return {"age": age}
+
+
 func _skin_choisie() -> String:
 	return SKINS[_skin.selected]
 
 
 func _jouer_local() -> void:
-	Reseau.demarrer_local(_pseudo.text, _skin_choisie(), int(_robots.value))
+	Reseau.demarrer_local(_pseudo.text, _skin_choisie(), int(_robots.value), "user://monde_local.json", _options())
 	if Reseau.etat and Reseau.etat.id != 0:
 		_aller_au_jeu()
 	else:
@@ -262,7 +277,7 @@ func _heberger() -> void:
 		return
 	# l'hôte joue aussi : il est à la fois serveur (id 1) et joueur
 	Reseau._preparer_client(_pseudo.text, _skin_choisie(), false)
-	Reseau.simulation.ajouter_joueur(1, _pseudo.text, _skin_choisie())
+	Reseau.simulation.ajouter_joueur(1, _pseudo.text, _skin_choisie(), false, "", _options())
 	for i in int(_robots.value):
 		Reseau.simulation.ajouter_robot()
 	_aller_au_jeu()
@@ -298,7 +313,7 @@ func _rejoindre() -> void:
 	_statut.text = "Connexion…"
 	Reseau.echec.connect(func(r): _statut.text = r, CONNECT_ONE_SHOT)
 	Reseau.pret.connect(func(_e): _aller_au_jeu(), CONNECT_ONE_SHOT)
-	Reseau.rejoindre(adresse, _pseudo.text, _skin_choisie(), false, jeton)
+	Reseau.rejoindre(adresse, _pseudo.text, _skin_choisie(), false, jeton, _options())
 
 
 func _aller_au_jeu() -> void:

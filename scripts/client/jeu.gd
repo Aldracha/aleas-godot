@@ -60,6 +60,8 @@ func _ready() -> void:
 	for oid in etat.autres:
 		_creer_autre(oid)
 	etat.evenement.connect(_sur_evenement)
+	etat.climat_change.connect(_appliquer_climat)
+	_appliquer_climat()
 	etat.joueur_arrive.connect(_creer_autre)
 	etat.joueur_parti.connect(func(oid):
 		if _autres.has(oid):
@@ -137,7 +139,11 @@ func _process(delta: float) -> void:
 			perso.etat = int(pa[2])
 			perso.etiquette.text = etat.autres[oid].nom
 	_camera(delta)
-	visuel.regler_heure(_heure_forcee if _heure_forcee >= 0.0 else fmod(8.0 + etat.temps_estime() / etat.duree_jour * 24.0, 24.0))
+	var c := etat.climat
+	visuel.regler_heure(_heure_forcee if _heure_forcee >= 0.0 else fmod(8.0 + etat.temps_estime() / etat.duree_jour * 24.0, 24.0),
+		float(c.get("lever", 6.0)), float(c.get("coucher", 18.0)))
+	if visuel.precipitations:
+		visuel.precipitations.position = camera.position
 	_acc_interaction += delta
 	if _construction != "":
 		_maj_construction()
@@ -400,6 +406,13 @@ func _valider_construction() -> void:
 		Reseau.action_ext("construire", [Donnees.recettes.keys().find(_construction), _cons_pos.x, _cons_pos.y, _cons_angle])
 	moi.frapper()
 	_sortir_construction()
+
+
+func _appliquer_climat() -> void:
+	if etat.climat.is_empty():
+		return
+	visuel.regler_saison(etat.climat.saison)
+	visuel.regler_meteo(etat.climat.meteo)
 
 
 func _sur_evenement(ev: Dictionary) -> void:

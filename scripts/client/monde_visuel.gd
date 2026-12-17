@@ -19,6 +19,16 @@ var _index := {}              # id de ressource -> [type, index d'instance, Tran
 var _structures := {}         # id -> Node3D
 var _feux: Array[OmniLight3D] = []
 var ombres := true
+# palier 5 : saison et météo
+var _assets: Resource
+var _saison := ""
+var _meteo := ""
+var _lum_meteo := 1.0           # 1 = beau temps ; moins sous la pluie, la neige, le brouillard
+var _brouillard_meteo := 0.0
+var precipitations: Node3D      # suit la caméra (placé par le jeu)
+var _pluie: CPUParticles3D
+var _neige: CPUParticles3D
+var _eclair_t := 0.0
 
 
 func _init(p_monde: Monde) -> void:
@@ -48,6 +58,7 @@ func _relief() -> void:
 		ta.set_roughness(0.0)
 		assets.set_texture_asset(i, ta)
 	t.set_assets(assets)
+	_assets = assets
 	var mat: Resource = ClassDB.instantiate("Terrain3DMaterial")
 	mat.set_auto_shader_enabled(false)
 	mat.set_shader_param("blend_sharpness", 0.85)
@@ -362,14 +373,19 @@ func _ciel_et_lumiere() -> void:
 	add_child(lune)
 
 
-## heure de 0 à 24 ; met à jour soleil, lune, ciel, brouillard
-func regler_heure(heure: float) -> void:
-	var a := (heure - 6.0) / 24.0 * TAU       # 6 h : lever, 18 h : coucher
+## heure de 0 à 24 ; met à jour soleil, lune, ciel, brouillard. lever et coucher : selon la saison (palier 5).
+func regler_heure(heure: float, lever := 6.0, coucher := 18.0) -> void:
+	var a: float
+	if heure >= lever and heure <= coucher:
+		a = (heure - lever) / (coucher - lever) * PI
+	else:
+		var nuit := 24.0 - (coucher - lever)
+		a = PI + fposmod(heure - coucher, 24.0) / nuit * PI
 	var haut := sin(a)
 	soleil.rotation = Vector3(-a, deg_to_rad(-35.0), 0)
 	var jour := clampf(haut * 3.0 + 0.3, 0.0, 1.0)
 	var aube := clampf(1.0 - absf(haut) * 4.0, 0.0, 1.0) * clampf(haut + 0.3, 0.0, 1.0)
-	soleil.light_energy = jour * 0.85
+	soleil.light_energy = jour * 0.85 * _lum_meteo
 	soleil.light_color = Color(1.0, 0.95, 0.88).lerp(Color(1.0, 0.55, 0.3), aube)
 	soleil.visible = jour > 0.01
 	soleil.shadow_enabled = ombres and jour > 0.2
@@ -384,9 +400,92 @@ func regler_heure(heure: float) -> void:
 	ciel.ground_bottom_color = Color(0.05, 0.05, 0.06).lerp(Color(0.3, 0.32, 0.3), jour)
 	environnement.ambient_light_energy = lerpf(0.3, 0.45, jour)
 	environnement.fog_light_color = ciel.sky_horizon_color
+	environnement.fog_density = 0.0035 + _brouillard_meteo
+	if _lum_meteo < 0.9:
+		ciel.sky_top_color = ciel.sky_top_color.lerp(Color(0.4, 0.42, 0.45) * jour, 1.0 - _lum_meteo)
+		ciel.sky_horizon_color = ciel.sky_horizon_color.lerp(Color(0.55, 0.57, 0.6) * maxf(jour, 0.15), 1.0 - _lum_meteo)
+	if _meteo == "orage":
+		_eclair_t -= 1.0 / 60.0
+		if _eclair_t <= 0.0:
+			_eclair_t = randf_range(4.0, 14.0)
+		if _eclair_t > randf_range(0.0, 1.0) and _eclair_t < 0.25 + randf() * 0.1:
+			environnement.ambient_light_energy = 2.5
 	var scintille := 1.4 + sin(Time.get_ticks_msec() / 90.0) * 0.15 + sin(Time.get_ticks_msec() / 37.0) * 0.1
 	for f in _feux:
 		f.light_energy = scintille * lerpf(2.2, 1.0, jour)
+
+
+# ================================================================ saisons et météo (palier 5)
+## Couleur de l'herbe et du feuillage selon la saison (l'hiver blanchit la vallée).
+func regler_saison(saison: String) -> void:
+	if saison == _saison or not Donnees.saisons.saisons.has(saison):
+		return
+	_saison = saison
+	var s: Dictionary = Donnees.saisons.saisons[saison]
+	var th: Array = s.get("teinte_herbe", [1, 1, 1])
+	var tf: Array = s.get("teinte_feuillage", [1, 1, 1])
+	if _assets:
+		var herbe: Resource = _assets.get_texture(0)
+		if herbe:
+			herbe.set_albedo_color(Color(float(th[0]), float(th[1]), float(th[2])))
+	for t in ["pin", "chene", "buisson_baies"]:
+		if _multimesh.has(t):
+			var m: StandardMaterial3D = Formes.materiau().duplicate()
+			m.albedo_color = Color(float(tf[0]), float(tf[1]), float(tf[2]))
+			_multimesh[t].material_override = m
+
+
+func regler_meteo(type: String) -> void:
+	if type == _meteo or not Donnees.meteo.types.has(type):
+		return
+	_meteo = type
+	var m: Dictionary = Donnees.meteo.types[type]
+	var vis := float(m.get("visibilite", 1.0))
+	_lum_meteo = clampf(0.35 + vis * 0.65, 0.3, 1.0) if vis < 0.99 else 1.0
+	_brouillard_meteo = (1.0 - vis) * 0.03
+	_creer_precipitations()
+	var part: String = m.get("particules", "")
+	_pluie.emitting = part == "pluie"
+	_neige.emitting = part == "neige"
+	_pluie.amount = 900 if type == "orage" else 600
+	_neige.amount = 900 if type == "blizzard" else 400
+	_neige.gravity = Vector3(6.0 if type == "blizzard" else 0.6, -1.2, 0)
+
+
+func _creer_precipitations() -> void:
+	if precipitations:
+		return
+	precipitations = Node3D.new()
+	add_child(precipitations)
+	_pluie = _particules(Color(0.75, 0.8, 0.9, 0.55), Vector2(0.025, 0.55), Vector3(0, -24, 0), 1.1)
+	_neige = _particules(Color(1, 1, 1, 0.9), Vector2(0.08, 0.08), Vector3(0.6, -1.2, 0), 7.0)
+
+
+func _particules(couleur: Color, taille: Vector2, gravite: Vector3, vie_s: float) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.emitting = false
+	p.amount = 500
+	p.lifetime = vie_s
+	p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(22, 1, 22)
+	p.position = Vector3(0, 14, 0)
+	p.direction = Vector3.DOWN
+	p.spread = 4.0
+	p.initial_velocity_min = 2.0
+	p.initial_velocity_max = 4.0
+	p.gravity = gravite
+	var q := QuadMesh.new()
+	q.size = taille
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = couleur
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y if taille.y > taille.x * 2.0 else BaseMaterial3D.BILLBOARD_ENABLED
+	q.material = m
+	p.mesh = q
+	precipitations.add_child(p)
+	return p
 
 
 # ================================================================ aperçu de construction

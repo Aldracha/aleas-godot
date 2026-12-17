@@ -1,7 +1,5 @@
 {
- "_note": "Palier 5 (proposition). Calendrier en temps réel (GDD : 1 saison = 2 semaines, 1 an = 2 mois).",
- "epoque_depart_unix": 1767225600,
- "_epoque": "1er janvier 2026 00:00 UTC = début du printemps de l'an 1 (à fixer à l'ouverture du serveur)",
+ "_note": "Palier 5. Calendrier en temps réel (GDD : 1 saison = 2 semaines, 1 an = 2 mois), compté à partir de la création du monde (printemps de l'an 1). Les MJ peuvent avancer la saison (/mj saison). temperature_* en °C ; lever et coucher en heures de jeu ; repousse = vitesse de repousse des ressources.",
  "duree_saison_jours_reels": 14,
  "saisons": {
   "printemps": {
@@ -13,10 +11,15 @@
    "repousse": 1.0,
    "teinte_herbe": [
     0.95,
-    1.0,
+    1.05,
     0.9
    ],
-   "neige_altitude": 95
+   "neige_altitude": 95,
+   "teinte_feuillage": [
+    0.95,
+    1.05,
+    0.9
+   ]
   },
   "ete": {
    "nom": "Été",
@@ -26,11 +29,16 @@
    "temperature_nuit": 14,
    "repousse": 1.2,
    "teinte_herbe": [
-    1.05,
+    1.08,
     1.0,
-    0.8
+    0.78
    ],
-   "neige_altitude": 999
+   "neige_altitude": 999,
+   "teinte_feuillage": [
+    1.0,
+    1.0,
+    0.95
+   ]
   },
   "automne": {
    "nom": "Automne",
@@ -40,11 +48,16 @@
    "temperature_nuit": 4,
    "repousse": 0.8,
    "teinte_herbe": [
-    1.1,
-    0.9,
-    0.7
+    1.15,
+    0.92,
+    0.62
    ],
-   "neige_altitude": 80
+   "neige_altitude": 80,
+   "teinte_feuillage": [
+    1.35,
+    0.85,
+    0.45
+   ]
   },
   "hiver": {
    "nom": "Hiver",
@@ -54,13 +67,18 @@
    "temperature_nuit": -6,
    "repousse": 0.2,
    "teinte_herbe": [
-    0.9,
-    0.92,
-    0.95
+    1.9,
+    1.95,
+    2.05
    ],
    "neige_altitude": 25,
    "sans_repousse": [
     "buisson_baies"
+   ],
+   "teinte_feuillage": [
+    1.25,
+    1.3,
+    1.4
    ]
   }
  }

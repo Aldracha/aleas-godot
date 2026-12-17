@@ -1,7 +1,25 @@
 # Palier 5 : saisons, météo, vieillissement, dynastie et réincarnation
 
 **Branche** : `palier-5-saisons-dynastie`. **Dépend de** : palier 4 (modes d'implication, foi et Veilleurs).
-**Durée estimée** : 3 sessions.
+
+## État au 17 décembre 2026 : saisons, météo, température et âge faits (50 tests dans `tests/test_palier5.gd`)
+
+- **Deux horloges** (ma recommandation, appliquée) : le jour et la nuit restent à 20 minutes réelles ; le calendrier
+  avance en jours réels depuis la création du monde (1 saison = 14 jours, 1 an = 56 jours). Les MJ peuvent avancer
+  la saison (`/mj saison hiver`). Réglable dans `donnees/p5_saisons.json`.
+- **Saisons** : couleur de l'herbe et du feuillage (l'hiver blanchit la vallée), durée du jour (lever et coucher),
+  repousse des ressources (les baies ne repoussent pas en hiver), cultures semées selon la saison.
+- **Météo** : beau, nuageux, pluie, orage, brouillard, neige, blizzard, tirés selon la saison toutes les 3 à 8 heures
+  de jeu ; pluie et neige visibles, brouillard, éclairs. La pluie arrose les champs.
+- **Température ressentie** (cachée tant qu'elle ne compte pas) : saison, heure, météo, altitude, feu proche (+12),
+  toit (+5), vêtements. Froid : l'énergie baisse et ne se recharge plus, la faim va plus vite. Grand froid : la vie
+  baisse. Chaleur : la soif va plus vite.
+- **Âge** : choisi à la création (15 à 60 ans), avance avec le calendrier. Jeune (24 ans au plus) : apprend 10 %
+  plus vite. Ancien (55 ans et plus) : un peu moins d'endurance ; un villageois ancien travaille plus lentement.
+  Espérance de vie tirée entre 60 et 80 ans. À la mort de vieillesse, en attendant la dynastie : le Veilleur ramène
+  l'âme dans un corps de 18 ans (tout est conservé). Un villageois qui meurt est remplacé par un nouveau venu.
+- **Pas encore faits** : la neige en altitude seulement (aujourd'hui toute la vallée blanchit), les effets de la météo
+  selon le mode Sécurisé (les modes arrivent au palier 4), la dynastie, la réincarnation et les liens.
 
 ## Objectif
 

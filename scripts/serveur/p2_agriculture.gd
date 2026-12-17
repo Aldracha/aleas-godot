@@ -137,7 +137,7 @@ func recolter(j: Dictionary, s: Dictionary, dans: Dictionary = {}) -> String:
 			entier += 1
 		butin[o] = entier
 		sim.donner_a(cible, o, entier)
-	if Progression.gagner(j.niveaux, j.talents, def.talent, 3.0) and not j.get("pnj", false):
+	if Progression.gagner(j.niveaux, j.talents, def.talent, 3.0 * sim.vie.facteur_progression(j)) and not j.get("pnj", false):
 		sim._message(j, "Tu progresses en %s." % Donnees.nom_talent(def.talent).to_lower(), "info")
 	preparer(s)
 	sim._debut_action(j, s.x, s.z)

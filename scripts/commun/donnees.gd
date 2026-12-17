@@ -14,6 +14,9 @@ var cultures: Dictionary         # palier 2 : champs, cultures, péremption
 var maitres: Dictionary          # palier 2 : maîtres et synergies
 var qualite: Dictionary          # palier 2 : qualité des objets
 var equipement: Dictionary       # palier 2 : emplacements, vêtements, armures
+var saisons: Dictionary          # palier 5 : calendrier et saisons
+var meteo: Dictionary            # palier 5 : météo et température
+var vie: Dictionary              # palier 5 : âge
 var monde: Monde
 
 
@@ -37,6 +40,9 @@ func _init() -> void:
 		objets.merge(source.get("objets", {}))
 		recettes.merge(source.get("recettes", {}))
 	recettes["champ"] = cultures.champ.recette
+	saisons = lire("res://donnees/p5_saisons.json")
+	meteo = lire("res://donnees/p5_meteo.json")
+	vie = lire("res://donnees/p5_vie.json")
 	monde = Monde.charger("res://monde/vallee")
 
 

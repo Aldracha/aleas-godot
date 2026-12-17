@@ -1,5 +1,5 @@
 {
- "_note": "Palier 5 (proposition). Âge, mort selon le mode, héritier ou réincarnation, liens.",
+ "_note": "Palier 5. Âge (1 an de jeu = 1 saison × 4 = 8 semaines réelles), espérance de vie tirée à la création, effets doux de l'âge. Mort de vieillesse : en attendant la dynastie et la réincarnation complètes, le Veilleur ramène l'âme dans un corps jeune (tout est conservé).",
  "age_creation": [
   15,
   60
@@ -15,7 +15,8 @@
   },
   "ancien": {
    "des": 55,
-   "endurance_x": 0.85
+   "endurance_x": 0.85,
+   "cadence_villageois_x": 1.25
   }
  },
  "mort": {
@@ -48,5 +49,7 @@
    "age_heritier": 15,
    "pnj": true
   }
- }
+ },
+ "age_defaut": 25,
+ "age_reincarnation": 18
 }

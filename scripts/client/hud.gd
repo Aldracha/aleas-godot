@@ -17,6 +17,8 @@ var _barres := {}
 var _endurance: ProgressBar
 var _heure: Label
 var _bourse: Label
+var _climat: Label
+var _froid: Label
 var _invent: Label
 var _invite: Label
 var _chat_log: RichTextLabel
@@ -117,10 +119,18 @@ func _jauges(racine: Control) -> void:
 	_heure.add_theme_font_size_override("font_size", 13)
 	_heure.modulate = Color(1, 1, 1, 0.8)
 	v.add_child(_heure)
+	_climat = Label.new()
+	_climat.add_theme_font_size_override("font_size", 13)
+	_climat.modulate = Color(0.85, 0.92, 1.0, 0.85)
+	v.add_child(_climat)
 	_bourse = Label.new()
 	_bourse.add_theme_font_size_override("font_size", 13)
 	_bourse.modulate = Color("e8d090")
 	v.add_child(_bourse)
+	_froid = Label.new()
+	_froid.add_theme_font_size_override("font_size", 14)
+	_froid.visible = false
+	v.add_child(_froid)
 
 
 func _bas(racine: Control) -> void:
@@ -293,6 +303,17 @@ func _process(delta: float) -> void:
 	var t := etat.temps_estime()
 	var h := Regles.heure(t, etat.duree_jour)
 	_heure.text = "Jour %d — %02d:%02d" % [Regles.jour(t, etat.duree_jour), int(h), int(fmod(h, 1.0) * 60)]
+	var c := etat.climat
+	if not c.is_empty():
+		_climat.text = "%s, jour %d, an %d · %s · %d °C" % [Donnees.saisons.saisons[c.saison].nom, int(c.jour_saison), int(c.annee),
+			Donnees.meteo.types[c.meteo].nom, roundi(float(c.air))]
+	# la température ne s'affiche que quand elle compte (froid, grand froid, chaleur)
+	var sens: String = etat.temperature[2] if etat.temperature.size() > 2 else ""
+	_froid.visible = sens != ""
+	if sens != "":
+		var textes := {"froid": ["❄ Tu as froid", Color("9fd0ff")], "froid_extreme": ["❄ Grand froid : tu perds des forces", Color("6fb0ff")], "chaud": ["☀ Chaleur : tu as soif", Color("ffb060")]}
+		_froid.text = "%s (%d °C ressentis)" % [textes[sens][0], roundi(float(etat.temperature[1]))]
+		_froid.modulate = textes[sens][1] * Color(1, 1, 1, 0.65 + 0.35 * absf(sin(Time.get_ticks_msec() / 400.0)))
 	if _toast_t > 0.0:
 		_toast_t -= delta
 		_toast.modulate.a = clampf(_toast_t, 0.0, 1.0)
@@ -622,6 +643,10 @@ func _remplir_perso() -> void:
 func _remplir_fiche() -> void:
 	var R: Dictionary = Donnees.regles
 	_titre(etat.pseudo)
+	_ligne("Âge : %d ans%s" % [etat.age, {"jeune": " (jeune : apprend un peu plus vite)", "ancien": " (ancien : un peu moins d'endurance)"}.get(etat.age_tranche, "")], [])
+	if etat.temperature.size() > 2:
+		_ligne("Température : %d °C dans l'air, %d °C ressentis%s" % [roundi(float(etat.temperature[0])), roundi(float(etat.temperature[1])),
+			{"froid": " — tu as froid", "froid_extreme": " — grand froid !", "chaud": " — tu as chaud"}.get(etat.temperature[2], "")], [])
 	_ligne("Bourse : %s" % Donnees.monnaie(etat.bourse), [])
 	_ligne_reputation()
 	_ligne("Karma : %s (%d)" % [Donnees.titre_seuil(R.karma.titres, etat.karma), int(etat.karma)], [])
