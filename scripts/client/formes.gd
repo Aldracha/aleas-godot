@@ -96,13 +96,109 @@ static func mesh(type: String) -> Mesh:
 			_prim(st, _boite(Vector3(1.9, 1.1, 0.08)), Transform3D(Basis(), Vector3(0, 1.45, 0)), Color("9a7650"))
 			for k in 3:
 				_prim(st, _boite(Vector3(0.45, 0.55, 0.02)), Transform3D(Basis(), Vector3(-0.55 + k * 0.55, 1.45, 0.05)), Color("e8e0c8"))
+		"etabli":
+			_prim(st, _boite(Vector3(1.8, 0.12, 0.7)), Transform3D(Basis(), Vector3(0, 0.85, 0)), Color("9a7650"))
+			for x in [-0.75, 0.75]:
+				for z in [-0.25, 0.25]:
+					_prim(st, _boite(Vector3(0.1, 0.8, 0.1)), Transform3D(Basis(), Vector3(x, 0.4, z)), Color("6b4f38"))
+			_prim(st, _boite(Vector3(0.5, 0.06, 0.25)), Transform3D(Basis(Vector3.UP, 0.4), Vector3(0.4, 0.95, 0.05)), Color("c9a77a"))
+			_prim(st, _boite(Vector3(0.06, 0.06, 0.4)), Transform3D(Basis(Vector3.UP, -0.6), Vector3(-0.4, 0.94, 0.0)), Color("707070"))
+		"billot":
+			_prim(st, _cyl(0.38, 0.42, 0.75, 8), Transform3D(Basis(), Vector3(0, 0.37, 0)), Color("7a5a3c"))
+			_prim(st, _cyl(0.36, 0.36, 0.02, 8), Transform3D(Basis(), Vector3(0, 0.76, 0)), Color("c9a77a"))
+			for k in 3:
+				_prim(st, _boule(0.16, 5, 3), Transform3D(Basis(), Vector3(-0.15 + k * 0.15, 0.82, 0.05 * k)), Color("8a8780"), 0.2)
+			_prim(st, _boule(0.3, 6, 3), Transform3D(Basis(), Vector3(0.75, 0.18, 0.2)), Color("8a8780"), 0.25)
+		"metier_tisser":
+			for x in [-0.8, 0.8]:
+				_prim(st, _boite(Vector3(0.1, 1.5, 0.1)), Transform3D(Basis(), Vector3(x, 0.75, -0.3)), Color("6b4f38"))
+				_prim(st, _boite(Vector3(0.1, 0.8, 0.1)), Transform3D(Basis(), Vector3(x, 0.4, 0.4)), Color("6b4f38"))
+			_prim(st, _boite(Vector3(1.7, 0.1, 0.1)), Transform3D(Basis(), Vector3(0, 1.45, -0.3)), Color("6b4f38"))
+			_prim(st, _boite(Vector3(1.7, 0.1, 0.1)), Transform3D(Basis(), Vector3(0, 0.8, 0.4)), Color("6b4f38"))
+			_prim(st, _boite(Vector3(1.4, 0.9, 0.02)), Transform3D(Basis(Vector3.RIGHT, -0.75), Vector3(0, 1.0, 0.05)), Color("d8cfa8"))
+		"lit":
+			_prim(st, _boite(Vector3(1.0, 0.3, 2.0)), Transform3D(Basis(), Vector3(0, 0.15, 0)), Color("7a5a3c"))
+			_prim(st, _boite(Vector3(0.9, 0.15, 1.85)), Transform3D(Basis(), Vector3(0, 0.37, 0)), Color("c8b070"))
+			_prim(st, _boite(Vector3(0.6, 0.12, 0.35)), Transform3D(Basis(), Vector3(0, 0.5, -0.7)), Color("e0d8c0"))
+		"coffre":
+			_prim(st, _boite(Vector3(1.0, 0.55, 0.6)), Transform3D(Basis(), Vector3(0, 0.28, 0)), Color("7a5a3c"))
+			_prim(st, _boite(Vector3(1.04, 0.14, 0.64)), Transform3D(Basis(), Vector3(0, 0.6, 0)), Color("8a6440"))
+			_prim(st, _boite(Vector3(0.14, 0.16, 0.04)), Transform3D(Basis(), Vector3(0, 0.45, 0.31)), Color("5a5a5a"))
+		"table":
+			_prim(st, _boite(Vector3(1.6, 0.1, 0.9)), Transform3D(Basis(), Vector3(0, 0.8, 0)), Color("9a7650"))
+			for x in [-0.7, 0.7]:
+				for z in [-0.35, 0.35]:
+					_prim(st, _boite(Vector3(0.09, 0.78, 0.09)), Transform3D(Basis(), Vector3(x, 0.39, z)), Color("6b4f38"))
+		"tabouret":
+			_prim(st, _cyl(0.22, 0.22, 0.07, 8), Transform3D(Basis(), Vector3(0, 0.47, 0)), Color("9a7650"))
+			for k in 3:
+				var a := TAU * k / 3.0
+				_prim(st, _cyl(0.03, 0.04, 0.46, 5), Transform3D(Basis(), Vector3(cos(a) * 0.14, 0.23, sin(a) * 0.14)), Color("6b4f38"))
+		"outil_hache":
+			_prim(st, _boite(Vector3(0.05, 0.6, 0.05)), Transform3D(Basis(), Vector3(0, 0.3, 0)), Color("6b4f38"))
+			_prim(st, _boite(Vector3(0.05, 0.16, 0.22)), Transform3D(Basis(), Vector3(0, 0.55, 0.1)), Color("8a8780"))
+		"outil_pioche":
+			_prim(st, _boite(Vector3(0.05, 0.65, 0.05)), Transform3D(Basis(), Vector3(0, 0.32, 0)), Color("6b4f38"))
+			_prim(st, _boite(Vector3(0.05, 0.07, 0.5)), Transform3D(Basis(), Vector3(0, 0.62, 0)), Color("8a8780"))
+		"outil_faucille":
+			_prim(st, _boite(Vector3(0.05, 0.3, 0.05)), Transform3D(Basis(), Vector3(0, 0.15, 0)), Color("6b4f38"))
+			_prim(st, _boite(Vector3(0.03, 0.05, 0.32)), Transform3D(Basis(Vector3.RIGHT, -0.5), Vector3(0, 0.36, 0.12)), Color("a0a0a0"))
+		"outil_scie":
+			_prim(st, _boite(Vector3(0.05, 0.15, 0.06)), Transform3D(Basis(), Vector3(0, 0.07, 0)), Color("6b4f38"))
+			_prim(st, _boite(Vector3(0.02, 0.12, 0.55)), Transform3D(Basis(), Vector3(0, 0.12, 0.3)), Color("a8a8a8"))
+		"outil_seau":
+			_prim(st, _cyl(0.17, 0.14, 0.3, 8), Transform3D(Basis(), Vector3(0, 0.02, 0.08)), Color("8a6440"))
+		"outil_couteau":
+			_prim(st, _boite(Vector3(0.04, 0.12, 0.04)), Transform3D(Basis(), Vector3(0, 0.06, 0)), Color("6b4f38"))
+			_prim(st, _boite(Vector3(0.02, 0.2, 0.05)), Transform3D(Basis(), Vector3(0, 0.22, 0)), Color("b0b0b0"))
+		"borne":
+			_prim(st, _boite(Vector3(0.18, 0.9, 0.18)), Transform3D(Basis(), Vector3(0, 0.45, 0)), Color("8a7a5a"))
+			_prim(st, _boite(Vector3(0.24, 0.1, 0.24)), Transform3D(Basis(), Vector3(0, 0.92, 0)), Color("c8b880"))
+		"autel":
+			_prim(st, _boite(Vector3(1.6, 0.9, 0.9)), Transform3D(Basis(), Vector3(0, 0.45, 0)), Color("9a968c"))
+			_prim(st, _boite(Vector3(1.8, 0.12, 1.05)), Transform3D(Basis(), Vector3(0, 0.95, 0)), Color("b0aca0"))
+			for x in [-0.6, 0.6]:
+				_prim(st, _cyl(0.05, 0.05, 0.22, 6), Transform3D(Basis(), Vector3(x, 1.12, 0.2)), Color("efe6c8"))
+			_prim(st, _cyl(0.25, 0.3, 0.12, 8), Transform3D(Basis(), Vector3(0, 1.07, 0)), Color("7a5a3c"))
+			for k in 6:
+				var a := TAU * k / 6.0
+				_prim(st, _boule(0.22, 5, 3), Transform3D(Basis(), Vector3(cos(a) * 1.5, 0.12, sin(a) * 1.2)), Color("85827a"), 0.2)
 		_:
-			_prim(st, _boite(Vector3.ONE), Transform3D(), Color.MAGENTA)
+			if type.begins_with("champ"):
+				_champ(st, type)
+			else:
+				_prim(st, _boite(Vector3.ONE), Transform3D(), Color.MAGENTA)
 	st.generate_normals()
 	var m := st.commit()
 	m.surface_set_material(0, materiau())
 	_cache[type] = m
 	return m
+
+
+## Champ de 6 × 6 m : « champ » (friche), ou « champ_<stade>_<culture> » (stade 1 à 3).
+static func _champ(st: SurfaceTool, type: String) -> void:
+	_prim(st, _boite(Vector3(6.2, 0.12, 6.2)), Transform3D(Basis(), Vector3(0, 0.04, 0)), Color("5a4430"))
+	for k in 7:
+		_prim(st, _boite(Vector3(0.35, 0.1, 6.0)), Transform3D(Basis(), Vector3(-2.7 + k * 0.9, 0.12, 0)), Color("6a5038"))
+	for x in [-3.15, 3.15]:
+		for z in [-3.15, 0.0, 3.15]:
+			_prim(st, _cyl(0.05, 0.06, 0.8, 5), Transform3D(Basis(), Vector3(x, 0.4, z)), Color("5a4331"))
+	var parts := type.split("_")
+	if parts.size() < 3:
+		return
+	var stade := int(parts[1])
+	var culture := parts[2]
+	var couleurs := {"seigle": [Color("6a9a40"), Color("c8a848")], "lin": [Color("5a9a58"), Color("7890d8")],
+		"chou": [Color("5a8a48"), Color("8ab860")], "navet": [Color("5a9a48"), Color("b070a0")]}
+	var c: Array = couleurs.get(culture, [Color("5a9a48"), Color("a0a040")])
+	var h: float = [0.0, 0.15, 0.4, 0.75][stade]
+	for k in 7:
+		for n in 6:
+			var p := Vector3(-2.7 + k * 0.9, 0.18 + h * 0.5, -2.5 + n * 1.0)
+			if culture in ["chou", "navet"]:
+				_prim(st, _boule(0.12 + h * 0.35, 5, 3), Transform3D(Basis(), p), c[1] if stade == 3 else c[0], 0.15)
+			else:
+				_prim(st, _boite(Vector3(0.25, h + 0.05, 0.25)), Transform3D(Basis(), p), c[1] if stade == 3 else c[0])
 
 
 static func materiau() -> StandardMaterial3D:

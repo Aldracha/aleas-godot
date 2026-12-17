@@ -1,0 +1,27 @@
+#!/bin/bash
+# Lance TOUS les tests et affiche un bilan. Usage : bash tests/lancer_tests.sh [--rapide]
+#   --rapide : sans le test réseau (60 s) ni le test des comptes (Nakama requis)
+cd "$(dirname "$0")/.."
+godot --headless --import >/dev/null 2>&1
+BILAN=()
+lancer() {   # nom, commande, motif de la ligne de bilan
+  local sortie; sortie=$(eval "$2" 2>&1); local code=$?
+  local ligne; ligne=$(echo "$sortie" | grep -E "$3" | tail -1)
+  BILAN+=("$( [ $code -eq 0 ] && echo "OK    " || echo "ÉCHEC " ) $1 — ${ligne:-code $code}")
+}
+lancer "Relief (serveur = affichage)"  "timeout 120 godot --headless res://tests/test_relief.tscn" "RELIEF (OK|ÉCHEC)"
+lancer "Fonctionnalités (serveur)"     "timeout 300 godot --headless res://tests/test_fonctionnalites.tscn" "^FONCTIONNALITES"
+lancer "Scénario du palier 1"          "timeout 300 godot --headless res://tests/test_palier1.tscn" "^PALIER1"
+lancer "Palier 2 (équipement, artisanat, cultures)" "timeout 300 godot --headless res://tests/test_palier2.tscn" "^PALIER2"
+lancer "Interface (partie jouée)"      "timeout 300 godot --headless res://tests/test_client.tscn" "^CLIENT"
+if [ "$1" != "--rapide" ]; then
+  lancer "Réseau : serveur + 8 clients"  "timeout 200 bash tests/test_reseau.sh 45 && ! grep -q 'échec' /tmp/aleas-test-reseau/robot-*.log && grep -q '\"joueurs_visibles\":[67]' /tmp/aleas-test-reseau/robot-Aubin.log" "bilan"
+  if curl -s -o /dev/null http://127.0.0.1:7350/healthcheck; then
+    lancer "Comptes Nakama" "timeout 200 bash tests/test_comptes.sh | grep -q 'Faussaire. échec' && echo comptes OK" "comptes OK"
+  else
+    BILAN+=("—      Comptes Nakama — ignoré (Nakama n'est pas lancé)")
+  fi
+fi
+echo; echo "=========== BILAN DES TESTS ==========="
+printf '%s\n' "${BILAN[@]}"
+! printf '%s\n' "${BILAN[@]}" | grep -q "^ÉCHEC"

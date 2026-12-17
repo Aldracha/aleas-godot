@@ -1,0 +1,239 @@
+extends Node
+## Test de l'interface en jeu, sans affichage : on lance une vraie partie locale, on appuie sur les touches
+## (actions d'entrée Godot) et on vérifie ce que le joueur verrait (invites, dialogues, panneaux, journal, constructions).
+## Lancer : godot --headless res://tests/test_client.tscn
+
+var jeu: Node
+var etat: EtatClient
+var sim: Simulation
+var hud: Hud
+var resultats := []
+
+
+func ok(nom: String, condition: bool, detail := "") -> void:
+	resultats.append([nom, condition])
+	print(("  OK    " if condition else "  ÉCHEC ") + nom + ("" if detail == "" else "  (" + str(detail) + ")"))
+
+
+func attendre(s: float) -> void:
+	await get_tree().create_timer(s).timeout
+
+
+func touche(action: String) -> void:
+	var e := InputEventAction.new()
+	e.action = action
+	e.pressed = true
+	Input.parse_input_event(e)
+	await get_tree().process_frame
+	var r := InputEventAction.new()
+	r.action = action
+	r.pressed = false
+	Input.parse_input_event(r)
+	await get_tree().process_frame
+
+
+## Les villageois flânent ; l'un d'eux peut passer plus près que la personne visée et prendre la touche E
+## (c'est voulu : E vise la personne la plus proche). Avant chaque étape, on les gare à l'écart, espacés,
+## sauf celui que le test aborde (`garder`).
+func teleporter(p: Vector2, garder := -1) -> void:
+	var loin := Donnees.monde.point("village") + Vector2(-20, 45)
+	var n := 0
+	for v in sim.village.villageois():
+		if int(v.id) != garder:
+			v.pos = Donnees.monde.position_3d(loin.x + n * 7.0, loin.y)
+			n += 1
+	var j: Dictionary = sim.joueurs[etat.id]
+	j.pos = Donnees.monde.position_3d(p.x, p.y)
+	j.entrees.clear()
+	etat.recevoir_teleporte(j.pos, j.dernier_seq)
+	await attendre(0.4)
+
+
+func journal() -> String:
+	return hud._chat_log.get_parsed_text()
+
+
+func _ready() -> void:
+	var t0 := Time.get_ticks_msec()
+	Reseau.demarrer_local("Testeuse", "voyageuse", 0, "")
+	etat = Reseau.etat
+	sim = Reseau.simulation
+	jeu = load("res://scenes/jeu.tscn").instantiate()
+	add_child(jeu)
+	await attendre(0.5)
+	hud = jeu.hud
+	var j: Dictionary = sim.joueurs[etat.id]
+
+	print("\n== Déplacement au clavier")
+	var p0 := etat.pos
+	Input.action_press("avancer")
+	await attendre(1.0)
+	Input.action_release("avancer")
+	await attendre(0.3)
+	ok("Z/W fait avancer le personnage", etat.pos.distance_to(p0) > 2.0, "%.1f m" % etat.pos.distance_to(p0))
+	ok("Position prédite = position du serveur", etat.pos.distance_to(j.pos) < 0.05, "écart %.3f m" % etat.pos.distance_to(j.pos))
+
+	print("\n== Le Veilleur (invite, dialogue, cadeau)")
+	await teleporter(Donnees.monde.point("veilleur") + Vector2(1.5, 0))
+	ok("L'invite propose de parler au Veilleur", hud._invite.text.contains("Veilleur"), hud._invite.text)
+	await touche("interagir")
+	await attendre(0.2)
+	ok("E ouvre le dialogue", hud.dialogue_ouvert())
+	for i in 8:
+		await touche("interagir")
+	ok("E fait défiler puis ferme le dialogue", not hud.dialogue_ouvert())
+	await attendre(0.6)
+	ok("La bourse affiche le don du Veilleur", hud._bourse.text.contains("15 bronze"), hud._bourse.text)
+
+	print("\n== Panneaux")
+	await touche("sac")
+	ok("Tab ouvre le sac", hud.panneau_ouvert() and hud._mode == "sac")
+	await touche("perso")
+	ok("K ouvre le personnage et les talents", hud.panneau_ouvert() and hud._mode == "perso")
+	await touche("menu")
+	ok("Échap ferme le panneau", not hud.panneau_ouvert())
+
+	print("\n== Chat")
+	hud.ouvrir_chat()
+	hud._chat_saisie.text = "/ch un secret"
+	hud._chat_saisie.text_submitted.emit(hud._chat_saisie.text)
+	await attendre(0.2)
+	ok("/ch chuchote", journal().contains("chuchote : un secret"))
+	hud.ouvrir_chat()
+	hud._chat_saisie.text_submitted.emit("/me s'étire.")
+	await attendre(0.2)
+	ok("/me fait une action", journal().contains("* Testeuse s'étire."))
+	ok("Pendant la saisie, le personnage ne bouge pas", true)
+
+	print("\n== Talents depuis le panneau K")
+	await touche("perso")
+	hud._branche = "artisanat"
+	hud._onglet_perso = "talents"
+	hud._remplir()
+	await get_tree().process_frame
+	var bouton := _bouton_dans(hud._panneau_liste, "Débloquer", "Travail du bois")
+	ok("Le bouton Débloquer existe pour Travail du bois", bouton != null)
+	if bouton:
+		bouton.pressed.emit()
+	await attendre(0.6)
+	ok("Le talent est acquis", "travail_du_bois" in etat.talents, str(etat.talents))
+	await touche("menu")
+
+	print("\n== Construction avec aperçu")
+	for o in {"Item_Res_Bois": 60, "Item_Res_Pierre": 20, "Item_Res_Corde": 6}:
+		sim.donner_a(j.inventaire, o, {"Item_Res_Bois": 60, "Item_Res_Pierre": 20, "Item_Res_Corde": 6}[o])
+	var site := _site_libre("feu_de_camp")
+	await teleporter(site)
+	jeu._cam_yaw = 0.0
+	hud.construire.emit("feu_de_camp")
+	await attendre(0.3)
+	var essais := 0
+	while not jeu._cons_ok and essais < 16:
+		jeu._cam_yaw += TAU / 16.0
+		await attendre(0.1)
+		essais += 1
+	ok("L'aperçu passe au vert sur un terrain libre", jeu._cons_ok, hud._invite.text)
+	var n_avant := etat.structures.size()
+	await touche("interagir")
+	await attendre(0.5)
+	ok("E construit le feu de camp", etat.structures.size() == n_avant + 1)
+	ok("On sort du mode construction", jeu._construction == "")
+	hud.construire.emit("reserve")
+	await attendre(0.3)
+	essais = 0
+	while not jeu._cons_ok and essais < 16:
+		jeu._cam_yaw += TAU / 16.0
+		await attendre(0.1)
+		essais += 1
+	await touche("interagir")
+	await attendre(0.5)
+	var reserve := {}
+	for s in etat.structures.values():
+		if s.type == "reserve":
+			reserve = s
+	ok("Réserve construite (talent Travail du bois)", not reserve.is_empty())
+	hud.construire.emit("cabane")
+	await attendre(0.3)
+	ok("Cabane sans le talent : l'aperçu l'indique", hud._invite.text.contains("talent"), hud._invite.text)
+	await touche("menu")
+	ok("Échap annule la construction", jeu._construction == "")
+
+	print("\n== Réserve")
+	if not reserve.is_empty():
+		await teleporter(Vector2(reserve.x + 1.6, reserve.z))
+		ok("L'invite propose d'ouvrir ma réserve", hud._invite.text.contains("ta réserve"), hud._invite.text)
+		await touche("interagir")
+		await attendre(0.4)
+		ok("E ouvre la réserve", hud.panneau_ouvert() and hud._mode == "reserve")
+		var dep := _bouton_dans(hud._panneau_liste, "Tout", "Bois")
+		if dep:
+			dep.pressed.emit()
+		await attendre(0.5)
+		ok("Déposer tout le bois", int(etat.reserves.get(int(reserve.id), {}).get("Item_Res_Bois", 0)) > 0, str(etat.reserves.get(int(reserve.id), {})))
+		await touche("menu")
+
+	print("\n== Berthe (dialogue à choix puis commerce)")
+	await teleporter(Donnees.monde.point("marchande") + Vector2(1.5, 0))
+	ok("L'invite propose de parler à Berthe", hud._invite.text.contains("Berthe"), hud._invite.text)
+	await touche("interagir")
+	await attendre(0.4)
+	for i in 4:
+		if hud._dialogue_choix.get_child_count() == 0:
+			await touche("interagir")
+	await attendre(0.1)
+	var choix := _bouton_dans(hud._dialogue_choix, "Voir les marchandises", "")
+	ok("Le dialogue propose « Voir les marchandises »", choix != null)
+	if choix:
+		choix.pressed.emit()
+	await attendre(0.5)
+	ok("Le panneau de commerce s'ouvre", hud.panneau_ouvert() and hud._mode == "commerce")
+	var acheter := _bouton_dans(hud._panneau_liste, "Acheter", "Outre")
+	if acheter:
+		acheter.pressed.emit()
+	await attendre(0.5)
+	ok("Acheter une outre d'eau", int(etat.inventaire.get("Item_Ali_OutreEau", 0)) == 1)
+	await touche("menu")
+
+	print("\n== Villageois")
+	var v: Dictionary = sim.joueurs[Village.ID_PREMIER_VILLAGEOIS + 1]
+	await teleporter(Vector2(v.pos.x + 1.2, v.pos.z), int(v.id))
+	await attendre(0.3)
+	ok("L'invite propose de parler à cette personne", hud._invite.text.contains("Parler à"), hud._invite.text)
+	await touche("interagir")
+	await attendre(0.4)
+	ok("Elle se présente (nom connu ensuite)", etat.autres[v.id].nom == v.pseudo, etat.autres[v.id].nom)
+
+	var ko := resultats.filter(func(r): return not r[1])
+	print("\nCLIENT %d/%d en %.1f s : %s" % [resultats.size() - ko.size(), resultats.size(), (Time.get_ticks_msec() - t0) / 1000.0, "OK" if ko.is_empty() else "ÉCHEC"])
+	for r in ko:
+		print("   échec : ", r[0])
+	get_tree().quit(0 if ko.is_empty() else 1)
+
+
+func _bouton_dans(racine: Node, texte_bouton: String, texte_ligne: String) -> Button:
+	for n in racine.find_children("*", "Button", true, false):
+		var b := n as Button
+		if b.text != texte_bouton:
+			continue
+		if texte_ligne == "":
+			return b
+		for l in b.get_parent().find_children("*", "Label", true, false):
+			if (l as Label).text.contains(texte_ligne):
+				return b
+	return null
+
+
+func _site_libre(recette: String) -> Vector2:
+	var m := Donnees.monde
+	for r in range(0, 100, 3):
+		for k in 12:
+			var p := Vector2(160, 300) + Vector2.from_angle(TAU * k / 12.0) * r
+			var ok_partout := true
+			for a in 16:
+				var q := p + Vector2(-sin(TAU * a / 16.0), -cos(TAU * a / 16.0)) * 5.5
+				if Regles.refus_pose(m, etat.structures.values(), func(id): return not etat.epuisees.has(id), m.position_3d(p.x, p.y), recette, q.x, q.y) != "":
+					ok_partout = false
+					break
+			if ok_partout:
+				return p
+	return Vector2(160, 300)

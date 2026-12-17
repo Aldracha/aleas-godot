@@ -11,6 +11,8 @@ signal joueur_arrive(id: int)
 signal joueur_parti(id: int)
 signal teleporte
 
+const ENTETE_INSTANTANE := 8       # temps, ack (2 moitiés), x, y, z, endurance, état
+const TAILLE_AUTRE := 6            # id (2 moitiés), x, z, angle, état
 const RETARD_INTERPOLATION := 0.15   # on affiche les autres joueurs 150 ms dans le passé (mouvement fluide)
 
 var monde: Monde
@@ -32,6 +34,8 @@ var angle := 0.0
 var etat := 0
 var jauges := {"vie": 100.0, "faim": 100.0, "soif": 100.0, "energie": 100.0, "endurance": 100.0}
 var inventaire := {}
+var equipement := {}              # emplacement -> exemplaire (palier 2)
+var quetes := {}                  # synergie -> étape de la quête de maître
 var assis := false
 var veilleur_vu := false
 var seq := 0
@@ -104,14 +108,15 @@ func recevoir_instantane(data: PackedFloat32Array) -> void:
 	temps_serveur = data[0]
 	var cible_decalage := temps_serveur - horloge()
 	_decalage_horloge = cible_decalage if absf(cible_decalage - _decalage_horloge) > 1.0 else lerpf(_decalage_horloge, cible_decalage, 0.1)
-	var ack := int(data[1])
-	var serveur_pos := Vector3(data[2], data[3], data[4])
-	etat = int(data[6])
+	# entiers envoyés en deux moitiés de 16 bits (un float32 n'en garde que 24 exacts)
+	var ack := (int(data[1]) << 16) | int(data[2])
+	var serveur_pos := Vector3(data[3], data[4], data[5])
+	etat = int(data[7])
 	# recalage : on repart de la position du serveur et on rejoue ce qu'il n'a pas encore vu
 	while not en_attente.is_empty() and en_attente[0][0] <= ack:
 		en_attente.pop_front()
 	var p := serveur_pos
-	var endu := float(data[5])
+	var endu := float(data[6])
 	for e in en_attente:
 		var course_eff: bool = e[2] and endu > 0.0
 		p = Regles.deplacer(monde, R, p, e[1], course_eff)
@@ -123,17 +128,17 @@ func recevoir_instantane(data: PackedFloat32Array) -> void:
 	# autres joueurs
 	var t := temps_serveur
 	var vus := {}
-	var i := 7
-	while i + 4 < data.size():
-		var oid := int(data[i])
+	var i := ENTETE_INSTANTANE
+	while i + TAILLE_AUTRE <= data.size():
+		var oid := (int(data[i]) << 16) | int(data[i + 1])
 		vus[oid] = true
 		if autres.has(oid):
 			var tampon: Array = autres[oid].tampon
-			tampon.append([t, data[i + 1], data[i + 2], data[i + 3], int(data[i + 4])])
+			tampon.append([t, data[i + 2], data[i + 3], data[i + 4], int(data[i + 5])])
 			while tampon.size() > 20:
 				tampon.pop_front()
 			autres[oid].visible = true
-		i += 5
+		i += TAILLE_AUTRE
 	for oid in autres:
 		if not vus.has(oid):
 			autres[oid].visible = false
@@ -177,6 +182,8 @@ func recevoir_perso(d: Dictionary) -> void:
 	niveaux = d.get("niveaux", {})
 	points = int(d.get("points", 0))
 	villageois = d.get("villageois", [])
+	equipement = d.get("equipement", {})
+	quetes = d.get("quetes", {})
 	perso_change.emit()
 
 
@@ -200,6 +207,11 @@ func recevoir_evenement(ev: Dictionary) -> void:
 			entamees[int(ev.id)] = int(ev.reste)
 		"structure":
 			structures[int(ev.s.id)] = ev.s
+		"structure_retiree":
+			structures.erase(int(ev.id))
+		"apparence":
+			if autres.has(int(ev.id)):
+				autres[int(ev.id)].main = ev.main
 		"dialogue":
 			if ev.qui == "Le Veilleur":
 				veilleur_vu = true
@@ -217,7 +229,7 @@ func recevoir_teleporte(p: Vector3, ack: int) -> void:
 
 func _ajouter_autre(j: Dictionary) -> void:
 	var oid := int(j.id)
-	autres[oid] = {"nom": j.nom, "skin": j.skin, "pnj": j.get("pnj", false), "tampon": [], "visible": false}
+	autres[oid] = {"nom": j.nom, "skin": j.skin, "pnj": j.get("pnj", false), "main": j.get("main", ""), "tampon": [], "visible": false}
 	joueur_arrive.emit(oid)
 
 
