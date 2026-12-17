@@ -416,8 +416,8 @@ func exporter() -> Dictionary:
 	var vs := {}
 	for v in villageois():
 		var d: Dictionary = v.vill.duplicate()
-		d.erase("but")
-		d.erase("ignores")
+		for transitoire in ["but", "ignores", "cible", "cible_dist", "cible_t"]:
+			d.erase(transitoire)    # état de travail du moment (et INF ne s'écrit pas proprement en JSON)
 		vs[str(d.index)] = {"vill": d, "x": v.pos.x, "z": v.pos.z, "inventaire": v.inventaire, "niveaux": v.niveaux}
 	return {"commandes": commandes, "bourse_marchande": bourse_marchande, "dernier_jour": dernier_jour, "villageois": vs}
 
@@ -437,6 +437,9 @@ func importer(data: Dictionary) -> void:
 		v.vill.maison = int(v.vill.maison)
 		v.vill.but = Vector2.INF
 		v.vill.ignores = {}
+		v.vill.cible = -1
+		v.vill.cible_dist = INF
+		v.vill.cible_t = 0.0
 		v.pos = sim.monde.position_3d(float(s.x), float(s.z))
 		v.inventaire = s.inventaire
 		v.niveaux = s.niveaux

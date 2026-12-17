@@ -108,8 +108,14 @@ func _lancer_robot(adresse: String, nom: String) -> void:
 	if duree > 0:
 		get_tree().create_timer(duree).timeout.connect(func():
 			var e := Reseau.etat
+			# joueurs (pas les villageois) réellement affichés : reçus dans les instantanés, pas seulement annoncés
+			var visibles := 0
+			if e:
+				for a in e.autres.values():
+					if not a.pnj and a.visible and not a.tampon.is_empty():
+						visibles += 1
 			print("[robot %s] bilan %s" % [nom, JSON.stringify({"rtt_ms": snappedf(Reseau.rtt_ms, 0.1), "corrections": e.corrections if e else -1,
-				"ecart_max": snappedf(e.ecart_max, 0.01) if e else -1, "inventaire": e.inventaire if e else {}, "autres_vus": e.autres.size() if e else 0, "refus": refus, "jauges": e.jauges if e else {}})])
+				"ecart_max": snappedf(e.ecart_max, 0.01) if e else -1, "inventaire": e.inventaire if e else {}, "autres_vus": e.autres.size() if e else 0, "joueurs_visibles": visibles, "refus": refus, "jauges": e.jauges if e else {}})])
 			get_tree().quit())
 
 
@@ -212,7 +218,7 @@ func _construire_interface() -> void:
 	_statut.modulate = Color("e8c070")
 	boite.add_child(_statut)
 	var aide := Label.new()
-	aide.text = "ZQSD : marcher · Maj : courir · E : interagir · Tab : sac, fabrication, construction · K : personnage et talents · C : s'asseoir · clic droit glissé ou A/R : caméra · molette : zoom · Entrée : parler · F3 : performances"
+	aide.text = "ZQSD : marcher · Maj : courir · E : interagir · Tab : sac, fabrication, construction · K : personnage et talents · C : s'asseoir · clic droit glissé ou A/R : caméra · molette : zoom · Entrée : parler (/ch chuchoter, /c crier, /me action) · F3 : performances"
 	aide.autowrap_mode = TextServer.AUTOWRAP_WORD
 	aide.modulate = Color(1, 1, 1, 0.5)
 	aide.add_theme_font_size_override("font_size", 12)
@@ -276,10 +282,23 @@ func _rejoindre() -> void:
 			_statut.text = r[1]
 			return
 		jeton = r[0]
+	var adresse := _adresse.text.strip_edges()
+	if not (adresse.begins_with("ws://") or adresse.begins_with("wss://")):
+		# tolérance : « 192.168.1.23 » -> ws://192.168.1.23:9080 ; « https://x.trycloudflare.com » -> wss://x.trycloudflare.com
+		if adresse.begins_with("https://"):
+			adresse = "wss://" + adresse.substr(8)
+		elif adresse.begins_with("http://"):
+			adresse = "ws://" + adresse.substr(7)
+		else:
+			adresse = "ws://" + adresse + ("" if ":" in adresse else ":%d" % Reseau.PORT)
+		_adresse.text = adresse
+	if OS.has_feature("web") and adresse.begins_with("ws://") and not adresse.contains("127.0.0.1") and not adresse.contains("localhost"):
+		_statut.text = "Dans le navigateur, seule une adresse chiffrée wss:// fonctionne (voir « héberger sur mon PC », tunnel Cloudflare)."
+		return
 	_statut.text = "Connexion…"
 	Reseau.echec.connect(func(r): _statut.text = r, CONNECT_ONE_SHOT)
 	Reseau.pret.connect(func(_e): _aller_au_jeu(), CONNECT_ONE_SHOT)
-	Reseau.rejoindre(_adresse.text.strip_edges(), _pseudo.text, _skin_choisie(), false, jeton)
+	Reseau.rejoindre(adresse, _pseudo.text, _skin_choisie(), false, jeton)
 
 
 func _aller_au_jeu() -> void:
