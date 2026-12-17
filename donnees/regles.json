@@ -1,140 +1,145 @@
 {
-  "_note": "Réglages de la phase 0. Durées en secondes réelles. Tout est modifiable sans toucher au code.",
-  "tick_serveur": 20,
-  "instantanes_par_seconde": 10,
-  "distance_visibilite": 150,
-  "sauvegarde_toutes_les": 30,
-  "duree_jour": 1200,
-  "deplacement": {
-    "vitesse_marche": 3.4,
-    "vitesse_course": 6.2,
-    "facteur_eau_peu_profonde": 0.5,
-    "profondeur_gue": 0.45,
-    "profondeur_max": 1.3,
-    "pente_max_degres": 46,
-    "marge_bord": 6
-  },
-  "jauges": {
-    "faim_par_minute": 2.5,
-    "soif_par_minute": 4.0,
-    "energie_par_action": 3.0,
-    "energie_repos_par_seconde": 0.4,
-    "multiplicateur_repos_assis": 3.0,
-    "multiplicateur_repos_feu": 2.0,
-    "multiplicateur_repos_abri": 2.5,
-    "endurance_course_par_seconde": 9.0,
-    "endurance_recuperation_par_seconde": 14.0,
-    "vie_perdue_par_seconde_si_vide": 0.4,
-    "vie_regen_par_seconde": 0.15,
-    "seuil_regen_vie": 50,
-    "boire_gain": 30
-  },
-  "actions": {
-    "delai_entre_actions": 0.75,
-    "portee_recolte": 3.2,
-    "portee_eau": 3.0,
-    "portee_station": 3.5,
-    "portee_presentation": 6.0,
-    "portee_veilleur": 4.5
-  },
-  "chat": {
-    "chuchoter": 3,
-    "dire": 20,
-    "crier": 55,
-    "emote": 20,
-    "chuchotement_visible": 10,
-    "longueur_max": 220,
-    "_note": "Portées en mètres. chuchotement_visible : à cette distance, on voit que quelqu'un chuchote sans entendre quoi."
-  },
-  "talents": {
-    "points_depart": 8,
-    "minutes_par_point": 20,
-    "plafond_sans_talent": 9,
-    "gain_par_action": 0.3,
-    "titres": [
-      "Apprenti",
-      "Compagnon",
-      "Artisan Novice",
-      "Artisan Confirmé",
-      "Artisan",
-      "Artisan Expert",
-      "Artisan Émérite",
-      "Artisan Honoré",
-      "Maître Artisan",
-      "Grand Maître Artisan"
-    ]
-  },
-  "village": {
-    "rayon_protege": 55,
-    "rayon_construction_interdite": 30,
-    "distance_pose_max": 9,
-    "reputation_recrutement": 10,
-    "humeur_depart": 60,
-    "cadence_villageois_s": 8.0
-  },
-  "reputation": {
-    "titres": [
-      [
-        -1000,
-        "Mal vu"
-      ],
-      [
-        0,
-        "Inconnu"
-      ],
-      [
-        10,
-        "Visage familier"
-      ],
-      [
-        30,
-        "Respecté"
-      ],
-      [
-        60,
-        "Honoré"
-      ],
-      [
-        90,
-        "Pilier du village"
-      ]
-    ],
-    "abattage_village": -2,
-    "vol": -5,
-    "commande": 0,
-    "villageois_parti": -5
-  },
-  "karma": {
-    "titres": [
-      [
-        -1000,
-        "Âme noire"
-      ],
-      [
-        -40,
-        "Âme trouble"
-      ],
-      [
-        -10,
-        "Âme incertaine"
-      ],
-      [
-        10,
-        "Âme claire"
-      ],
-      [
-        40,
-        "Âme lumineuse"
-      ]
-    ],
-    "abattage_village": -1,
-    "vol": -3,
-    "don": 1,
-    "commande": 1
-  },
-  "monnaie": {
-    "argent_en_bronze": 20,
-    "or_en_argent": 20,
-    "don_veilleur": 15
-  }
+ "_note": "Réglages de la phase 0. Durées en secondes réelles. Tout est modifiable sans toucher au code.",
+ "tick_serveur": 20,
+ "instantanes_par_seconde": 10,
+ "distance_visibilite": 150,
+ "sauvegarde_toutes_les": 30,
+ "duree_jour": 1200,
+ "deplacement": {
+  "vitesse_marche": 3.4,
+  "vitesse_course": 6.2,
+  "facteur_eau_peu_profonde": 0.5,
+  "profondeur_gue": 0.45,
+  "profondeur_max": 1.3,
+  "pente_max_degres": 46,
+  "marge_bord": 6
+ },
+ "jauges": {
+  "faim_par_minute": 2.5,
+  "soif_par_minute": 4.0,
+  "energie_par_action": 3.0,
+  "energie_repos_par_seconde": 0.4,
+  "multiplicateur_repos_assis": 3.0,
+  "multiplicateur_repos_feu": 2.0,
+  "multiplicateur_repos_abri": 2.5,
+  "endurance_course_par_seconde": 9.0,
+  "endurance_recuperation_par_seconde": 14.0,
+  "vie_perdue_par_seconde_si_vide": 0.4,
+  "vie_regen_par_seconde": 0.15,
+  "seuil_regen_vie": 50,
+  "boire_gain": 30
+ },
+ "actions": {
+  "delai_entre_actions": 0.75,
+  "portee_recolte": 3.2,
+  "portee_eau": 3.0,
+  "portee_station": 3.5,
+  "portee_presentation": 6.0,
+  "portee_veilleur": 4.5
+ },
+ "chat": {
+  "chuchoter": 3,
+  "dire": 20,
+  "crier": 55,
+  "emote": 20,
+  "chuchotement_visible": 10,
+  "longueur_max": 220,
+  "_note": "Portées en mètres. chuchotement_visible : à cette distance, on voit que quelqu'un chuchote sans entendre quoi."
+ },
+ "talents": {
+  "points_depart": 8,
+  "minutes_par_point": 20,
+  "plafond_sans_talent": 9,
+  "gain_par_action": 0.3,
+  "titres": [
+   "Apprenti",
+   "Compagnon",
+   "Artisan Novice",
+   "Artisan Confirmé",
+   "Artisan",
+   "Artisan Expert",
+   "Artisan Émérite",
+   "Artisan Honoré",
+   "Maître Artisan",
+   "Grand Maître Artisan"
+  ]
+ },
+ "village": {
+  "rayon_protege": 55,
+  "rayon_construction_interdite": 30,
+  "distance_pose_max": 9,
+  "reputation_recrutement": 10,
+  "humeur_depart": 60,
+  "cadence_villageois_s": 8.0
+ },
+ "reputation": {
+  "titres": [
+   [
+    -1000,
+    "Honni"
+   ],
+   [
+    -30,
+    "Mal vu"
+   ],
+   [
+    -10,
+    "Inconnu"
+   ],
+   [
+    10,
+    "Visage familier"
+   ],
+   [
+    30,
+    "Respecté"
+   ],
+   [
+    60,
+    "Honoré"
+   ],
+   [
+    90,
+    "Pilier du village"
+   ]
+  ],
+  "abattage_village": -2,
+  "vol": -5,
+  "commande": 0,
+  "villageois_parti": -5,
+  "_note": "Titres du village du Gué : « Mal vu » seulement sous −10 (5 arbres du village environ), pour laisser une marge aux débutants."
+ },
+ "karma": {
+  "titres": [
+   [
+    -1000,
+    "Âme noire"
+   ],
+   [
+    -40,
+    "Âme trouble"
+   ],
+   [
+    -10,
+    "Âme incertaine"
+   ],
+   [
+    10,
+    "Âme claire"
+   ],
+   [
+    40,
+    "Âme lumineuse"
+   ]
+  ],
+  "abattage_village": -1,
+  "vol": -3,
+  "don": 1,
+  "commande": 1
+ },
+ "monnaie": {
+  "argent_en_bronze": 20,
+  "or_en_argent": 20,
+  "don_veilleur": 15
+ }
 }

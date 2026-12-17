@@ -681,10 +681,23 @@ func _remplir_fiche() -> void:
 			_ligne("%s — %s, humeur %d/100" % [v.nom, metier, int(v.humeur)], [])
 
 
-## Réputation (au palier 4 : une ligne par faction).
+## Réputation : une ligne par faction (noms provisoires, en attendant le lore), puis la foi.
 func _ligne_reputation() -> void:
 	var R: Dictionary = Donnees.regles
 	_ligne("Réputation au village : %s (%d)" % [Donnees.titre_seuil(R.reputation.titres, etat.reputation), int(etat.reputation)], [])
+	for f in Donnees.factions.factions:
+		if f == Factions.VILLAGE:
+			continue
+		var v := float(etat.reputations.get(f, Donnees.factions.factions[f].get("depart", 0)))
+		var l := _ligne("   %s : %s (%d)" % [Donnees.factions.factions[f].nom, Donnees.titre_seuil(Donnees.factions.titres, v), int(v)], [])
+		l.modulate = Color(1, 1, 1, 0.75)
+	var voie: String = str(etat.foi.get("voie", ""))
+	_ligne("Foi : %s" % ("aucune voie suivie (l'autel est au bord du village)" if voie == "" else "%s, ferveur %d" % [
+		Donnees.foi.divinites.get(voie, {}).get("nom", voie), int(etat.foi.get("ferveur", 0))]), [])
+	for b in etat.benedictions:
+		var def: Dictionary = Donnees.foi.benedictions.get(b, {})
+		var l := _ligne("   ✦ %s : %s (encore %d min)" % [def.get("nom", b), def.get("effet", ""), ceili(float(etat.benedictions[b]) / 60.0)], [])
+		l.modulate = Color("f0e0a0")
 
 
 func _remplir_talents() -> void:

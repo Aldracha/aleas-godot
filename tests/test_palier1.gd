@@ -177,6 +177,7 @@ func _ready() -> void:
 		var r: Array = m.ressources[arbre]
 		_teleporter(v2, Vector2(r[2] + 1.5, r[3]))
 		var rep0: float = v2.reputation
+		v2.avertissements.abattage = true     # palier 4 : déjà averti une fois (l'avertissement est testé dans test_palier4)
 		for k in 12:
 			sim.temps += 1.0
 			v2.jauges.energie = 100.0

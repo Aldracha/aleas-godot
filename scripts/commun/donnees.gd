@@ -17,6 +17,8 @@ var equipement: Dictionary       # palier 2 : emplacements, vêtements, armures
 var saisons: Dictionary          # palier 5 : calendrier et saisons
 var meteo: Dictionary            # palier 5 : météo et température
 var vie: Dictionary              # palier 5 : âge
+var factions: Dictionary         # palier 4 : factions et réputation
+var foi: Dictionary              # palier 4 : foi (structure, contenu à venir du lore)
 var monde: Monde
 
 
@@ -43,6 +45,8 @@ func _init() -> void:
 	saisons = lire("res://donnees/p5_saisons.json")
 	meteo = lire("res://donnees/p5_meteo.json")
 	vie = lire("res://donnees/p5_vie.json")
+	factions = lire("res://donnees/p4_factions.json")
+	foi = lire("res://donnees/p4_foi.json")
 	monde = Monde.charger("res://monde/vallee")
 
 

@@ -331,6 +331,24 @@ func _village() -> void:
 		poste.position = monde.position_3d(p.x, p.z)
 		poste.rotation.y = p.angle
 		add_child(poste)
+	# palier 4 : l'autel, et les bornes qui marquent les arbres du village (abattre entre les bornes est mal vu)
+	for lieu in Donnees.foi.lieux_sacres:
+		var ls: Dictionary = Donnees.foi.lieux_sacres[lieu]
+		var autel := MeshInstance3D.new()
+		autel.mesh = Formes.mesh("autel")
+		autel.position = monde.position_3d(float(ls.x), float(ls.z))
+		autel.rotation.y = atan2(v.x - float(ls.x), v.y - float(ls.z))
+		add_child(autel)
+	var rayon := float(Donnees.regles.village.rayon_protege)
+	var n_bornes := 28
+	for k in n_bornes:
+		var pb := v + Vector2.from_angle(TAU * k / n_bornes) * rayon
+		if monde.profondeur_eau(pb.x, pb.y) > -0.2:
+			continue
+		var borne := MeshInstance3D.new()
+		borne.mesh = Formes.mesh("borne")
+		borne.position = monde.position_3d(pb.x, pb.y)
+		add_child(borne)
 	var veilleur := Personnage.creer("veilleur", "Le Veilleur")
 	var pv := monde.point("veilleur")
 	veilleur.position = monde.position_3d(pv.x, pv.y)

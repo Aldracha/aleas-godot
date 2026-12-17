@@ -1,5 +1,5 @@
 {
- "_note": "Palier 4 (proposition). NOMS PROVISOIRES : à remplacer par le lore d'Arche (Arthy).",
+ "_note": "Palier 4. Réputation par faction. NOMS PROVISOIRES : à remplacer par le lore d'Arche (Arthy). La réputation du village du Gué est celle du palier 1 (recrutement, prix de Berthe). 'actions' : ce qui fait bouger quelle réputation ; 'oppositions' : aider une faction en fâche une autre (part du gain).",
  "factions": {
   "village_gue": {
    "nom": "Village du Gué",
@@ -29,7 +29,8 @@
    "nom": "(Hors-la-loi — à définir)",
    "depart": -10,
    "oppositions": {
-    "cite_mere": -0.5
+    "cite_mere": -0.5,
+    "village_gue": -0.25
    }
   }
  },
@@ -40,5 +41,65 @@
   "longueur_min": 300,
   "objet_accorde": "Item_Doc_LaissezPasser",
   "relecture_mj": true
- }
+ },
+ "titres": [
+  [
+   -1000,
+   "Ennemi"
+  ],
+  [
+   -30,
+   "Suspect"
+  ],
+  [
+   -10,
+   "Inconnu"
+  ],
+  [
+   10,
+   "Connu"
+  ],
+  [
+   30,
+   "Estimé"
+  ],
+  [
+   60,
+   "Honoré"
+  ],
+  [
+   90,
+   "Allié"
+  ]
+ ],
+ "actions": {
+  "_note": "valeurs ajoutées à la réputation de chaque faction",
+  "abattage_village": {
+   "village_gue": -2
+  },
+  "vol": {
+   "village_gue": -5,
+   "hors_la_loi": 2
+  },
+  "commande": {
+   "guilde_marchande": 0.5
+  },
+  "commerce": {
+   "guilde_marchande": 0.3
+  },
+  "synergie": {
+   "village_gue": 3
+  },
+  "priere": {
+   "ordre_veilleurs": 1
+  },
+  "offrande": {
+   "ordre_veilleurs": 0.5
+  },
+  "heresie": {
+   "ordre_veilleurs": -20
+  }
+ },
+ "commerce_pause_s": 120,
+ "avertissement_abattage": "La première fois, un villageois prévient sans sanction."
 }

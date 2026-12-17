@@ -1,18 +1,18 @@
 {
- "_note": "Palier 4 — STRUCTURE VIDE à remplir avec le lore d'Arche (Arthy). Rien n'est inventé ici volontairement.",
+ "_note": "Palier 4. STRUCTURE à remplir avec le lore d'Arche (Arthy). La seule divinité présente est PROVISOIRE et générique, pour que la mécanique (prière, offrandes, bénédictions, voie, hérésie) se teste : son nom, ses préceptes et ses rites sont à remplacer.",
  "divinites": {
-  "exemple_a_remplacer": {
-   "nom": "",
-   "domaine": "",
+  "voix_oubliees": {
+   "_provisoire": true,
+   "nom": "Les Voix oubliées (provisoire)",
+   "domaine": "le passage, la mémoire",
    "preceptes": [],
-   "offrandes_aimees": [],
-   "benedictions": [
-    {
-     "id": "",
-     "effet": "",
-     "duree_min": 0
-    }
-   ],
+   "offrandes_aimees": {
+    "Item_Ali_Pain": "vigueur",
+    "Item_Ali_BaiesGrillees": "chaleur",
+    "Item_Ali_Chou": "main_sure",
+    "Item_Ali_Navet": "main_sure",
+    "Item_Res_Toile": "chaleur"
+   },
    "interdits": []
   }
  },
@@ -23,13 +23,50 @@
  },
  "lieux_sacres": {
   "autel_village": {
-   "x": 195,
-   "z": 262,
-   "divinites": []
+   "nom": "Autel du village",
+   "x": 217.4,
+   "z": 270.6,
+   "divinites": [
+    "voix_oubliees"
+   ]
   }
  },
  "heresie": {
   "karma": -5,
   "reputation_ordre": -20
+ },
+ "benedictions": {
+  "_note": "effets mécaniques génériques (les noms RP viendront du lore). duree_min en minutes réelles.",
+  "vigueur": {
+   "nom": "Vigueur",
+   "effet": "l'énergie revient 50 % plus vite",
+   "duree_min": 15
+  },
+  "chaleur": {
+   "nom": "Chaleur du foyer",
+   "effet": "+4 °C ressentis",
+   "duree_min": 15,
+   "chaleur": 4
+  },
+  "main_sure": {
+   "nom": "Main sûre",
+   "effet": "récolte 20 % plus efficace",
+   "duree_min": 15,
+   "force": 1.2
+  },
+  "serenite": {
+   "nom": "Sérénité",
+   "effet": "l'énergie revient 25 % plus vite",
+   "duree_min": 5
+  }
+ },
+ "priere": {
+  "une_fois_par_jour_de_jeu": true,
+  "karma": 0.5,
+  "benediction": "serenite"
+ },
+ "ferveur": {
+  "_note": "chaque prière ou offrande d'un fidèle ajoute 1 ; les bénédictions durent (1 + ferveur/50) fois plus",
+  "max": 100
  }
 }

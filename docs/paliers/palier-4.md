@@ -3,6 +3,24 @@
 **Branche** : `palier-4-cite-factions-foi`. **Dépend de** : palier 2 (maîtres) et palier 3 (en ligne, MJ).
 **Durée estimée** : 3 sessions, plus **l'écriture du lore par Arthy**, qui est le vrai chemin critique.
 
+## État au 17 décembre 2026 : réputation par faction et foi faites (45 tests dans `tests/test_palier4.gd`)
+
+- **Cinq factions** (noms provisoires) : village du Gué, cité mère, ordre des Veilleurs, guilde marchande,
+  hors-la-loi. Visibles dans la fiche personnage (K). La réputation du village reste celle du palier 1.
+- **Ce qui les fait bouger** (`donnees/p4_factions.json`, rubrique `actions`) : voler (village −5,
+  hors-la-loi +2), livrer une commande (guilde +0,5), commercer (guilde +0,3, une fois toutes les 2 minutes),
+  apprendre une synergie (village +3), prier (ordre +1), offrir (ordre +0,5), renier sa voie (ordre −20).
+  Oppositions : quand une faction gagne, celles qui s'y opposent perdent une part du gain.
+- **Arbres du village** : des bornes marquent la limite ; l'invite prévient (« arbre du village, mal vu ») ;
+  le premier arbre ne vaut qu'un avertissement ; « Mal vu » seulement sous −10 (avant : dès −1).
+- **Foi** : un autel au bord du village. Prier (une fois par jour de jeu, à genoux) ; offrir de la nourriture ;
+  bénédictions temporaires (vigueur, chaleur du foyer, main sûre, sérénité) ; suivre une voie (la ferveur allonge
+  les bénédictions) ; la renier est une hérésie.
+- **La seule divinité est provisoire** (« Les Voix oubliées ») pour que la mécanique se teste : noms, préceptes,
+  rites et interdits restent à écrire par Arthy dans `donnees/p4_foi.json`.
+- **Pas encore faits** : modes d'implication (Sécurisé : pas de foi ni de vol), la lettre, la cité et son monde
+  agrandi, la réaction des gardes.
+
 ## Objectif
 
 Terminer le parcours d'arrivée du GDD (§3) : le village-base où l'on apprend, puis **la lettre**, puis **la cité**, où le
