@@ -208,13 +208,22 @@ func eclats(pos: Vector3, couleur: Color) -> void:
 
 
 # ================================================================ constructions
+## Modèle d'une construction : le champ change selon sa culture et son stade de pousse.
+static func type_visuel(s: Dictionary) -> String:
+	if s.type == "champ" and str(s.get("culture", "")) != "":
+		return "champ_%d_%s" % [Agriculture.stade(s), s.culture]
+	return s.type
+
+
 func ajouter_structure(s: Dictionary) -> void:
 	var id := int(s.id)
 	if _structures.has(id):
+		var existant: MeshInstance3D = _structures[id].get_child(0)
+		existant.mesh = Formes.mesh(type_visuel(s))
 		return
 	var n := Node3D.new()
 	var mi := MeshInstance3D.new()
-	mi.mesh = Formes.mesh(s.type)
+	mi.mesh = Formes.mesh(type_visuel(s))
 	n.add_child(mi)
 	n.position = Vector3(float(s.x), monde.hauteur(float(s.x), float(s.z)), float(s.z))
 	n.rotation.y = float(s.angle)
@@ -222,6 +231,12 @@ func ajouter_structure(s: Dictionary) -> void:
 		_ajouter_feu(n)
 	add_child(n)
 	_structures[id] = n
+
+
+func retirer_structure(id: int) -> void:
+	if _structures.has(id):
+		_structures[id].queue_free()
+		_structures.erase(id)
 
 
 func _ajouter_feu(n: Node3D) -> void:
@@ -288,6 +303,23 @@ func _village() -> void:
 		p.rotation.y = atan2(dir.x, dir.y)
 		p.etiquette.modulate = Color("f0e0b0")
 		add_child(p)
+	# palier 2 : les maîtres, et leur poste de travail en accès libre
+	for id in Donnees.maitres.maitres:
+		var m: Dictionary = Donnees.maitres.maitres[id]
+		if not m.has("pos"):
+			continue
+		var pm := Vector2(float(m.pos[0]), float(m.pos[1]))
+		var maitre := Personnage.creer(m.get("skin", "robot_0"), m.nom)
+		maitre.position = monde.position_3d(pm.x, pm.y)
+		maitre.rotation.y = atan2(v.x - pm.x, v.y - pm.y)
+		maitre.etiquette.modulate = Color("e0d0ff")
+		add_child(maitre)
+	for p in Artisanat.postes_du_village(monde):
+		var poste := MeshInstance3D.new()
+		poste.mesh = Formes.mesh(p.type)
+		poste.position = monde.position_3d(p.x, p.z)
+		poste.rotation.y = p.angle
+		add_child(poste)
 	var veilleur := Personnage.creer("veilleur", "Le Veilleur")
 	var pv := monde.point("veilleur")
 	veilleur.position = monde.position_3d(pv.x, pv.y)

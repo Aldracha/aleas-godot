@@ -52,6 +52,7 @@ func _nouveau_jour() -> void:
 		commandes.pop_front()
 	while commandes.size() < 3:
 		_nouvelle_commande()
+	sim.agriculture.nouveau_jour(sim.pluie_du_jour)
 	for v in villageois():
 		var d: Dictionary = v.vill
 		if not d.recrute:
@@ -104,13 +105,24 @@ func villageois_de(cle: String) -> Array:
 	return villageois().filter(func(v): return v.vill.recrute and v.vill.maitre == cle)
 
 
+## Lits d'une cabane : ceux de la construction, plus les lits (meubles) posés dedans.
+func lits_de(cabane: Dictionary) -> int:
+	var n := int(Donnees.recettes.cabane.get("lits", 2))
+	var portee := float(Donnees.recettes.cabane.get("emprise", 3.0)) + 1.0
+	for s in sim.structures.values():
+		if s.type == "lit" and s.get("proprio", "") == cabane.get("proprio", "") \
+				and Vector2(s.x, s.z).distance_to(Vector2(cabane.x, cabane.z)) <= portee:
+			n += 1
+	return n
+
+
 func lits_libres(cle: String) -> Array:
 	## [id de cabane] avec au moins un lit libre
 	var res := []
 	for s in sim.structures.values():
 		if s.type == "cabane" and s.get("proprio", "") == cle:
 			var occupes := villageois().filter(func(v): return v.vill.maison == int(s.id)).size()
-			if occupes < int(Donnees.recettes.cabane.get("lits", 2)):
+			if occupes < lits_de(s):
 				res.append(int(s.id))
 	return res
 
@@ -208,9 +220,9 @@ func changer_metier(j: Dictionary, v: Dictionary, metier: String) -> String:
 func renvoyer(j: Dictionary, v: Dictionary) -> String:
 	if not v.vill.recrute or v.vill.maitre != j.cle:
 		return "Cette personne ne travaille pas pour toi."
-	for o in v.inventaire.keys():
+	for o in Inventaire.objets(v.inventaire):
 		for s in sim.reserves_de(j.cle):
-			sim.donner_a(s.contenu, o, int(v.inventaire[o]))
+			sim.transferer(v.inventaire, s.contenu, o, int(v.inventaire[o]))
 			sim.signaler_reserve(s)
 			break
 	v.inventaire = {}
@@ -255,13 +267,26 @@ func acheter(j: Dictionary, objet: String, qte: int) -> String:
 	return ""
 
 
+## Prix de vente d'objets précis (les objets à qualité valent selon leur qualité et leur usure).
+func _valeur_vente(j: Dictionary, objet: String, qte: int) -> int:
+	var unitaire := prix_vente(objet, j.reputation)
+	if not Inventaire.est_unique(objet):
+		return unitaire * qte
+	var ex := Inventaire.exemplaires(j.inventaire, objet)
+	ex.sort_custom(func(a, b): return Inventaire.rang_qualite(a.q) < Inventaire.rang_qualite(b.q) if a.q != b.q else float(a.d) < float(b.d))
+	var total := 0
+	for e in ex.slice(0, qte):
+		total += maxi(1, roundi(unitaire * Inventaire.facteur_prix(e)))
+	return total
+
+
 func vendre(j: Dictionary, objet: String, qte: int) -> String:
 	var a: Dictionary = Donnees.commerce.articles.get(objet, {})
 	if not a.get("achete", false):
 		return "Berthe n'achète pas cela."
 	if int(j.inventaire.get(objet, 0)) < qte:
 		return "Tu n'en as pas assez."
-	var total := prix_vente(objet, j.reputation) * qte
+	var total := _valeur_vente(j, objet, qte)
 	if bourse_marchande < total:
 		return "Berthe n'a plus assez d'argent aujourd'hui (il lui reste %s)." % Donnees.monnaie(bourse_marchande)
 	bourse_marchande -= total
@@ -351,15 +376,17 @@ func _travailler(v: Dictionary, res: Dictionary, pm: Vector2, ici: Vector2) -> D
 			v.derniere_action = sim.temps
 		return res
 	# récolteurs : remplir le sac, puis vider dans la réserve
+	if m.get("champs", false):
+		return _cultiver(v, res, pm, ici, reserve)
 	var charge := 0
-	for o in v.inventaire:
+	for o in Inventaire.objets(v.inventaire):
 		charge += int(v.inventaire[o])
 	if charge >= 10 and not reserve.is_empty():
 		var pr := Vector2(reserve.x, reserve.z)
 		if ici.distance_to(pr) > 2.8:
 			return _aller(v, res, pr, ici, 1.0)
-		for o in v.inventaire.keys():
-			sim.donner_a(reserve.contenu, o, int(v.inventaire[o]))
+		for o in Inventaire.objets(v.inventaire):
+			sim.transferer(v.inventaire, reserve.contenu, o, int(v.inventaire[o]))
 		v.inventaire = {}
 		sim.signaler_reserve(reserve)
 		return res
@@ -390,6 +417,54 @@ func _travailler(v: Dictionary, res: Dictionary, pm: Vector2, ici: Vector2) -> D
 			res.action = ["recolter", c[1]]
 		return res
 	return _aller(v, res, Vector2(c[2], c[3]), ici, 1.0)
+
+
+## Cultivateur (palier 2) : sur les champs de son maître, récolte ce qui est mûr (dans la réserve), sème avec
+## les graines de la réserve, et arrose ce qui ne l'a pas été aujourd'hui.
+func _cultiver(v: Dictionary, res: Dictionary, pm: Vector2, ici: Vector2, reserve: Dictionary) -> Dictionary:
+	var d: Dictionary = v.vill
+	var A: Agriculture = sim.agriculture
+	var champs := sim.structures.values().filter(func(s): return s.type == "champ" and s.get("proprio", "") == d.maitre)
+	champs.sort_custom(func(a, b): return ici.distance_to(Vector2(a.x, a.z)) < ici.distance_to(Vector2(b.x, b.z)))
+	for s in champs:
+		var tache := ""
+		var culture := ""
+		if A.est_mur(s):
+			tache = "recolter" if not reserve.is_empty() else ""
+		elif s.culture == "":
+			if not reserve.is_empty():
+				for c in A.D.cultures:
+					if int(reserve.contenu.get(A.D.cultures[c].graine, 0)) >= Agriculture.GRAINES_PAR_SEMIS and A.saison_permet(c):
+						tache = "semer"
+						culture = c
+						break
+		elif not s.arrose:
+			tache = "arroser"
+		if tache == "":
+			continue
+		var lieu := Vector2(s.x, s.z)
+		if ici.distance_to(lieu) > 3.0:
+			return _aller(v, res, lieu, ici, 2.0)
+		if sim.temps < float(d.get("prochaine_action", 0.0)):
+			return res
+		d.prochaine_action = sim.temps + float(Donnees.regles.village.cadence_villageois_s)
+		v.etat = "action"
+		v.derniere_action = sim.temps
+		match tache:
+			"recolter":
+				A.recolter(v, s, reserve.contenu)
+				sim.signaler_reserve(reserve)
+			"semer":
+				sim.transferer(reserve.contenu, v.inventaire, A.D.cultures[culture].graine, Agriculture.GRAINES_PAR_SEMIS)
+				var proprio_reel: String = s.proprio
+				s.proprio = v.cle            # le villageois sème pour son maître
+				A.semer(v, s, culture)
+				s.proprio = proprio_reel
+				sim.signaler_reserve(reserve)
+			"arroser":
+				A.arroser(v, s)
+		return res
+	return _aller_et_asseoir(v, res, pm, ici)
 
 
 func _aller(v: Dictionary, res: Dictionary, cible: Vector2, ici: Vector2, tolerance: float) -> Dictionary:

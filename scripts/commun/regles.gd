@@ -88,3 +88,24 @@ static func refus_pose(monde: Monde, structures: Array, ressource_presente: Call
 			if Vector2(x, z).distance_to(Vector2(res[2], res[3])) < r + 0.7 and ressource_presente.call(int(res[0])):
 				return "Dégage d'abord le terrain (arbre, rocher ou buisson)."
 	return ""
+
+
+const BATIMENTS_HABITES := ["cabane", "abri", "atelier"]
+
+
+## Peut-on poser un meuble ici ? (palier 2) Il se pose dans (ou tout contre) un de SES bâtiments : cabane, abri, atelier.
+## Partagé par le client (aperçu) et le serveur (qui tranche).
+static func refus_meuble(_monde: Monde, structures: Array, pos_joueur: Vector3, cle: String, x: float, z: float) -> String:
+	if Vector2(pos_joueur.x, pos_joueur.z).distance_to(Vector2(x, z)) > float(Donnees.regles.village.distance_pose_max):
+		return "Trop loin de toi."
+	var dedans := false
+	for s in structures:
+		var d := Vector2(x, z).distance_to(Vector2(float(s.x), float(s.z)))
+		if s.type in BATIMENTS_HABITES and s.get("proprio", "") == cle and d <= float(Donnees.recettes[s.type].get("emprise", 2.0)) + 1.0:
+			dedans = true
+		if s.has("objet") or s.has("ex"):
+			if d < 0.8:
+				return "Il y a déjà un meuble ici."
+	if not dedans:
+		return "Un meuble se pose dans un de tes bâtiments (cabane, abri ou atelier)."
+	return ""

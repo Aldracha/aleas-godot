@@ -10,6 +10,13 @@ const ETAT_MARCHE := 1
 const ETAT_COURSE := 2
 const ETAT_ACTION := 3
 const ETAT_ASSIS := 4
+const ETAT_SALUE := 5
+const ETAT_INCLINE := 6
+const ETAT_AGENOUILLE := 7
+const ETAT_ALLONGE := 8
+const ETAT_BRAS_CROISES := 9
+const ETAT_MONTRE := 10
+const ETAT_DANSE := 11
 
 static var _cache_mesh := {}
 static var _cache_mat := {}
@@ -27,6 +34,9 @@ var _phase := 0.0
 var _action_t := 0.0
 var _bulle_t := 0.0
 var _assis_f := 0.0
+var _allonge_f := 0.0
+var _outil: MeshInstance3D
+var objet_tenu := ""
 
 
 static func creer(skin: String, nom := "") -> Personnage:
@@ -178,6 +188,24 @@ func frapper() -> void:
 	_action_t = 0.5
 
 
+## Objet tenu dans la main droite (outil équipé) : "" pour rien.
+func tenir(objet: String) -> void:
+	if objet == objet_tenu:
+		return
+	objet_tenu = objet
+	if _outil:
+		_outil.queue_free()
+		_outil = null
+	var type: String = Donnees.objets.get(objet, {}).get("outil", "")
+	if type == "":
+		return
+	_outil = MeshInstance3D.new()
+	_outil.mesh = Formes.mesh("outil_" + type)
+	_outil.position = Vector3(0, -11, 1) * PX
+	_outil.rotation = Vector3(PI / 2.0, 0, 0)
+	bras_d.add_child(_outil)
+
+
 func _process(delta: float) -> void:
 	var vitesse := 0.0
 	match etat:
@@ -193,13 +221,16 @@ func _process(delta: float) -> void:
 	_assis_f = move_toward(_assis_f, 1.0 if etat == ETAT_ASSIS else 0.0, delta * 4.0)
 	jambe_d.rotation.x = lerpf(s, -PI / 2.0, _assis_f)
 	jambe_g.rotation.x = lerpf(-s, -PI / 2.0, _assis_f)
-	bras_d.rotation.x = -s * 0.9
-	bras_g.rotation.x = s * 0.9
+	bras_d.rotation = Vector3(-s * 0.9, 0, 0)
+	bras_g.rotation = Vector3(s * 0.9, 0, 0)
 	corps.rotation.x = 0.12 * amp if etat == ETAT_COURSE else 0.0
+	_allonge_f = move_toward(_allonge_f, 1.0 if etat == ETAT_ALLONGE else 0.0, delta * 3.0)
+	rotation.x = -PI / 2.0 * _allonge_f
 	var bas := -12.0 * PX * _assis_f
 	jambe_d.position.y = 12 * PX + bas
 	jambe_g.position.y = 12 * PX + bas
 	corps.position.y = 12 * PX + bas
+	_emote(delta)
 	if _action_t > 0.0:
 		_action_t -= delta
 		var k := 1.0 - _action_t / 0.5
@@ -210,3 +241,38 @@ func _process(delta: float) -> void:
 		_bulle_t -= delta
 		if _bulle_t <= 0.0:
 			bulle.visible = false
+
+
+## Poses des émotes (états 5 à 11), par-dessus la pose de base.
+func _emote(_delta: float) -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	match etat:
+		ETAT_SALUE:
+			bras_d.rotation = Vector3(-2.9, 0, 0.35 + sin(t * 11.0) * 0.35)
+		ETAT_INCLINE:
+			corps.rotation.x = 0.55
+			bras_d.rotation.x = 0.3
+			bras_g.rotation.x = 0.3
+		ETAT_AGENOUILLE:
+			jambe_d.rotation.x = -1.45
+			jambe_g.rotation.x = 1.2
+			var b := -5.0 * PX
+			jambe_d.position.y = 12 * PX + b
+			jambe_g.position.y = 12 * PX + b
+			corps.position.y = 12 * PX + b
+		ETAT_BRAS_CROISES:
+			bras_d.rotation = Vector3(-1.25, 0, 0.75)
+			bras_g.rotation = Vector3(-1.25, 0, -0.75)
+		ETAT_MONTRE:
+			bras_d.rotation = Vector3(-PI / 2.0, 0, 0)
+		ETAT_DANSE:
+			bras_d.rotation = Vector3(-2.6 + sin(t * 8.0) * 0.5, 0, 0.3)
+			bras_g.rotation = Vector3(-2.6 - sin(t * 8.0) * 0.5, 0, -0.3)
+			jambe_d.rotation.x = sin(t * 8.0) * 0.5
+			jambe_g.rotation.x = -sin(t * 8.0) * 0.5
+			corps.rotation.x = sin(t * 4.0) * 0.08
+		ETAT_ALLONGE:
+			jambe_d.rotation.x = 0.0
+			jambe_g.rotation.x = 0.0
+			bras_d.rotation.x = 0.0
+			bras_g.rotation.x = 0.0

@@ -34,6 +34,8 @@ var angle := 0.0
 var etat := 0
 var jauges := {"vie": 100.0, "faim": 100.0, "soif": 100.0, "energie": 100.0, "endurance": 100.0}
 var inventaire := {}
+var equipement := {}              # emplacement -> exemplaire (palier 2)
+var quetes := {}                  # synergie -> étape de la quête de maître
 var assis := false
 var veilleur_vu := false
 var seq := 0
@@ -180,6 +182,8 @@ func recevoir_perso(d: Dictionary) -> void:
 	niveaux = d.get("niveaux", {})
 	points = int(d.get("points", 0))
 	villageois = d.get("villageois", [])
+	equipement = d.get("equipement", {})
+	quetes = d.get("quetes", {})
 	perso_change.emit()
 
 
@@ -203,6 +207,11 @@ func recevoir_evenement(ev: Dictionary) -> void:
 			entamees[int(ev.id)] = int(ev.reste)
 		"structure":
 			structures[int(ev.s.id)] = ev.s
+		"structure_retiree":
+			structures.erase(int(ev.id))
+		"apparence":
+			if autres.has(int(ev.id)):
+				autres[int(ev.id)].main = ev.main
 		"dialogue":
 			if ev.qui == "Le Veilleur":
 				veilleur_vu = true
@@ -220,7 +229,7 @@ func recevoir_teleporte(p: Vector3, ack: int) -> void:
 
 func _ajouter_autre(j: Dictionary) -> void:
 	var oid := int(j.id)
-	autres[oid] = {"nom": j.nom, "skin": j.skin, "pnj": j.get("pnj", false), "tampon": [], "visible": false}
+	autres[oid] = {"nom": j.nom, "skin": j.skin, "pnj": j.get("pnj", false), "main": j.get("main", ""), "tampon": [], "visible": false}
 	joueur_arrive.emit(oid)
 
 

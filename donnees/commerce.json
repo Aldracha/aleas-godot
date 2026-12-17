@@ -1,5 +1,5 @@
 {
- "_note": "Marchande du village. prix = prix de base en pièces de bronze ; vend = la marchande en vend ; achete = elle en rachète. Les prix réels dépendent de la réputation.",
+ "_note": "Marchande du village. prix = prix de base en pièces de bronze ; vend = la marchande en vend ; achete = elle en rachète. Les prix réels dépendent de la réputation. Objets à qualité : le prix suit la qualité et l'usure.",
  "bourse_marchande_par_jour": 250,
  "articles": {
   "Item_Res_Bois": {
@@ -43,6 +43,70 @@
   "Item_Out_HacheFer": {
    "prix": 70,
    "vend": true
+  },
+  "Item_Gra_Seigle": {
+   "prix": 2,
+   "vend": true
+  },
+  "Item_Gra_Lin": {
+   "prix": 2,
+   "vend": true
+  },
+  "Item_Gra_Chou": {
+   "prix": 3,
+   "vend": true
+  },
+  "Item_Gra_Navet": {
+   "prix": 3,
+   "vend": true
+  },
+  "Item_Res_Planche": {
+   "prix": 4,
+   "achete": true
+  },
+  "Item_Res_Toile": {
+   "prix": 8,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Res_Seigle": {
+   "prix": 3,
+   "achete": true
+  },
+  "Item_Ali_Chou": {
+   "prix": 5,
+   "achete": true
+  },
+  "Item_Ali_Navet": {
+   "prix": 4,
+   "achete": true
+  },
+  "Item_Out_Seau": {
+   "prix": 18,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Out_Pioche": {
+   "prix": 20,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Out_Faucille": {
+   "prix": 14,
+   "achete": true
+  },
+  "Item_Vet_TuniqueToile": {
+   "prix": 26,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Vet_Braies": {
+   "prix": 18,
+   "achete": true
+  },
+  "Item_Vet_Chaperon": {
+   "prix": 12,
+   "achete": true
   }
  }
 }
