@@ -1,6 +1,12 @@
 # Palier 3 : en ligne (serveur hébergé, comptes, outils des MJ)
 
 **Branche** : `palier-3-en-ligne`. **Dépend de** : phase 0 (déjà validée : serveur Godot, WebSocket, Nakama).
+
+## État au 17 décembre 2026 : le mode MJ est fait (40 tests dans `tests/test_palier3.gd`)
+
+Commandes `/mj …` et panneau F10, rôles « mj » (raconter) et « test » (régler les personnages), journal d'audit.
+Mode d'emploi : `docs/mode-mj.md`. Le reste du palier (serveur loué, Docker, persistance PostgreSQL, rôles attachés
+aux comptes Nakama, console web des MJ) attend le choix du serveur.
 **Durée estimée** : 2 sessions, plus une soirée de mise en place avec Cédric (achat du serveur et du nom de domaine).
 
 ## Objectif

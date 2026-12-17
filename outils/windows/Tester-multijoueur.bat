@@ -3,7 +3,7 @@ rem Aleas - test multijoueur sur un seul PC :
 rem   1 serveur (fenetre noire "Serveur Aleas" : la fermer arrete tout),
 rem   3 robots connectes par le reseau, 2 fenetres de joueur cote a cote.
 cd /d "%~dp0"
-start "Serveur Aleas" Aleas.console.exe --headless -- --serveur
+start "Serveur Aleas" Aleas.console.exe --headless -- --serveur --mj "Jehan,Mahaut" --mj-test
 timeout /t 3 /nobreak >nul
 start "Robot Aubin" /min Aleas.console.exe --headless -- --robot --nom Aubin
 start "Robot Douce" /min Aleas.console.exe --headless -- --robot --nom Douce

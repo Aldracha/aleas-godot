@@ -49,6 +49,7 @@ func demarrer_local(pseudo: String, skin: String, robots := 0, sauvegarde := "us
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	_creer_simulation(sauvegarde)
 	_preparer_client(pseudo, skin, false)
+	simulation.admin.role_pour_tous = "test"     # en solo, tout est permis pour tester
 	simulation.ajouter_joueur(1, pseudo, skin, false, "", options)
 	for i in robots:
 		simulation.ajouter_robot()

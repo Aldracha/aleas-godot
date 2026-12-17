@@ -1,51 +1,246 @@
 class_name AdminMJ
 extends RefCounted
-## PALIER 3 — squelette (non branché). Rôles (joueur, mj, admin), commandes /mj, journal d'audit.
-## Règle du GDD §8.3 : un MJ ne crée pas de monnaie et ne modifie pas les statistiques en direct.
-## Plan : docs/paliers/palier-3.md
+## PALIER 3 — mode MJ : commandes « /mj … » (chat, ou panneau F10), rôles et journal d'audit.
+## Deux rôles au-dessus du joueur :
+##   - mj : raconter (saison, météo, heure, température, annonces, téléportation). Règle du GDD §8.3 : un MJ ne crée
+##     ni monnaie ni objets et ne modifie pas les statistiques des personnages.
+##   - test : en plus, régler les personnages pour tester (âge, talents, objets, réputation, jauges, bourse).
+##     À réserver aux serveurs de test.
+## Qui a quel rôle : en solo, tout le monde est « test » ; sur un serveur, la ligne de commande le dit
+## (--mj "Nom1,Nom2", --mj-test, --mj-tous). Avec les comptes Nakama (suite du palier 3), le rôle viendra du compte.
 
+const RANGS := {"joueur": 0, "mj": 1, "test": 2}
 const COMMANDES := {
-	"annonce": {"role": "mj", "aide": "/mj annonce <texte> : message à tous les joueurs"},
-	"teleporter": {"role": "mj", "aide": "/mj teleporter <x> <z> : se déplacer (le MJ seulement, jamais un joueur)"},
-	"evenement": {"role": "mj", "aide": "/mj evenement <id> : déclencher un événement préparé"},
-	"sanction": {"role": "mj", "aide": "/mj sanction <nom> <muet|expulser> <minutes> <motif>"},
-	"journal": {"role": "mj", "aide": "/mj journal <nom> : 20 dernières actions notables du personnage"},
-	"meteo": {"role": "admin", "aide": "/mj meteo <type> : forcer la météo (palier 5)"},
+	"aide": ["mj", "/mj aide : cette liste"],
+	"qui": ["mj", "/mj qui : les personnages présents et où ils sont"],
+	"annonce": ["mj", "/mj annonce <texte> : message à tous les joueurs"],
+	"tp": ["mj", "/mj tp <x> <z>  ou  /mj tp <nom> : te déplacer"],
+	"convoquer": ["mj", "/mj convoquer <nom> : faire venir quelqu'un près de toi"],
+	"heure": ["mj", "/mj heure <0-24> : avancer jusqu'à cette heure"],
+	"jour": ["mj", "/mj jour [n] : passer au matin suivant (n fois) : cultures, péremption, repas des villageois"],
+	"saison": ["mj", "/mj saison <printemps|ete|automne|hiver> : avancer le calendrier jusqu'à cette saison"],
+	"meteo": ["mj", "/mj meteo <beau|nuageux|pluie|orage|brouillard|neige|blizzard|auto>"],
+	"temperature": ["mj", "/mj temperature <°C|auto> : imposer la température de l'air"],
+	"age": ["test", "/mj age <nom|moi> <années> : âge d'un joueur ou d'un villageois"],
+	"talent": ["test", "/mj talent <nom|moi> <talent> <niveau> : donne le talent et fixe son niveau"],
+	"points": ["test", "/mj points <nom|moi> <n> : points de talent"],
+	"reputation": ["test", "/mj reputation <nom|moi> <faction> <valeur> : village_gue, cite_mere, ordre_veilleurs, guilde_marchande, hors_la_loi"],
+	"karma": ["test", "/mj karma <nom|moi> <valeur>"],
+	"jauge": ["test", "/mj jauge <nom|moi> <vie|faim|soif|energie> <valeur>"],
+	"bourse": ["test", "/mj bourse <nom|moi> <bronze>"],
+	"donner": ["test", "/mj donner <nom|moi> <objet> [quantité] [qualité] : ex. /mj donner moi hache de pierre 1 belle"],
 }
 
 var sim: Simulation
-var audit: Array = []      # [{temps, auteur, commande, args, resultat}] -> PostgreSQL au palier 3
+var roles := {}          # pseudo en minuscules -> rôle (donné par la ligne de commande du serveur)
+var role_pour_tous := "" # "test" en solo, ou avec --mj-tous
+var audit: Array = []    # [{temps, auteur, commande, resultat}] -> base de données au palier 3
 
 
 func _init(p_sim: Simulation) -> void:
 	sim = p_sim
 
 
-## Rôle d'un personnage. À FAIRE : lire les métadonnées du compte Nakama (vérifiées côté serveur, jamais fournies par le client).
-func role(_j: Dictionary) -> String:
-	return "joueur"
+## Règle les rôles depuis la ligne de commande du serveur : --mj "Nom1,Nom2" [--mj-test] [--mj-tous]
+func configurer(noms: String, avec_test: bool, tous: bool) -> void:
+	for n in noms.split(",", false):
+		roles[n.strip_edges().to_lower()] = "test" if avec_test else "mj"
+	if tous:
+		role_pour_tous = "test"
 
 
-## Appelé par Simulation._chat quand le texte commence par « /mj ». Renvoie le message à afficher à l'auteur.
+## Rôle d'un personnage (jamais fourni par le client).
+func role(j: Dictionary) -> String:
+	if j.get("pnj", false) or j.get("robot", false):
+		return "joueur"
+	var r: String = roles.get(str(j.get("pseudo", "")).to_lower(), "joueur")
+	if RANGS[role_pour_tous if role_pour_tous != "" else "joueur"] > RANGS[r]:
+		r = role_pour_tous
+	return r
+
+
+static func autorise(role_joueur: String, requis: String) -> bool:
+	return int(RANGS.get(role_joueur, 0)) >= int(RANGS.get(requis, 99))
+
+
+## Exécute « /mj … ». Renvoie le texte de réponse (affiché à l'auteur seulement).
 func executer(j: Dictionary, texte: String) -> String:
-	var mots := texte.strip_edges().split(" ", false)
-	var cmd := mots[1] if mots.size() > 1 else "aide"
-	var entree := {"temps": sim.temps, "auteur": j.get("cle", ""), "commande": cmd, "args": mots.slice(2)}
-	if not COMMANDES.has(cmd):
-		entree.resultat = "inconnue"
-		audit.append(entree)
-		return "Commandes : " + ", ".join(COMMANDES.keys())
-	var requis: String = COMMANDES[cmd].role
-	if not _autorise(role(j), requis):
-		entree.resultat = "refusée"
-		audit.append(entree)
-		sim.journal.emit("commande MJ refusée : %s a tenté /mj %s" % [j.get("pseudo", "?"), cmd])
-		return "Tu n'as pas le droit d'utiliser cette commande."
-	entree.resultat = "à implémenter"
-	audit.append(entree)
-	return "À implémenter (palier 3)."
+	var mots := Array(texte.strip_edges().split(" ", false))
+	if not mots.is_empty() and mots[0] in ["/mj", "mj"]:
+		mots.pop_front()
+	var cmd: String = str(mots.pop_front()).to_lower() if not mots.is_empty() else "aide"
+	var mon_role := role(j)
+	var reponse := ""
+	if mon_role == "joueur":
+		reponse = "Le mode MJ est réservé aux maîtres du jeu."
+	elif not COMMANDES.has(cmd):
+		reponse = "Commande inconnue. /mj aide pour la liste."
+	elif not autorise(mon_role, COMMANDES[cmd][0]):
+		reponse = "Cette commande est réservée aux serveurs de test (rôle « test »)."
+	else:
+		reponse = _faire(j, cmd, mots)
+	audit.append({"temps": sim.temps, "auteur": j.get("pseudo", "?"), "commande": cmd + " " + " ".join(mots), "resultat": reponse})
+	sim.journal.emit("[MJ] %s : /mj %s %s -> %s" % [j.get("pseudo", "?"), cmd, " ".join(mots), reponse])
+	return reponse
 
 
-static func _autorise(role_joueur: String, requis: String) -> bool:
-	var rang := {"joueur": 0, "mj": 1, "admin": 2}
-	return int(rang.get(role_joueur, 0)) >= int(rang.get(requis, 2))
+func _faire(j: Dictionary, cmd: String, a: Array) -> String:
+	match cmd:
+		"aide":
+			var lignes := []
+			for c in COMMANDES:
+				if autorise(role(j), COMMANDES[c][0]):
+					lignes.append(COMMANDES[c][1])
+			return "Rôle : %s.\n%s" % [role(j), "\n".join(lignes)]
+		"qui":
+			var l := []
+			for p in sim.joueurs.values():
+				l.append("%s%s (%d, %d), %d ans" % [p.pseudo, " [villageois]" if p.get("pnj", false) else (" [robot]" if p.robot else ""),
+					int(p.pos.x), int(p.pos.z), int(sim.vie.age(p))])
+			return ", ".join(l)
+		"annonce":
+			if a.is_empty():
+				return COMMANDES.annonce[1]
+			for p in sim.joueurs.values():
+				sim._message(p, "Annonce : " + " ".join(a), "voix")
+			return "Annonce envoyée."
+		"tp":
+			if a.size() >= 2 and str(a[0]).is_valid_float() and str(a[1]).is_valid_float():
+				return _teleporter(j, Vector2(float(a[0]), float(a[1])))
+			var c := cible(j, a)
+			return "Personne de ce nom." if c.is_empty() else _teleporter(j, Vector2(c.pos.x + 1.5, c.pos.z))
+		"convoquer":
+			var c := cible(j, a)
+			if c.is_empty() or c.get("pnj", false):
+				return "Personne de ce nom."
+			_teleporter(c, Vector2(j.pos.x + 1.5, j.pos.z))
+			sim._message(c, "Un maître du jeu t'a fait venir.", "info")
+			return "%s est près de toi." % c.pseudo
+		"heure":
+			if a.is_empty() or not str(a[0]).is_valid_float():
+				return COMMANDES.heure[1]
+			var h := fposmod(float(a[0]), 24.0)
+			var D := float(sim.R.duree_jour)
+			var ecart := fposmod(h - Regles.heure(sim.temps, D), 24.0)
+			sim.temps += ecart / 24.0 * D
+			return "Il est %02d:%02d." % [int(h), int(fmod(h, 1.0) * 60)]
+		"jour":
+			var n := clampi(int(a[0]) if not a.is_empty() and str(a[0]).is_valid_int() else 1, 1, 30)
+			var D := float(sim.R.duree_jour)
+			for i in n:
+				var jour := Regles.jour(sim.temps, D)
+				sim.temps = (jour * 24.0 - 8.0 + 6.05) / 24.0 * D
+				sim.village.chaque_seconde()
+			return "Matin du jour %d." % Regles.jour(sim.temps, D)
+		"saison":
+			if a.is_empty() or not str(a[0]) in Calendrier.ORDRE:
+				return COMMANDES.saison[1]
+			sim.decalage_jours += Calendrier.ecart_vers(sim.jours_calendrier(), str(a[0]))
+			return "Nous voici : %s." % Calendrier.texte(sim.jours_calendrier())
+		"meteo":
+			if a.is_empty():
+				return COMMANDES.meteo[1]
+			var err := sim.meteo.forcer(str(a[0]).to_lower())
+			if err != "":
+				return err
+			sim.meteo.entretenir()
+			return "Météo : %s%s." % [sim.meteo.nom().to_lower(), " (naturelle)" if sim.meteo.forcee == "" else " (imposée)"]
+		"temperature":
+			if a.is_empty():
+				return COMMANDES.temperature[1]
+			if str(a[0]) == "auto":
+				sim.meteo.temperature_forcee = Meteo.PAS_DE_FORCAGE
+				return "Température naturelle."
+			if not str(a[0]).is_valid_float():
+				return COMMANDES.temperature[1]
+			sim.meteo.temperature_forcee = float(a[0])
+			return "Température de l'air imposée : %d °C." % int(float(a[0]))
+		"age":
+			var c := cible(j, a)
+			if c.is_empty() or a.size() < 2 or not str(a[1]).is_valid_float():
+				return COMMANDES.age[1]
+			sim.vie.definir_age(c, clampf(float(a[1]), 1.0, 120.0))
+			sim.vie.verifier(c)
+			return "%s a maintenant %d ans." % [c.pseudo, int(sim.vie.age(c))]
+		"talent":
+			var c := cible(j, a)
+			if c.is_empty() or a.size() < 3 or not Donnees.talents.has(str(a[1])) or not str(a[2]).is_valid_float():
+				return COMMANDES.talent[1]
+			if not str(a[1]) in c.talents:
+				c.talents.append(str(a[1]))
+			c.niveaux[str(a[1])] = clampf(float(a[2]), 0.0, 100.0)
+			return "%s : %s au niveau %d." % [c.pseudo, Donnees.nom_talent(str(a[1])), int(float(a[2]))]
+		"points":
+			var c := cible(j, a)
+			if c.is_empty() or a.size() < 2 or not str(a[1]).is_valid_int():
+				return COMMANDES.points[1]
+			c.points = maxi(0, int(a[1]))
+			return "%s : %d points de talent." % [c.pseudo, c.points]
+		"reputation":
+			var c := cible(j, a)
+			if c.is_empty() or a.size() < 3 or not sim.factions.existe(str(a[1])) or not str(a[2]).is_valid_float():
+				return COMMANDES.reputation[1]
+			sim.factions.modifier(c, str(a[1]), float(a[2]) - sim.factions.reputation(c, str(a[1])), false)
+			return "%s : %s à %d (%s)." % [c.pseudo, sim.factions.nom(str(a[1])), int(sim.factions.reputation(c, str(a[1]))), sim.factions.titre(c, str(a[1]))]
+		"karma":
+			var c := cible(j, a)
+			if c.is_empty() or a.size() < 2 or not str(a[1]).is_valid_float():
+				return COMMANDES.karma[1]
+			c.karma = clampf(float(a[1]), -100.0, 100.0)
+			return "%s : karma %d." % [c.pseudo, int(c.karma)]
+		"jauge":
+			var c := cible(j, a)
+			if c.is_empty() or a.size() < 3 or not str(a[1]) in ["vie", "faim", "soif", "energie"] or not str(a[2]).is_valid_float():
+				return COMMANDES.jauge[1]
+			c.jauges[str(a[1])] = clampf(float(a[2]), 0.0, 100.0)
+			return "%s : %s à %d." % [c.pseudo, str(a[1]), int(float(a[2]))]
+		"bourse":
+			var c := cible(j, a)
+			if c.is_empty() or a.size() < 2 or not str(a[1]).is_valid_int():
+				return COMMANDES.bourse[1]
+			c.bourse = maxi(0, int(a[1]))
+			return "%s : %s." % [c.pseudo, Donnees.monnaie(c.bourse)]
+		"donner":
+			var c := cible(j, a)
+			if c.is_empty() or a.size() < 2:
+				return COMMANDES.donner[1]
+			var reste := a.slice(1)
+			var qualite := "correcte"
+			if str(reste.back()).to_lower() in Donnees.qualite.niveaux:
+				qualite = str(reste.pop_back()).to_lower()
+			var qte := 1
+			if reste.size() > 1 and str(reste.back()).is_valid_int():
+				qte = clampi(int(reste.pop_back()), 1, 999)
+			var objet := Donnees.objet_par_nom(" ".join(reste))
+			if objet == "":
+				return "Objet inconnu : « %s »." % " ".join(reste)
+			sim.donner_a(c.inventaire, objet, qte, qualite)
+			return "%s reçoit %d %s%s." % [c.pseudo, qte, Donnees.nom_objet(objet).to_lower(), " (%s)" % Donnees.nom_qualite(qualite).to_lower() if Inventaire.est_unique(objet) else ""]
+	return "?"
+
+
+## Personnage visé : « moi », ou un nom (joueur ou villageois), en entier ou en début de nom s'il n'y a pas d'ambiguïté.
+func cible(j: Dictionary, a: Array) -> Dictionary:
+	if a.is_empty():
+		return {}
+	var n := str(a[0]).to_lower()
+	if n == "moi":
+		return j
+	var trouves := []
+	for p in sim.joueurs.values():
+		var pseudo := str(p.pseudo).to_lower()
+		if pseudo == n:
+			return p
+		if pseudo.begins_with(n):
+			trouves.append(p)
+	return trouves[0] if trouves.size() == 1 else {}
+
+
+func _teleporter(p: Dictionary, ou: Vector2) -> String:
+	var t := sim.monde.taille * sim.monde.espacement
+	ou = Vector2(clampf(ou.x, 6.0, t - 6.0), clampf(ou.y, 6.0, t - 6.0))
+	p.pos = sim.monde.position_3d(ou.x, ou.y)
+	p.entrees.clear()
+	if not p.robot:
+		sim.reseau.vers(p.id, "s_teleporte", [p.pos, p.dernier_seq])
+	return "Te voilà en (%d, %d)." % [int(ou.x), int(ou.y)]

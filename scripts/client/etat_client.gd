@@ -44,6 +44,7 @@ var facteur_endurance := 1.0
 var reputations := {}             # palier 4 : faction -> valeur
 var foi := {}                     # palier 4 : {voie, ferveur, derniere_priere}
 var benedictions := {}            # palier 4 : id -> secondes restantes
+var role := "joueur"              # palier 3 : joueur, mj ou test (mode MJ, touche F10)
 signal climat_change
 var assis := false
 var veilleur_vu := false
@@ -201,6 +202,7 @@ func recevoir_perso(d: Dictionary) -> void:
 	reputations = d.get("reputations", {})
 	foi = d.get("foi", {})
 	benedictions = d.get("benedictions", {})
+	role = str(d.get("role", "joueur"))
 	perso_change.emit()
 
 
