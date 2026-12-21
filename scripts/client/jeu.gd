@@ -27,7 +27,9 @@ var _cons_angle := 0.0
 var _cons_pos := Vector2.ZERO
 var _cons_ok := false
 var _meuble_uid := -1          # mode construction pour poser un meuble (palier 2) : _construction == "meuble"
-const NOMS_POSTES := {"etabli": "l'établi", "billot": "le billot", "metier_tisser": "le métier à tisser", "atelier": "l'atelier"}
+const NOMS_POSTES := {"etabli": "l'établi", "billot": "le billot", "metier_tisser": "le métier à tisser", "atelier": "l'atelier",
+	"table_architecte": "la table d'architecte"}
+var architecte: Architecte          # éditeur de plans ouvert (table d'architecte, ou agrandir un bâtiment)
 
 
 func _ready() -> void:
@@ -164,7 +166,7 @@ func _process(delta: float) -> void:
 
 func _entrees(delta: float) -> void:
 	var dir := Vector2.ZERO
-	var bloque := hud.chat_ouvert() or hud.dialogue_ouvert()
+	var bloque := hud.chat_ouvert() or hud.dialogue_ouvert() or architecte != null
 	if not bloque:
 		dir = Vector2(Input.get_axis("gauche", "droite"), Input.get_axis("reculer", "avancer"))
 		if hud.joystick and hud.joystick.direction.length() > 0.1:
@@ -214,7 +216,7 @@ func _camera(delta: float) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if hud.chat_ouvert():
+	if hud.chat_ouvert() or architecte != null:
 		return
 	if e.is_action_pressed("parler"):
 		hud.ouvrir_chat()
@@ -304,7 +306,8 @@ func _chercher_interaction() -> void:
 	for p_pub in Artisanat.postes_du_village(monde):
 		var d_p := ici.distance_to(Vector2(p_pub.x, p_pub.z))
 		if d_p < A.portee_station:
-			candidats.append([d_p + 0.3, ["poste", p_pub.type, "[E] Travailler à %s du village" % NOMS_POSTES[p_pub.type]]])
+			var lib_p: String = "[E] Dessiner un plan (table d'architecte)" if p_pub.type == "table_architecte" else "[E] Travailler à %s du village" % NOMS_POSTES[p_pub.type]
+			candidats.append([d_p + 0.3, ["poste", p_pub.type, lib_p]])
 	for s in etat.structures.values():
 		var d_s := ici.distance_to(Vector2(s.x, s.z))
 		var emprise := float(Donnees.recettes.get(s.type, {}).get("emprise", 0.6))
@@ -394,7 +397,10 @@ func _interagir() -> void:
 		Reseau.action_ext("examiner", [_interaction[1]])
 		return
 	if _interaction[0] == "poste":
-		hud.ouvrir_poste(_interaction[1])
+		if _interaction[1] == "table_architecte":
+			ouvrir_architecte({})
+		else:
+			hud.ouvrir_poste(_interaction[1])
 		return
 	Reseau.action(_interaction[0], _interaction[1])
 	if _interaction[0] in ["recolter", "boire"]:
@@ -405,12 +411,27 @@ func _interagir() -> void:
 				etat.angle = atan2(rp.x - etat.pos.x, rp.z - etat.pos.z)
 
 
+## L'éditeur de plans : vide (table d'architecte) ou sur un de ses bâtiments (agrandir, modifier).
+func ouvrir_architecte(s: Dictionary) -> void:
+	if architecte != null:
+		return
+	hud.fermer_panneau()
+	hud._dialogue.visible = false
+	architecte = Architecte.new()
+	add_child(architecte)
+	if s.is_empty():
+		architecte.ouvrir_dessin(etat)
+	else:
+		architecte.ouvrir_agrandir(etat, s)
+	architecte.ferme.connect(func(): architecte = null)
+
+
 # ================================================================ construction (aperçu)
 func _entrer_construction(recette: String) -> void:
 	_construction = recette
 	_cons_angle = _cam_yaw + PI
 	if recette.begins_with("plan:"):
-		visuel.fantome_plan(recette.substr(5))
+		visuel.fantome_plan(recette.substr(5), Chantiers.resoudre({"inventaire": etat.inventaire}, recette.substr(5)))
 		hud.toast("Pose le plan : molette ou A/R pour tourner d'un quart de tour, E ou clic pour poser le chantier, Échap pour annuler.")
 		return
 	visuel.fantome(Donnees.recettes[recette].place)
@@ -480,7 +501,10 @@ var _cons_r := 0
 
 
 func _maj_pose_plan(plan: String) -> void:
-	var P: Dictionary = Donnees.construction.plans[plan]
+	var P := Chantiers.resoudre({"inventaire": etat.inventaire}, plan)
+	if P.is_empty():
+		_sortir_construction()
+		return
 	_cons_r = posmod(roundi((_cons_angle - PI) / (PI / 2.0)), 4)
 	var s := {"x": 0.0, "z": 0.0, "r": _cons_r, "w": P.w, "d": P.d}
 	var avant := Vector2(-sin(_cam_yaw), -cos(_cam_yaw))
@@ -488,10 +512,10 @@ func _maj_pose_plan(plan: String) -> void:
 	_cons_pos = Vector2(roundf(p.x), roundf(p.y))           # sur la grille de 1 m
 	s.x = _cons_pos.x
 	s.z = _cons_pos.y
-	var f := visuel.fantome_plan(plan)
+	var f := visuel.fantome_plan(plan, P)
 	f.position = Vector3(_cons_pos.x, Batiments.base_y(monde, s), _cons_pos.y)
 	f.rotation.y = Batiments.theta(s)
-	var raison := Batiments.refus_plan(monde, etat.structures.values(), func(id): return not etat.epuisees.has(id), etat.pos, plan, _cons_pos.x, _cons_pos.y, _cons_r)
+	var raison := Batiments.refus_plan(monde, etat.structures.values(), func(id): return not etat.epuisees.has(id), etat.pos, P, _cons_pos.x, _cons_pos.y, _cons_r)
 	_cons_ok = raison == ""
 	visuel.fantome_valide(_cons_ok)
 	hud.invite(("[E] Poser le chantier : %s   ·   molette : tourner   ·   Échap : annuler" % P.nom) if _cons_ok else raison)
@@ -531,6 +555,9 @@ func _sur_evenement(ev: Dictionary) -> void:
 				_autres[int(ev.par)].frapper()
 		"structure":
 			visuel.ajouter_structure(ev.s)
+		"architecte":
+			if etat.structures.has(int(ev.id)):
+				ouvrir_architecte(etat.structures[int(ev.id)])
 		"structure_retiree":
 			visuel.retirer_structure(int(ev.id))
 		"apparence":
@@ -653,6 +680,17 @@ func _commande_capture(cmd: String) -> void:
 					if a[5] == "fini":
 						sp.type = "batiment"
 				sim_p.maj_structure(sp)
+			elif cmd == "ARCHITECTE":
+				Architecte.brouillon = {}
+				ouvrir_architecte({})
+			elif cmd.begins_with("ARCHI_POSE:"):
+				# capture : ARCHI_POSE:type:i:j:c (c = -1 : la case)
+				var a2: PackedStringArray = cmd.split(":")
+				architecte.poser_ici(int(a2[2]), int(a2[3]), int(a2[4]), a2[1])
+			elif cmd.begins_with("ARCHI_ETAGE:"):
+				architecte.etage = int(cmd.substr(12))
+				architecte._maj_boutons()
+				architecte._changer()
 			elif cmd == "FP":
 				basculer_vue(true)
 			elif cmd == "DEDANS":

@@ -1,7 +1,9 @@
 # Construction
 
-Phase A faite le 21 décembre 2026 : plans tout faits, chantiers, ouvriers PNJ, murs et étages.
-Tests : `tests/test_construction.gd` (78 vérifications) et la partie « Construction » de `tests/test_client.gd`.
+Phases A, B et C faites le 21 décembre 2026 : plans tout faits et dessinés, chantiers, ouvriers PNJ, murs et
+étages, agrandissements, chemin des villageois autour des murs.
+Tests : `tests/test_construction.gd` (121 vérifications) et les parties « Construction » et « Éditeur de plans » de
+`tests/test_client.gd`.
 
 ## Décisions (Cédric et Arthy, 21 décembre)
 - **Pas de blocs à la Minecraft** : des **modules** (pans de mur, planchers, toits, pignons, escaliers…).
@@ -63,12 +65,44 @@ plus vite. Tout se règle dans `reglages` : `facteur_duree` (4 aujourd'hui), les
 
 **MJ** : `/mj chantier` (état), `/mj chantier avancer 50`, `/mj chantier materiaux`, `/mj chantier finir`.
 
+## Phase C : la table d'architecte et l'objet Plan
+- La **table d'architecte** est au village, près des maîtres. Avec E, on ouvre l'**éditeur** :
+  - vue de dessus, un étage à la fois (rez-de-chaussée, étages 1 et 2), 6 x 6 cases au plus ;
+  - clic gauche pour poser le module choisi : un sol au milieu d'une case, un mur sur un côté ; clic droit pour
+    effacer ; R pour tourner un escalier ou une échelle ;
+  - **toit automatique** à deux pans (chaume ou tuiles, faîtage est-ouest ou nord-sud) sur l'étage du haut, qui doit
+    former un rectangle (la cage d'escalier compte) ;
+  - aperçu 3D, bilan des matériaux et des heures, liste des erreurs.
+- **Règles** (`Batiments.erreurs_plan`, communes à l'éditeur et au serveur) :
+  - un mur borde un sol ; un plancher a quelque chose en dessous ;
+  - un escalier laisse le vide au-dessus ; une échelle monte par une trappe ;
+  - un toit couvre des sols ; deux modules ne se superposent pas ;
+  - il faut au moins une porte au rez-de-chaussée.
+- **Talent** : sans **Architecture**, un plan reste simple (un niveau, 6 cases au plus). Architecture demande
+  Intellect 4 (GDD v0.3).
+- **Coût** : 1 toile par plan. Le plan devient un **objet** du sac. Il se pose (Tab > Plans), se donne et s'échange ;
+  on peut le poser plusieurs fois.
+
+## Phase B : agrandir ou modifier un bâtiment
+- E sur un de ses bâtiments finis > « Agrandir ou modifier… » ouvre le même éditeur sur le bâtiment.
+  - « + ouest / est / nord / sud » ajoute une rangée de cases ; on pose de nouvelles pièces, un étage, une porte à la
+    place d'un mur…
+  - Ce qui est déjà bâti et reste dans le plan est **gardé**, y compris les pans de toit et les pignons qui ne
+    changent pas. Ce qu'on retire est **démoli** (matériaux perdus).
+  - Le bâtiment repasse en chantier pour le neuf.
+- Refus si le terrain monte au-dessus du sol fini (l'extension serait enterrée), s'il descend trop, s'il est humide,
+  ou si une autre construction ou un arbre gêne.
+
+## Chemin des villageois
+Les murs arrêtent aussi les villageois. Quand un bâtiment barre la ligne droite, ils calculent un chemin qui le
+contourne et passe par les portes (`Batiments.chemin` : recherche A* de Godot sur une grille de 25 cm, refaite
+toutes les 4 secondes au plus).
+
 ## Limites connues (à traiter ensuite)
-- **Les villageois passent à travers les murs** : il leur manque la recherche de chemin. Les murs n'arrêtent que les
-  joueurs.
-- **Pas d'objet « Plan »** : les plans sont pour l'instant connus de tous. L'objet Plan viendra avec l'atelier
-  d'architecte (phase C).
-- **Pas de démolition**, pas de réparation des bâtiments.
+- **Pas de démolition complète** ni de réparation (on démolit des modules en modifiant le plan).
+- **Toit automatique seulement** : pas de toit en L ni à quatre pans, pas de toit sur un étage inférieur plus
+  large que celui du dessus.
+- **Plans dessinés** : sur la version web, le dessin fonctionne aussi, mais la grille est petite sur téléphone.
 - **Modèles provisoires**, dessinés par le code (`scripts/client/formes_batiments.gd`). Un modèle Blender du même
   nom pourra les remplacer.
 - **Les sols suivent le point le plus haut du terrain** : sur une pente, le soubassement de pierre se voit.

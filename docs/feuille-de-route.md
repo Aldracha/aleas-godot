@@ -22,7 +22,7 @@ chaque plan liste les « points d'accroche » à modifier.
 | 8 | `palier-8-application-compagnon` | Application téléphone de gestion à distance (GDD §17.2) | 3, 7 |
 | **fait le 21/12** | `attributs-et-skins` | GDD v0.3 : 7 attributs (`docs/attributs.md`), panthéon, 10 points de talent ; skins personnelles en multijoueur (`docs/skins.md`) | 5 |
 | **fait le 21/12** | `construction` | Phase A : modules (murs, fenêtres, portes, chaume, tuiles, sols, escalier, échelle), plans tout faits, chantiers, ouvriers PNJ hors connexion, murs et étages (`docs/construction.md`). Aussi : dévotion par divinité, vue à la première personne (V) | attributs |
-| suivant | `construction-b-c` | B : agrandissements à la Palia ; C : atelier d'architecte et objet Plan ; chemin des villageois autour des murs | construction |
+| **fait le 21/12** | `construction-b-c` | B : agrandir ou modifier ses bâtiments ; C : table d'architecte, éditeur de plans, objet Plan ; chemin des villageois autour des murs | construction |
 | fusionnée le 21/12 | `piste-art` | Guide pour Arthy : gabarit de skin annoté, formats Blender et Godot, conventions, liste des besoins | — |
 
 ## Pourquoi cet ordre (et ce que je change par rapport au GDD)

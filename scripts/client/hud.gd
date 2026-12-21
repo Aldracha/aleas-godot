@@ -548,6 +548,13 @@ func _remplir_sac() -> void:
 				fermer_panneau()
 				construire.emit(r)])
 	_titre("Plans (chantier : on dépose les matériaux, puis on bâtit, avec ses ouvriers)")
+	for e in Inventaire.exemplaires(etat.inventaire, "Item_Plan"):
+		var ref := "u:%d" % int(e.u)
+		var b := Batiments.bilan(e.plan)
+		_ligne("%s — environ %d h de travail (plan dessiné, dans ton sac)" % [Inventaire.decrire(e), roundi(float(b.travail) * float(Donnees.construction.reglages.facteur_duree))],
+			[["Poser…", func():
+				fermer_panneau()
+				construire.emit("plan:" + ref)]])
 	for pid in Donnees.construction.plans:
 		var P: Dictionary = Donnees.construction.plans[pid]
 		var mats := []

@@ -304,7 +304,7 @@ func _ajouter_batiment(s: Dictionary) -> void:
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		l.pixel_size = 0.012
 		l.outline_size = 8
-		l.position = Vector3(0, 3.0 * float(Donnees.construction.plans.get(s.plan, {}).get("etages", 1)) + 2.4, 0)
+		l.position = Vector3(0, 3.0 * float(s.get("etages", Donnees.construction.plans.get(s.plan, {}).get("etages", 1))) + 2.4, 0)
 		n.add_child(l)
 	add_child(n)
 	_structures[id] = n
@@ -338,8 +338,7 @@ func masquer_dessus(id: int, etage: int) -> void:
 
 
 ## Le fantôme d'un plan entier, pour le poser.
-func fantome_plan(plan: String) -> MeshInstance3D:
-	var P: Dictionary = Donnees.construction.plans[plan]
+func fantome_plan(plan: String, P: Dictionary) -> MeshInstance3D:
 	var f := fantome("feu_de_camp")
 	var cle := "plan_" + plan
 	if not Formes._cache.has(cle):
