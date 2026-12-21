@@ -114,7 +114,7 @@ func appliquer(j: Dictionary) -> void:
 			J.energie = maxf(0.0, J.energie - float(E.froid.energie_par_minute) / 60.0)
 			J.faim = maxf(0.0, J.faim - float(g.faim_par_minute) * (float(E.froid.faim_x) - 1.0) / 60.0)
 			if s == "froid_extreme":
-				J.vie = maxf(0.0, J.vie - float(E.froid_extreme.vie_par_minute) / 60.0)
+				J.vie = maxf(0.0, J.vie - float(E.froid_extreme.vie_par_minute) / 60.0 * maxf(0.3, Attributs.facteur(j, "constitution_froid", "constitution")))
 		"chaud":
 			J.soif = maxf(0.0, J.soif - float(g.soif_par_minute) * (float(E.chaud.soif_x) - 1.0) / 60.0)
 	if s != avant and s != "":

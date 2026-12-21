@@ -47,7 +47,7 @@
   "_note": "Portées en mètres. chuchotement_visible : à cette distance, on voit que quelqu'un chuchote sans entendre quoi."
  },
  "talents": {
-  "points_depart": 8,
+  "points_depart": 10,
   "minutes_par_point": 20,
   "plafond_sans_talent": 9,
   "gain_par_action": 0.3,

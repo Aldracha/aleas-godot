@@ -24,6 +24,7 @@ const COMMANDES := {
 	"age": ["test", "/mj age <nom|moi> <années> : âge d'un joueur ou d'un villageois"],
 	"talent": ["test", "/mj talent <nom|moi> <talent> <niveau> : donne le talent et fixe son niveau"],
 	"points": ["test", "/mj points <nom|moi> <n> : points de talent"],
+	"attribut": ["test", "/mj attribut <nom|moi> [attribut] [niveau] [progrès %] : sans attribut, affiche les 7 ; ex. /mj attribut moi force 6 50"],
 	"reputation": ["test", "/mj reputation <nom|moi> <faction> <valeur> : village_gue, cite_mere, ordre_veilleurs, guilde_marchande, hors_la_loi"],
 	"karma": ["test", "/mj karma <nom|moi> <valeur>"],
 	"jauge": ["test", "/mj jauge <nom|moi> <vie|faim|soif|energie> <valeur>"],
@@ -170,6 +171,26 @@ func _faire(j: Dictionary, cmd: String, a: Array) -> String:
 				c.talents.append(str(a[1]))
 			c.niveaux[str(a[1])] = clampf(float(a[2]), 0.0, 100.0)
 			return "%s : %s au niveau %d." % [c.pseudo, Donnees.nom_talent(str(a[1])), int(float(a[2]))]
+		"attribut":
+			var c := cible(j, a)
+			if c.is_empty() or not c.has("attributs"):
+				return COMMANDES.attribut[1]
+			if a.size() < 2:
+				var l := []
+				for id in Attributs.ORDRE:
+					var at: Dictionary = c.attributs[id]
+					l.append("%s %d (%d %%, base %d%s)" % [Donnees.attributs.liste[id].court, int(at.n), roundi(float(at.p) * 100.0), int(at.b),
+						"" if Attributs.effectif(c, id) == int(at.n) else ", effectif %d" % Attributs.effectif(c, id)])
+				return "%s — %s — total %d/%d." % [c.pseudo, ", ".join(l), Attributs.total(c), int(Donnees.attributs.plafond_total)]
+			var id := _attribut(str(a[1]))
+			if id == "" or a.size() < 3 or not str(a[2]).is_valid_int():
+				return COMMANDES.attribut[1]
+			var at: Dictionary = c.attributs[id]
+			at.n = clampi(int(a[2]), int(Donnees.attributs.creation.minimum), int(Donnees.attributs.creation.maximum))
+			at.b = mini(int(at.b), int(at.n))
+			at.p = clampf(float(a[3]) / 100.0, 0.0, 0.999) if a.size() > 3 and str(a[3]).is_valid_float() else 0.0
+			return "%s : %s à %d (%d %%). (Le plafond collectif de %d ne s'applique pas aux commandes MJ.)" % [c.pseudo, Donnees.attributs.liste[id].nom,
+				int(at.n), roundi(float(at.p) * 100.0), int(Donnees.attributs.plafond_total)]
 		"points":
 			var c := cible(j, a)
 			if c.is_empty() or a.size() < 2 or not str(a[1]).is_valid_int():
@@ -244,3 +265,13 @@ func _teleporter(p: Dictionary, ou: Vector2) -> String:
 	if not p.robot:
 		sim.reseau.vers(p.id, "s_teleporte", [p.pos, p.dernier_seq])
 	return "Te voilà en (%d, %d)." % [int(ou.x), int(ou.y)]
+
+
+## Attribut désigné par son identifiant, son nom ou son abréviation (force, Force, FOR…).
+func _attribut(t: String) -> String:
+	t = t.to_lower()
+	for id in Attributs.ORDRE:
+		var def: Dictionary = Donnees.attributs.liste[id]
+		if t == id or t == str(def.nom).to_lower() or t == str(def.court).to_lower():
+			return id
+	return ""

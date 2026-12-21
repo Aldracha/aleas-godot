@@ -20,7 +20,9 @@ chaque plan liste les « points d'accroche » à modifier.
 | 6 | `palier-6-faune-chasse-combat` | Animaux, chasse, pêche, cuir, combat simple selon le mode, brigands | 4, 5 |
 | 7 | `palier-7-economie-sociale` | Échange entre joueurs, guildes, courrier RP, cartographie et routes, territoires et vassalité | 3, 4 |
 | 8 | `palier-8-application-compagnon` | Application téléphone de gestion à distance (GDD §17.2) | 3, 7 |
-| en parallèle | `piste-art` | Guide pour Arthy : gabarit de skin annoté, formats Blender et Godot, conventions, liste des besoins | — |
+| **fait le 21/12** | `attributs-et-skins` | GDD v0.3 : 7 attributs (`docs/attributs.md`), panthéon, 10 points de talent ; skins personnelles en multijoueur (`docs/skins.md`) | 5 |
+| suivant | `construction` | Chantiers par plan, ouvriers PNJ, modules sur grille de 2 m (`docs/construction.md`) | attributs |
+| fusionnée le 21/12 | `piste-art` | Guide pour Arthy : gabarit de skin annoté, formats Blender et Godot, conventions, liste des besoins | — |
 
 ## Pourquoi cet ordre (et ce que je change par rapport au GDD)
 

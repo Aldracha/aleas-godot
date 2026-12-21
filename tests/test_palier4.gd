@@ -129,8 +129,8 @@ func _offrandes() -> void:
 func _voie() -> void:
 	titre("Suivre une voie : la ferveur allonge les bénédictions ; renoncer = hérésie")
 	var j := joueur(1, "Fidele", _autel() + Vector2(2.0, 0))
-	ok("Suivre la voie (divinité provisoire)", sim.foi.suivre(j, "voix_oubliees") == "" and j.foi.voie == "voix_oubliees")
-	ok("Une seule voie à la fois", sim.foi.suivre(j, "voix_oubliees") != "")
+	ok("Suivre la voie (Prima)", sim.foi.suivre(j, "prima") == "" and j.foi.voie == "prima")
+	ok("Une seule voie à la fois", sim.foi.suivre(j, "prima") != "")
 	ok("Voie inconnue : refus", sim.foi.suivre(j, "_note") != "")
 	for k in 10:
 		sim.donner_a(j.inventaire, "Item_Ali_Pain", 1)
@@ -151,7 +151,7 @@ func _sauvegarde() -> void:
 	sim.ajouter_joueur(1, "Memoire", "voyageur")
 	var j: Dictionary = sim.joueurs[1]
 	sim.factions.modifier(j, "guilde_marchande", 15.0)
-	sim.foi.suivre(j, "voix_oubliees")
+	sim.foi.suivre(j, "prima")
 	sim.foi.benir(j, "chaleur")
 	j.avertissements.abattage = true
 	sim.retirer_joueur(1)
@@ -160,7 +160,7 @@ func _sauvegarde() -> void:
 	sim.ajouter_joueur(1, "Memoire", "voyageur")
 	j = sim.joueurs[1]
 	ok("Réputation de la guilde", sim.factions.reputation(j, "guilde_marchande") == 15.0)
-	ok("Voie suivie", j.foi.voie == "voix_oubliees")
+	ok("Voie suivie", j.foi.voie == "prima")
 	ok("Bénédiction en cours", sim.foi.active(j, "chaleur"))
 	ok("L'avertissement des arbres n'est donné qu'une fois", j.avertissements.get("abattage", false))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(chemin))

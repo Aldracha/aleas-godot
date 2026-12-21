@@ -41,6 +41,8 @@ var temperature: Array = []       # [air, ressentie, sensation] pour son personn
 var age := 25
 var age_tranche := ""
 var facteur_endurance := 1.0
+var facteur_vitesse := 1.0        # Agilité : le serveur envoie le facteur, la prédiction utilise le même
+var attributs: Dictionary = {}
 var reputations := {}             # palier 4 : faction -> valeur
 var foi := {}                     # palier 4 : {voie, ferveur, derniere_priere}
 var benedictions := {}            # palier 4 : id -> secondes restantes
@@ -101,7 +103,7 @@ func pas_local(dir: Vector2, course: bool) -> Array:
 		dir = dir.normalized()
 	var course_eff: bool = course and jauges.endurance > 0.0
 	pos_precedente = pos
-	pos = Regles.deplacer(monde, R, pos, dir, course_eff)
+	pos = Regles.deplacer(monde, R, pos, dir, course_eff, facteur_vitesse)
 	if dir.length_squared() > 0.01:
 		angle = atan2(dir.x, dir.y)
 		assis = false
@@ -130,7 +132,7 @@ func recevoir_instantane(data: PackedFloat32Array) -> void:
 	var endu := float(data[6])
 	for e in en_attente:
 		var course_eff: bool = e[2] and endu > 0.0
-		p = Regles.deplacer(monde, R, p, e[1], course_eff)
+		p = Regles.deplacer(monde, R, p, e[1], course_eff, facteur_vitesse)
 	var ecart := p.distance_to(pos)
 	if ecart > 0.02:
 		corrections += 1
@@ -199,6 +201,8 @@ func recevoir_perso(d: Dictionary) -> void:
 	age = int(d.get("age", 25))
 	age_tranche = str(d.get("age_tranche", ""))
 	facteur_endurance = float(d.get("facteur_endurance", 1.0))
+	facteur_vitesse = float(d.get("facteur_vitesse", 1.0))
+	attributs = d.get("attributs", attributs)
 	reputations = d.get("reputations", {})
 	foi = d.get("foi", {})
 	benedictions = d.get("benedictions", {})

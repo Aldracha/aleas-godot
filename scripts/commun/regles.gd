@@ -8,13 +8,13 @@ const PAS := 1.0 / 20.0   # un pas de simulation (= un tick serveur)
 
 ## Fait avancer un personnage d'un pas. `dir` est la direction voulue dans le plan (x, z), longueur <= 1.
 ## Retourne la nouvelle position au sol.
-static func deplacer(monde: Monde, r: Dictionary, pos: Vector3, dir: Vector2, course: bool) -> Vector3:
+static func deplacer(monde: Monde, r: Dictionary, pos: Vector3, dir: Vector2, course: bool, facteur_vitesse := 1.0) -> Vector3:
 	if dir.length_squared() > 1.0:
 		dir = dir.normalized()
 	if dir.length_squared() < 0.0001:
 		return monde.position_3d(pos.x, pos.z)
 	var d: Dictionary = r.deplacement
-	var vitesse: float = d.vitesse_course if course else d.vitesse_marche
+	var vitesse: float = (d.vitesse_course if course else d.vitesse_marche) * facteur_vitesse
 	var prof := monde.profondeur_eau(pos.x, pos.z)
 	if prof > float(d.profondeur_gue):
 		vitesse *= float(d.facteur_eau_peu_profonde)

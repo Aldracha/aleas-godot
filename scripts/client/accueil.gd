@@ -3,7 +3,6 @@ extends Control
 ##   godot --headless -- --serveur [--port 9080]                       serveur dédié
 ##   godot --headless -- --robot --adresse ws://hote:9080 --nom Aubin   client robot (tests de charge)
 
-const SKINS := ["voyageur", "voyageuse", "robot_0", "robot_1", "robot_2", "robot_3"]
 
 var _pseudo: LineEdit
 var _adresse: LineEdit
@@ -14,6 +13,13 @@ var _robots: SpinBox
 var _skin: OptionButton
 var _age: SpinBox
 var _statut: Label
+var _info_skin: Label
+var _catalogue: Array = []          # skins proposées : [{id, nom, source, erreur?}]
+var _apercu_vp: SubViewport
+var _apercu: Personnage
+var _spins_attributs := {}          # attribut -> SpinBox
+var _reste_attributs: Label
+var _desc_attribut: Label
 
 
 func _ready() -> void:
@@ -29,12 +35,17 @@ func _ready() -> void:
 		return
 	_construire_interface()
 	if args.has("skin"):
-		_skin.selected = max(0, SKINS.find(str(args.skin)))
+		_selectionner_skin(str(args.skin))
 	if args.has("nom"):
 		_pseudo.text = str(args.nom)
 	if args.has("rejoindre"):   # connexion directe : --rejoindre ws://127.0.0.1:9080 --nom Jehan [--skin voyageuse]
 		_adresse.text = str(args.rejoindre)
 		_rejoindre.call_deferred()
+		return
+	if args.has("capture-accueil"):   # capture d'écran de l'accueil (tests) : --capture-accueil fichier.png
+		await get_tree().create_timer(2.5).timeout
+		get_viewport().get_texture().get_image().save_png(str(args["capture-accueil"]))
+		get_tree().quit()
 		return
 	if args.has("demo"):        # démarrage direct (tests, captures d'écran)
 		_pseudo.text = str(args.get("nom", "Jehan"))
@@ -91,7 +102,13 @@ func _lancer_robot(adresse: String, nom: String) -> void:
 			elif ev.t == "refus":
 				refus[ev.texte] = refus.get(ev.texte, 0) + 1
 			elif ev.t == "identite":
-				print("[robot %s] apprend le nom : %s" % [nom, ev.nom])))
+				print("[robot %s] apprend le nom : %s" % [nom, ev.nom])
+			elif ev.t == "arrivee" and Skins.est_perso(str(ev.skin)):
+				Skins.texture(str(ev.skin)))
+		for a in e.autres.values():
+			if Skins.est_perso(str(a.skin)):
+				Skins.texture(str(a.skin)))
+	Skins.a_la_reception(func(id: String, t: Texture2D): print("[robot %s] skin reçue %s (%d px)" % [nom, id, t.get_width()]))
 	Reseau.tricheur = _arguments().has("tricheur")
 	var args := _arguments()
 	var jeton := ""
@@ -109,7 +126,11 @@ func _lancer_robot(adresse: String, nom: String) -> void:
 		print("[robot %s] compte Nakama ouvert" % nom)
 	if args.has("jeton-falsifie"):
 		jeton = jeton.left(jeton.length() - 6) + "AAAAAA" if jeton != "" else "faux.jeton.signe"
-	Reseau.rejoindre(adresse, nom, "robot_%d" % (hash(nom) % 4), true, jeton)
+	var options := {}
+	if args.has("skin-png"):     # test : envoyer une skin perso au serveur
+		options["skin_png"] = FileAccess.get_file_as_bytes(str(args["skin-png"]))
+		print("[robot %s] envoie sa skin (%d octets)" % [nom, options.skin_png.size()])
+	Reseau.rejoindre(adresse, nom, "robot_%d" % (hash(nom) % 4), true, jeton, options)
 	var duree := float(_arguments().get("duree", 0))
 	if duree > 0:
 		get_tree().create_timer(duree).timeout.connect(func():
@@ -150,43 +171,90 @@ func _construire_interface() -> void:
 	fond.color = Color("1b1f1a")
 	fond.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(fond)
+	var defil := ScrollContainer.new()
+	defil.set_anchors_preset(Control.PRESET_FULL_RECT)
+	defil.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(defil)
 	var centre := CenterContainer.new()
-	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(centre)
-	var boite := VBoxContainer.new()
-	boite.custom_minimum_size = Vector2(420, 0)
-	boite.add_theme_constant_override("separation", 10)
-	centre.add_child(boite)
+	centre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	centre.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	defil.add_child(centre)
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", 10)
+	centre.add_child(page)
 
 	var titre := Label.new()
 	titre.text = "ALÉAS"
-	titre.add_theme_font_size_override("font_size", 56)
+	titre.add_theme_font_size_override("font_size", 40)
 	titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	boite.add_child(titre)
+	page.add_child(titre)
 	var sous := Label.new()
-	sous.text = "Prototype de phase 0 — « Ce jeu ne raconte pas une histoire, il raconte la vôtre. »"
-	sous.autowrap_mode = TextServer.AUTOWRAP_WORD
+	sous.text = "« Ce jeu ne raconte pas une histoire, il raconte la vôtre. »"
 	sous.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sous.modulate = Color(1, 1, 1, 0.7)
-	boite.add_child(sous)
+	page.add_child(sous)
 
-	_pseudo = _champ(boite, "Nom de ton personnage", "Jehan")
+	var colonnes := HBoxContainer.new()
+	colonnes.add_theme_constant_override("separation", 28)
+	page.add_child(colonnes)
+	var perso := VBoxContainer.new()
+	perso.custom_minimum_size = Vector2(430, 0)
+	perso.add_theme_constant_override("separation", 8)
+	colonnes.add_child(perso)
+	var jouer := VBoxContainer.new()
+	jouer.custom_minimum_size = Vector2(400, 0)
+	jouer.add_theme_constant_override("separation", 8)
+	colonnes.add_child(jouer)
+
+	# ---- colonne de gauche : le personnage
+	_entete(perso, "Ton personnage")
+	_pseudo = _champ(perso, "Nom", "Jehan")
+	perso.add_child(_etiquette("Apparence"))
+	var ligne_skin := HBoxContainer.new()
+	perso.add_child(ligne_skin)
+	var choix_skin := VBoxContainer.new()
+	choix_skin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ligne_skin.add_child(choix_skin)
 	_skin = OptionButton.new()
-	for s in ["Voyageur", "Voyageuse", "Bûcheron", "Herboriste", "Pêcheur", "Tisserande"]:
-		_skin.add_item(s)
-	boite.add_child(_etiquette("Apparence (skin provisoire)"))
-	boite.add_child(_skin)
+	_skin.item_selected.connect(func(_i): _maj_apercu())
+	choix_skin.add_child(_skin)
+	_info_skin = _etiquette("")
+	_info_skin.add_theme_font_size_override("font_size", 11)
+	choix_skin.add_child(_info_skin)
+	var boutons_skin := HBoxContainer.new()
+	choix_skin.add_child(boutons_skin)
+	if not OS.has_feature("web"):
+		var ouvrir := Button.new()
+		ouvrir.text = "Dossier des skins"
+		ouvrir.tooltip_text = "Dépose tes PNG (64 x 64, ou HD 128/256) dans ce dossier, puis « Recharger »."
+		ouvrir.pressed.connect(func(): OS.shell_open(Skins.creer_dossier_utilisateur()))
+		boutons_skin.add_child(ouvrir)
+	var recharger := Button.new()
+	recharger.text = "Recharger"
+	recharger.pressed.connect(_remplir_skins)
+	boutons_skin.add_child(recharger)
+	ligne_skin.add_child(_creer_apercu())
+	_remplir_skins()
+	get_window().files_dropped.connect(_skin_deposee)
+
 	_age = SpinBox.new()
 	_age.min_value = 15
 	_age.max_value = 60
 	_age.value = 25
 	_age.suffix = "ans"
-	boite.add_child(_etiquette("Âge du personnage à sa création (il vieillit avec les saisons)"))
-	boite.add_child(_age)
+	var ligne_age := HBoxContainer.new()
+	var lab_age := _etiquette("Âge à la création (il vieillit avec les saisons)")
+	lab_age.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ligne_age.add_child(lab_age)
+	ligne_age.add_child(_age)
+	perso.add_child(ligne_age)
+	_construire_attributs(perso)
 
-	boite.add_child(_etiquette("Jouer seul : le monde tourne dans ton navigateur, avec des robots pour voisins"))
+	# ---- colonne de droite : jouer
+	_entete(jouer, "Jouer")
+	jouer.add_child(_etiquette("Seul : le monde tourne sur ta machine, avec des robots pour voisins"))
 	var ligne := HBoxContainer.new()
-	boite.add_child(ligne)
+	jouer.add_child(ligne)
 	_robots = SpinBox.new()
 	_robots.min_value = 0
 	_robots.max_value = 15
@@ -200,10 +268,10 @@ func _construire_interface() -> void:
 	solo.pressed.connect(_jouer_local)
 	ligne.add_child(solo)
 
-	_adresse = _champ(boite, "Rejoindre un serveur (ws:// en local, wss:// en ligne)", "ws://127.0.0.1:%d" % Reseau.PORT)
+	_adresse = _champ(jouer, "Rejoindre un serveur (ws:// en local, wss:// en ligne)", "ws://127.0.0.1:%d" % Reseau.PORT)
 	var compte := HBoxContainer.new()
-	boite.add_child(_etiquette("Compte (seulement si le serveur l'exige) : e-mail, mot de passe, service de comptes"))
-	boite.add_child(compte)
+	jouer.add_child(_etiquette("Compte (seulement si le serveur l'exige) : e-mail, mot de passe, service de comptes"))
+	jouer.add_child(compte)
 	_email = LineEdit.new()
 	_email.placeholder_text = "e-mail"
 	_email.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -215,27 +283,202 @@ func _construire_interface() -> void:
 	compte.add_child(_mdp)
 	_nakama = LineEdit.new()
 	_nakama.text = "http://127.0.0.1:7350"
-	boite.add_child(_nakama)
+	jouer.add_child(_nakama)
 	var rej := Button.new()
 	rej.text = "Rejoindre"
 	rej.pressed.connect(_rejoindre)
-	boite.add_child(rej)
+	jouer.add_child(rej)
 	if OS.has_feature("pc"):
 		var heb := Button.new()
 		heb.text = "Héberger une partie sur ce PC (port %d)" % Reseau.PORT
 		heb.pressed.connect(_heberger)
-		boite.add_child(heb)
+		jouer.add_child(heb)
 
 	_statut = Label.new()
 	_statut.autowrap_mode = TextServer.AUTOWRAP_WORD
 	_statut.modulate = Color("e8c070")
-	boite.add_child(_statut)
+	jouer.add_child(_statut)
 	var aide := Label.new()
-	aide.text = "ZQSD : marcher · Maj : courir · E : interagir · Tab : sac, fabrication, construction · K : personnage et talents · C : s'asseoir · clic droit glissé ou A/R : caméra · molette : zoom · Entrée : parler (/ch chuchoter, /c crier, /me action) · F3 : performances"
+	aide.text = "ZQSD : marcher · Maj : courir · E : interagir · Tab : sac, fabrication, construction · K : personnage, attributs et talents · C : s'asseoir · G : émotes · clic droit glissé ou A/R : caméra · molette : zoom · Entrée : parler (/ch chuchoter, /c crier, /me action) · F3 : performances"
 	aide.autowrap_mode = TextServer.AUTOWRAP_WORD
 	aide.modulate = Color(1, 1, 1, 0.5)
 	aide.add_theme_font_size_override("font_size", 12)
-	boite.add_child(aide)
+	jouer.add_child(aide)
+
+
+func _entete(parent: Control, t: String) -> void:
+	var l := Label.new()
+	l.text = t
+	l.add_theme_font_size_override("font_size", 20)
+	l.modulate = Color("e8d8a8")
+	parent.add_child(l)
+
+
+# ---------------------------------------------------------------- attributs (GDD v0.3 §2.3.1)
+func _construire_attributs(parent: Control) -> void:
+	var C: Dictionary = Donnees.attributs.creation
+	_entete(parent, "Attributs")
+	_reste_attributs = _etiquette("")
+	parent.add_child(_reste_attributs)
+	var grille := GridContainer.new()
+	grille.columns = 4
+	grille.add_theme_constant_override("h_separation", 10)
+	grille.add_theme_constant_override("v_separation", 4)
+	parent.add_child(grille)
+	for id in Attributs.ORDRE:
+		var def: Dictionary = Donnees.attributs.liste[id]
+		var nom := Label.new()
+		nom.text = def.nom
+		nom.custom_minimum_size.x = 110
+		nom.tooltip_text = def.description
+		nom.mouse_filter = Control.MOUSE_FILTER_PASS
+		grille.add_child(nom)
+		var sb := SpinBox.new()
+		sb.min_value = int(C.minimum)
+		sb.max_value = int(C.maximum)
+		sb.value = int(C.defaut[id])
+		sb.tooltip_text = def.description
+		sb.value_changed.connect(_attribut_change.bind(id))
+		sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sb.focus_entered.connect(func(): _desc_attribut.text = "%s : %s" % [def.nom, def.description])
+		sb.mouse_entered.connect(func(): _desc_attribut.text = "%s : %s" % [def.nom, def.description])
+		grille.add_child(sb)
+		_spins_attributs[id] = sb
+	_desc_attribut = _etiquette("Survole un attribut pour savoir à quoi il sert.")
+	_desc_attribut.add_theme_font_size_override("font_size", 12)
+	_desc_attribut.custom_minimum_size.y = 34
+	parent.add_child(_desc_attribut)
+	var note := _etiquette("Ensuite, aucun point gratuit : les attributs montent par la pratique et baissent sans entretien (jamais sous ces valeurs de départ).")
+	note.add_theme_font_size_override("font_size", 11)
+	parent.add_child(note)
+	_attribut_change(0.0, "")
+
+
+func _total_attributs() -> int:
+	var t := 0
+	for id in _spins_attributs:
+		t += int(_spins_attributs[id].value)
+	return t
+
+
+func _attribut_change(valeur: float, id: String) -> void:
+	var capital := int(Donnees.attributs.creation.capital_total)
+	if id != "" and _total_attributs() > capital:
+		_spins_attributs[id].set_value_no_signal(valeur - (_total_attributs() - capital))
+	var reste := capital - _total_attributs()
+	_reste_attributs.text = "%d point%s à répartir sur %d (chaque attribut de %d à %d)" % [reste, "s" if reste > 1 else "", capital,
+		int(Donnees.attributs.creation.minimum), int(Donnees.attributs.creation.maximum)]
+	_reste_attributs.modulate = Color("e8c070") if reste > 0 else Color(1, 1, 1, 0.75)
+
+
+func _repartition() -> Dictionary:
+	var r := {}
+	for id in _spins_attributs:
+		r[id] = int(_spins_attributs[id].value)
+	var arg := str(_arguments().get("attributs", ""))     # tests : --attributs force:6,agilite:2,…
+	for paire in arg.split(",", false):
+		var kv := paire.split(":")
+		if kv.size() == 2 and r.has(kv[0]):
+			r[kv[0]] = int(kv[1])
+	return r
+
+
+# ---------------------------------------------------------------- skins
+func _remplir_skins() -> void:
+	var avant := _skin_choisie() if _skin and _skin.item_count > 0 else ""
+	_catalogue = Skins.catalogue()
+	_skin.clear()
+	for i in _catalogue.size():
+		var e: Dictionary = _catalogue[i]
+		_skin.add_item(e.nom if e.get("erreur", "") == "" else "%s — refusée" % e.nom)
+		_skin.set_item_disabled(i, e.id == "")
+	var choisi := _catalogue.map(func(e): return e.id).find(avant) if avant != "" else -1
+	if choisi < 0 or _skin.is_item_disabled(choisi):
+		choisi = 0
+	_skin.selected = choisi
+	var n_perso := _catalogue.filter(func(e): return e.source != "jeu").size()
+	_info_skin.text = "%d skin%s perso trouvée%s%s" % [n_perso, "s" if n_perso > 1 else "", "s" if n_perso > 1 else "",
+		"" if OS.has_feature("web") else " · glisse un PNG sur la fenêtre pour l'ajouter"]
+	_maj_apercu()
+
+
+func _skin_choisie() -> String:
+	if _catalogue.is_empty() or _skin.selected < 0:
+		return "voyageur"
+	return str(_catalogue[_skin.selected].id)
+
+
+func _selectionner_skin(id: String) -> void:
+	var i := _catalogue.map(func(e): return e.id).find(id)
+	if i >= 0:
+		_skin.selected = i
+		_maj_apercu()
+
+
+## Glisser-déposer un PNG sur l'accueil : il est copié dans le dossier des skins et choisi.
+func _skin_deposee(fichiers: PackedStringArray) -> void:
+	for f in fichiers:
+		if not f.to_lower().ends_with(".png"):
+			continue
+		var png := FileAccess.get_file_as_bytes(f)
+		var v := Skins.verifier(png)
+		if v[0] == "":
+			_statut.text = "Skin refusée : %s." % v[1]
+			continue
+		Skins.creer_dossier_utilisateur()
+		var dest := Skins.DOSSIER_UTILISATEUR.path_join(f.get_file())
+		var sortie := FileAccess.open(dest, FileAccess.WRITE)
+		if sortie:
+			sortie.store_buffer(png)
+			sortie.close()
+		_remplir_skins()
+		_selectionner_skin(v[0])
+		_statut.text = "Skin ajoutée : %s." % f.get_file()
+
+
+func _creer_apercu() -> Control:
+	var cadre := SubViewportContainer.new()
+	cadre.custom_minimum_size = Vector2(120, 150)
+	cadre.stretch = true
+	var vp := SubViewport.new()
+	vp.own_world_3d = true
+	vp.transparent_bg = true
+	cadre.add_child(vp)
+	var cam := Camera3D.new()
+	cam.position = Vector3(0, 1.15, 3.1)
+	cam.fov = 40
+	vp.add_child(cam)
+	cam.look_at_from_position(cam.position, Vector3(0, 0.95, 0))
+	var soleil := DirectionalLight3D.new()
+	soleil.rotation_degrees = Vector3(-35, 25, 0)
+	vp.add_child(soleil)
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_CLEAR_COLOR
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color(0.75, 0.75, 0.8)
+	env.environment.ambient_light_energy = 0.7
+	vp.add_child(env)
+	_apercu_vp = vp
+	return cadre
+
+
+func _maj_apercu() -> void:
+	if _apercu_vp == null:
+		return
+	if _apercu and is_instance_valid(_apercu):
+		_apercu.queue_free()
+	_apercu = Personnage.creer(_skin_choisie(), "")
+	_apercu.etiquette.visible = false
+	_apercu_vp.add_child(_apercu)
+	var e: Dictionary = _catalogue[_skin.selected] if _skin.selected >= 0 and _skin.selected < _catalogue.size() else {}
+	if e.get("erreur", "") != "":
+		_info_skin.text = "%s : %s" % [e.nom, e.erreur]
+
+
+func _process(delta: float) -> void:
+	if _apercu and is_instance_valid(_apercu):
+		_apercu.rotation.y += delta * 0.8
 
 
 func _champ(parent: Control, titre: String, valeur: String) -> LineEdit:
@@ -259,11 +502,11 @@ func _options() -> Dictionary:
 	var age := int(_age.value) if _age else 25
 	if _arguments().has("age"):
 		age = int(_arguments().age)
-	return {"age": age}
-
-
-func _skin_choisie() -> String:
-	return SKINS[_skin.selected]
+	var o := {"age": age, "attributs": _repartition()}
+	var skin := _skin_choisie()
+	if Skins.est_perso(skin) and Skins.octets.has(skin):
+		o["skin_png"] = Skins.octets[skin]       # le serveur la vérifie et la transmet aux autres joueurs
+	return o
 
 
 func _jouer_local() -> void:

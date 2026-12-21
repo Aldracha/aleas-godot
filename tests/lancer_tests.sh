@@ -15,6 +15,7 @@ lancer "Scénario du palier 1"          "timeout 300 godot --headless res://test
 lancer "Palier 2 (équipement, artisanat, cultures)" "timeout 300 godot --headless res://tests/test_palier2.tscn" "^PALIER2"
 lancer "Palier 3 (mode MJ)" "timeout 300 godot --headless res://tests/test_palier3.tscn" "^PALIER3"
 lancer "Palier 4 (factions, foi)" "timeout 300 godot --headless res://tests/test_palier4.tscn" "^PALIER4"
+lancer "Attributs, panthéon, skins (GDD v0.3)" "timeout 300 godot --headless res://tests/test_attributs.tscn" "^ATTRIBUTS"
 lancer "Palier 5 (saisons, météo, température, âge)" "timeout 300 godot --headless res://tests/test_palier5.tscn" "^PALIER5"
 lancer "Interface (partie jouée)"      "timeout 300 godot --headless res://tests/test_client.tscn" "^CLIENT"
 if [ "$1" != "--rapide" ]; then

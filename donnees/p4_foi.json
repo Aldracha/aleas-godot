@@ -1,72 +1,245 @@
 {
- "_note": "Palier 4. STRUCTURE à remplir avec le lore d'Arche (Arthy). La seule divinité présente est PROVISOIRE et générique, pour que la mécanique (prière, offrandes, bénédictions, voie, hérésie) se teste : son nom, ses préceptes et ses rites sont à remplacer.",
- "divinites": {
-  "voix_oubliees": {
-   "_provisoire": true,
-   "nom": "Les Voix oubliées (provisoire)",
-   "domaine": "le passage, la mémoire",
-   "preceptes": [],
-   "offrandes_aimees": {
-    "Item_Ali_Pain": "vigueur",
-    "Item_Ali_BaiesGrillees": "chaleur",
-    "Item_Ali_Chou": "main_sure",
-    "Item_Ali_Navet": "main_sure",
-    "Item_Res_Toile": "chaleur"
-   },
-   "interdits": []
-  }
- },
- "veilleurs": {
-  "role": "Gardiens mystiques, accueillent les réincarnés (GDD §1.5, §3)",
-  "hierarchie": [],
-  "rites": []
- },
- "lieux_sacres": {
-  "autel_village": {
-   "nom": "Autel du village",
-   "x": 217.4,
-   "z": 270.6,
-   "divinites": [
-    "voix_oubliees"
-   ]
-  }
- },
- "heresie": {
-  "karma": -5,
-  "reputation_ordre": -20
- },
- "benedictions": {
-  "_note": "effets mécaniques génériques (les noms RP viendront du lore). duree_min en minutes réelles.",
-  "vigueur": {
-   "nom": "Vigueur",
-   "effet": "l'énergie revient 50 % plus vite",
-   "duree_min": 15
+  "_note": "Palier 4, panthéon du GDD v0.3 (Arthy). Noms et épithètes : GDD. Domaines : déduits des épithètes et des artefacts de chaque divinité (À VALIDER par Arthy). Offrandes aimées : PROVISOIRES, choisies parmi les objets qui existent déjà en jeu pour que la mécanique se teste. Une offrande donne une bénédiction ; les bénédictions 'attribut' ajoutent +1 à la valeur EFFECTIVE d'un attribut (GDD §2.3.1 : valeur permanente / valeur effective).",
+  "divinites": {
+    "prima": {
+      "nom": "Prima, La Première",
+      "court": "Prima",
+      "epithete": "La Première",
+      "domaine": "l'origine, la mort et le retour",
+      "_domaine_a_valider": true,
+      "preceptes": [],
+      "offrandes_aimees": {
+        "Item_Res_Pierre": "serenite"
+      },
+      "_offrandes_provisoires": true,
+      "interdits": []
+    },
+    "aslak": {
+      "nom": "Aslak, Le Fortuné",
+      "court": "Aslak",
+      "epithete": "Le Fortuné",
+      "domaine": "la chance, les pactes et la fortune",
+      "_domaine_a_valider": true,
+      "preceptes": [],
+      "offrandes_aimees": {
+        "Item_Ali_Baies": "faconde"
+      },
+      "_offrandes_provisoires": true,
+      "interdits": []
+    },
+    "llinden": {
+      "nom": "Llinden, Le Savant",
+      "court": "Llinden",
+      "epithete": "Le Savant",
+      "domaine": "le savoir, la vérité et l'écrit",
+      "_domaine_a_valider": true,
+      "preceptes": [],
+      "offrandes_aimees": {
+        "Item_Res_Toile": "esprit_clair"
+      },
+      "_offrandes_provisoires": true,
+      "interdits": []
+    },
+    "nasgard": {
+      "nom": "Nasgard, Le Stratège",
+      "court": "Nasgard",
+      "epithete": "Le Stratège",
+      "domaine": "la stratégie, le combat loyal et le commandement",
+      "_domaine_a_valider": true,
+      "preceptes": [],
+      "offrandes_aimees": {
+        "Item_Res_Corde": "regard_vif"
+      },
+      "_offrandes_provisoires": true,
+      "interdits": []
+    },
+    "lubris": {
+      "nom": "Lubris, Le Vengeur",
+      "court": "Lubris",
+      "epithete": "Le Vengeur",
+      "domaine": "la vengeance, la mer et les tempêtes",
+      "_domaine_a_valider": true,
+      "preceptes": [],
+      "offrandes_aimees": {
+        "Item_Ali_Navet": "courroux"
+      },
+      "_offrandes_provisoires": true,
+      "interdits": []
+    },
+    "laether": {
+      "nom": "Laether, La Fertile",
+      "court": "Laether",
+      "epithete": "La Fertile",
+      "domaine": "la fertilité, les plantes et les soins",
+      "_domaine_a_valider": true,
+      "preceptes": [],
+      "offrandes_aimees": {
+        "Item_Ali_Chou": "main_sure"
+      },
+      "_offrandes_provisoires": true,
+      "interdits": []
+    },
+    "paros": {
+      "nom": "Paros, Le Travailleur",
+      "court": "Paros",
+      "epithete": "Le Travailleur",
+      "domaine": "le travail, l'artisanat et la traque",
+      "_domaine_a_valider": true,
+      "preceptes": [],
+      "offrandes_aimees": {
+        "Item_Res_Planche": "adresse"
+      },
+      "_offrandes_provisoires": true,
+      "interdits": []
+    },
+    "ysil": {
+      "nom": "Ysil / Yrvi, La Belle / La Séductrice",
+      "court": "Ysil / Yrvi",
+      "epithete": "La Belle / La Séductrice",
+      "domaine": "la beauté, le désir et les apparences",
+      "_domaine_a_valider": true,
+      "preceptes": [],
+      "offrandes_aimees": {
+        "Item_Gra_Lin": "grace"
+      },
+      "_offrandes_provisoires": true,
+      "interdits": []
+    },
+    "lina": {
+      "nom": "Lina, La Nocturne",
+      "court": "Lina",
+      "epithete": "La Nocturne",
+      "domaine": "la nuit, les secrets et les présages",
+      "_domaine_a_valider": true,
+      "preceptes": [],
+      "offrandes_aimees": {
+        "Item_Ali_Pain": "vigueur"
+      },
+      "_offrandes_provisoires": true,
+      "interdits": []
+    },
+    "karmina": {
+      "nom": "Karmina, La Juste / La Solaire",
+      "court": "Karmina",
+      "epithete": "La Juste / La Solaire",
+      "domaine": "la justice, le soleil et l'harmonie",
+      "_domaine_a_valider": true,
+      "preceptes": [],
+      "offrandes_aimees": {
+        "Item_Ali_BaiesGrillees": "chaleur"
+      },
+      "_offrandes_provisoires": true,
+      "interdits": []
+    }
   },
-  "chaleur": {
-   "nom": "Chaleur du foyer",
-   "effet": "+4 °C ressentis",
-   "duree_min": 15,
-   "chaleur": 4
+  "veilleurs": {
+    "role": "Gardiens mystiques, accueillent les réincarnés (GDD §1.5, §3)",
+    "hierarchie": [],
+    "rites": []
   },
-  "main_sure": {
-   "nom": "Main sûre",
-   "effet": "récolte 20 % plus efficace",
-   "duree_min": 15,
-   "force": 1.2
+  "lieux_sacres": {
+    "autel_village": {
+      "nom": "Autel du village",
+      "x": 217.4,
+      "z": 270.6,
+      "divinites": [
+        "prima",
+        "aslak",
+        "llinden",
+        "nasgard",
+        "lubris",
+        "laether",
+        "paros",
+        "ysil",
+        "lina",
+        "karmina"
+      ]
+    }
   },
-  "serenite": {
-   "nom": "Sérénité",
-   "effet": "l'énergie revient 25 % plus vite",
-   "duree_min": 5
+  "heresie": {
+    "karma": -5,
+    "reputation_ordre": -20
+  },
+  "benedictions": {
+    "_note": "effets mécaniques génériques (les noms RP viendront du lore). duree_min en minutes réelles.",
+    "vigueur": {
+      "nom": "Vigueur",
+      "effet": "l'énergie revient 50 % plus vite",
+      "duree_min": 15
+    },
+    "chaleur": {
+      "nom": "Chaleur du foyer",
+      "effet": "+4 °C ressentis",
+      "duree_min": 15,
+      "chaleur": 4
+    },
+    "main_sure": {
+      "nom": "Main sûre",
+      "effet": "récolte 20 % plus efficace",
+      "duree_min": 15,
+      "force": 1.2
+    },
+    "serenite": {
+      "nom": "Sérénité",
+      "effet": "l'énergie revient 25 % plus vite",
+      "duree_min": 5
+    },
+    "faconde": {
+      "nom": "Faconde d'Aslak",
+      "effet": "Charisme +1",
+      "duree_min": 15,
+      "attribut": {
+        "charisme": 1
+      }
+    },
+    "esprit_clair": {
+      "nom": "Esprit clair",
+      "effet": "Intellect +1",
+      "duree_min": 15,
+      "attribut": {
+        "intellect": 1
+      }
+    },
+    "regard_vif": {
+      "nom": "Regard vif",
+      "effet": "Perception +1",
+      "duree_min": 15,
+      "attribut": {
+        "perception": 1
+      }
+    },
+    "courroux": {
+      "nom": "Courroux",
+      "effet": "Force +1",
+      "duree_min": 15,
+      "attribut": {
+        "force": 1
+      }
+    },
+    "adresse": {
+      "nom": "Mains de Paros",
+      "effet": "Dextérité +1",
+      "duree_min": 15,
+      "attribut": {
+        "dexterite": 1
+      }
+    },
+    "grace": {
+      "nom": "Grâce",
+      "effet": "Agilité +1",
+      "duree_min": 15,
+      "attribut": {
+        "agilite": 1
+      }
+    }
+  },
+  "priere": {
+    "une_fois_par_jour_de_jeu": true,
+    "karma": 0.5,
+    "benediction": "serenite"
+  },
+  "ferveur": {
+    "_note": "chaque prière ou offrande d'un fidèle ajoute 1 ; les bénédictions durent (1 + ferveur/50) fois plus",
+    "max": 100
   }
- },
- "priere": {
-  "une_fois_par_jour_de_jeu": true,
-  "karma": 0.5,
-  "benediction": "serenite"
- },
- "ferveur": {
-  "_note": "chaque prière ou offrande d'un fidèle ajoute 1 ; les bénédictions durent (1 + ferveur/50) fois plus",
-  "max": 100
- }
 }

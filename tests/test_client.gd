@@ -214,6 +214,10 @@ func _ready() -> void:
 	await attendre(0.2)
 	var equiper := _bouton_dans(hud._panneau_liste, "Équiper", "Hache de pierre")
 	ok("La fiche propose d'équiper la hache (belle)", equiper != null)
+	var textes := _textes(hud._panneau_liste)
+	ok("La fiche montre les 7 attributs (GDD v0.3)", textes.contains("Attributs — total") and textes.contains("Force ") and textes.contains("Intellect "), textes.left(200))
+	ok("…avec une barre de progression par attribut", hud._panneau_liste.find_children("*", "ProgressBar", true, false).size() >= 7)
+	ok("Le client connaît son facteur de vitesse (Agilité)", etat.facteur_vitesse > 0.9 and etat.facteur_vitesse < 1.2, str(etat.facteur_vitesse))
 	if equiper:
 		equiper.pressed.emit()
 	await attendre(0.7)
@@ -305,3 +309,10 @@ func _site_libre(recette: String) -> Vector2:
 			if ok_partout:
 				return p
 	return Vector2(160, 300)
+
+
+func _textes(n: Node) -> String:
+	var t := ""
+	for c in n.find_children("*", "Label", true, false):
+		t += (c as Label).text + "\n"
+	return t

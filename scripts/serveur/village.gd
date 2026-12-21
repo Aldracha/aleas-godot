@@ -268,6 +268,11 @@ func prix_achat(objet: String, rep: float) -> int:
 	return maxi(1, ceili(float(a.get("prix", 0)) * (1.25 - clampf(rep, -50, 100) * 0.004)))
 
 
+## Prix pour ce personnage : réputation, puis Charisme (GDD : négociation avec les PNJ ; ±2 % par point autour de 3).
+func prix_achat_pour(j: Dictionary, objet: String, qte: int) -> int:
+	return maxi(1, roundi(prix_achat(objet, j.reputation) * qte / Attributs.facteur(j, "charisme_prix", "charisme")))
+
+
 func prix_vente(objet: String, rep: float) -> int:
 	var a: Dictionary = Donnees.commerce.articles.get(objet, {})
 	return clampi(floori(float(a.get("prix", 0)) * (0.5 + clampf(rep, -50, 100) * 0.003)), 1, maxi(1, prix_achat(objet, rep) - 1))
@@ -278,7 +283,7 @@ func catalogue(j: Dictionary) -> Dictionary:
 	for o in Donnees.commerce.articles:
 		var a: Dictionary = Donnees.commerce.articles[o]
 		arts.append({"objet": o, "vend": a.get("vend", false), "achete": a.get("achete", false),
-			"prix_achat": prix_achat(o, j.reputation), "prix_vente": prix_vente(o, j.reputation)})
+			"prix_achat": prix_achat_pour(j, o, 1), "prix_vente": maxi(1, roundi(prix_vente(o, j.reputation) * Attributs.facteur(j, "charisme_prix", "charisme")))})
 	return {"t": "commerce", "articles": arts, "bourse_marchande": bourse_marchande}
 
 
@@ -286,13 +291,14 @@ func acheter(j: Dictionary, objet: String, qte: int) -> String:
 	var a: Dictionary = Donnees.commerce.articles.get(objet, {})
 	if not a.get("vend", false):
 		return "Berthe ne vend pas cela."
-	var total := prix_achat(objet, j.reputation) * qte
+	var total := prix_achat_pour(j, objet, qte)
 	if j.bourse < total:
 		return "Il te faut %s." % Donnees.monnaie(total)
 	j.bourse -= total
 	bourse_marchande += total
 	sim.donner_a(j.inventaire, objet, qte)
 	_commerce_fait(j)
+	sim.pratiquer(j, "commercer")
 	return ""
 
 
@@ -322,13 +328,14 @@ func vendre(j: Dictionary, objet: String, qte: int) -> String:
 		return "Berthe n'achète pas cela."
 	if int(j.inventaire.get(objet, 0)) < qte:
 		return "Tu n'en as pas assez."
-	var total := _valeur_vente(j, objet, qte)
+	var total := roundi(_valeur_vente(j, objet, qte) * Attributs.facteur(j, "charisme_prix", "charisme"))
 	if bourse_marchande < total:
 		return "Berthe n'a plus assez d'argent aujourd'hui (il lui reste %s)." % Donnees.monnaie(bourse_marchande)
 	bourse_marchande -= total
 	j.bourse += total
 	sim.retirer_de(j.inventaire, objet, qte)
 	_commerce_fait(j)
+	sim.pratiquer(j, "commercer")
 	return ""
 
 

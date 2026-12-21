@@ -12,7 +12,7 @@ static func titre(niveau: float) -> String:
 
 
 ## Raison du refus, ou "" si le personnage peut débloquer ce talent.
-static func refus_deblocage(talents_acquis: Array, points: int, id: String) -> String:
+static func refus_deblocage(talents_acquis: Array, points: int, id: String, attributs := {}) -> String:
 	var t: Dictionary = Donnees.talents.get(id, {})
 	if t.is_empty():
 		return "Talent inconnu."
@@ -26,6 +26,9 @@ static func refus_deblocage(talents_acquis: Array, points: int, id: String) -> S
 	for p in t.prerequis:
 		if not p in talents_acquis:
 			return "Il faut d'abord : %s." % Donnees.nom_talent(p)
+	var manque := Attributs.refus_prerequis(attributs, id)
+	if manque != "":
+		return manque
 	if points < int(t.cout):
 		return "Il faut %d points (tu en as %d)." % [int(t.cout), points]
 	return ""

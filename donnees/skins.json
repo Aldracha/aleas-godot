@@ -1,0 +1,14 @@
+{
+ "_note": "Skins du jeu proposées à l'accueil (fichier res://personnages/skins/<id>.png -> nom affiché). Un PNG déposé dans personnages/skins/ et absent d'ici est proposé quand même, sous son nom de fichier ; 'non_proposees' : skins réservées aux PNJ. Les skins personnelles des joueurs se déposent dans le dossier « skins » à côté du jeu (voir docs/skins.md).",
+ "jeu": {
+  "voyageur": "Voyageur",
+  "voyageuse": "Voyageuse",
+  "robot_0": "Bûcheron",
+  "robot_1": "Herboriste",
+  "robot_2": "Pêcheur",
+  "robot_3": "Tisserande"
+ },
+ "non_proposees": [
+  "veilleur"
+ ]
+}
