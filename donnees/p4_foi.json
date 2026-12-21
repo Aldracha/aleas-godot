@@ -241,5 +241,31 @@
   "ferveur": {
     "_note": "chaque prière ou offrande d'un fidèle ajoute 1 ; les bénédictions durent (1 + ferveur/50) fois plus",
     "max": 100
+  },
+  "devotion": {
+    "_note": "Compteur par divinité (décision du 21/12) : le serveur garde le compte exact (prières + offrandes × 'offrande_vaut'), pour les MJ et les événements (/mj foi <divinité>). Le joueur ne voit que le titre en mots.",
+    "offrande_vaut": 2,
+    "titres": [
+      [
+        1,
+        "a déjà prié"
+      ],
+      [
+        5,
+        "fidèle"
+      ],
+      [
+        15,
+        "dévot"
+      ],
+      [
+        40,
+        "fervent"
+      ],
+      [
+        100,
+        "pilier de la foi"
+      ]
+    ]
   }
 }

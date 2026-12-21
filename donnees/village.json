@@ -115,6 +115,34 @@
    "nom": "Cultivateur",
    "talent": "cultures",
    "champs": true
+  },
+  "manoeuvre": {
+   "nom": "Manœuvre",
+   "chantier": [
+    ""
+   ],
+   "talent": "",
+   "description": "Chantiers : terre battue, chaume, clayonnage, échelles."
+  },
+  "charpentier": {
+   "nom": "Charpentier",
+   "chantier": [
+    "",
+    "travail_du_bois",
+    "menuiserie",
+    "assemblage_de_charpente"
+   ],
+   "talent": "assemblage_de_charpente",
+   "description": "Chantiers : tout le bois (murs, planchers, escaliers, pignons) et les toits de tuiles."
+  },
+  "macon": {
+   "nom": "Maçon",
+   "chantier": [
+    "",
+    "taille_de_pierre"
+   ],
+   "talent": "taille_de_pierre",
+   "description": "Chantiers : murs de pierre."
   }
  },
  "commandes": [

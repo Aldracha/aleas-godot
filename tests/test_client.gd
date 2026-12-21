@@ -239,10 +239,15 @@ func _ready() -> void:
 	ok("L'invite propose l'autel", hud._invite.text.contains("autel"), hud._invite.text)
 	await touche("interagir")
 	await attendre(0.4)
-	ok("L'autel répond (dialogue avec « Prier »)", hud.dialogue_ouvert() and _bouton_dans(hud._dialogue_choix, "Prier", "") != null)
-	var prier := _bouton_dans(hud._dialogue_choix, "Prier", "")
+	ok("L'autel répond (dialogue avec « Prier… »)", hud.dialogue_ouvert() and _bouton_dans(hud._dialogue_choix, "Prier…", "") != null)
+	var prier := _bouton_dans(hud._dialogue_choix, "Prier…", "")
 	if prier:
 		prier.pressed.emit()
+	await attendre(0.6)
+	var llinden := _bouton_dans(hud._dialogue_choix, "Llinden, Le Savant", "")
+	ok("« Prier… » propose les divinités", llinden != null)
+	if llinden:
+		llinden.pressed.emit()
 	await attendre(0.6)
 	ok("Prier : une bénédiction apparaît dans la fiche", etat.benedictions.has("serenite"))
 
@@ -274,6 +279,73 @@ func _ready() -> void:
 	await attendre(1.5)
 	ok("Bouton « Neige » : il neige (particules)", str(etat.climat.get("meteo", "")) == "neige" and jeu.visuel._neige.emitting)
 	await touche("menu")
+
+	print("\n== Construction : plans, chantier, bâtiment, étage")
+	hud.fermer_panneau()
+	await teleporter(Vector2(170, 300))
+	await attendre(0.3)
+	await touche("sac")
+	await attendre(0.2)
+	var poser_plan := _bouton_dans(hud._panneau_liste, "Poser…", "Remise en clayonnage")
+	ok("Tab : la liste des plans propose « Poser… »", poser_plan != null)
+	if poser_plan:
+		poser_plan.pressed.emit()
+	await attendre(0.3)
+	ok("Mode pose d'un plan, avec un fantôme", jeu._construction == "plan:remise" and jeu.visuel._fantome.visible)
+	ok("L'invite dit si l'on peut poser ici", hud._invite.text != "", hud._invite.text)
+	var r0: int = jeu._cons_r
+	jeu._unhandled_input(_molette(true))
+	jeu._maj_construction()
+	ok("La molette tourne le plan d'un quart de tour", jeu._cons_r == posmod(r0 + 1, 4))
+	jeu._sortir_construction()
+	# un chantier posé par le serveur (là où c'est permis), puis fini
+	var moi_c: Dictionary = sim.joueurs[etat.id]
+	var place := []
+	for k in 60:
+		var c_p: Vector2 = Vector2(170, 300) + Vector2.from_angle(k * 2.4) * (k * 1.5)
+		moi_c.pos = Donnees.monde.position_3d(c_p.x, c_p.y + 7.0)
+		if Batiments.refus_plan(Donnees.monde, sim.structures.values(), sim.ressource_presente, moi_c.pos, "grenier_echelle", c_p.x, c_p.y, 0) == "":
+			place = [c_p.x, c_p.y]
+			break
+	ok("Une place libre pour le grenier", not place.is_empty())
+	if not place.is_empty():
+		await teleporter(Vector2(place[0], place[1] + 7.0))
+		await attendre(0.8)
+		Reseau.action_ext("poser_plan", ["grenier_echelle", place[0], place[1], 0])
+		await attendre(0.5)
+		var sc: Dictionary = {}
+		for st in sim.structures.values():
+			if st.get("plan", "") == "grenier_echelle":
+				sc = st
+		ok("Le chantier apparaît chez le client (en transparence)", not sc.is_empty() and etat.structures.has(int(sc.id)) and jeu.visuel._structures.has(int(sc.id))
+			and jeu.visuel._structures[int(sc.id)].has_node("g_e0"))
+		if not sc.is_empty():
+			sim.admin.role_pour_tous = "test"
+			hud._envoyer_chat("/mj chantier finir")
+			await attendre(0.6)
+			ok("Bâtiment fini : murs bâtis chez le client", etat.structures[int(sc.id)].type == "batiment" and jeu.visuel._structures[int(sc.id)].has_node("e0")
+				and etat.batiments.tous().any(func(b): return int(b.s.id) == int(sc.id) and not b.segments.is_empty()))
+			var ke := -1
+			for k in sc.modules.size():
+				if sc.modules[k].t == "echelle":
+					ke = k
+			var bas := Batiments.centre_case(sc, int(sc.modules[ke].i), int(sc.modules[ke].j))
+			await teleporter(bas + Vector2(0.4, 0.0))
+			moi_c.pos = Regles._poser(Donnees.monde, bas.x + 0.4, bas.y, sim.batiments, 0)
+			etat.recevoir_teleporte(moi_c.pos, moi_c.dernier_seq)
+			await attendre(0.4)
+			ok("Près de l'échelle : « Monter »", hud._invite.text.contains("Monter"), hud._invite.text)
+			await touche("interagir")
+			await attendre(0.5)
+			ok("E : on monte, le client le sait (étage 1, 3 m plus haut)", etat.etage == 1 and absf(etat.pos.y - float(sc.base_y) - 3.0) < 0.05, "%d %.2f" % [etat.etage, etat.pos.y - float(sc.base_y)])
+			await attendre(0.4)
+			ok("Dedans, le toit est masqué (vue de dessus)", not jeu.visuel._structures[int(sc.id)].get_node("toit").visible)
+			jeu.basculer_vue(true)
+			await attendre(0.2)
+			ok("V : vue à la première personne (corps caché, caméra aux yeux)", jeu.vue_fp and not jeu.moi.visible and absf(jeu.camera.position.y - jeu.moi.position.y - 1.62) < 0.01)
+			await attendre(0.3)
+			ok("…et le toit se réaffiche (on regarde par ses yeux)", jeu.visuel._structures[int(sc.id)].get_node("toit").visible)
+			jeu.basculer_vue(false)
 
 	var ko := resultats.filter(func(r): return not r[1])
 	print("\nCLIENT %d/%d en %.1f s : %s" % [resultats.size() - ko.size(), resultats.size(), (Time.get_ticks_msec() - t0) / 1000.0, "OK" if ko.is_empty() else "ÉCHEC"])
@@ -316,3 +388,10 @@ func _textes(n: Node) -> String:
 	for c in n.find_children("*", "Label", true, false):
 		t += (c as Label).text + "\n"
 	return t
+
+
+func _molette(haut: bool) -> InputEventMouseButton:
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_WHEEL_UP if haut else MOUSE_BUTTON_WHEEL_DOWN
+	e.pressed = true
+	return e

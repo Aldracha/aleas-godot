@@ -15,11 +15,12 @@ Tests : [`docs/tests.md`](docs/tests.md). Héberger sur son PC : [`docs/heberger
   peut alors « Rejoindre » avec `ws://ADRESSE-DU-PC:9080`.
 
 Commandes : ZQSD / flèches pour marcher, Maj pour courir, E pour interagir, Tab pour le sac, la fabrication et la construction, K pour le personnage et les talents,
-C pour s'asseoir, G pour les émotes, Entrée pour parler (`/ch` chuchoter, `/c` crier, `/me` action, `/hrp` hors jeu,
+C pour s'asseoir, G pour les émotes, V pour la vue à la première personne (ou molette au plus près), Entrée pour parler (`/ch` chuchoter, `/c` crier, `/me` action, `/hrp` hors jeu,
 `/saluer`, `/danser`…), F10 pour le mode MJ (`docs/mode-mj.md`), clic droit glissé ou A/R pour tourner la caméra,
 molette pour le zoom, F3 pour les performances. La fiche personnage (K) montre les 7 attributs (`docs/attributs.md`), l'équipement, l'âge,
 la température, les réputations et la foi. L'accueil sert aussi à créer son personnage : apparence (avec aperçu),
 âge, répartition des attributs. Skins personnelles : glisser un PNG sur l'accueil (`docs/skins.md`).
+Construction : Tab > Plans > Poser…, puis E sur le chantier (`docs/construction.md`).
 Sur téléphone : manette virtuelle à gauche, boutons à droite, glisser à droite de l'écran pour tourner la caméra.
 
 ## Organisation

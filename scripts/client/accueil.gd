@@ -80,6 +80,8 @@ func _lancer_serveur(port: int) -> void:
 		return
 	# mode MJ : --mj "Nom1,Nom2" (rôle mj), --mj-test (ces noms ont aussi le rôle test), --mj-tous (tout le monde est test)
 	var a := _arguments()
+	if a.has("vue-fp"):     # serveur RP strict : vue à la première personne pour tous
+		Reseau.simulation.vue_imposee = "fp"
 	Reseau.simulation.admin.configurer(str(a.get("mj", "")) if typeof(a.get("mj", "")) == TYPE_STRING else "", a.has("mj-test"), a.has("mj-tous"))
 	if a.has("mj") or a.has("mj-tous"):
 		print("[serveur] mode MJ : %s%s" % [str(Reseau.simulation.admin.roles), " (tout le monde : test)" if a.has("mj-tous") else ""])
@@ -299,7 +301,7 @@ func _construire_interface() -> void:
 	_statut.modulate = Color("e8c070")
 	jouer.add_child(_statut)
 	var aide := Label.new()
-	aide.text = "ZQSD : marcher · Maj : courir · E : interagir · Tab : sac, fabrication, construction · K : personnage, attributs et talents · C : s'asseoir · G : émotes · clic droit glissé ou A/R : caméra · molette : zoom · Entrée : parler (/ch chuchoter, /c crier, /me action) · F3 : performances"
+	aide.text = "ZQSD : marcher · Maj : courir · E : interagir · Tab : sac, fabrication, construction · K : personnage, attributs et talents · C : s'asseoir · G : émotes · V : vue à la première personne · clic droit glissé ou A/R : caméra · molette : zoom · Entrée : parler (/ch chuchoter, /c crier, /me action) · F3 : performances"
 	aide.autowrap_mode = TextServer.AUTOWRAP_WORD
 	aide.modulate = Color(1, 1, 1, 0.5)
 	aide.add_theme_font_size_override("font_size", 12)

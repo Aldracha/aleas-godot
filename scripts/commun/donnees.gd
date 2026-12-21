@@ -20,6 +20,7 @@ var meteo: Dictionary            # palier 5 : météo et température
 var vie: Dictionary              # palier 5 : âge
 var factions: Dictionary         # palier 4 : factions et réputation
 var foi: Dictionary              # palier 4 : foi (structure, contenu à venir du lore)
+var construction: Dictionary     # construction phase A : modules, plans, réglages des chantiers
 var monde: Monde
 
 
@@ -49,6 +50,8 @@ func _init() -> void:
 	attributs = lire("res://donnees/attributs.json")
 	factions = lire("res://donnees/p4_factions.json")
 	foi = lire("res://donnees/p4_foi.json")
+	construction = lire("res://donnees/construction.json")
+	objets.merge(construction.get("objets", {}))
 	monde = Monde.charger("res://monde/vallee")
 
 

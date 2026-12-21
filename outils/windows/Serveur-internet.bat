@@ -6,6 +6,8 @@ rem Mode MJ (touche F10 en jeu, ou /mj aide dans le chat) : mets les noms de vos
 rem MJ_TEST=--mj-test donne aussi les commandes de test (age, talents, objets...) : a retirer sur un vrai serveur.
 set MJ=Jehan,Mahaut
 set MJ_TEST=--mj-test
+rem Serveur RP strict : VUE=--vue-fp impose la vue a la premiere personne a tous (laisser vide sinon).
+set VUE=
 if not exist cloudflared.exe (
   echo.
   echo  cloudflared.exe est introuvable dans ce dossier.
@@ -15,7 +17,7 @@ if not exist cloudflared.exe (
   pause
   exit /b 1
 )
-start "Serveur Aleas" Aleas.console.exe --headless -- --serveur --mj "%MJ%" %MJ_TEST%
+start "Serveur Aleas" Aleas.console.exe --headless -- --serveur --mj "%MJ%" %MJ_TEST% %VUE%
 timeout /t 3 /nobreak >nul
 echo.
 echo  Le tunnel demarre. Cherche ci-dessous la ligne https://....trycloudflare.com

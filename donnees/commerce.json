@@ -107,6 +107,11 @@
   "Item_Vet_Chaperon": {
    "prix": 12,
    "achete": true
+  },
+  "Item_Res_Tuile": {
+   "prix": 2,
+   "vend": true,
+   "achete": true
   }
  }
 }

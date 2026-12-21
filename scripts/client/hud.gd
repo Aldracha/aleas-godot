@@ -547,6 +547,18 @@ func _remplir_sac() -> void:
 			_ligne_recette(r, rec, ["Placer…", func():
 				fermer_panneau()
 				construire.emit(r)])
+	_titre("Plans (chantier : on dépose les matériaux, puis on bâtit, avec ses ouvriers)")
+	for pid in Donnees.construction.plans:
+		var P: Dictionary = Donnees.construction.plans[pid]
+		var mats := []
+		for o in P.materiaux:
+			mats.append("%d %s" % [int(P.materiaux[o]), Donnees.nom_objet(o).to_lower()])
+		var heures := float(P.travail) * float(Donnees.construction.reglages.facteur_duree)
+		var l := _ligne("%s — %s\n%d x %d m · %s · environ %d h de travail" % [P.nom, P.description, int(P.w) * 2, int(P.d) * 2, ", ".join(mats), roundi(heures)],
+			[["Poser…", func():
+				fermer_panneau()
+				construire.emit("plan:" + pid)]])
+		l.tooltip_text = "Un ouvrier travaille %d h par jour de jeu (1 jour de jeu = 20 minutes)." % roundi(float(Donnees.construction.reglages.fin_journee) - float(Donnees.construction.reglages.debut_journee))
 	_titre("")
 	_ligne("Se reposer (l'énergie revient plus vite assis, près d'un feu ou sous un toit)", [["Se lever" if etat.assis else "S'asseoir", func(): Reseau.action("s_asseoir", 0)]])
 	_ligne("Quitter la vallée (retour à l'accueil)", [["Quitter", func(): quitter.emit()]])
@@ -756,6 +768,13 @@ func _ligne_reputation() -> void:
 	var voie: String = str(etat.foi.get("voie", ""))
 	_ligne("Foi : %s" % ("aucune voie suivie (l'autel est au bord du village)" if voie == "" else "%s, ferveur %d" % [
 		Donnees.foi.divinites.get(voie, {}).get("nom", voie), int(etat.foi.get("ferveur", 0))]), [])
+	var dev: Dictionary = etat.foi.get("devotion", {})
+	if not dev.is_empty():
+		var morceaux := []
+		for d in dev:
+			morceaux.append("%s : %s" % [Donnees.foi.divinites.get(d, {}).get("court", d), dev[d]])
+		var l := _ligne("   Dévotion — " + " · ".join(morceaux), [])
+		l.modulate = Color(1, 1, 1, 0.75)
 	for b in etat.benedictions:
 		var def: Dictionary = Donnees.foi.benedictions.get(b, {})
 		var l := _ligne("   ✦ %s : %s (encore %d min)" % [def.get("nom", b), def.get("effet", ""), ceili(float(etat.benedictions[b]) / 60.0)], [])

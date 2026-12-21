@@ -86,17 +86,34 @@ func _arbres_du_village() -> void:
 func _priere() -> void:
 	titre("Autel : prier une fois par jour de jeu")
 	var j := joueur(1, "Pieux", _autel() + Vector2(2.0, 0))
-	ok("L'autel répond (dialogue avec choix)", sim.foi.dialogue(j, "autel_village") == "" and res.dialogue(1).choix.any(func(c): return c.type == "prier"))
+	ok("L'autel répond (dialogue avec choix)", sim.foi.dialogue(j, "autel_village") == "" and res.dialogue(1).choix.any(func(c): return c.type == "prier_choix"))
+	res.vider()
+	ok("Prier sans voie ni divinité : on choisit qui prier", sim.foi.prier(j, "autel_village") == "" and res.dialogue(1).choix.size() == 10 and res.dialogue(1).choix[0].type == "prier")
 	var loin := joueur(2, "Loin", _autel() + Vector2(20, 0))
 	ok("Trop loin : refus", sim.foi.prier(loin, "autel_village") != "")
 	var karma0: float = j.karma
-	ok("Prier", sim.foi.prier(j, "autel_village") == "")
+	ok("Prier Llinden", sim.foi.prier(j, "autel_village", "llinden") == "")
+	ok("…compté pour Llinden (compte exact côté serveur)", sim.foi.devotion(j, "llinden") == 1 and sim.foi.devotion(j, "paros") == 0)
+	ok("…le joueur voit un titre, pas un chiffre", sim.foi.publique(j).devotion.llinden == "a déjà prié" and not sim.foi.publique(j).has("devotion_exacte"))
+	ok("Divinité absente de l'autel : refus", sim.foi.prier(j, "autel_village", "inconnue") != "")
 	ok("…donne un peu de karma et l'estime de l'ordre", j.karma > karma0 and sim.factions.reputation(j, "ordre_veilleurs") == 1.0)
 	ok("…une bénédiction (sérénité)", sim.foi.active(j, "serenite"))
 	ok("…et l'on s'agenouille (émote)", j.emote == "agenouille")
-	ok("Une seule prière par jour", sim.foi.prier(j, "autel_village").contains("déjà"))
+	ok("Une seule prière par jour", sim.foi.prier(j, "autel_village", "paros").contains("déjà"))
 	matin_suivant()
-	ok("Le lendemain, à nouveau", sim.foi.prier(j, "autel_village") == "")
+	ok("Le lendemain, à nouveau", sim.foi.prier(j, "autel_village", "llinden") == "")
+	sim.donner_a(j.inventaire, "Item_Res_Toile", 1)
+	sim.foi.offrir(j, "autel_village", "Item_Res_Toile")
+	ok("Une offrande compte double (toile → Llinden)", sim.foi.devotion(j, "llinden") == 4, sim.foi.devotion(j, "llinden"))
+	var autre := joueur(3, "Tiede", _autel() + Vector2(-2.0, 0))
+	sim.foi.prier(autre, "autel_village", "llinden")
+	var cl := sim.foi.classement("llinden")
+	ok("Classement pour les événements : le plus dévot d'abord", cl.size() == 2 and cl[0][0] == "Pieux" and cl[0][1] == 4)
+	sim.admin.role_pour_tous = "test"
+	ok("/mj foi llinden donne le classement", sim.admin.executer(j, "/mj foi Llinden").contains("Pieux 4"))
+	sim.admin.executer(j, "/mj foi paros moi 20")
+	ok("/mj foi paros moi 20 : dévot", sim.foi.publique(j).devotion.paros == "dévot")
+	sim.admin.role_pour_tous = ""
 
 
 func _offrandes() -> void:
