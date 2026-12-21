@@ -56,9 +56,10 @@ func titre(t: String) -> void:
 	print("\n== ", t)
 
 
-func ok(nom: String, condition: bool, detail := "") -> void:
+func ok(nom: String, condition: bool, detail: Variant = "") -> void:
 	resultats.append([groupe + " / " + nom, condition])
-	print(("  OK    " if condition else "  ÉCHEC ") + nom + ("" if detail == "" else "  (" + str(detail) + ")"))
+	var d := str(detail)
+	print(("  OK    " if condition else "  ÉCHEC ") + nom + ("" if d == "" else "  (" + d + ")"))
 
 
 func bilan(t0: int) -> void:

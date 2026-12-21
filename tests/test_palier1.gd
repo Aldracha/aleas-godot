@@ -46,8 +46,9 @@ func _ready() -> void:
 	verifier("Prérequis respecté (chirurgie sans médecine refusée)", not "chirurgie" in j.talents)
 	sim._action_ext(j, "debloquer", ["assemblage_de_charpente"])
 	sim._action_ext(j, "debloquer", ["travail_du_bois"])
-	verifier("Talents débloqués avec les points", "assemblage_de_charpente" in j.talents and "travail_du_bois" in j.talents and j.points == 3, "points restants %d" % j.points)
+	verifier("Talents débloqués avec les points", "assemblage_de_charpente" in j.talents and "travail_du_bois" in j.talents and j.points == int(Donnees.regles.talents.points_depart) - 5, "points restants %d" % j.points)
 	sim._action_ext(j, "debloquer", ["menuiserie"])
+	j.points = mini(j.points, 2)       # GDD v0.3 : 10 points au départ ; on ramène à 2 pour vérifier le refus
 	sim._action_ext(j, "debloquer", ["forge"])
 	verifier("Pas de déblocage sans assez de points", not "forge" in j.talents, "points %d" % j.points)
 

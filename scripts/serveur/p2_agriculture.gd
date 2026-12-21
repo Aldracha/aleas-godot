@@ -92,6 +92,7 @@ func semer(j: Dictionary, s: Dictionary, culture: String) -> String:
 	s.jours = 0
 	s.arrose = false
 	sim._gagner(j, def.talent)
+	sim.pratiquer(j, "cultiver")
 	sim._debut_action(j, s.x, s.z)
 	sim.maj_structure(s)
 	if not j.get("pnj", false):
@@ -114,6 +115,7 @@ func arroser(j: Dictionary, s: Dictionary) -> String:
 			return "Ton seau est vide : remplis-le à la rivière (E pour boire)."
 		seau.eau = int(seau.eau) - 1
 	s.arrose = true
+	sim.pratiquer(j, "cultiver")
 	sim._debut_action(j, s.x, s.z)
 	sim.maj_structure(s)
 	if not j.get("pnj", false):
@@ -137,7 +139,7 @@ func recolter(j: Dictionary, s: Dictionary, dans: Dictionary = {}) -> String:
 			entier += 1
 		butin[o] = entier
 		sim.donner_a(cible, o, entier)
-	if Progression.gagner(j.niveaux, j.talents, def.talent, 3.0 * sim.vie.facteur_progression(j)) and not j.get("pnj", false):
+	if Progression.gagner(j.niveaux, j.talents, def.talent, 3.0 * sim.facteur_progression(j)) and not j.get("pnj", false):
 		sim._message(j, "Tu progresses en %s." % Donnees.nom_talent(def.talent).to_lower(), "info")
 	preparer(s)
 	sim._debut_action(j, s.x, s.z)

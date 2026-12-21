@@ -49,6 +49,8 @@ var _points_eau: Array[Vector2] = []
 var _prochain_robot := 1000
 var _dons := {}            # "a>b" -> temps du dernier don (karma : pas de farm)
 var prochain_uid := 1      # numéro du prochain exemplaire d'objet unique (outil, vêtement, meuble)
+var skins_perso := {}      # id « perso_… » -> PNG (PackedByteArray), gardées dans la sauvegarde
+const SKIN_DEMANDES_MAX := 300   # par joueur et par session (anti-abus)
 var pluie_du_jour := false # a-t-il plu depuis le dernier matin ? (arrose les champs ; palier 5 : météo)
 
 
@@ -148,6 +150,11 @@ func commande(id: int, type: String, args: Array) -> void:
 			_action_ext(joueurs[id], str(args[0]), args[1] if typeof(args[1]) == TYPE_ARRAY else [])
 		"chat":
 			_chat(joueurs[id], str(args[0]), str(args[1]))
+		"skin":
+			var j: Dictionary = joueurs[id]
+			j["_skins_demandees"] = int(j.get("_skins_demandees", 0)) + 1
+			if j._skins_demandees <= SKIN_DEMANDES_MAX and skins_perso.has(str(args[0])):
+				reseau.vers(id, "s_skin", [str(args[0]), skins_perso[str(args[0])]])
 
 
 func nouveau_personnage(id: int, pseudo: String, skin: String, robot: bool, cle: String, depart: Vector2) -> Dictionary:
@@ -161,6 +168,7 @@ func nouveau_personnage(id: int, pseudo: String, skin: String, robot: bool, cle:
 		"points": int(R.talents.points_depart), "temps_jeu": 0.0,
 		"equipement": {}, "emote": "", "emote_fin": 0.0, "quetes": {},
 		"reputations": {}, "foi": {"voie": "", "ferveur": 0, "derniere_priere": -1}, "benedictions": {}, "avertissements": {},
+		"temps_actif": 0.0, "derniere_activite": temps,
 	}
 
 
@@ -173,6 +181,19 @@ func ajouter_joueur(id: int, pseudo: String, skin: String, robot := false, compt
 	if pseudo == "":
 		reseau.vers(id, "s_refuse", ["Nom de personnage invalide (2 à 20 lettres)."])
 		return
+	var refus_skin := ""
+	skin = skin.to_lower()
+	if typeof(options.get("skin_png")) == TYPE_PACKED_BYTE_ARRAY:
+		var v := Skins.verifier(options.skin_png)
+		if v[0] == "":
+			refus_skin = v[1]
+			skin = "voyageur"
+		else:
+			skin = v[0]
+			skins_perso[skin] = options.skin_png
+			journal.emit("skin personnelle %s (%d octets) pour %s" % [skin, options.skin_png.size(), pseudo])
+	elif not Skins.nom_valide(skin) or (Skins.est_perso(skin) and not skins_perso.has(skin)):
+		skin = "voyageur"
 	var cle_perso := compte if compte != "" else pseudo.to_lower()
 	for j in joueurs.values():
 		if j.cle == cle_perso or j.pseudo.to_lower() == pseudo.to_lower():
@@ -184,12 +205,22 @@ func ajouter_joueur(id: int, pseudo: String, skin: String, robot := false, compt
 	if not sauve.is_empty():
 		j.pos = monde.position_3d(float(sauve.x), float(sauve.z))
 		for k in ["jauges", "inventaire", "connus", "veilleur", "bourse", "karma", "reputation", "talents", "niveaux", "points", "temps_jeu",
-				"equipement", "quetes", "age_creation", "cree_jour", "esperance", "reputations", "foi", "benedictions", "avertissements"]:
+				"equipement", "quetes", "age_creation", "cree_jour", "esperance", "reputations", "foi", "benedictions", "avertissements",
+				"attributs", "temps_actif"]:
 			if sauve.has(k):
 				j[k] = sauve[k]
 		j.bourse = int(j.bourse)
 		j.points = int(j.points)
 	migrer_inventaire(j.inventaire)
+	j.temps_actif = float(j.get("temps_actif", 0.0))
+	j.derniere_activite = temps
+	if refus_skin != "":
+		_message(j, "Ta skin personnelle est refusée (%s) : tu portes celle du voyageur." % refus_skin, "info")
+	if not j.has("attributs"):
+		var choix := Attributs.valider_creation(options.get("attributs", {}))
+		Attributs.initialiser(j, choix[0], j.temps_actif)
+		if choix[1] != "":
+			_message(j, "Répartition des attributs refusée (%s) : celle par défaut est appliquée." % choix[1], "info")
 	if not j.has("age_creation"):
 		var age_voulu: Variant = options.get("age", Donnees.vie.age_defaut if not robot else randi_range(18, 50))
 		vie.initialiser(j, float(age_voulu) if typeof(age_voulu) in [TYPE_INT, TYPE_FLOAT] else float(Donnees.vie.age_defaut))
@@ -297,10 +328,11 @@ func _appliquer_entrees(j: Dictionary) -> void:
 		var dir: Vector2 = e[1]
 		var course: bool = e[2] and j.jauges.endurance > 0.0
 		var avant: Vector3 = j.pos
-		j.pos = Regles.deplacer(monde, R, j.pos, dir, course)
+		j.pos = Regles.deplacer(monde, R, j.pos, dir, course, Attributs.facteur(j, "agilite_vitesse", "agilite"))
 		j.dernier_seq = e[0]
 		if dir.length_squared() > 0.01:
 			bouge = true
+			j.derniere_activite = temps
 			j.angle = atan2(dir.x, dir.y)
 			j.assis = false
 			j.emote = ""
@@ -330,10 +362,11 @@ func _jauges(j: Dictionary, dt: float) -> void:
 	var J: Dictionary = j.jauges
 	var pnj: bool = j.get("pnj", false)
 	if not pnj:
-		J.faim = maxf(0.0, J.faim - g.faim_par_minute * dt / 60.0)
-		J.soif = maxf(0.0, J.soif - g.soif_par_minute * dt / 60.0)
+		var resistance := maxf(0.5, Attributs.facteur(j, "constitution_faim_soif", "constitution"))
+		J.faim = maxf(0.0, J.faim - g.faim_par_minute * dt / 60.0 * resistance)
+		J.soif = maxf(0.0, J.soif - g.soif_par_minute * dt / 60.0 * resistance)
 	if j.etat != "course":
-		J.endurance = minf(100.0, J.endurance + g.endurance_recuperation_par_seconde * dt * (1.0 if pnj else vie.facteur_endurance(j)))
+		J.endurance = minf(100.0, J.endurance + g.endurance_recuperation_par_seconde * dt * (1.0 if pnj else facteur_endurance(j)))
 	var repos: float = g.energie_repos_par_seconde
 	if j.assis:
 		repos *= g.multiplicateur_repos_assis
@@ -365,6 +398,8 @@ func _jauges(j: Dictionary, dt: float) -> void:
 
 func _points_talent(j: Dictionary) -> void:
 	j.temps_jeu = float(j.temps_jeu) + Regles.PAS
+	if temps - float(j.get("derniere_activite", 0.0)) < float(Donnees.attributs.actif.inactif_apres_s):
+		j.temps_actif = float(j.get("temps_actif", 0.0)) + Regles.PAS     # GDD : seul le temps de jeu actif compte
 	var periode: float = float(R.talents.minutes_par_point) * 60.0
 	if j.temps_jeu >= periode:
 		j.temps_jeu -= periode
@@ -386,6 +421,7 @@ func _mort(j: Dictionary) -> void:
 # ================================================================ actions simples
 func _action(j: Dictionary, type: String, cible: int) -> void:
 	var A: Dictionary = R.actions
+	j.derniere_activite = temps
 	if temps - j.derniere_action < A.delai_entre_actions:
 		return _refus(j, "")      # trop rapide : ignoré sans message
 	match type:
@@ -444,6 +480,7 @@ func _action(j: Dictionary, type: String, cible: int) -> void:
 				if autre.connus.has(j.pseudo.to_lower()):
 					return _refus(j, "Cette personne connaît déjà ton nom.")
 				autre.connus[j.pseudo.to_lower()] = true
+				pratiquer(j, "se_presenter")
 				if not autre.robot:
 					reseau.vers(autre.id, "s_evenement", [{"t": "identite", "id": j.id, "nom": j.pseudo}])
 				_message(autre, "%s se présente à toi." % j.pseudo, "info")
@@ -484,6 +521,7 @@ func _recolter(j: Dictionary, cible: int) -> bool:
 		if not outil.is_empty():
 			force = float(Donnees.objets[outil.o].get("force", 2)) * Inventaire.effet(outil.q, "force")
 		force *= foi.facteur_force(j)
+	force *= Attributs.facteur(j, "force_recolte", "force")
 	var talent: String = def.get("talent", "")
 	var niveau: float = float(j.niveaux.get(talent, 0.0))
 	r.coups -= force * Progression.efficacite(niveau)
@@ -492,7 +530,8 @@ func _recolter(j: Dictionary, cible: int) -> bool:
 	_diffuser(j.pos, 60.0, {"t": "coup", "id": cible, "par": j.id, "reste": maxi(ceili(r.coups), 0)})
 	if not outil.is_empty():
 		user(j, outil)
-	if Progression.gagner(j.niveaux, j.talents, talent, vie.facteur_progression(j)):
+	pratiquer(j, {"hache": "abattre", "pioche": "casser"}.get(str(def.get("outil", "")), "cueillir"))
+	if Progression.gagner(j.niveaux, j.talents, talent, facteur_progression(j)):
 		_message(j, "Tu progresses en %s : te voilà %s." % [Donnees.nom_talent(talent).to_lower(), Progression.titre(j.niveaux[talent]).to_lower()], "info")
 	if r.coups <= 0.0:
 		r.repousse_a = temps + float(def.repousse) / climat_repousse(r.type)
@@ -501,9 +540,10 @@ func _recolter(j: Dictionary, cible: int) -> bool:
 		if not outil.is_empty():
 			for objet in def.get("bonus_outil", {}):
 				gains[objet] = int(gains.get(objet, 0)) + int(def.bonus_outil[objet])
+		var bonus_perception := float(Donnees.attributs.effets.perception_cueillette) * Attributs.ecart(j, "perception") if r.type == "buisson_baies" else 0.0
 		for objet in gains:
 			var n := int(gains[objet])
-			if randf() < niveau / 150.0:
+			if randf() < niveau / 150.0 + bonus_perception:
 				n += 1
 			butin[objet] = n
 			donner_a(j.inventaire, objet, n)
@@ -549,13 +589,15 @@ func _fabriquer(j: Dictionary, id_recette: String) -> void:
 	_consommer(j, rec)
 	var q := ""
 	if rec.get("qualite", false):
-		q = artisanat.tirer_qualite(float(j.niveaux.get(rec.get("xp", rec.get("talent", "")), 0.0)))
+		q = artisanat.tirer_qualite(float(j.niveaux.get(rec.get("xp", rec.get("talent", "")), 0.0)) \
+			+ float(Donnees.attributs.effets.dexterite_qualite_niveaux) * Attributs.ecart(j, "dexterite"))
 	for objet in rec.produit:
 		donner_a(j.inventaire, objet, int(rec.produit[objet]), q if q != "" else "correcte", j.cle)
 	if not outil_requis.is_empty():
 		user(j, outil_requis)
 	_gagner(j, rec.get("xp", ""))
 	_message(j, "Tu as fabriqué : %s%s." % [rec.nom.to_lower(), "" if q == "" else " (%s)" % Donnees.nom_qualite(q).to_lower()], "info")
+	pratiquer(j, "fabriquer_qualite" if q != "" else "fabriquer")
 	_debut_action(j, j.pos.x, j.pos.z)
 
 
@@ -572,7 +614,7 @@ func _consommer(j: Dictionary, rec: Dictionary) -> void:
 
 
 func _gagner(j: Dictionary, talent: String) -> void:
-	if talent != "" and Progression.gagner(j.niveaux, j.talents, talent, 3.0 * vie.facteur_progression(j)):
+	if talent != "" and Progression.gagner(j.niveaux, j.talents, talent, 3.0 * facteur_progression(j)):
 		_message(j, "Tu progresses en %s : te voilà %s." % [Donnees.nom_talent(talent).to_lower(), Progression.titre(j.niveaux[talent]).to_lower()], "info")
 
 
@@ -593,6 +635,7 @@ func _construire(j: Dictionary, id_recette: String, x: float, z: float, angle: f
 		s.contenu = {}
 	if rec.place == "champ":
 		agriculture.preparer(s)
+	pratiquer(j, "construire")
 	structures[prochaine_structure] = s
 	prochaine_structure += 1
 	_diffuser_tous({"t": "structure", "s": _structure_publique(s)})
@@ -718,6 +761,7 @@ func _dialogue_veilleur(j: Dictionary) -> void:
 # ================================================================ actions étendues (plusieurs paramètres)
 func _action_ext(j: Dictionary, type: String, a: Array) -> void:
 	var A: Dictionary = R.actions
+	j.derniere_activite = temps
 	var erreur := ""
 	match type:
 		"construire":
@@ -731,10 +775,11 @@ func _action_ext(j: Dictionary, type: String, a: Array) -> void:
 		"debloquer":
 			if not _args(a, [TYPE_STRING]):
 				return
-			erreur = Progression.refus_deblocage(j.talents, j.points, a[0])
+			erreur = Progression.refus_deblocage(j.talents, j.points, a[0], j.attributs)
 			if erreur == "":
 				j.points -= int(Donnees.talents[a[0]].cout)
 				j.talents.append(a[0])
+				pratiquer(j, "apprendre")
 				_message(j, "Talent acquis : %s." % Donnees.nom_talent(a[0]), "info")
 		"parler":
 			if not _args(a, [TYPE_STRING]):
@@ -1146,6 +1191,25 @@ func climat_repousse(type: String) -> float:
 	return maxf(0.05, float(s.get("repousse", 1.0)))
 
 
+# ================================================================ attributs (GDD v0.3 §2.3.1)
+## Une action sollicite des attributs : ils progressent par la pratique (voir Attributs.pratiquer).
+func pratiquer(j: Dictionary, action: String, multiplicateur := 1.0) -> void:
+	if j.get("pnj", false) or not j.has("attributs"):
+		return
+	for id in Attributs.pratiquer(j, action, float(j.get("temps_actif", 0.0)), multiplicateur):
+		_message(j, "Ta %s progresse : %d." % [Donnees.attributs.liste[id].nom.to_lower(), Attributs.niveau(j, id)], "voix")
+
+
+## Vitesse de progression des compétences : âge (palier 5) et Intellect.
+func facteur_progression(j: Dictionary) -> float:
+	return vie.facteur_progression(j) * Attributs.facteur(j, "intellect_progression", "intellect")
+
+
+## Récupération de l'endurance : âge (palier 5) et Constitution.
+func facteur_endurance(j: Dictionary) -> float:
+	return vie.facteur_endurance(j) * Attributs.facteur(j, "constitution_endurance", "constitution")
+
+
 ## Chaleur apportée par les bénédictions (palier 4 : foi).
 func bonus_chaleur(j: Dictionary) -> float:
 	return foi.bonus_chaleur(j)
@@ -1166,6 +1230,13 @@ func _climat_seconde() -> void:
 		if not j.get("pnj", false):
 			meteo.appliquer(j)
 			foi.entretenir(j)
+			if j.etat == "course":
+				pratiquer(j, "courir")
+			elif j.etat == "danse":
+				pratiquer(j, "danser", 0.2)
+			if _tick % 1200 == 0 and temps - float(j.get("derniere_activite", 0.0)) < float(Donnees.attributs.actif.inactif_apres_s):
+				for id in Attributs.regresser(j, float(j.get("temps_actif", 0.0))):
+					_message(j, "Faute d'entretien, ta %s baisse : %d." % [Donnees.attributs.liste[id].nom.to_lower(), Attributs.niveau(j, id)], "info")
 	if _tick % 200 == 0:
 		for j in joueurs.values():
 			vie.verifier(j)
@@ -1262,6 +1333,7 @@ func _chat(j: Dictionary, mode: String, texte: String) -> void:
 	texte = texte.strip_edges().replace("[", "(").replace("]", ")").left(int(R.chat.longueur_max))
 	if texte == "" or not mode in MODES_CHAT:
 		return
+	j.derniere_activite = temps
 	if mode == "mj":
 		_message(j, admin.executer(j, texte), "mj")
 		return
@@ -1330,7 +1402,8 @@ func _envoyer_perso(j: Dictionary) -> void:
 		"talents": j.talents, "niveaux": j.niveaux, "points": j.points, "villageois": mes_villageois,
 		"equipement": j.equipement, "quetes": j.quetes,
 		"temperature": j.get("temperature", []), "age": int(vie.age(j)), "age_tranche": vie.tranche(j),
-		"facteur_endurance": vie.facteur_endurance(j),
+		"facteur_endurance": facteur_endurance(j), "attributs": Attributs.vue(j),
+		"facteur_vitesse": Attributs.facteur(j, "agilite_vitesse", "agilite"),
 		"reputations": factions.toutes(j), "foi": j.foi, "benedictions": foi.restantes(j), "role": admin.role(j)}
 	var cle := str(etat)
 	if cle != j._perso_envoye:
@@ -1342,12 +1415,13 @@ func _envoyer_perso(j: Dictionary) -> void:
 func _memoriser(j: Dictionary) -> void:
 	if j.robot:
 		return
-	_sauvegardes[j.cle] = {"x": j.pos.x, "z": j.pos.z, "jauges": j.jauges, "inventaire": j.inventaire,
+	_sauvegardes[j.cle] = {"x": j.pos.x, "z": j.pos.z, "skin": j.skin, "jauges": j.jauges, "inventaire": j.inventaire,
 		"connus": j.connus, "veilleur": j.veilleur, "bourse": j.bourse, "karma": j.karma, "reputation": j.reputation,
 		"talents": j.talents, "niveaux": j.niveaux, "points": j.points, "temps_jeu": j.temps_jeu,
 		"equipement": j.equipement, "quetes": j.quetes,
 		"age_creation": j.get("age_creation", 25.0), "cree_jour": j.get("cree_jour", 0.0), "esperance": j.get("esperance", 70.0),
-		"reputations": j.reputations, "foi": j.foi, "benedictions": j.benedictions, "avertissements": j.avertissements}
+		"reputations": j.reputations, "foi": j.foi, "benedictions": j.benedictions, "avertissements": j.avertissements,
+		"attributs": j.get("attributs", {}), "temps_actif": j.get("temps_actif", 0.0)}
 
 
 func sauvegarder() -> void:
@@ -1363,10 +1437,25 @@ func sauvegarder() -> void:
 	var data := {"version": 3, "temps": temps, "ressources": res, "structures": structures.values(),
 		"joueurs": _sauvegardes, "village": village.exporter(), "prochain_uid": prochain_uid,
 		"calendrier": {"debut": calendrier_debut, "decalage_jours": decalage_jours},
-		"meteo": {"actuelle": meteo.actuelle, "jusqu_a": meteo.jusqu_a, "forcee": meteo.forcee, "temperature_forcee": meteo.temperature_forcee}}
+		"meteo": {"actuelle": meteo.actuelle, "jusqu_a": meteo.jusqu_a, "forcee": meteo.forcee, "temperature_forcee": meteo.temperature_forcee},
+		"skins": _skins_a_garder()}
 	var f := FileAccess.open(chemin_sauvegarde, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(data))
+
+
+## Skins perso portées par un joueur connecté ou sauvegardé (les autres sont oubliées).
+func _skins_a_garder() -> Dictionary:
+	var portees := {}
+	for j in joueurs.values():
+		portees[str(j.skin)] = true
+	for c in _sauvegardes:
+		portees[str(_sauvegardes[c].get("skin", ""))] = true
+	var res := {}
+	for id in skins_perso:
+		if portees.has(id):
+			res[id] = Marshalls.raw_to_base64(skins_perso[id])
+	return res
 
 
 func _charger() -> void:
@@ -1377,6 +1466,11 @@ func _charger() -> void:
 		return
 	temps = float(data.get("temps", 0.0))
 	prochain_uid = maxi(prochain_uid, int(data.get("prochain_uid", 1)))
+	var sk: Dictionary = data.get("skins", {})
+	for id in sk:
+		var png := Marshalls.base64_to_raw(str(sk[id]))
+		if Skins.verifier(png)[0] == id:
+			skins_perso[id] = png
 	var cal: Dictionary = data.get("calendrier", {})
 	calendrier_debut = float(cal.get("debut", calendrier_debut))
 	decalage_jours = float(cal.get("decalage_jours", 0.0))

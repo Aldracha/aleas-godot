@@ -160,20 +160,34 @@ static func _mesh(nom: String, gonfle: float) -> ArrayMesh:
 	return m
 
 
+static var _ecoute_skins := false
+
+
 static func _materiau(skin: String) -> Material:
 	if _cache_mat.has(skin):
 		return _cache_mat[skin]
-	var chemin := "res://personnages/skins/%s.png" % skin
-	if not ResourceLoader.exists(chemin):
-		chemin = "res://personnages/skins/voyageur.png"
 	var m := StandardMaterial3D.new()
-	m.albedo_texture = load(chemin)
+	if Skins.est_perso(skin):
+		# skin personnelle : celle du fichier si on l'a, sinon la voyageuse/le voyageur en attendant le serveur ;
+		# le matériau est partagé, donc tous les personnages qui la portent changent d'un coup à la réception.
+		var t := Skins.texture(skin)
+		m.albedo_texture = t if t else load("res://personnages/skins/voyageur.png")
+	else:
+		var chemin := "res://personnages/skins/%s.png" % skin
+		if not Skins.nom_valide(skin) or not ResourceLoader.exists(chemin):
+			chemin = "res://personnages/skins/voyageur.png"
+		m.albedo_texture = load(chemin)
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	m.alpha_scissor_threshold = 0.5
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.roughness = 0.9
 	_cache_mat[skin] = m
+	if not _ecoute_skins:
+		_ecoute_skins = true
+		Skins.a_la_reception(func(id: String, t: Texture2D):
+			if _cache_mat.has(id):
+				_cache_mat[id].albedo_texture = t)
 	return m
 
 

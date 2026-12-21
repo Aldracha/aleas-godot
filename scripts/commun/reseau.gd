@@ -31,8 +31,19 @@ func est_serveur() -> bool:
 	return multiplayer.has_multiplayer_peer() and multiplayer.is_server() and simulation != null
 
 
-func demarrer_serveur_dedie(port := PORT, sauvegarde := "user://monde_serveur.json", cle_nakama := "") -> int:
+## Les skins personnelles (PNG jusqu'à 96 Kio) dépassent le tampon WebSocket par défaut (64 Kio).
+const TAMPON := 1 << 20
+
+
+func _nouveau_peer() -> WebSocketMultiplayerPeer:
 	var peer := WebSocketMultiplayerPeer.new()
+	peer.inbound_buffer_size = TAMPON
+	peer.outbound_buffer_size = TAMPON
+	return peer
+
+
+func demarrer_serveur_dedie(port := PORT, sauvegarde := "user://monde_serveur.json", cle_nakama := "") -> int:
+	var peer := _nouveau_peer()
 	var err := peer.create_server(port)
 	if err != OK:
 		return err
@@ -60,7 +71,7 @@ func demarrer_local(pseudo: String, skin: String, robots := 0, sauvegarde := "us
 func rejoindre(adresse: String, pseudo: String, skin: String, robot := false, jeton := "", options := {}) -> void:
 	_preparer_client(pseudo, skin, robot)
 	var identite := jeton if jeton != "" else pseudo
-	var peer := WebSocketMultiplayerPeer.new()
+	var peer := _nouveau_peer()
 	var err := peer.create_client(adresse)
 	if err != OK:
 		echec.emit("Adresse invalide : %s" % adresse)
@@ -85,6 +96,8 @@ func _preparer_client(pseudo: String, skin: String, robot: bool) -> void:
 	_skin = skin
 	_robot = robot
 	etat = EtatClient.new()
+	Skins.oublier_demandes()
+	Skins.demande = func(id: String): _vers_serveur("c_skin", [id])
 
 
 func quitter() -> void:
@@ -207,6 +220,13 @@ func c_chat(mode: String, texte: String) -> void:
 		simulation.commande(_expediteur(), "chat", [mode, texte])
 
 
+## Demande la skin personnelle d'un autre joueur (une fois par skin).
+@rpc("any_peer", "reliable")
+func c_skin(id: String) -> void:
+	if est_serveur():
+		simulation.commande(_expediteur(), "skin", [id])
+
+
 @rpc("any_peer", "reliable")
 func c_ping(t: float) -> void:
 	if est_serveur():
@@ -248,6 +268,11 @@ func s_evenement(ev: Dictionary) -> void:
 func s_teleporte(p: Vector3, ack: int) -> void:
 	if etat:
 		etat.recevoir_teleporte(p, ack)
+
+
+@rpc("authority", "reliable")
+func s_skin(id: String, png: PackedByteArray) -> void:
+	Skins.recevoir(id, png)
 
 
 @rpc("authority", "reliable")

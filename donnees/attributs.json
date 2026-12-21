@@ -1,0 +1,183 @@
+{
+ "_note": "GDD v0.3 §2.3.1. Sept attributs de 1 à 10. À la création : chaque attribut part de 1 et l'on répartit le reste du capital (18 points au total, « 15 ou 18 à équilibrer »). Plafond collectif : la somme des niveaux ne dépasse pas 50. Ensuite, aucun point gratuit : les attributs montent par la pratique (pourcentage entre deux niveaux) et redescendent sans entretien, mais seulement pendant le temps de jeu actif, et jamais sous les points de base. 3 = valeur neutre des effets.",
+ "liste": {
+  "force": {
+   "nom": "Force",
+   "court": "FOR",
+   "description": "Puissance physique : abattre, casser, porter, frapper."
+  },
+  "agilite": {
+   "nom": "Agilité",
+   "court": "AGI",
+   "description": "Coordination et équilibre : vitesse de déplacement, esquive."
+  },
+  "dexterite": {
+   "nom": "Dextérité",
+   "court": "DEX",
+   "description": "Gestes précis : qualité des fabrications, crochetage, tir."
+  },
+  "constitution": {
+   "nom": "Constitution",
+   "court": "CON",
+   "description": "Robustesse : faim et soif, froid, récupération, endurance."
+  },
+  "charisme": {
+   "nom": "Charisme",
+   "court": "CHA",
+   "description": "Aisance sociale avec les PNJ : prix, dialogues, recrutement. N'impose jamais rien à un autre joueur."
+  },
+  "perception": {
+   "nom": "Perception",
+   "court": "PER",
+   "description": "Observer et détecter : cueillette, pistage, indices."
+  },
+  "intellect": {
+   "nom": "Intellect",
+   "court": "INT",
+   "description": "Apprendre et comprendre : progression des compétences, études, recherche."
+  }
+ },
+ "creation": {
+  "minimum": 1,
+  "maximum": 10,
+  "capital_total": 18,
+  "defaut": {
+   "force": 3,
+   "agilite": 3,
+   "dexterite": 3,
+   "constitution": 3,
+   "charisme": 2,
+   "perception": 2,
+   "intellect": 2
+  }
+ },
+ "plafond_total": 50,
+ "neutre": 3,
+ "progression": {
+  "_note": "gain d'une action = effort × taux / niveau^1,5 (une action trop facile pour le niveau compte pour un quart) ; au plus 'max_par_heure' de niveau gagné par heure de jeu actif et par attribut (pas de progression artificielle).",
+  "taux": 0.03,
+  "max_par_heure": 0.25,
+  "facile_x": 0.25
+ },
+ "regression": {
+  "_note": "après 'delai_h' heures de jeu actif sans solliciter un attribut, il perd 'par_heure' de niveau par heure de jeu actif, sans descendre sous ses points de base. 'facteur' : 0 = pas de régression (Intellect), Perception très lente.",
+  "delai_h": 3,
+  "par_heure": 0.05,
+  "facteur": {
+   "force": 1,
+   "agilite": 1,
+   "dexterite": 1,
+   "constitution": 1,
+   "charisme": 1,
+   "perception": 0.25,
+   "intellect": 0
+  }
+ },
+ "actif": {
+  "_note": "temps de jeu actif : on compte le temps seulement si le joueur a agi (bougé, agi, parlé) dans les 'inactif_apres_s' dernières secondes.",
+  "inactif_apres_s": 300
+ },
+ "actions": {
+  "_note": "effort apporté à chaque attribut par une action ; 'difficulte' pour l'effort relatif (une action dont la difficulté est très inférieure au niveau forme peu).",
+  "abattre": {
+   "force": 1.0,
+   "constitution": 0.5,
+   "difficulte": 4
+  },
+  "casser": {
+   "force": 1.0,
+   "constitution": 0.5,
+   "difficulte": 4
+  },
+  "cueillir": {
+   "perception": 1.0,
+   "dexterite": 0.3,
+   "difficulte": 3
+  },
+  "fabriquer": {
+   "dexterite": 1.0,
+   "difficulte": 4
+  },
+  "fabriquer_qualite": {
+   "dexterite": 1.0,
+   "perception": 0.5,
+   "difficulte": 6
+  },
+  "construire": {
+   "force": 0.6,
+   "constitution": 0.6,
+   "difficulte": 4
+  },
+  "courir": {
+   "agilite": 0.05,
+   "constitution": 0.05,
+   "difficulte": 5
+  },
+  "danser": {
+   "agilite": 0.5,
+   "difficulte": 3
+  },
+  "commercer": {
+   "charisme": 1.0,
+   "difficulte": 4
+  },
+  "se_presenter": {
+   "charisme": 0.5,
+   "difficulte": 3
+  },
+  "livrer": {
+   "charisme": 0.5,
+   "difficulte": 4
+  },
+  "recruter": {
+   "charisme": 1.5,
+   "difficulte": 6
+  },
+  "apprendre": {
+   "intellect": 2.0,
+   "difficulte": 8
+  },
+  "cultiver": {
+   "constitution": 0.4,
+   "perception": 0.4,
+   "difficulte": 3
+  }
+ },
+ "effets": {
+  "_note": "par point au-dessus (ou au-dessous) de la valeur neutre 3",
+  "force_recolte": 0.05,
+  "agilite_vitesse": 0.015,
+  "dexterite_qualite_niveaux": 3,
+  "constitution_faim_soif": -0.03,
+  "constitution_froid": -0.05,
+  "constitution_endurance": 0.04,
+  "charisme_prix": 0.02,
+  "perception_cueillette": 0.03,
+  "intellect_progression": 0.03
+ },
+ "prerequis_talents": {
+  "_note": "seuils d'attributs pour apprendre certains talents (GDD §2.3.1 D : à réserver aux savoir-faire qui l'exigent vraiment)",
+  "horlogerie": {
+   "dexterite": 5
+  },
+  "orfevrerie": {
+   "dexterite": 5
+  },
+  "marqueterie": {
+   "dexterite": 4
+  },
+  "chirurgie": {
+   "dexterite": 5,
+   "intellect": 5
+  },
+  "medecine": {
+   "intellect": 4
+  },
+  "ingenierie": {
+   "intellect": 5
+  },
+  "architecture": {
+   "intellect": 4
+  }
+ }
+}

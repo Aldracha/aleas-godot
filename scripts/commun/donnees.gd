@@ -7,6 +7,7 @@ var objets: Dictionary
 var types_ressources: Dictionary
 var recettes: Dictionary
 var talents: Dictionary
+var attributs: Dictionary
 var commerce: Dictionary
 var village: Dictionary
 var atelier: Dictionary          # palier 2 : postes de travail
@@ -45,6 +46,7 @@ func _init() -> void:
 	saisons = lire("res://donnees/p5_saisons.json")
 	meteo = lire("res://donnees/p5_meteo.json")
 	vie = lire("res://donnees/p5_vie.json")
+	attributs = lire("res://donnees/attributs.json")
 	factions = lire("res://donnees/p4_factions.json")
 	foi = lire("res://donnees/p4_foi.json")
 	monde = Monde.charger("res://monde/vallee")

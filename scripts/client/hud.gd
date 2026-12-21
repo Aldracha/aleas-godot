@@ -660,6 +660,7 @@ func _remplir_fiche() -> void:
 	if etat.temperature.size() > 2:
 		_ligne("Température : %d °C dans l'air, %d °C ressentis%s" % [roundi(float(etat.temperature[0])), roundi(float(etat.temperature[1])),
 			{"froid": " — tu as froid", "froid_extreme": " — grand froid !", "chaud": " — tu as chaud"}.get(etat.temperature[2], "")], [])
+	_section_attributs()
 	_ligne("Bourse : %s" % Donnees.monnaie(etat.bourse), [])
 	_ligne_reputation()
 	_ligne("Karma : %s (%d)" % [Donnees.titre_seuil(R.karma.titres, etat.karma), int(etat.karma)], [])
@@ -692,6 +693,54 @@ func _remplir_fiche() -> void:
 		for v in etat.villageois:
 			var metier: String = Donnees.village.metiers.get(v.metier, {}).get("nom", "sans métier")
 			_ligne("%s — %s, humeur %d/100" % [v.nom, metier, int(v.humeur)], [])
+
+
+## GDD §2.3.1 : les 7 attributs, avec le progrès vers le niveau suivant (ils montent par la pratique
+## et s'érodent sans entretien, jamais sous les points de base choisis à la création).
+func _section_attributs() -> void:
+	if etat.attributs.is_empty():
+		return
+	var total := 0
+	for id in etat.attributs:
+		total += int(etat.attributs[id].n)
+	_titre("Attributs — total %d / %d" % [total, int(Donnees.attributs.plafond_total)])
+	for id in Attributs.ORDRE:
+		var a: Dictionary = etat.attributs.get(id, {})
+		if a.is_empty():
+			continue
+		var def: Dictionary = Donnees.attributs.liste[id]
+		var h := HBoxContainer.new()
+		h.tooltip_text = def.description
+		var nom := Label.new()
+		nom.text = "%s %d" % [def.nom, int(a.n)]
+		nom.custom_minimum_size.x = 130
+		nom.add_theme_font_size_override("font_size", 14)
+		nom.mouse_filter = Control.MOUSE_FILTER_PASS
+		h.add_child(nom)
+		var barre := ProgressBar.new()
+		barre.max_value = 1.0
+		barre.value = float(a.p)
+		barre.show_percentage = false
+		barre.custom_minimum_size = Vector2(110, 10)
+		barre.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		barre.mouse_filter = Control.MOUSE_FILTER_PASS
+		var fond := StyleBoxFlat.new()
+		fond.bg_color = Color(1, 1, 1, 0.12)
+		fond.set_corner_radius_all(3)
+		var plein := StyleBoxFlat.new()
+		plein.bg_color = Color("c8a860")
+		plein.set_corner_radius_all(3)
+		barre.add_theme_stylebox_override("background", fond)
+		barre.add_theme_stylebox_override("fill", plein)
+		h.add_child(barre)
+		var info := Label.new()
+		var effectif := int(a.get("e", a.n))
+		info.text = " %d %%  · base %d%s" % [roundi(float(a.p) * 100.0), int(a.b), "" if effectif == int(a.n) else "  · effectif %d ✦" % effectif]
+		info.add_theme_font_size_override("font_size", 12)
+		info.modulate = Color(1, 1, 1, 0.7) if effectif == int(a.n) else Color("f0e0a0")
+		info.mouse_filter = Control.MOUSE_FILTER_PASS
+		h.add_child(info)
+		_panneau_liste.add_child(h)
 
 
 ## Réputation : une ligne par faction (noms provisoires, en attendant le lore), puis la foi.
@@ -742,7 +791,7 @@ func _remplir_talents() -> void:
 		if acquis:
 			texte += "  ✔"
 		else:
-			var refus := Progression.refus_deblocage(etat.talents, etat.points, id)
+			var refus := Progression.refus_deblocage(etat.talents, etat.points, id, etat.attributs)
 			if refus == "":
 				boutons.append(["Débloquer", func(): Reseau.action_ext("debloquer", [id])])
 			else:
