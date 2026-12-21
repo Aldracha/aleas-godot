@@ -341,9 +341,8 @@ func _appliquer_entrees(j: Dictionary) -> void:
 		var dir: Vector2 = e[1]
 		var course: bool = e[2] and j.jauges.endurance > 0.0
 		var avant: Vector3 = j.pos
-		var pnj: bool = j.get("pnj", false)
 		j.pos = Regles.deplacer(monde, R, j.pos, dir, course, Attributs.facteur(j, "agilite_vitesse", "agilite"),
-			null if pnj else batiments, int(j.get("etage", 0)))
+			batiments, int(j.get("etage", 0)))
 		j.dernier_seq = e[0]
 		if dir.length_squared() > 0.01:
 			bouge = true
@@ -934,6 +933,23 @@ func _action_ext(j: Dictionary, type: String, a: Array) -> void:
 				erreur = chantiers.commencer(j, s)
 			else:
 				erreur = chantiers.abandonner(j, s)
+		"dessiner_plan":
+			if a.size() != 1 or typeof(a[0]) != TYPE_DICTIONARY:
+				return
+			erreur = chantiers.dessiner(j, a[0])
+		"agrandir":
+			if a.size() != 4 or typeof(a[0]) != TYPE_INT or typeof(a[1]) != TYPE_DICTIONARY or typeof(a[2]) != TYPE_INT or typeof(a[3]) != TYPE_INT:
+				return
+			var s: Dictionary = structures.get(a[0], {})
+			erreur = chantiers.agrandir(j, s, a[1], a[2], a[3]) if Batiments.est_batiment(s) else "Il n'y a pas de bâtiment ici."
+		"ouvrir_architecte":
+			if not _args(a, [TYPE_INT]):
+				return
+			var s: Dictionary = structures.get(a[0], {})
+			if not Batiments.est_batiment(s) or s.get("proprio", "") != j.cle:
+				erreur = "Ce bâtiment n'est pas le tien."
+			else:
+				reseau.vers(j.id, "s_evenement", [{"t": "architecte", "id": int(s.id)}])
 		"acces":
 			if not _args(a, [TYPE_INT, TYPE_INT]):
 				return

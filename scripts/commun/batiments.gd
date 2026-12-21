@@ -136,9 +136,10 @@ static func releve_terrain(monde: Monde, s: Dictionary) -> Array:
 
 
 ## Peut-on poser ce plan ici ? "" si oui. Partagé par le client (fantôme vert / rouge) et le serveur (qui tranche).
+## `plan` : l'identifiant d'un plan tout fait, ou le plan lui-même (Dictionary : w, d, modules), ou {} si inconnu.
 static func refus_plan(monde: Monde, structures: Array, ressource_presente: Callable, pos_joueur: Vector3,
-		plan: String, x: float, z: float, r: int) -> String:
-	var P: Dictionary = Donnees.construction.plans.get(plan, {})
+		plan: Variant, x: float, z: float, r: int, ignorer := -1) -> String:
+	var P: Dictionary = plan if typeof(plan) == TYPE_DICTIONARY else Donnees.construction.plans.get(str(plan), {})
 	if P.is_empty():
 		return "Plan inconnu."
 	var s := {"x": x, "z": z, "r": r, "w": P.w, "d": P.d}
@@ -154,6 +155,8 @@ static func refus_plan(monde: Monde, structures: Array, ressource_presente: Call
 	if float(t[1]) - float(t[0]) > float(R().pente_max):
 		return "Le terrain est trop en pente (%.1f m de dénivelé, %.1f au plus)." % [float(t[1]) - float(t[0]), float(R().pente_max)]
 	for o in structures:
+		if int(o.get("id", -2)) == ignorer:
+			continue
 		var ro: float = rayon(o) if est_batiment(o) else float(Donnees.recettes.get(o.type, {}).get("emprise", 1.0))
 		if est_batiment(o):
 			# deux bâtiments : rectangles qui ne se touchent pas (on teste les coins de l'un dans l'autre, et le centre)
@@ -182,6 +185,186 @@ static func _rectangles_proches(a: Dictionary, b: Dictionary) -> bool:
 ## Hauteur du sol fini d'un plan posé ici : le point le plus haut du terrain, un peu rehaussé.
 static func base_y(monde: Monde, s: Dictionary) -> float:
 	return float(releve_terrain(monde, s)[1]) + float(R().rehausse)
+
+
+# ================================================================ plans dessinés (atelier d'architecte, agrandissements)
+const TAILLE_MAX := 6         # cases de côté
+const ETAGES_MAX := 3
+
+
+## Clé d'emplacement d'un module : deux modules ne peuvent pas avoir la même. Un côté partagé par deux cases a une
+## seule clé (le côté est de (i, j) est le côté ouest de (i + 1, j)).
+static func emplacement(m: Dictionary) -> String:
+	var dm := def(m.t)
+	var f: String = dm.get("famille", "")
+	if dm.get("place", "case") == "bord":
+		var i := int(m.i)
+		var j := int(m.j)
+		var c := int(m.c)
+		if c == 1:
+			i += 1
+			c = 3
+		elif c == 2:
+			j += 1
+			c = 0
+		return "%s:%d:%d:%d:%d" % ["pignon" if f == "pignon" else "bord", i, j, int(m.n), c]
+	var couche := "sol" if f == "sol" else ("acces" if f == "acces" else "toit")
+	return "%s:%d:%d:%d" % [couche, int(m.i), int(m.j), int(m.n)]
+
+
+## Un plan dessiné est-il bâtissable ? Liste des erreurs (vide : oui). Partagé : l'éditeur les affiche, le serveur tranche.
+static func erreurs_plan(P: Dictionary) -> Array:
+	var err := []
+	var w := int(P.get("w", 0))
+	var d := int(P.get("d", 0))
+	if w < 1 or d < 1 or w > TAILLE_MAX or d > TAILLE_MAX:
+		return ["Un plan fait de 1 à %d cases de côté." % TAILLE_MAX]
+	var mods: Array = P.get("modules", [])
+	if mods.is_empty():
+		return ["Le plan est vide."]
+	if mods.size() > 300:
+		return ["Trop de modules."]
+	var vus := {}
+	var sols := {}        # "i:j:n" -> type du sol (sol_terre, plancher, trappe) ou de l'accès
+	var acces := {}
+	var portes_rdc := 0
+	for m in mods:
+		if typeof(m) != TYPE_DICTIONARY or not Donnees.construction.modules.has(str(m.get("t", ""))):
+			return ["Module inconnu."]
+		var n := int(m.get("n", -1))
+		if int(m.get("i", -1)) < 0 or int(m.get("i", 0)) >= w or int(m.get("j", -1)) < 0 or int(m.get("j", 0)) >= d or n < 0 or n >= ETAGES_MAX:
+			return ["Un module sort du plan."]
+		var dm := def(m.t)
+		if (dm.get("place", "") == "bord" or dm.get("famille", "") in ["acces", "toit"]) and not int(m.get("c", -1)) in [0, 1, 2, 3]:
+			return ["Un module n'a pas d'orientation."]
+		var e := emplacement(m)
+		if vus.has(e):
+			err.append("Deux modules au même endroit (%s)." % str(dm.nom).to_lower())
+		vus[e] = true
+		var k := "%d:%d:%d" % [int(m.i), int(m.j), n]
+		if dm.famille == "sol":
+			sols[k] = m.t
+		elif dm.famille == "acces":
+			acces[k] = m
+		if dm.get("ouverture", "") == "porte" and n == 0:
+			portes_rdc += 1
+	# cage d'escalier : la case au-dessus d'un escalier est vide, mais elle fait partie de l'étage (murs, toit)
+	var cage := {}
+	for m in mods:
+		if m.t == "escalier":
+			cage["%d:%d:%d" % [int(m.i), int(m.j), int(m.n) + 1]] = true
+	var cle := func(i: int, j: int, n: int) -> String: return "%d:%d:%d" % [i, j, n]
+	for m in mods:
+		var dm := def(m.t)
+		var i := int(m.i)
+		var j := int(m.j)
+		var n := int(m.n)
+		var k: String = cle.call(i, j, n)
+		match dm.famille:
+			"mur", "pignon":
+				var dv: Vector2 = DIRS[int(m.c)]
+				var voisin: String = cle.call(i + int(dv.x), j + int(dv.y), n)
+				var porte := sols.has(k) or acces.has(k) or cage.has(k) or sols.has(voisin) or acces.has(voisin) or cage.has(voisin)
+				if dm.famille == "mur" and not porte:
+					err.append("Un mur (étage %d) ne borde aucun sol." % n)
+					break
+			"sol":
+				if n > 0 and not (sols.has(cle.call(i, j, n - 1)) or acces.has(cle.call(i, j, n - 1))):
+					err.append("Un plancher de l'étage %d n'a rien en dessous." % n)
+					break
+			"acces":
+				if not sols.has(k) and n > 0:
+					pass
+				var hk := arrivee_haut(m)
+				var arrivee: String = cle.call(hk.x, hk.y, n + 1)
+				if hk.x < 0 or hk.y < 0 or hk.x >= w or hk.y >= d or not sols.has(arrivee):
+					err.append("%s : il faut un plancher où l'on arrive, à l'étage %d." % [dm.nom, n + 1])
+					break
+				if m.t == "echelle" and sols.get(arrivee, "") != "trappe":
+					err.append("Une échelle monte par une trappe : mets un plancher à trappe au-dessus.")
+					break
+				if m.t == "escalier" and sols.has(cle.call(i, j, n + 1)):
+					err.append("Au-dessus d'un escalier, il faut laisser le vide (pas de plancher).")
+					break
+			"toit":
+				if not (sols.has(k) or acces.has(k) or cage.has(k)):
+					err.append("Un toit (étage %d) couvre une case sans sol." % n)
+					break
+	if portes_rdc == 0:
+		err.append("Il faut au moins une porte au rez-de-chaussée.")
+	return err
+
+
+## Le plan demande-t-il le talent Architecture ? Sans lui : un seul niveau et 6 cases au plus.
+static func plan_complexe(P: Dictionary) -> bool:
+	var cases := {}
+	var etages := 0
+	for m in P.modules:
+		etages = maxi(etages, int(m.n) + 1)
+		if def(m.t).get("famille", "") == "sol":
+			cases["%d:%d" % [int(m.i), int(m.j)]] = true
+	return etages > 1 or cases.size() > 6
+
+
+## Bilan d'un plan : matériaux et heures de travail (avant facteur_duree).
+static func bilan(P: Dictionary) -> Dictionary:
+	var mats := {}
+	var travail := 0.0
+	for m in P.modules:
+		var dm := def(m.t)
+		travail += float(dm.get("travail", 0))
+		for o in dm.get("materiaux", {}):
+			mats[o] = int(mats.get(o, 0)) + int(dm.materiaux[o])
+	return {"materiaux": mats, "travail": travail}
+
+
+## Toit automatique à deux pans sur un rectangle de cases (i0, j0, larg x prof) à l'étage n.
+## sens "x" : faîtage le long de x (pans vers le nord et le sud, pignons à l'ouest et à l'est) ; "z" : l'inverse.
+static func toit_deux_pans(i0: int, j0: int, larg: int, prof: int, n: int, toit: String, pignon: String, sens := "x", pente := -1.0) -> Array:
+	if pente < 0.0:
+		pente = 1.3 if toit == "toit_chaume" else 1.0
+	var res := []
+	var portee := prof if sens == "x" else larg      # nombre de cases dans le sens de la pente
+	var long := larg if sens == "x" else prof
+	var hauteurs := []
+	for k in portee + 1:
+		hauteurs.append(mini(k, portee - k) * pente)
+	for a in portee:
+		var h0: float = hauteurs[a]
+		var h1: float = hauteurs[a + 1]
+		var faite := absf(a + 0.5 - portee / 2.0) < 0.01
+		var mil: float = (h0 + h1) / 2.0 if not faite else maxf(h0, h1) + pente / 2.0
+		var monte := h1 > h0 or (h1 == h0 and a < portee / 2.0)
+		for b in long:
+			var i := i0 + (b if sens == "x" else a)
+			var j := j0 + (a if sens == "x" else b)
+			if sens == "x":
+				res.append({"t": toit, "i": i, "j": j, "n": n, "c": 2 if monte else 0, "h": [h0, mil, h1] if monte else [h1, mil, h0]})
+			else:
+				res.append({"t": toit, "i": i, "j": j, "n": n, "c": 1 if monte else 3, "h": [h0, mil, h1] if monte else [h1, mil, h0]})
+		# pignons aux deux bouts : hauteurs dans le sens croissant du côté
+		if sens == "x":
+			res.append({"t": pignon, "i": i0, "j": j0 + a, "n": n, "c": 3, "h": [h0, mil, h1]})
+			res.append({"t": pignon, "i": i0 + larg - 1, "j": j0 + a, "n": n, "c": 1, "h": [h0, mil, h1]})
+		else:
+			res.append({"t": pignon, "i": i0 + a, "j": j0, "n": n, "c": 0, "h": [h0, mil, h1]})
+			res.append({"t": pignon, "i": i0 + a, "j": j0 + prof - 1, "n": n, "c": 2, "h": [h0, mil, h1]})
+	return res
+
+
+## Nettoie un plan venu d'un client : on ne garde que les champs connus, avec les bons types.
+static func plan_propre(P: Dictionary) -> Dictionary:
+	var mods := []
+	for m in P.get("modules", []):
+		if typeof(m) != TYPE_DICTIONARY:
+			continue
+		var c := {"t": str(m.get("t", "")), "i": int(m.get("i", -1)), "j": int(m.get("j", -1)), "n": int(m.get("n", -1))}
+		if m.has("c"):
+			c.c = int(m.c)
+		if m.has("h") and typeof(m.h) == TYPE_ARRAY and m.h.size() == 3:
+			c.h = [clampf(float(m.h[0]), 0.0, 6.0), clampf(float(m.h[1]), 0.0, 6.0), clampf(float(m.h[2]), 0.0, 6.0)]
+		mods.append(c)
+	return {"nom": str(P.get("nom", "Plan")).strip_edges().left(40), "w": int(P.get("w", 0)), "d": int(P.get("d", 0)), "modules": mods}
 
 
 # ================================================================ index : murs bâtis, planchers bâtis
@@ -259,6 +442,84 @@ func bloque(depuis: Vector3, vers: Vector2, etage: int) -> bool:
 	if etage > 0 and is_nan(hauteur(vers.x, vers.y, etage)):
 		return true            # à l'étage, on ne marche que sur les planchers
 	return false
+
+
+# ================================================================ chemins (villageois : contourner les murs)
+## La ligne droite de a à b passe-t-elle à l'écart de tous les murs bâtis (avec la largeur d'un personnage) ?
+func segment_libre(a: Vector2, b: Vector2, etage := 0) -> bool:
+	var rj: float = float(R().rayon_joueur) + 0.05
+	var mil := (a + b) * 0.5
+	var demi := a.distance_to(b) * 0.5
+	for bat in _liste.values():
+		var s: Dictionary = bat.s
+		if mil.distance_to(Vector2(float(s.x), float(s.z))) > demi + bat.rayon + 1.0:
+			continue
+		for seg in bat.segments.get(etage, []):
+			var pts := Geometry2D.get_closest_points_between_segments(a, b, seg[0], seg[1])
+			if pts[0].distance_to(pts[1]) < rj:
+				return false
+	return true
+
+
+## Chemin de a à b qui contourne les murs (et passe par les portes) : points de passage, b compris.
+## [b] si la ligne droite est libre ; [] si aucun chemin n'est trouvé dans la zone.
+func chemin(a: Vector2, b: Vector2, etage := 0) -> Array:
+	if segment_libre(a, b, etage):
+		return [b]
+	var c := 0.25          # cases de 25 cm : une porte de 1 m laisse passer au moins une rangée de cases libres
+	var but := b
+	if a.distance_to(b) > 60.0:
+		but = a + (b - a).normalized() * 60.0        # on contourne ce qui est proche, la suite viendra
+	var mini := Vector2(minf(a.x, but.x), minf(a.y, but.y)) - Vector2(8, 8)
+	var maxi := Vector2(maxf(a.x, but.x), maxf(a.y, but.y)) + Vector2(8, 8)
+	var taille := Vector2i(ceili((maxi.x - mini.x) / c), ceili((maxi.y - mini.y) / c))
+	var g := AStarGrid2D.new()
+	g.region = Rect2i(Vector2i.ZERO, taille)
+	g.cell_size = Vector2(c, c)
+	g.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	g.update()
+	var marge: float = float(R().rayon_joueur)
+	for bat in _liste.values():
+		var s: Dictionary = bat.s
+		var centre := Vector2(float(s.x), float(s.z))
+		if centre.x + bat.rayon < mini.x or centre.x - bat.rayon > maxi.x or centre.y + bat.rayon < mini.y or centre.y - bat.rayon > maxi.y:
+			continue
+		for seg in bat.segments.get(etage, []):
+			var lo := Vector2(minf(seg[0].x, seg[1].x), minf(seg[0].y, seg[1].y)) - Vector2(marge, marge)
+			var hi := Vector2(maxf(seg[0].x, seg[1].x), maxf(seg[0].y, seg[1].y)) + Vector2(marge, marge)
+			for ix in range(maxi(0, floori((lo.x - mini.x) / c)), mini(taille.x, ceili((hi.x - mini.x) / c) + 1)):
+				for iy in range(maxi(0, floori((lo.y - mini.y) / c)), mini(taille.y, ceili((hi.y - mini.y) / c) + 1)):
+					var p := mini + Vector2(ix + 0.5, iy + 0.5) * c
+					if p.distance_to(Geometry2D.get_closest_point_to_segment(p, seg[0], seg[1])) < marge:
+						g.set_point_solid(Vector2i(ix, iy))
+	var ca := Vector2i(clampi(floori((a.x - mini.x) / c), 0, taille.x - 1), clampi(floori((a.y - mini.y) / c), 0, taille.y - 1))
+	var cb := Vector2i(clampi(floori((but.x - mini.x) / c), 0, taille.x - 1), clampi(floori((but.y - mini.y) / c), 0, taille.y - 1))
+	g.set_point_solid(ca, false)          # collé à un mur : on peut toujours s'en écarter
+	if g.is_point_solid(cb):
+		g.set_point_solid(cb, false)
+	var ids := g.get_id_path(ca, cb)
+	if ids.is_empty():
+		return []
+	var pts := []
+	for id in ids:
+		pts.append(mini + (Vector2(id) + Vector2(0.5, 0.5)) * c)
+	pts[-1] = but
+	# on tend la ficelle : on saute les points qu'une ligne droite libre permet d'éviter
+	var res := []
+	var depuis := a
+	var k := 0
+	while k < pts.size():
+		var loin := k
+		for q in range(pts.size() - 1, k, -1):
+			if segment_libre(depuis, pts[q], etage):
+				loin = q
+				break
+		res.append(pts[loin])
+		depuis = pts[loin]
+		k = loin + 1
+	if but != b:
+		res.append(b)
+	return res
 
 
 ## Bâtiment (structure) qui contient ce point, ou {}.

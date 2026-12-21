@@ -161,6 +161,14 @@ def main():
         },
         "objets": {
             "Item_Res_Tuile": {"nom": "Tuile", "type": "Ressource", "stack": 60, "poids": 1.0},
+            "Item_Plan": {"nom": "Plan", "type": "Plan", "stack": 1, "poids": 0.1,
+                          "description": "Plan dessiné à la table d'architecte : se pose comme chantier, se donne, se vend."},
+        },
+        "architecte": {
+            "_note": "Table d'architecte publique du village (phase C). Dessiner un plan coûte 'cout' ; sans le talent "
+                     "Architecture, seulement des plans simples (un niveau, 6 cases au plus).",
+            "x": 218.0, "z": 237.0, "angle": 2.4, "portee": 3.0,
+            "cout": {"Item_Res_Toile": 1}, "talent": "architecture",
         },
         "modules": MODULES,
         "plans": {

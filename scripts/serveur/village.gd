@@ -481,9 +481,9 @@ func _batir(v: Dictionary, res: Dictionary, pm: Vector2, ici: Vector2, m: Dictio
 		d.chantier_cherche = sim.temps + 10.0
 		return _aller_et_asseoir(v, res, pm, ici)
 	d.chantier = t
-	var s: Dictionary = t[0]
-	var k: int = t[1]
-	if not sim.structures.has(int(s.id)) or s.type != "chantier" or k >= s.modules.size() or Batiments.bati(s.modules[k]):
+	var s: Dictionary = sim.structures.get(int(t[0].id), {})      # toujours le chantier du monde, jamais une copie
+	var k: int = int(t[1])
+	if s.is_empty() or s.type != "chantier" or k >= s.modules.size() or Batiments.bati(s.modules[k]):
 		d.chantier = []
 		return res
 	var lieu := Batiments.position_module(s, s.modules[k])
@@ -556,6 +556,21 @@ func _cadence(v: Dictionary) -> float:
 func _aller(v: Dictionary, res: Dictionary, cible: Vector2, ici: Vector2, tolerance: float) -> Dictionary:
 	if ici.distance_to(cible) <= tolerance:
 		return res
+	var d: Dictionary = v.get("vill", {})
+	if not sim.batiments.segment_libre(ici, cible):
+		# un bâtiment barre la route : chemin qui le contourne et passe par les portes (refait toutes les 4 s)
+		var ch: Dictionary = d.get("chemin", {})
+		if ch.is_empty() or Vector2(ch.but).distance_to(cible) > 1.0 or sim.temps > float(ch.t) + 4.0:
+			ch = {"but": cible, "pts": sim.batiments.chemin(ici, cible), "t": sim.temps}
+			d.chemin = ch
+		var pts: Array = ch.pts
+		while pts.size() > 1 and ici.distance_to(pts[0]) < 0.6:
+			pts.pop_front()
+		if not pts.is_empty():
+			res.dir = (Vector2(pts[0]) - ici).normalized()
+			return res
+	elif d.has("chemin"):
+		d.erase("chemin")
 	var vise := CerveauRobot._etape(ici, cible)
 	res.dir = (vise - ici).normalized()
 	res.course = ici.distance_to(cible) > 40.0 and v.jauges.endurance > 50.0
@@ -577,6 +592,8 @@ func exporter() -> Dictionary:
 	var vs := {}
 	for v in villageois():
 		var d: Dictionary = v.vill.duplicate()
+		d.erase("chemin")
+		d.erase("chantier")
 		for transitoire in ["but", "ignores", "cible", "cible_dist", "cible_t"]:
 			d.erase(transitoire)    # état de travail du moment (et INF ne s'écrit pas proprement en JSON)
 		vs[str(d.index)] = {"vill": d, "x": v.pos.x, "z": v.pos.z, "inventaire": v.inventaire, "niveaux": v.niveaux, "pseudo": v.pseudo,

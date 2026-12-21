@@ -347,6 +347,55 @@ func _ready() -> void:
 			ok("…et le toit se réaffiche (on regarde par ses yeux)", jeu.visuel._structures[int(sc.id)].get_node("toit").visible)
 			jeu.basculer_vue(false)
 
+	print("\n== Éditeur de plans : table d'architecte, agrandir")
+	var A: Dictionary = Donnees.construction.architecte
+	var moi_a: Dictionary = sim.joueurs[etat.id]
+	moi_a.etage = 0
+	etat.etage = 0
+	await teleporter(Vector2(float(A.x) + 1.4, float(A.z)))
+	await attendre(0.4)
+	ok("Près de la table : « Dessiner un plan »", hud._invite.text.contains("Dessiner un plan"), hud._invite.text)
+	Architecte.brouillon = {}
+	await touche("interagir")
+	await attendre(0.3)
+	ok("E ouvre l'éditeur (un plan de départ : 3 x 2 en terre)", jeu.architecte != null and jeu.architecte.plan.modules.size() > 6)
+	if jeu.architecte:
+		var ed: Architecte = jeu.architecte
+		ok("Sans murs ni porte : le plan n'est pas bâtissable", not ed.erreurs.is_empty() and ed._valider.disabled)
+		for c in [[0, 0, 0], [1, 0, 0], [2, 0, 0], [2, 0, 1], [2, 1, 1], [2, 1, 2], [0, 1, 2], [0, 1, 3], [0, 0, 3]]:
+			ed.poser_ici(c[0], c[1], c[2], "mur_clayonnage")
+		ed.poser_ici(1, 1, 2, "mur_clayonnage_porte")
+		ok("Murs et porte posés : bâtissable, toit fait tout seul", ed.erreurs.is_empty() and ed.plan.modules.any(func(m): return m.t == "toit_chaume"), str(ed.erreurs))
+		ed.poser_ici(1, 1, 2, "gomme")
+		ok("La gomme retire la porte : de nouveau une erreur", not ed.erreurs.is_empty())
+		ed.poser_ici(1, 1, 2, "mur_clayonnage_porte")
+		ok("Un clic sur le bord d'une case vise ce côté", ed.point_grille(ed._geometrie()[0] + Vector2(0.5, 0.05) * ed._geometrie()[1]) == [0, 0, 0])
+		ed._nom.text = "Hutte de test"
+		ed.plan.nom = "Hutte de test"
+		sim.donner_a(moi_a.inventaire, "Item_Res_Toile", 1)
+		await attendre(0.8)
+		ed.valider()
+		await attendre(0.6)
+	ok("« Dessiner le plan » : l'éditeur se ferme, le plan est dans le sac", jeu.architecte == null and Inventaire.exemplaires(etat.inventaire, "Item_Plan").any(func(e): return e.plan.nom == "Hutte de test"))
+	await touche("sac")
+	await attendre(0.2)
+	ok("Tab : le plan dessiné se pose comme les autres", _bouton_dans(hud._panneau_liste, "Poser…", "Hutte de test") != null)
+	hud.fermer_panneau()
+	# agrandir un bâtiment fini à soi : l'éditeur s'ouvre sur ses modules
+	var mien: Dictionary = {}
+	for st in sim.structures.values():
+		if st.get("type", "") == "batiment" and st.get("proprio", "") == moi_a.cle:
+			mien = st
+	if not mien.is_empty():
+		Reseau.action_ext("ouvrir_architecte", [int(mien.id)])
+		await attendre(0.5)
+		ok("« Agrandir ou modifier… » ouvre l'éditeur sur le bâtiment", jeu.architecte != null and jeu.architecte.mode == "agrandir" and jeu.architecte.plan.modules.size() == mien.modules.size())
+		if jeu.architecte:
+			jeu.architecte._etendre(1, 0)
+			ok("+ est : une colonne de plus", int(jeu.architecte.plan.w) == int(mien.w) + 1)
+			jeu.architecte.fermer_editeur()
+			await attendre(0.2)
+
 	var ko := resultats.filter(func(r): return not r[1])
 	print("\nCLIENT %d/%d en %.1f s : %s" % [resultats.size() - ko.size(), resultats.size(), (Time.get_ticks_msec() - t0) / 1000.0, "OK" if ko.is_empty() else "ÉCHEC"])
 	for r in ko:

@@ -151,6 +151,14 @@ static func mesh(type: String) -> Mesh:
 		"outil_couteau":
 			_prim(st, _boite(Vector3(0.04, 0.12, 0.04)), Transform3D(Basis(), Vector3(0, 0.06, 0)), Color("6b4f38"))
 			_prim(st, _boite(Vector3(0.02, 0.2, 0.05)), Transform3D(Basis(), Vector3(0, 0.22, 0)), Color("b0b0b0"))
+		"table_architecte":
+			# table à dessin inclinée, parchemin, règle, et un tabouret
+			for p in [Vector3(-0.65, 0.45, -0.35), Vector3(0.65, 0.45, -0.35), Vector3(-0.65, 0.55, 0.35), Vector3(0.65, 0.55, 0.35)]:
+				_prim(st, _boite(Vector3(0.08, p.y * 2.0, 0.08)), Transform3D(Basis(), p), Color("5e4430"))
+			_prim(st, _boite(Vector3(1.5, 0.06, 0.9)), Transform3D(Basis(Vector3.RIGHT, -0.25), Vector3(0, 1.0, 0)), Color("9a7650"))
+			_prim(st, _boite(Vector3(0.9, 0.012, 0.6)), Transform3D(Basis(Vector3.RIGHT, -0.25), Vector3(0, 1.04, 0)), Color("e8dcc0"))
+			_prim(st, _boite(Vector3(0.7, 0.02, 0.04)), Transform3D(Basis(Vector3.RIGHT, -0.25), Vector3(0.1, 1.06, 0.1)), Color("3b2a1d"))
+			_prim(st, _cyl(0.2, 0.2, 0.5, 8), Transform3D(Basis(), Vector3(0, 0.25, 0.95)), Color("6b4f38"))
 		"borne":
 			_prim(st, _boite(Vector3(0.18, 0.9, 0.18)), Transform3D(Basis(), Vector3(0, 0.45, 0)), Color("8a7a5a"))
 			_prim(st, _boite(Vector3(0.24, 0.1, 0.24)), Transform3D(Basis(), Vector3(0, 0.92, 0)), Color("c8b880"))
