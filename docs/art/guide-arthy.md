@@ -1,6 +1,10 @@
 # Guide pour Arthy : l'art d'Aléas
 
 Ce guide explique comment tes créations entrent dans le jeu, et ce dont chaque palier aura besoin.
+
+> **Répartition (décidée le 21 décembre)** : Arthy s'occupe du **2D** (skins, pixel art, icônes, textures) et du
+> **lore** (GDD). Les **modèles 3D** sont faits par **Cédric ou Claude**, pas par Arthy. L'**architecture** (plans des
+> bâtiments, modules de construction) est le domaine de **Cédric**. La section 2 (Blender) s'adresse donc à Cédric.
 Pour l'instant, tout ce qui est dans le jeu est **provisoire** : dessiné par du code (personnages) ou fait de
 formes simples (arbres, bâtiments). Tes fichiers les remplacent **sans toucher au code**.
 
@@ -22,15 +26,24 @@ formes simples (arbres, bâtiments). Tes fichiers les remplacent **sans toucher 
 2. **Glisse ton PNG** sur la fenêtre : ton personnage apparaît aussitôt, tourne sur lui-même et passe par toutes
    les animations (repos, marche, course, coup, assis).
 
-### Mettre une skin dans le jeu
+### Essayer une skin dans le jeu, sans Godot (nouveau)
+- Lance le jeu, et **glisse ton PNG sur l'écran d'accueil** : il est copié dans le dossier des skins et choisi ;
+  l'aperçu tourne à côté du menu « Apparence ».
+- Ou dépose tes PNG dans le dossier **`skins`** à côté de `Aleas.exe` (ou bouton « Dossier des skins »), puis
+  « Recharger ».
+- En multijoueur, la skin part au serveur quand tu rejoins : **les autres joueurs la voient**, sans rien installer.
+  Détails et limites (96 Kio, 64/128/256/512 px) : `docs/skins.md`.
+
+### Mettre une skin dans le jeu pour tout le monde (skins officielles)
 - Remplacer une skin provisoire : enregistrer ton PNG **sous le même nom** dans `personnages/skins/`.
   - `voyageur.png`, `voyageuse.png` : apparences du joueur au départ ;
   - `robot_0.png` à `robot_3.png` : Bûcheron, Herboriste, Pêcheur, Tisserande (accueil) et villageois ;
   - `veilleur.png` : le Veilleur.
-- Ajouter une nouvelle skin : dépose le fichier et dis-moi son nom. Je l'ajoute à la liste du choix d'apparence.
+- Ajouter une nouvelle skin : dépose le fichier dans `personnages/skins/` ; elle apparaît d'elle-même dans le choix
+  d'apparence (sous son nom de fichier ; le joli nom se règle dans `donnees/skins.json`).
 - Convention de nom : minuscules, sans accent ni espace, comme `marchande_berthe.png` ou `garde_cite_1.png`.
 
-## 2. Objets 3D (Blender)
+## 2. Objets 3D (Blender) — pour Cédric (ou Claude)
 
 - Format : **glTF 2.0 binaire (.glb)**, exporté depuis Blender (Fichier > Exporter > glTF 2.0).
 - Échelle : **1 unité Blender = 1 mètre**. L'origine se place **au sol, au centre** de l'objet. L'objet regarde vers
@@ -75,9 +88,9 @@ formes simples (arbres, bâtiments). Tes fichiers les remplacent **sans toucher 
 |---|---|---|
 | Maintenant | Skins : 2 apparences de départ, le Veilleur, Berthe, Aldebert, les 6 villageois | ★★★ |
 | Maintenant | Icônes des 11 objets actuels | ★★ |
-| 2 (artisanat) | Établi, lit, coffre, table, champ (4 stades de pousse), outils, et leurs icônes | ★★ |
+| 2 (artisanat) | Icônes de l'établi, du lit, du coffre, de la table, des outils (les modèles 3D : Cédric/Claude) | ★★ |
 | 4 (cité) | **Le lore** : cité mère, factions, divinités, Veilleurs (à partir d'Arche). C'est le plus important | ★★★ |
-| 4 (cité) | Skins des gardes, des maîtres, du clergé ; bâtiments de la cité ; blasons des factions | ★★ |
+| 4 (cité) | Skins des gardes, des maîtres, du clergé ; blasons des factions (bâtiments : Cédric) | ★★ |
 | 6 (faune) | Gabarits d'animaux « en blocs » (quadrupède, oiseau, poisson), même principe que les skins | ★★ |
 | 7 (guildes) | Modèles de blasons que les joueurs pourront choisir | ★ |
 | Toujours | Écran-titre, logo « Aléas » | ★ |

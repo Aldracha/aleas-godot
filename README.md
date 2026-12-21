@@ -17,8 +17,9 @@ Tests : [`docs/tests.md`](docs/tests.md). Héberger sur son PC : [`docs/heberger
 Commandes : ZQSD / flèches pour marcher, Maj pour courir, E pour interagir, Tab pour le sac, la fabrication et la construction, K pour le personnage et les talents,
 C pour s'asseoir, G pour les émotes, Entrée pour parler (`/ch` chuchoter, `/c` crier, `/me` action, `/hrp` hors jeu,
 `/saluer`, `/danser`…), F10 pour le mode MJ (`docs/mode-mj.md`), clic droit glissé ou A/R pour tourner la caméra,
-molette pour le zoom, F3 pour les performances. La fiche personnage (K) montre l'équipement, l'âge, la température,
-les réputations et la foi.
+molette pour le zoom, F3 pour les performances. La fiche personnage (K) montre les 7 attributs (`docs/attributs.md`), l'équipement, l'âge,
+la température, les réputations et la foi. L'accueil sert aussi à créer son personnage : apparence (avec aperçu),
+âge, répartition des attributs. Skins personnelles : glisser un PNG sur l'accueil (`docs/skins.md`).
 Sur téléphone : manette virtuelle à gauche, boutons à droite, glisser à droite de l'écran pour tourner la caméra.
 
 ## Organisation
@@ -27,7 +28,7 @@ Sur téléphone : manette virtuelle à gauche, boutons à droite, glisser à dro
 |---|---|
 | `donnees/` | Règles, objets, ressources, recettes en JSON (à remplir depuis les tableurs) |
 | `monde/` | La vallée : relief, sol, ressources (générés par `outils/generer_vallee.py`) |
-| `personnages/skins/` | Skins 64 x 64 au format Minecraft (provisoires, à remplacer par celles d'Arthy) |
+| `personnages/skins/` | Skins 64 x 64 au format Minecraft (provisoires, à remplacer par celles d'Arthy) ; les skins perso vont dans le dossier `skins` à côté du jeu |
 | `scripts/commun/` | Code partagé client et serveur : données, monde, règles de déplacement, réseau, robots |
 | `scripts/serveur/` | Simulation qui fait autorité, vérification des jetons de compte Nakama |
 | `scripts/client/` | Affichage : relief Terrain3D, personnages, interface, caméra |

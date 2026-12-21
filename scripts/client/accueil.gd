@@ -102,7 +102,13 @@ func _lancer_robot(adresse: String, nom: String) -> void:
 			elif ev.t == "refus":
 				refus[ev.texte] = refus.get(ev.texte, 0) + 1
 			elif ev.t == "identite":
-				print("[robot %s] apprend le nom : %s" % [nom, ev.nom])))
+				print("[robot %s] apprend le nom : %s" % [nom, ev.nom])
+			elif ev.t == "arrivee" and Skins.est_perso(str(ev.skin)):
+				Skins.texture(str(ev.skin)))
+		for a in e.autres.values():
+			if Skins.est_perso(str(a.skin)):
+				Skins.texture(str(a.skin)))
+	Skins.a_la_reception(func(id: String, t: Texture2D): print("[robot %s] skin reçue %s (%d px)" % [nom, id, t.get_width()]))
 	Reseau.tricheur = _arguments().has("tricheur")
 	var args := _arguments()
 	var jeton := ""
@@ -120,7 +126,11 @@ func _lancer_robot(adresse: String, nom: String) -> void:
 		print("[robot %s] compte Nakama ouvert" % nom)
 	if args.has("jeton-falsifie"):
 		jeton = jeton.left(jeton.length() - 6) + "AAAAAA" if jeton != "" else "faux.jeton.signe"
-	Reseau.rejoindre(adresse, nom, "robot_%d" % (hash(nom) % 4), true, jeton)
+	var options := {}
+	if args.has("skin-png"):     # test : envoyer une skin perso au serveur
+		options["skin_png"] = FileAccess.get_file_as_bytes(str(args["skin-png"]))
+		print("[robot %s] envoie sa skin (%d octets)" % [nom, options.skin_png.size()])
+	Reseau.rejoindre(adresse, nom, "robot_%d" % (hash(nom) % 4), true, jeton, options)
 	var duree := float(_arguments().get("duree", 0))
 	if duree > 0:
 		get_tree().create_timer(duree).timeout.connect(func():
