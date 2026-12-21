@@ -15,6 +15,9 @@ var _cam_yaw := 0.6
 var _cam_dist := 15.0
 var _cam_cible := Vector3.ZERO
 var _rotation_souris := false
+var _acc_masque := 0.0
+var vue_fp := false            # vue à la première personne (touche V, ou molette au plus près)
+var _cam_tangage := 0.0        # première personne : regarder en haut / en bas (radians)
 var _grille := {}              # case de 8 m -> [id de ressource]
 var _interaction := []         # [type, cible, texte]
 var _acc_interaction := 0.0
@@ -42,6 +45,8 @@ func _ready() -> void:
 	add_child(camera)
 	moi = Personnage.creer(_skin_de(etat.id), etat.pseudo)
 	add_child(moi)
+	if etat.vue_imposee == "fp":
+		basculer_vue(true)
 	hud = Hud.new(etat)
 	add_child(hud)
 	hud.interagir.connect(_interagir)
@@ -102,7 +107,7 @@ func _definir_touches() -> void:
 		"avancer": [KEY_W, KEY_UP], "reculer": [KEY_S, KEY_DOWN], "gauche": [KEY_A, KEY_LEFT], "droite": [KEY_D, KEY_RIGHT],
 		"courir": [KEY_SHIFT], "interagir": [KEY_E], "sac": [KEY_TAB, KEY_I], "assis": [KEY_C], "parler": [KEY_ENTER, KEY_KP_ENTER],
 		"tourner_g": [KEY_Q], "tourner_d": [KEY_R], "perf": [KEY_F3], "menu": [KEY_ESCAPE], "perso": [KEY_K],
-		"emotes": [KEY_G], "mj": [KEY_F10],
+		"emotes": [KEY_G], "mj": [KEY_F10], "vue": [KEY_V],
 	}
 	for action in touches:
 		if InputMap.has_action(action):
@@ -145,6 +150,11 @@ func _process(delta: float) -> void:
 	if visuel.precipitations:
 		visuel.precipitations.position = _cam_cible       # autour du personnage, là où regarde la caméra
 	_acc_interaction += delta
+	_acc_masque += delta
+	if _acc_masque > 0.2:
+		_acc_masque = 0.0
+		var dedans := {} if vue_fp else etat.batiments.dedans(etat.pos.x, etat.pos.z)
+		visuel.masquer_dessus(int(dedans.id) if not dedans.is_empty() else -1, etat.etage)
 	if _construction != "":
 		_maj_construction()
 	elif _acc_interaction > 0.15:
@@ -172,7 +182,28 @@ func _entrees(delta: float) -> void:
 		Reseau.entree_course = Input.is_action_pressed("courir") and not bloque
 
 
+## Vue à la première personne : on voit par les yeux du personnage (rien derrière soi, pas par-dessus les murs).
+func basculer_vue(fp: bool) -> void:
+	if etat.vue_imposee == "fp":
+		fp = true
+	vue_fp = fp
+	moi.visible = not fp
+	camera.near = 0.05 if fp else 0.05
+	camera.fov = 70.0 if fp else 50.0
+	if fp:
+		_cam_tangage = -0.1
+	elif _cam_dist < 7.0:
+		_cam_dist = 9.0
+
+
 func _camera(delta: float) -> void:
+	if vue_fp:
+		var oeil := moi.position + Vector3(0, 1.62, 0)
+		_cam_cible = oeil
+		camera.position = oeil
+		var devant := Vector3(-sin(_cam_yaw) * cos(_cam_tangage), sin(_cam_tangage), -cos(_cam_yaw) * cos(_cam_tangage))
+		camera.look_at(oeil + devant, Vector3.UP)
+		return
 	_cam_cible = _cam_cible.lerp(moi.position + Vector3(0, 1.4, 0), 1.0 - exp(-delta * 8.0))
 	var tangage := deg_to_rad(lerpf(22.0, 50.0, inverse_lerp(6.0, 40.0, _cam_dist)))
 	var offset := Vector3(sin(_cam_yaw) * cos(tangage), sin(tangage), cos(_cam_yaw) * cos(tangage)) * _cam_dist
@@ -207,6 +238,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		hud.basculer_emotes()
 	elif e.is_action_pressed("mj"):
 		hud.basculer("mj")
+	elif e.is_action_pressed("vue"):
+		basculer_vue(not vue_fp)
 	elif e.is_action_pressed("menu"):
 		if _construction != "":
 			_sortir_construction()
@@ -221,16 +254,22 @@ func _unhandled_input(e: InputEvent) -> void:
 			_valider_construction()
 		elif e.button_index == MOUSE_BUTTON_WHEEL_UP and e.pressed:
 			if _construction != "":
-				_cons_angle += 0.2
-			else:
+				_cons_angle += PI / 2.0 if _construction.begins_with("plan:") else 0.2
+			elif not vue_fp:
+				if _cam_dist <= 6.01:
+					basculer_vue(true)          # molette au plus près : on entre dans la tête du personnage
 				_cam_dist = clampf(_cam_dist * 0.9, 6.0, 40.0)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN and e.pressed:
 			if _construction != "":
-				_cons_angle -= 0.2
+				_cons_angle -= PI / 2.0 if _construction.begins_with("plan:") else 0.2
+			elif vue_fp:
+				basculer_vue(false)
 			else:
 				_cam_dist = clampf(_cam_dist * 1.1, 6.0, 40.0)
 	elif e is InputEventMouseMotion and _rotation_souris:
 		_cam_yaw -= e.relative.x * 0.006
+		if vue_fp:
+			_cam_tangage = clampf(_cam_tangage - e.relative.y * 0.005, -1.3, 1.3)
 	elif e is InputEventScreenDrag and e.position.x > get_viewport().get_visible_rect().size.x * 0.5:
 		_cam_yaw -= e.relative.x * 0.008
 		_cam_dist = clampf(_cam_dist + e.relative.y * 0.05, 6.0, 40.0)
@@ -277,6 +316,27 @@ func _chercher_interaction() -> void:
 		elif s.type in ["champ", "lit", "coffre", "table", "tabouret"] and d_s < A.portee_station + emprise * 0.8:
 			var libelle: String = {"champ": "le champ", "lit": "le lit", "coffre": "le coffre", "table": "la table", "tabouret": "le tabouret"}[s.type]
 			candidats.append([d_s + (1.5 if s.type == "champ" else 0.2), ["examiner", int(s.id), "[E] Voir %s" % libelle]])
+	# construction : chantiers et bâtiments, escaliers et échelles
+	for b in etat.batiments.tous():
+		var sb: Dictionary = b.s
+		for k in sb.modules.size():
+			var mo: Dictionary = sb.modules[k]
+			if Batiments.def(mo.t).get("famille", "") != "acces" or not Batiments.bati(mo):
+				continue
+			var nom_acces := "l'escalier" if mo.t == "escalier" else "l'échelle"
+			var bas := Batiments.centre_case(sb, int(mo.i), int(mo.j))
+			var hk := Batiments.arrivee_haut(mo)
+			var haut := Batiments.centre_case(sb, hk.x, hk.y)
+			if etat.etage == int(mo.n) and ici.distance_to(bas) < 1.6:
+				candidats.append([ici.distance_to(bas), ["acces", [int(sb.id), k], "[E] Monter par %s" % nom_acces]])
+			elif etat.etage == int(mo.n) + 1 and ici.distance_to(haut) < 1.6:
+				candidats.append([ici.distance_to(haut), ["acces", [int(sb.id), k], "[E] Descendre par %s" % nom_acces]])
+	for s in etat.structures.values():
+		if Batiments.est_batiment(s) and etat.etage == 0:
+			var d_b := Batiments.distance(s, ici.x, ici.y)
+			if d_b < 1.8:
+				var libelle_b: String = "[E] Chantier : %s (%d %%)" % [s.nom, roundi(Chantiers.avancement(s) * 100.0)] if s.type == "chantier" else "[E] %s" % s.nom
+				candidats.append([d_b + 1.2, ["examiner", int(s.id), libelle_b]])
 	for oid in _autres:
 		if etat.autres[oid].get("pnj", false):
 			var pa := etat.position_autre(oid)
@@ -327,6 +387,9 @@ func _interagir() -> void:
 	if _interaction[0] == "autel":
 		Reseau.action_ext("autel", [_interaction[1]])
 		return
+	if _interaction[0] == "acces":
+		Reseau.action_ext("acces", _interaction[1])
+		return
 	if _interaction[0] == "examiner":
 		Reseau.action_ext("examiner", [_interaction[1]])
 		return
@@ -346,6 +409,10 @@ func _interagir() -> void:
 func _entrer_construction(recette: String) -> void:
 	_construction = recette
 	_cons_angle = _cam_yaw + PI
+	if recette.begins_with("plan:"):
+		visuel.fantome_plan(recette.substr(5))
+		hud.toast("Pose le plan : molette ou A/R pour tourner d'un quart de tour, E ou clic pour poser le chantier, Échap pour annuler.")
+		return
 	visuel.fantome(Donnees.recettes[recette].place)
 	hud.toast("Place ton bâtiment : A/R ou molette pour tourner, E ou clic pour construire, Échap pour annuler.")
 
@@ -384,6 +451,9 @@ func _maj_construction() -> void:
 		visuel.fantome_valide(_cons_ok)
 		hud.invite(("[E] Poser : %s   ·   A/R : tourner   ·   Échap : annuler" % Donnees.nom_objet(e.o)) if _cons_ok else r)
 		return
+	if _construction.begins_with("plan:"):
+		_maj_pose_plan(_construction.substr(5))
+		return
 	var rec: Dictionary = Donnees.recettes[_construction]
 	var avant := Vector2(-sin(_cam_yaw), -cos(_cam_yaw))
 	_cons_pos = Vector2(etat.pos.x, etat.pos.z) + avant * (float(rec.get("emprise", 1.5)) + 2.5)
@@ -406,12 +476,35 @@ func _maj_construction() -> void:
 	hud.invite(("[E] Construire : %s   ·   A/R : tourner   ·   Échap : annuler" % rec.nom) if _cons_ok else raison)
 
 
+var _cons_r := 0
+
+
+func _maj_pose_plan(plan: String) -> void:
+	var P: Dictionary = Donnees.construction.plans[plan]
+	_cons_r = posmod(roundi((_cons_angle - PI) / (PI / 2.0)), 4)
+	var s := {"x": 0.0, "z": 0.0, "r": _cons_r, "w": P.w, "d": P.d}
+	var avant := Vector2(-sin(_cam_yaw), -cos(_cam_yaw))
+	var p := Vector2(etat.pos.x, etat.pos.z) + avant * (Batiments.rayon(s) + 1.5)
+	_cons_pos = Vector2(roundf(p.x), roundf(p.y))           # sur la grille de 1 m
+	s.x = _cons_pos.x
+	s.z = _cons_pos.y
+	var f := visuel.fantome_plan(plan)
+	f.position = Vector3(_cons_pos.x, Batiments.base_y(monde, s), _cons_pos.y)
+	f.rotation.y = Batiments.theta(s)
+	var raison := Batiments.refus_plan(monde, etat.structures.values(), func(id): return not etat.epuisees.has(id), etat.pos, plan, _cons_pos.x, _cons_pos.y, _cons_r)
+	_cons_ok = raison == ""
+	visuel.fantome_valide(_cons_ok)
+	hud.invite(("[E] Poser le chantier : %s   ·   molette : tourner   ·   Échap : annuler" % P.nom) if _cons_ok else raison)
+
+
 func _valider_construction() -> void:
 	if not _cons_ok:
 		hud.toast("Impossible de construire ici.")
 		return
 	if _construction == "meuble":
 		Reseau.action_ext("poser", [_meuble_uid, _cons_pos.x, _cons_pos.y, _cons_angle])
+	elif _construction.begins_with("plan:"):
+		Reseau.action_ext("poser_plan", [_construction.substr(5), _cons_pos.x, _cons_pos.y, _cons_r])
 	else:
 		Reseau.action_ext("construire", [Donnees.recettes.keys().find(_construction), _cons_pos.x, _cons_pos.y, _cons_angle])
 	moi.frapper()
@@ -462,12 +555,12 @@ func _captures(args: Dictionary) -> void:
 		var v: PackedStringArray = vues[i].split(",")
 		_cam_yaw = float(v[0])
 		_cam_dist = float(v[1])
-		if v.size() > 3 and Reseau.simulation:
+		if v.size() > 4 and v[3] != "" and Reseau.simulation:
 			var j: Dictionary = Reseau.simulation.joueurs[etat.id]
 			j.pos = monde.position_3d(float(v[3]), float(v[4]))
 			etat.recevoir_teleporte(j.pos, j.dernier_seq)
 			_cam_cible = j.pos
-		if v.size() > 5:
+		if v.size() > 5 and v[5] != "":
 			visuel.regler_heure(float(v[5]))
 			_heure_forcee = float(v[5])
 		if v.size() > 6:
@@ -527,6 +620,50 @@ func _commande_capture(cmd: String) -> void:
 			elif cmd == "FICHE":
 				hud._onglet_perso = "fiche"
 				hud.basculer("perso")
+			elif cmd.begins_with("PLAN:"):
+				# capture d'écran uniquement (mode local) : PLAN:plan:dx:dz:r[:fini|%]
+				var a: PackedStringArray = cmd.split(":")
+				var sim_p: Simulation = Reseau.simulation
+				var jp: Dictionary = sim_p.joueurs[etat.id]
+				var id_p := sim_p.prochaine_structure
+				var P: Dictionary = Donnees.construction.plans[a[1]]
+				var sp := {"id": id_p, "type": "chantier", "plan": a[1], "nom": P.nom, "x": jp.pos.x + float(a[2]), "z": jp.pos.z + float(a[3]),
+					"r": int(a[4]), "angle": 0.0, "w": int(P.w), "d": int(P.d), "par": jp.pseudo, "proprio": jp.cle, "contenu": {}, "lits": int(P.get("lits", 0)), "modules": []}
+				sp.base_y = Batiments.base_y(monde, sp)
+				for mo in P.modules:
+					var c: Dictionary = mo.duplicate()
+					c.f = 0.0
+					c.m = false
+					sp.modules.append(c)
+				sim_p.structures[id_p] = sp
+				sim_p.prochaine_structure += 1
+				if a.size() > 5:
+					var part := 1.0 if a[5] == "fini" else float(a[5]) / 100.0
+					var n_fait := int(sp.modules.size() * part)
+					var ordre: Array = range(sp.modules.size())
+					ordre.sort_custom(func(x, y): return Chantiers.cle(sp.modules[x]) < Chantiers.cle(sp.modules[y]))
+					for q in ordre.size():
+						var mo: Dictionary = sp.modules[ordre[q]]
+						if q < n_fait:
+							mo.m = true
+							mo.f = Batiments.requis(mo)
+						elif q < n_fait + 3:
+							mo.m = true
+							mo.f = Batiments.requis(mo) * 0.4
+					if a[5] == "fini":
+						sp.type = "batiment"
+				sim_p.maj_structure(sp)
+			elif cmd == "FP":
+				basculer_vue(true)
+			elif cmd == "DEDANS":
+				var b_d: Array = etat.batiments.tous()
+				if not b_d.is_empty():
+					var sd: Dictionary = b_d[-1].s
+					var c_d := Batiments.centre_case(sd, 1, int(sd.d) - 1)
+					var jd: Dictionary = Reseau.simulation.joueurs[etat.id]
+					jd.pos = Regles._poser(monde, c_d.x, c_d.y, Reseau.simulation.batiments, 0)
+					etat.recevoir_teleporte(jd.pos, jd.dernier_seq)
+					_cam_cible = jd.pos
 			elif cmd == "PANNEAU_MJ":
 				hud.basculer("mj")
 			elif cmd == "EQ":

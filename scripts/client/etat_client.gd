@@ -36,6 +36,9 @@ var jauges := {"vie": 100.0, "faim": 100.0, "soif": 100.0, "energie": 100.0, "en
 var inventaire := {}
 var equipement := {}              # emplacement -> exemplaire (palier 2)
 var quetes := {}                  # synergie -> étape de la quête de maître
+var etage := 0                    # construction : 0 au sol, 1 au premier étage…
+var batiments := Batiments.new()  # murs et planchers bâtis : la prédiction des pas les respecte comme le serveur
+var vue_imposee := ""             # "fp" si le serveur impose la première personne
 var climat := {}                  # palier 5 : {saison, annee, jour_saison, meteo, lever, coucher, air, jours}
 var temperature: Array = []       # [air, ressentie, sensation] pour son personnage
 var age := 25
@@ -91,9 +94,11 @@ func recevoir_bienvenue(d: Dictionary) -> void:
 		entamees[int(k)] = int(d.entamees[k])
 	for s in d.structures:
 		structures[int(s.id)] = s
+	batiments.reconstruire(structures)
 	for j in d.joueurs:
 		_ajouter_autre(j)
 	climat = d.get("climat", {})
+	vue_imposee = str(d.get("vue", ""))
 
 
 ## Un pas de déplacement local (appelé 20 fois par seconde) ; renvoie l'entrée à envoyer au serveur.
@@ -103,7 +108,7 @@ func pas_local(dir: Vector2, course: bool) -> Array:
 		dir = dir.normalized()
 	var course_eff: bool = course and jauges.endurance > 0.0
 	pos_precedente = pos
-	pos = Regles.deplacer(monde, R, pos, dir, course_eff, facteur_vitesse)
+	pos = Regles.deplacer(monde, R, pos, dir, course_eff, facteur_vitesse, batiments, etage)
 	if dir.length_squared() > 0.01:
 		angle = atan2(dir.x, dir.y)
 		assis = false
@@ -132,7 +137,7 @@ func recevoir_instantane(data: PackedFloat32Array) -> void:
 	var endu := float(data[6])
 	for e in en_attente:
 		var course_eff: bool = e[2] and endu > 0.0
-		p = Regles.deplacer(monde, R, p, e[1], course_eff, facteur_vitesse)
+		p = Regles.deplacer(monde, R, p, e[1], course_eff, facteur_vitesse, batiments, etage)
 	var ecart := p.distance_to(pos)
 	if ecart > 0.02:
 		corrections += 1
@@ -147,7 +152,8 @@ func recevoir_instantane(data: PackedFloat32Array) -> void:
 		vus[oid] = true
 		if autres.has(oid):
 			var tampon: Array = autres[oid].tampon
-			tampon.append([t, data[i + 2], data[i + 3], data[i + 4], int(data[i + 5])])
+			var ef := int(data[i + 5])        # état + 16 x étage
+			tampon.append([t, data[i + 2], data[i + 3], data[i + 4], ef % 16, ef / 16])
 			while tampon.size() > 20:
 				tampon.pop_front()
 			autres[oid].visible = true
@@ -170,7 +176,7 @@ func position_autre(oid: int) -> Array:
 	var tampon: Array = a.tampon
 	var dernier: Array = tampon[-1]
 	if t >= dernier[0] or tampon.size() == 1:
-		return [monde.position_3d(dernier[1], dernier[2]), dernier[3], dernier[4]]
+		return [_pos_autre(dernier[1], dernier[2], _etage_de(dernier)), dernier[3], dernier[4]]
 	for k in range(tampon.size() - 1, 0, -1):
 		var b: Array = tampon[k]
 		var av: Array = tampon[k - 1]
@@ -178,9 +184,17 @@ func position_autre(oid: int) -> Array:
 			var f := clampf((t - av[0]) / maxf(b[0] - av[0], 0.001), 0.0, 1.0)
 			var x := lerpf(av[1], b[1], f)
 			var z := lerpf(av[2], b[2], f)
-			return [monde.position_3d(x, z), lerp_angle(av[3], b[3], f), b[4]]
+			return [_pos_autre(x, z, _etage_de(b)), lerp_angle(av[3], b[3], f), b[4]]
 	var premier: Array = tampon[0]
-	return [monde.position_3d(premier[1], premier[2]), premier[3], premier[4]]
+	return [_pos_autre(premier[1], premier[2], _etage_de(premier)), premier[3], premier[4]]
+
+
+static func _etage_de(e: Array) -> int:
+	return int(e[5]) if e.size() > 5 else 0
+
+
+func _pos_autre(x: float, z: float, et: int) -> Vector3:
+	return Regles._poser(monde, x, z, batiments, et)
 
 
 func recevoir_perso(d: Dictionary) -> void:
@@ -230,8 +244,11 @@ func recevoir_evenement(ev: Dictionary) -> void:
 			entamees[int(ev.id)] = int(ev.reste)
 		"structure":
 			structures[int(ev.s.id)] = ev.s
+			if Batiments.est_batiment(ev.s):
+				batiments.maj(ev.s)
 		"structure_retiree":
 			structures.erase(int(ev.id))
+			batiments.retirer(int(ev.id))
 		"climat":
 			climat = ev.c
 			climat_change.emit()
@@ -246,7 +263,8 @@ func recevoir_evenement(ev: Dictionary) -> void:
 	evenement.emit(ev)
 
 
-func recevoir_teleporte(p: Vector3, ack: int) -> void:
+func recevoir_teleporte(p: Vector3, _ack: int, nouvel_etage := 0) -> void:
+	etage = nouvel_etage
 	pos = p
 	pos_precedente = p
 	en_attente.clear()

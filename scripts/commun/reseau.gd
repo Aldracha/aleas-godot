@@ -265,9 +265,9 @@ func s_evenement(ev: Dictionary) -> void:
 
 
 @rpc("authority", "reliable")
-func s_teleporte(p: Vector3, ack: int) -> void:
+func s_teleporte(p: Vector3, ack: int, etage: int) -> void:
 	if etat:
-		etat.recevoir_teleporte(p, ack)
+		etat.recevoir_teleporte(p, ack, etage)
 
 
 @rpc("authority", "reliable")

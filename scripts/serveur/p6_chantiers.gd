@@ -1,0 +1,372 @@
+class_name Chantiers
+extends RefCounted
+## Construction, phase A (21/12) : le CHANTIER. On pose un plan (en transparence), on y dépose les matériaux,
+## puis joueurs et ouvriers PNJ montent les modules, étape par étape : sols, murs, accès à l'étage, étage suivant,
+## pignons, toit. Les durées sont en heures de travail (jeu), longues : plusieurs jours réels pour une maison.
+## Les ouvriers PNJ travaillent le jour, même quand leur maître n'est pas connecté (le serveur tourne en continu).
+## Géométrie commune : scripts/commun/batiments.gd. Données : donnees/construction.json. Doc : docs/construction.md
+
+var sim: Simulation
+var _reserves := {}       # "idStructure:idModule" -> [id du travailleur, jusqu'à (temps)] : qui monte quoi
+var _alerte_attente := {} # id de chantier -> jour de jeu de la dernière alerte « matériaux manquants »
+
+
+func _init(p_sim: Simulation) -> void:
+	sim = p_sim
+
+
+static func D() -> Dictionary:
+	return Donnees.construction
+
+
+## Heures de travail (jeu) par seconde réelle, pour un travailleur d'efficacité 1.
+func taux_horaire() -> float:
+	return 24.0 / float(sim.R.duree_jour)
+
+
+# ================================================================ poser un plan
+func poser(j: Dictionary, plan: String, x: float, z: float, r: int) -> String:
+	var P: Dictionary = D().plans.get(plan, {})
+	if P.is_empty():
+		return "Plan inconnu."
+	r = posmod(r, 4)
+	var refus := Batiments.refus_plan(sim.monde, sim.structures.values(), sim.ressource_presente, j.pos, plan, x, z, r)
+	if refus != "":
+		return refus
+	var s := {"id": sim.prochaine_structure, "type": "chantier", "plan": plan, "nom": P.nom, "x": x, "z": z, "r": r,
+		"angle": float(r) * PI * 0.5, "w": int(P.w), "d": int(P.d), "par": j.pseudo, "proprio": j.cle, "contenu": {},
+		"debut": sim.temps, "lits": int(P.get("lits", 0)), "modules": []}
+	s.base_y = Batiments.base_y(sim.monde, s)
+	for m in P.modules:
+		var c: Dictionary = m.duplicate()
+		c.f = 0.0
+		c.m = false
+		s.modules.append(c)
+	sim.structures[s.id] = s
+	sim.prochaine_structure += 1
+	sim.maj_structure(s)
+	sim._message(j, "Chantier posé : %s. Dépose les matériaux (E sur le chantier), puis au travail — toi ou tes ouvriers." % P.nom, "info")
+	sim.journal.emit("chantier %s posé par %s (#%d)" % [plan, j.pseudo, s.id])
+	return ""
+
+
+# ================================================================ étapes et modules
+## Clé d'ordre d'un module : on monte un étage après l'autre ; à chaque étage sols, murs, accès ; pignons et toit en dernier.
+static func cle(m: Dictionary) -> int:
+	return int(m.n) * 10 + int(Batiments.def(m.t).get("rang", 0))
+
+
+## Modules de l'étape en cours (indices) : ceux, pas encore bâtis, de la plus petite clé.
+static func etape_en_cours(s: Dictionary) -> Array:
+	var kmin := 1 << 30
+	for m in s.modules:
+		if not Batiments.bati(m):
+			kmin = mini(kmin, cle(m))
+	var res := []
+	for k in s.modules.size():
+		var m: Dictionary = s.modules[k]
+		if not Batiments.bati(m) and cle(m) == kmin:
+			res.append(k)
+	return res
+
+
+static func avancement(s: Dictionary) -> float:
+	var fait := 0.0
+	var total := 0.0
+	for m in s.modules:
+		var r := Batiments.requis(m)
+		total += r
+		fait += minf(float(m.get("f", 0.0)), r)
+	return fait / maxf(total, 0.001)
+
+
+## Matériaux qui manquent pour lancer l'étape en cours : {objet: quantité}.
+static func manquants(s: Dictionary) -> Dictionary:
+	var besoin := {}
+	for k in etape_en_cours(s):
+		var m: Dictionary = s.modules[k]
+		if m.get("m", false):
+			continue
+		for o in Batiments.def(m.t).get("materiaux", {}):
+			besoin[o] = int(besoin.get(o, 0)) + int(Batiments.def(m.t).materiaux[o])
+	var res := {}
+	for o in besoin:
+		var manque := int(besoin[o]) - int(s.contenu.get(o, 0))
+		if manque > 0:
+			res[o] = manque
+	return res
+
+
+## Choisit le module où travailler : de l'étape en cours, que ce travailleur sait faire (`peut(talent)`), libre
+## (personne d'autre dessus) ; un module déjà approvisionné d'abord, sinon on prend ses matériaux dans le chantier.
+## Renvoie l'indice, ou -1 ; `raison` reçoit la cause si rien n'est possible.
+func choisir(s: Dictionary, qui: int, peut: Callable, raison: Array = []) -> int:
+	var candidats := etape_en_cours(s)
+	var sait := false
+	for pass_m in [true, false]:
+		for k in candidats:
+			var m: Dictionary = s.modules[k]
+			var t: String = str(Batiments.def(m.t).get("talent", ""))
+			if not peut.call(t):
+				continue
+			sait = true
+			var r: Array = _reserves.get("%d:%d" % [s.id, k], [])
+			if not r.is_empty() and int(r[0]) != qui and float(r[1]) > sim.temps:
+				continue
+			if pass_m and not m.get("m", false):
+				continue
+			if not m.get("m", false):
+				if not _prendre_materiaux(s, m):
+					continue
+			_reserves["%d:%d" % [s.id, k]] = [qui, sim.temps + 5.0]
+			return k
+	if candidats.is_empty():
+		raison.append("Le chantier est terminé.")
+	elif not sait:
+		var talents := {}
+		for k in candidats:
+			var t: String = str(Batiments.def(s.modules[k].t).get("talent", ""))
+			if t != "":
+				talents[Donnees.nom_talent(t)] = true
+		raison.append("L'étape en cours demande : %s." % ", ".join(talents.keys()))
+	elif not manquants(s).is_empty():
+		raison.append("Il manque des matériaux : %s." % sim._liste_objets(manquants(s)))
+	else:
+		raison.append("Les autres travaillent déjà sur tout ce qui peut se faire.")
+	return -1
+
+
+func _prendre_materiaux(s: Dictionary, m: Dictionary) -> bool:
+	var mats: Dictionary = Batiments.def(m.t).get("materiaux", {})
+	for o in mats:
+		if int(s.contenu.get(o, 0)) < int(mats[o]):
+			return false
+	for o in mats:
+		sim.retirer_de(s.contenu, o, int(mats[o]))
+	m.m = true
+	sim.signaler_reserve(s)
+	sim.maj_structure(s)      # le module commencé apparaît en transparence plus marquée
+	return true
+
+
+## Ajoute des heures de travail sur le module k. Renvoie true s'il vient d'être bâti.
+func avancer(s: Dictionary, k: int, heures: float) -> bool:
+	var m: Dictionary = s.modules[k]
+	if Batiments.bati(m):
+		return false
+	m.f = minf(float(m.get("f", 0.0)) + heures, Batiments.requis(m))
+	if not Batiments.bati(m):
+		return false
+	_reserves.erase("%d:%d" % [s.id, k])
+	if etape_en_cours(s).is_empty():
+		terminer(s)
+	else:
+		sim.batiments.maj(s)
+		sim.maj_structure(s)
+	return true
+
+
+func terminer(s: Dictionary) -> void:
+	s.type = "batiment"
+	s.erase("debut")
+	sim.batiments.maj(s)
+	sim.maj_structure(s)
+	var p := sim.joueur_par_cle(s.get("proprio", ""))
+	if not p.is_empty():
+		sim._message(p, "Ton chantier est terminé : %s !" % s.nom, "voix")
+	sim.journal.emit("bâtiment terminé : %s de %s (#%d)" % [s.plan, s.par, s.id])
+
+
+# ================================================================ joueurs
+## Le joueur se met au travail sur le chantier (en continu, jusqu'à ce qu'il bouge ou s'épuise).
+func commencer(j: Dictionary, s: Dictionary) -> String:
+	if s.get("type", "") != "chantier":
+		return "Il n'y a plus rien à bâtir ici."
+	if Batiments.distance(s, j.pos.x, j.pos.z) > float(D().reglages.portee_travail):
+		return "Approche-toi du chantier."
+	var raison := []
+	var k := choisir(s, int(j.id), func(t): return t == "" or t in j.talents, raison)
+	if k < 0:
+		return raison[0] if not raison.is_empty() else "Rien à faire pour toi ici."
+	j.chantier = {"id": int(s.id), "k": k}
+	sim._message(j, "Tu te mets au travail : %s. (Bouge pour t'arrêter.)" % str(Batiments.def(s.modules[k].t).nom).to_lower(), "info")
+	return ""
+
+
+func arreter(j: Dictionary, texte := "") -> void:
+	if j.has("chantier"):
+		j.erase("chantier")
+		if texte != "":
+			sim._message(j, texte, "info")
+
+
+## Chaque seconde : le joueur au travail avance son module (selon sa compétence), fatigue, progresse.
+func seconde_joueur(j: Dictionary) -> void:
+	var c: Dictionary = j.chantier
+	var s: Dictionary = sim.structures.get(int(c.id), {})
+	if s.is_empty() or s.type != "chantier":
+		arreter(j, "Le chantier est fini." if not s.is_empty() else "")
+		return
+	if Batiments.distance(s, j.pos.x, j.pos.z) > float(D().reglages.portee_travail) + 0.5:
+		arreter(j, "Tu t'éloignes du chantier.")
+		return
+	if float(j.jauges.energie) < 5.0:
+		arreter(j, "Tu es épuisé : repose-toi avant de reprendre.")
+		return
+	var k := int(c.k)
+	if k >= s.modules.size() or Batiments.bati(s.modules[k]) or not k in etape_en_cours(s):
+		var raison := []
+		k = choisir(s, int(j.id), func(t): return t == "" or t in j.talents, raison)
+		if k < 0:
+			arreter(j, raison[0] if not raison.is_empty() else "")
+			return
+		c.k = k
+	_reserves["%d:%d" % [s.id, k]] = [int(j.id), sim.temps + 5.0]
+	var m: Dictionary = s.modules[k]
+	var talent: String = str(Batiments.def(m.t).get("talent", ""))
+	var eff := Progression.efficacite(float(j.niveaux.get(talent, 0.0))) if talent != "" else 1.0
+	j.jauges.energie = maxf(0.0, float(j.jauges.energie) - float(D().reglages.energie_par_seconde))
+	j.etat = "action"
+	j.derniere_action = sim.temps
+	j.derniere_activite = sim.temps
+	if sim._tick % 60 == 0:
+		var p := Batiments.position_module(s, m)
+		sim._debut_action(j, p.x, p.y)
+		sim.pratiquer(j, "construire", 0.5)
+		if talent != "":
+			sim._gagner(j, talent)
+	if avancer(s, k, taux_horaire() * eff):
+		sim._message(j, "%s : terminé." % str(Batiments.def(m.t).nom), "info")
+
+
+# ================================================================ ouvriers PNJ (village.gd les fait marcher)
+## Le travail d'un ouvrier : renvoie [chantier, indice du module] ou [] s'il n'y a rien pour lui.
+func pour_ouvrier(v: Dictionary, metier: Dictionary) -> Array:
+	var peut: Array = metier.get("chantier", [])
+	var meilleur := []
+	var dmin := INF
+	for s in sim.structures.values():
+		if s.get("type", "") != "chantier" or s.get("proprio", "") != v.vill.maitre:
+			continue
+		var raison := []
+		var k := choisir(s, int(v.id), func(t): return t in peut, raison)
+		if k < 0:
+			_alerter(s, raison)
+			continue
+		var d := Vector2(v.pos.x, v.pos.z).distance_to(Vector2(float(s.x), float(s.z)))
+		if d < dmin:
+			dmin = d
+			meilleur = [s, k]
+	return meilleur
+
+
+## Une fois par jour de jeu au plus, le maître apprend que ses ouvriers attendent (s'il est connecté).
+func _alerter(s: Dictionary, raison: Array) -> void:
+	var jour := Regles.jour(sim.temps, float(sim.R.duree_jour))
+	if raison.is_empty() or int(_alerte_attente.get(int(s.id), -1)) == jour:
+		return
+	_alerte_attente[int(s.id)] = jour
+	var p := sim.joueur_par_cle(s.get("proprio", ""))
+	if not p.is_empty() and not str(raison[0]).begins_with("Les autres"):
+		sim._message(p, "Tes ouvriers attendent sur le chantier (%s) : %s" % [s.nom, raison[0]], "info")
+
+
+## Une seconde de travail d'un ouvrier, à son rythme et selon son niveau dans son métier.
+func seconde_ouvrier(v: Dictionary, s: Dictionary, k: int, metier: Dictionary) -> void:
+	var talent: String = str(metier.get("talent", ""))
+	var eff := Progression.efficacite(float(v.niveaux.get(talent, 0.0))) if talent != "" else 1.0
+	_reserves["%d:%d" % [s.id, k]] = [int(v.id), sim.temps + 5.0]
+	if sim._tick % 100 == 0 and talent != "":
+		Progression.gagner(v.niveaux, [talent], talent)
+	avancer(s, k, taux_horaire() * eff)
+
+
+func ouvrier_au_travail(h: float) -> bool:
+	return h >= float(D().reglages.debut_journee) and h < float(D().reglages.fin_journee)
+
+
+# ================================================================ dialogues, abandon, accès aux étages
+func dialogue(j: Dictionary, s: Dictionary) -> void:
+	var a_moi: bool = s.get("proprio", "") == j.cle
+	var lignes := []
+	var choix := []
+	if s.type == "chantier":
+		var faits: int = s.modules.filter(func(m): return Batiments.bati(m)).size()
+		lignes.append("Chantier : %s, de %s. %d %% fait (%d modules sur %d)." % [s.nom, s.par, roundi(avancement(s) * 100.0), faits, s.modules.size()])
+		var en_cours := {}
+		for k in etape_en_cours(s):
+			en_cours[str(Batiments.def(s.modules[k].t).nom).to_lower()] = true
+		lignes.append("Étape en cours : %s." % ", ".join(en_cours.keys()))
+		var man := manquants(s)
+		lignes.append("Il manque : %s." % sim._liste_objets(man) if not man.is_empty() else "Les matériaux de cette étape sont là.")
+		choix.append({"texte": "Travailler", "type": "travailler_chantier", "args": [int(s.id)]})
+		choix.append({"texte": "Déposer des matériaux", "type": "ouvrir_reserve", "args": [int(s.id)]})
+		if a_moi:
+			choix.append({"texte": "Abandonner le chantier (matériaux rendus)", "type": "abandonner_chantier", "args": [int(s.id)]})
+	else:
+		lignes.append("%s, bâti par %s." % [s.nom, s.par])
+		if a_moi and not s.get("contenu", {}).is_empty():
+			choix.append({"texte": "Reprendre les matériaux restants", "type": "ouvrir_reserve", "args": [int(s.id)]})
+	sim.maj_structure(s)
+	sim._dialogue(j, s.nom, lignes, choix)
+
+
+func abandonner(j: Dictionary, s: Dictionary) -> String:
+	if s.get("proprio", "") != j.cle:
+		return "Ce chantier n'est pas le tien."
+	if s.type != "chantier":
+		return "Le bâtiment est fini."
+	for o in Inventaire.objets(s.contenu):
+		sim.transferer(s.contenu, j.inventaire, o, int(s.contenu[o]))
+	arreter_tous(int(s.id))
+	sim.batiments.retirer(int(s.id))
+	sim.retirer_structure(s)
+	sim._message(j, "Tu abandonnes le chantier ; tu reprends les matériaux qui n'ont pas servi.", "info")
+	return ""
+
+
+func arreter_tous(id: int) -> void:
+	for p in sim.joueurs.values():
+		if p.has("chantier") and int(p.chantier.id) == id:
+			arreter(p, "Le chantier est abandonné.")
+
+
+## Monter ou descendre par l'escalier ou l'échelle (module k du bâtiment s).
+func acces(j: Dictionary, s: Dictionary, k: int) -> String:
+	if k < 0 or k >= s.modules.size():
+		return "Il n'y a rien ici."
+	var m: Dictionary = s.modules[k]
+	if Batiments.def(m.t).get("famille", "") != "acces" or not Batiments.bati(m):
+		return "Ce n'est pas un passage vers l'étage."
+	var n := int(m.n)
+	var etage := int(j.get("etage", 0))
+	var bas := Batiments.centre_case(s, int(m.i), int(m.j))
+	var haut_k := Batiments.arrivee_haut(m)
+	var haut := Batiments.centre_case(s, haut_k.x, haut_k.y)
+	var ici := Vector2(j.pos.x, j.pos.z)
+	var nom := "l'escalier" if m.t == "escalier" else "l'échelle"
+	if etage == n and ici.distance_to(bas) < 2.0:
+		if is_nan(sim.batiments.hauteur(haut.x, haut.y, n + 1)):
+			return "L'étage n'a pas encore de plancher."
+		_changer_etage(j, n + 1, haut)
+		sim._message(j, "Tu montes par %s." % nom, "info")
+		return ""
+	if etage == n + 1 and ici.distance_to(haut) < 2.0:
+		_changer_etage(j, n, bas)
+		sim._message(j, "Tu descends par %s." % nom, "info")
+		return ""
+	return "Approche-toi de %s." % nom
+
+
+func _changer_etage(j: Dictionary, etage: int, ou: Vector2) -> void:
+	j.etage = etage
+	j.pos = Regles._poser(sim.monde, ou.x, ou.y, sim.batiments, etage)
+	j.entrees.clear()
+	j.assis = false
+	sim.reseau.vers(j.id, "s_teleporte", [j.pos, j.dernier_seq, etage])
+
+
+## Un personnage à l'étage d'un bâtiment qui disparaît (ou d'un plancher qui n'existe plus) redescend au sol.
+func verifier_etage(j: Dictionary) -> void:
+	if int(j.get("etage", 0)) > 0 and is_nan(sim.batiments.hauteur(j.pos.x, j.pos.z, int(j.etage))):
+		_changer_etage(j, 0, Vector2(j.pos.x, j.pos.z))

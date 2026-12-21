@@ -14,8 +14,8 @@ Deux rôles au-dessus du joueur :
 
 | Rôle | Pour quoi | Commandes |
 |---|---|---|
-| **mj** | raconter, sur un vrai serveur | saison, météo, heure, jour suivant, température, annonce, téléportation, convoquer, qui est là |
-| **test** | régler les personnages pour tester | tout ce qui précède, plus âge, talents, points, objets, réputation par faction, karma, jauges, bourse |
+| **mj** | raconter, sur un vrai serveur | saison, météo, heure, jour suivant, température, annonce, téléportation, convoquer, qui est là, dévotion (`/mj foi`) |
+| **test** | régler les personnages pour tester | tout ce qui précède, plus âge, talents, attributs, points, objets, réputation par faction, karma, jauges, bourse, dévotion, chantiers |
 
 Règle du GDD : un MJ ne crée ni monnaie ni objets et ne touche pas aux statistiques. Le rôle « test » est donc
 réservé aux serveurs de test.
@@ -38,6 +38,17 @@ réservé aux serveurs de test.
 /mj talent moi musique 25   /mj reputation moi guilde_marchande 40
 /mj donner moi hache de pierre 1 belle                  /mj donner Mahaut bois 50
 /mj tp 300 200              /mj convoquer Mahaut        /mj annonce Une tempête approche du gué.
+/mj attribut moi            /mj attribut moi force 7 40
+/mj foi Llinden             (les plus dévoués à Llinden, compte exact : pour un événement)
+/mj foi paros moi 20        (fixer une dévotion, rôle test)
+/mj chantier                /mj chantier avancer 50     /mj chantier materiaux      /mj chantier finir
 ```
+
+**Dévotion** : le serveur compte, par divinité, les prières et les offrandes (une offrande compte double). Le joueur
+ne voit qu'un titre dans sa fiche (« a déjà prié », « fidèle », « dévot », « fervent », « pilier de la foi ») ;
+le compte exact est pour les MJ et les événements.
+
+**Vue imposée** : `--vue-fp` sur la ligne de commande du serveur impose la vue à la première personne à tous les
+joueurs (serveur RP strict). Sans cette option, chacun passe d'une vue à l'autre avec V.
 Le nom peut être `moi`, un joueur ou un villageois ; le début du nom suffit s'il n'y a pas d'ambiguïté.
 Chaque commande est journalisée dans la console du serveur (« [MJ] … »).

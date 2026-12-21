@@ -8,11 +8,13 @@ const PAS := 1.0 / 20.0   # un pas de simulation (= un tick serveur)
 
 ## Fait avancer un personnage d'un pas. `dir` est la direction voulue dans le plan (x, z), longueur <= 1.
 ## Retourne la nouvelle position au sol.
-static func deplacer(monde: Monde, r: Dictionary, pos: Vector3, dir: Vector2, course: bool, facteur_vitesse := 1.0) -> Vector3:
+## `bat` : murs et planchers bâtis (construction) ; `etage` : 0 au sol, 1 au premier… (null : pas de bâtiments).
+static func deplacer(monde: Monde, r: Dictionary, pos: Vector3, dir: Vector2, course: bool, facteur_vitesse := 1.0,
+		bat: Batiments = null, etage := 0) -> Vector3:
 	if dir.length_squared() > 1.0:
 		dir = dir.normalized()
 	if dir.length_squared() < 0.0001:
-		return monde.position_3d(pos.x, pos.z)
+		return _poser(monde, pos.x, pos.z, bat, etage)
 	var d: Dictionary = r.deplacement
 	var vitesse: float = (d.vitesse_course if course else d.vitesse_marche) * facteur_vitesse
 	var prof := monde.profondeur_eau(pos.x, pos.z)
@@ -22,20 +24,34 @@ static func deplacer(monde: Monde, r: Dictionary, pos: Vector3, dir: Vector2, co
 	var marge: float = d.marge_bord
 	cible.x = clampf(cible.x, marge, monde.taille * monde.espacement - marge)
 	cible.y = clampf(cible.y, marge, monde.taille * monde.espacement - marge)
-	if _bloque(monde, d, pos, cible):
+	if _bloque(monde, d, pos, cible, bat, etage):
 		# on essaie de glisser le long de l'obstacle, axe par axe
 		var cx := Vector2(cible.x, pos.z)
 		var cz := Vector2(pos.x, cible.y)
-		if not _bloque(monde, d, pos, cx):
+		if not _bloque(monde, d, pos, cx, bat, etage):
 			cible = cx
-		elif not _bloque(monde, d, pos, cz):
+		elif not _bloque(monde, d, pos, cz, bat, etage):
 			cible = cz
 		else:
-			return monde.position_3d(pos.x, pos.z)
-	return monde.position_3d(cible.x, cible.y)
+			return _poser(monde, pos.x, pos.z, bat, etage)
+	return _poser(monde, cible.x, cible.y, bat, etage)
 
 
-static func _bloque(monde: Monde, d: Dictionary, pos: Vector3, cible: Vector2) -> bool:
+## Position 3D en (x, z) : sur un plancher bâti s'il y en a un à cet étage, sinon sur le terrain.
+static func _poser(monde: Monde, x: float, z: float, bat: Batiments, etage: int) -> Vector3:
+	if bat:
+		var h := bat.hauteur(x, z, etage)
+		if not is_nan(h):
+			return Vector3(x, h, z)
+	return monde.position_3d(x, z)
+
+
+static func _bloque(monde: Monde, d: Dictionary, pos: Vector3, cible: Vector2, bat: Batiments = null, etage := 0) -> bool:
+	if bat:
+		if bat.bloque(pos, cible, etage):
+			return true
+		if etage > 0 or not is_nan(bat.hauteur(cible.x, cible.y, etage)):
+			return false        # sur un plancher : ni eau ni pente (une marche de seuil passe)
 	if monde.profondeur_eau(cible.x, cible.y) > float(d.profondeur_max):
 		return true
 	var dist := Vector2(pos.x, pos.z).distance_to(cible)
@@ -80,6 +96,10 @@ static func refus_pose(monde: Monde, structures: Array, ressource_presente: Call
 	if hmax - hmin > 0.6 + r * 0.25:
 		return "Le terrain est trop en pente."
 	for s in structures:
+		if Batiments.est_batiment(s):
+			if Batiments.distance(s, x, z) < r + 0.3:
+				return "Il y a déjà une construction ici."
+			continue
 		var rs: float = float(Donnees.recettes.get(s.type, {}).get("emprise", 1.5))
 		if Vector2(x, z).distance_to(Vector2(float(s.x), float(s.z))) < r + rs + 0.4:
 			return "Il y a déjà une construction ici."
@@ -103,9 +123,11 @@ static func refus_meuble(_monde: Monde, structures: Array, pos_joueur: Vector3, 
 		var d := Vector2(x, z).distance_to(Vector2(float(s.x), float(s.z)))
 		if s.type in BATIMENTS_HABITES and s.get("proprio", "") == cle and d <= float(Donnees.recettes[s.type].get("emprise", 2.0)) + 1.0:
 			dedans = true
+		if s.get("type", "") == "batiment" and s.get("proprio", "") == cle and Batiments.distance(s, x, z) <= 0.01:
+			dedans = true
 		if s.has("objet") or s.has("ex"):
 			if d < 0.8:
 				return "Il y a déjà un meuble ici."
 	if not dedans:
-		return "Un meuble se pose dans un de tes bâtiments (cabane, abri ou atelier)."
+		return "Un meuble se pose dans un de tes bâtiments (cabane, abri, atelier, ou un bâtiment terminé)."
 	return ""

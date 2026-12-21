@@ -7,15 +7,16 @@ Dans l'éditeur Godot : ouvrir une scène `tests/test_*.tscn` puis F6. Le résul
 | Test | Ce qu'il vérifie | Vérifications |
 |---|---|---|
 | `test_fonctionnalites` | **Chaque règle du serveur, une par une** (voir ci-dessous) | 114 |
-| `test_client` | **L'interface en jouant vraiment** : touches, invites, dialogues, panneaux, chat, talents, construction avec aperçu, réserve, commerce, villageois, équipement, poste du village, autel, émotes, panneau MJ, attributs dans la fiche | 46 |
+| `test_client` | **L'interface en jouant vraiment** : touches, invites, dialogues, panneaux, chat, talents, construction avec aperçu, réserve, commerce, villageois, équipement, poste du village, autel, émotes, panneau MJ, attributs dans la fiche, prière à une divinité, plans et chantier, échelle, toit masqué, vue à la première personne | 59 |
 | `test_palier1` | Un scénario de partie complet : talents, construction, recrutement, une journée de villageois, commerce, vol, pénalités | 26 |
 | `test_relief` | Le relief calculé par le serveur colle au relief affiché | 1 |
 | `test_reseau.sh` | Serveur dédié et 8 clients WebSocket, dont un tricheur | bilans |
 | `test_comptes.sh` | Comptes Nakama : valide, sans compte, jeton falsifié, reconnexion | 5 cas |
 | `test_palier2` | Équipement, outils (force, usure, bris), qualité, postes et réparation, vêtements, champs, cultivateur, péremption, maîtres, meubles, commerce, migration des sauvegardes, émotes | 88 |
 | `test_palier3` | Mode MJ : rôles, commandes du MJ, commandes de test, passage par le chat | 40 |
-| `test_palier4` | Réputation par faction et oppositions, vol, commandes, commerce, arbres du village, prière, offrandes, bénédictions, voie et hérésie, sauvegarde | 45 |
+| `test_palier4` | Réputation par faction et oppositions, vol, commandes, commerce, arbres du village, prière, offrandes, bénédictions, voie et hérésie, dévotion par divinité, sauvegarde | 53 |
 | `test_attributs` | GDD v0.3 : création des 7 attributs, temps de jeu actif, progression par la pratique, anti-farm et plafond de 50, régression, effets, valeur effective, panthéon, prérequis de talents, `/mj attribut`, skins personnelles (vérification, envoi, refus, sauvegarde) | 96 |
+| `test_construction` | Plans et modules, pose (règles partagées), étapes et matériaux, compétences, ouvriers PNJ maître absent, jour et nuit, murs et porte, étages (échelle, escalier), réseau, logement, meubles, abandon, sauvegarde, `/mj chantier` | 78 |
 | `test_palier5` | Calendrier, saisons et repousse, météo, température et ses effets, âge (joueurs et villageois), sauvegarde | 50 |
 | `test_palier6` à `8` (branches) | Critères d'acceptation des paliers à venir, avec ce qui est déjà vérifiable | — |
 

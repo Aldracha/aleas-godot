@@ -27,6 +27,8 @@ const COMMANDES := {
 	"attribut": ["test", "/mj attribut <nom|moi> [attribut] [niveau] [progrès %] : sans attribut, affiche les 7 ; ex. /mj attribut moi force 6 50"],
 	"reputation": ["test", "/mj reputation <nom|moi> <faction> <valeur> : village_gue, cite_mere, ordre_veilleurs, guilde_marchande, hors_la_loi"],
 	"karma": ["test", "/mj karma <nom|moi> <valeur>"],
+	"chantier": ["test", "/mj chantier [avancer <heures> | finir | materiaux] : le chantier le plus proche (heures de travail sur l'étape en cours ; finir = tout bâtir ; materiaux = déposer ce qui manque)"],
+	"foi": ["mj", "/mj foi <divinité> : les plus dévoués (compte exact) ; /mj foi <divinité> <nom|moi> <score> : fixer (test)"],
 	"jauge": ["test", "/mj jauge <nom|moi> <vie|faim|soif|energie> <valeur>"],
 	"bourse": ["test", "/mj bourse <nom|moi> <bronze>"],
 	"donner": ["test", "/mj donner <nom|moi> <objet> [quantité] [qualité] : ex. /mj donner moi hache de pierre 1 belle"],
@@ -203,6 +205,50 @@ func _faire(j: Dictionary, cmd: String, a: Array) -> String:
 				return COMMANDES.reputation[1]
 			sim.factions.modifier(c, str(a[1]), float(a[2]) - sim.factions.reputation(c, str(a[1])), false)
 			return "%s : %s à %d (%s)." % [c.pseudo, sim.factions.nom(str(a[1])), int(sim.factions.reputation(c, str(a[1]))), sim.factions.titre(c, str(a[1]))]
+		"foi":
+			var div := _divinite(str(a[0]) if a.size() > 0 else "")
+			if div == "":
+				return COMMANDES.foi[1] + " — divinités : " + ", ".join(Donnees.foi.divinites.keys())
+			if a.size() >= 3:
+				if role(j) != "test":
+					return "Fixer la dévotion demande le rôle test."
+				var c := cible(j, [a[1]])
+				if c.is_empty() or not str(a[2]).is_valid_int():
+					return COMMANDES.foi[1]
+				Foi.preparer(c)
+				c.foi.devotion[div] = {"p": maxi(0, int(a[2])), "o": 0}
+				return "%s : dévotion envers %s à %d (%s)." % [c.pseudo, sim.foi.nom_court(div), int(a[2]), Foi.titre_devotion(int(a[2]))]
+			var cl := sim.foi.classement(div)
+			if cl.is_empty():
+				return "Personne n'a encore prié %s." % sim.foi.nom_court(div)
+			return "Dévotion envers %s : %s." % [sim.foi.nom_court(div), ", ".join(cl.map(func(x): return "%s %d" % [x[0], x[1]]))]
+		"chantier":
+			var s := _chantier_proche(j)
+			if s.is_empty():
+				return "Aucun chantier à moins de 30 m."
+			var quoi: String = str(a[0]) if a.size() > 0 else ""
+			match quoi:
+				"finir":
+					for m in s.modules:
+						m.m = true
+						m.f = Batiments.requis(m)
+					sim.chantiers.terminer(s)
+					return "%s : terminé." % s.nom
+				"materiaux":
+					var man := Chantiers.manquants(s)
+					for o in man:
+						sim.donner_a(s.contenu, o, int(man[o]))
+					return "%s : matériaux de l'étape déposés (%s)." % [s.nom, sim._liste_objets(man)] if not man.is_empty() else "Rien ne manque."
+				"avancer":
+					var h := float(a[1]) if a.size() > 1 and str(a[1]).is_valid_float() else 8.0
+					for k in Chantiers.etape_en_cours(s):
+						s.modules[k].m = true
+						sim.chantiers.avancer(s, k, h)
+						if s.type != "chantier":
+							break
+					return "%s : %d %% (%s)." % [s.nom, roundi(Chantiers.avancement(s) * 100.0), "terminé" if s.type == "batiment" else "étape suivante : %d modules" % Chantiers.etape_en_cours(s).size()]
+			return "%s de %s : %d %%, étape en cours %d modules, manque : %s. %s" % [s.nom, s.par, roundi(Chantiers.avancement(s) * 100.0),
+				Chantiers.etape_en_cours(s).size(), sim._liste_objets(Chantiers.manquants(s)), COMMANDES.chantier[1]]
 		"karma":
 			var c := cible(j, a)
 			if c.is_empty() or a.size() < 2 or not str(a[1]).is_valid_float():
@@ -263,7 +309,8 @@ func _teleporter(p: Dictionary, ou: Vector2) -> String:
 	p.pos = sim.monde.position_3d(ou.x, ou.y)
 	p.entrees.clear()
 	if not p.robot:
-		sim.reseau.vers(p.id, "s_teleporte", [p.pos, p.dernier_seq])
+		p.etage = 0
+		sim.reseau.vers(p.id, "s_teleporte", [p.pos, p.dernier_seq, 0])
 	return "Te voilà en (%d, %d)." % [int(ou.x), int(ou.y)]
 
 
@@ -275,3 +322,23 @@ func _attribut(t: String) -> String:
 		if t == id or t == str(def.nom).to_lower() or t == str(def.court).to_lower():
 			return id
 	return ""
+
+
+func _divinite(t: String) -> String:
+	t = t.to_lower()
+	for d in Donnees.foi.divinites:
+		if t == d or t == str(Donnees.foi.divinites[d].get("court", "")).to_lower():
+			return d
+	return ""
+
+
+func _chantier_proche(j: Dictionary) -> Dictionary:
+	var meilleur := {}
+	var dmin := 30.0
+	for s in sim.structures.values():
+		if s.get("type", "") == "chantier":
+			var d := Batiments.distance(s, j.pos.x, j.pos.z)
+			if d < dmin:
+				dmin = d
+				meilleur = s
+	return meilleur

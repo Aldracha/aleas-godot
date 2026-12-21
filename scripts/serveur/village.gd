@@ -137,6 +137,9 @@ func villageois_de(cle: String) -> Array:
 func lits_de(cabane: Dictionary) -> int:
 	var n := int(Donnees.recettes.cabane.get("lits", 2))
 	var portee := float(Donnees.recettes.cabane.get("emprise", 3.0)) + 1.0
+	if cabane.get("type", "") == "batiment":     # construction : les lits du plan, plus les lits posés dedans
+		n = int(cabane.get("lits", 0))
+		portee = Batiments.rayon(cabane)
 	for s in sim.structures.values():
 		if s.type == "lit" and s.get("proprio", "") == cabane.get("proprio", "") \
 				and Vector2(s.x, s.z).distance_to(Vector2(cabane.x, cabane.z)) <= portee:
@@ -148,7 +151,7 @@ func lits_libres(cle: String) -> Array:
 	## [id de cabane] avec au moins un lit libre
 	var res := []
 	for s in sim.structures.values():
-		if s.type == "cabane" and s.get("proprio", "") == cle:
+		if (s.type == "cabane" or (s.type == "batiment" and int(s.get("lits", 0)) > 0)) and s.get("proprio", "") == cle:
 			var occupes := villageois().filter(func(v): return v.vill.maison == int(s.id)).size()
 			if occupes < lits_de(s):
 				res.append(int(s.id))
@@ -402,6 +405,8 @@ func _travailler(v: Dictionary, res: Dictionary, pm: Vector2, ici: Vector2) -> D
 	var m: Dictionary = D.metiers.get(d.metier, {})
 	if m.is_empty():
 		return _aller_et_asseoir(v, res, pm, ici)
+	if m.has("chantier"):
+		return _batir(v, res, pm, ici, m)
 	var reserve := sim.reserve_proche_de(d.maitre, Vector3(pm.x, 0, pm.y))
 	if m.has("station"):
 		# cuisinier : près du feu de la maison, transforme les baies de la réserve en galettes
@@ -462,6 +467,36 @@ func _travailler(v: Dictionary, res: Dictionary, pm: Vector2, ici: Vector2) -> D
 			res.action = ["recolter", c[1]]
 		return res
 	return _aller(v, res, Vector2(c[2], c[3]), ici, 1.0)
+
+
+## Ouvriers du bâtiment (construction phase A) : manœuvre, charpentier, maçon. Sur les chantiers de leur maître, le
+## jour, ils montent les modules de l'étape en cours qui relèvent de leur métier — même si le maître n'est pas là.
+func _batir(v: Dictionary, res: Dictionary, pm: Vector2, ici: Vector2, m: Dictionary) -> Dictionary:
+	var d: Dictionary = v.vill
+	if not sim.chantiers.ouvrier_au_travail(Regles.heure(sim.temps, sim.R.duree_jour)):
+		return _aller_et_asseoir(v, res, pm, ici)
+	var t: Array = sim.chantiers.pour_ouvrier(v, m) if sim.temps >= float(d.get("chantier_cherche", 0.0)) or d.get("chantier", []).is_empty() else d.chantier
+	if t.is_empty():
+		d.chantier = []
+		d.chantier_cherche = sim.temps + 10.0
+		return _aller_et_asseoir(v, res, pm, ici)
+	d.chantier = t
+	var s: Dictionary = t[0]
+	var k: int = t[1]
+	if not sim.structures.has(int(s.id)) or s.type != "chantier" or k >= s.modules.size() or Batiments.bati(s.modules[k]):
+		d.chantier = []
+		return res
+	var lieu := Batiments.position_module(s, s.modules[k])
+	if ici.distance_to(lieu) > 1.6:
+		return _aller(v, res, lieu, ici, 1.0)
+	if sim.temps >= float(d.get("prochain_coup", 0.0)):
+		d.prochain_coup = sim.temps + 1.0
+		sim.chantiers.seconde_ouvrier(v, s, k, m)
+		v.etat = "action"
+		v.derniere_action = sim.temps
+		if Batiments.bati(s.modules[k]):
+			d.chantier = []
+	return res
 
 
 ## Cultivateur (palier 2) : sur les champs de son maître, récolte ce qui est mûr (dans la réserve), sème avec

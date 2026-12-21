@@ -231,6 +231,9 @@ static func type_visuel(s: Dictionary) -> String:
 
 func ajouter_structure(s: Dictionary) -> void:
 	var id := int(s.id)
+	if Batiments.est_batiment(s):
+		_ajouter_batiment(s)
+		return
 	if _structures.has(id):
 		var existant: MeshInstance3D = _structures[id].get_child(0)
 		existant.mesh = Formes.mesh(type_visuel(s))
@@ -245,6 +248,104 @@ func ajouter_structure(s: Dictionary) -> void:
 		_ajouter_feu(n)
 	add_child(n)
 	_structures[id] = n
+
+
+# ================================================================ construction : chantiers et bâtiments
+var _mat_prevu: StandardMaterial3D
+var _mat_en_cours: StandardMaterial3D
+var _masque := -1            # bâtiment dont on cache les étages du dessus et le toit (on est dedans)
+
+
+## Un bâtiment : un nœud au centre du plan (tourné), au niveau du sol fini. Groupes : fondation, « e0 », « e1 »…
+## (sols, murs, accès de chaque étage), « toit » (pignons et pans) ; pour ce qui n'est pas bâti, les mêmes groupes
+## préfixés « g_ » en transparence (pâle : prévu ; plus marqué : commencé, ses matériaux sont pris).
+func _ajouter_batiment(s: Dictionary) -> void:
+	var id := int(s.id)
+	if _structures.has(id):
+		_structures[id].queue_free()
+	if _mat_prevu == null:
+		_mat_prevu = _mat_transparent(Color(0.85, 0.92, 1.0, 0.22))
+		_mat_en_cours = _mat_transparent(Color(1.0, 0.95, 0.75, 0.55))
+	var n := Node3D.new()
+	n.name = "batiment_%d" % id
+	n.position = Vector3(float(s.x), float(s.base_y), float(s.z))
+	n.rotation.y = Batiments.theta(s)
+	var groupes := {}
+	for m in s.modules:
+		var dm := Batiments.def(m.t)
+		var cle: String = "toit" if dm.get("famille", "") in ["toit", "pignon"] else "e%d" % int(m.n)
+		if not Batiments.bati(m):
+			cle = ("g_" if not m.get("m", false) else "c_") + cle
+		if not groupes.has(cle):
+			groupes[cle] = []
+		groupes[cle].append(m)
+	var t := Batiments.releve_terrain(monde, s)
+	var fond := MeshInstance3D.new()
+	fond.name = "fondation"
+	fond.mesh = FormesBatiments.fondation(s, float(s.base_y) - float(t[0]) + 0.35)
+	fond.material_override = Formes.materiau()
+	n.add_child(fond)
+	for cle in groupes:
+		var mi := MeshInstance3D.new()
+		mi.name = cle
+		mi.mesh = FormesBatiments.assembler(s, groupes[cle])
+		if cle.begins_with("g_"):
+			mi.material_override = _mat_prevu
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif cle.begins_with("c_"):
+			mi.material_override = _mat_en_cours
+		else:
+			mi.material_override = Formes.materiau()
+		n.add_child(mi)
+	if s.type == "chantier":
+		var l := Label3D.new()
+		l.name = "etiquette"
+		l.text = "%s — %d %%" % [s.nom, roundi(Chantiers.avancement(s) * 100.0)]
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.pixel_size = 0.012
+		l.outline_size = 8
+		l.position = Vector3(0, 3.0 * float(Donnees.construction.plans.get(s.plan, {}).get("etages", 1)) + 2.4, 0)
+		n.add_child(l)
+	add_child(n)
+	_structures[id] = n
+	if _masque == id:
+		_masque = -1
+
+
+static func _mat_transparent(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.albedo_color = c
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.roughness = 1.0
+	return m
+
+
+## On est dans ce bâtiment, à cet étage : on cache ce qui est au-dessus (et le toit) pour voir l'intérieur d'en haut.
+## id = -1 : on est dehors, tout se réaffiche.
+func masquer_dessus(id: int, etage: int) -> void:
+	for autre in [_masque, id]:
+		if autre < 0 or not _structures.has(autre):
+			continue
+		for c in _structures[autre].get_children():
+			if c is MeshInstance3D and c.name != "fondation":
+				var nom: String = String(c.name).trim_prefix("g_").trim_prefix("c_")
+				var haut := nom == "toit" or (nom.begins_with("e") and int(nom.substr(1)) > etage)
+				c.visible = not (autre == id and haut)
+	_masque = id
+
+
+## Le fantôme d'un plan entier, pour le poser.
+func fantome_plan(plan: String) -> MeshInstance3D:
+	var P: Dictionary = Donnees.construction.plans[plan]
+	var f := fantome("feu_de_camp")
+	var cle := "plan_" + plan
+	if not Formes._cache.has(cle):
+		Formes._cache[cle] = FormesBatiments.assembler({"w": P.w, "d": P.d}, P.modules)
+	f.mesh = Formes._cache[cle]
+	return f
 
 
 func retirer_structure(id: int) -> void:
