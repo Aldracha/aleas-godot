@@ -34,7 +34,8 @@ static func deplacer(monde: Monde, r: Dictionary, pos: Vector3, dir: Vector2, co
 			cible = cz
 		else:
 			return _poser(monde, pos.x, pos.z, bat, etage)
-	return _poser(monde, cible.x, cible.y, bat, etage)
+	var e2 := bat.etage_apres(Vector2(pos.x, pos.z), cible, etage) if bat else etage
+	return _poser(monde, cible.x, cible.y, bat, e2)
 
 
 ## Position 3D en (x, z) : sur un plancher bâti s'il y en a un à cet étage, sinon sur le terrain.
@@ -50,8 +51,9 @@ static func _bloque(monde: Monde, d: Dictionary, pos: Vector3, cible: Vector2, b
 	if bat:
 		if bat.bloque(pos, cible, etage):
 			return true
-		if etage > 0 or not is_nan(bat.hauteur(cible.x, cible.y, etage)):
-			return false        # sur un plancher : ni eau ni pente (une marche de seuil passe)
+		var e2 := bat.etage_apres(Vector2(pos.x, pos.z), cible, etage)
+		if e2 > 0 or not is_nan(bat.hauteur(cible.x, cible.y, e2)):
+			return false        # sur un plancher ou une rampe : ni eau ni pente (une marche de seuil passe)
 	if monde.profondeur_eau(cible.x, cible.y) > float(d.profondeur_max):
 		return true
 	var dist := Vector2(pos.x, pos.z).distance_to(cible)

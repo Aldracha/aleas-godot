@@ -341,8 +341,10 @@ func _appliquer_entrees(j: Dictionary) -> void:
 		var dir: Vector2 = e[1]
 		var course: bool = e[2] and j.jauges.endurance > 0.0
 		var avant: Vector3 = j.pos
+		var avant2 := Vector2(j.pos.x, j.pos.z)
 		j.pos = Regles.deplacer(monde, R, j.pos, dir, course, Attributs.facteur(j, "agilite_vitesse", "agilite"),
 			batiments, int(j.get("etage", 0)))
+		j.etage = batiments.etage_apres(avant2, Vector2(j.pos.x, j.pos.z), int(j.get("etage", 0)))
 		j.dernier_seq = e[0]
 		if dir.length_squared() > 0.01:
 			bouge = true
@@ -1454,7 +1456,7 @@ func _envoyer_instantanes() -> void:
 		# Un float32 ne garde que 24 bits exacts : les identifiants réseau (jusqu'à 32 bits) et le numéro
 		# d'entrée acquitté sont donc coupés en deux moitiés de 16 bits, chacune exacte.
 		var ack: int = maxi(o.dernier_seq, 0)
-		var data := PackedFloat32Array([temps, ack >> 16, ack & 0xFFFF, o.pos.x, o.pos.y, o.pos.z, o.jauges.endurance, ETATS[o.etat]])
+		var data := PackedFloat32Array([temps, ack >> 16, ack & 0xFFFF, o.pos.x, o.pos.y, o.pos.z, o.jauges.endurance, ETATS[o.etat] + 16 * int(o.get("etage", 0))])
 		for p in joueurs.values():
 			if p.id != o.id and o.pos.distance_squared_to(p.pos) < vis2:
 				# état + 16 x étage (construction) : le client place les autres au bon plancher

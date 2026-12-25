@@ -320,6 +320,43 @@ func _etages() -> void:
 	_tout_finir(mai)
 	ok("Escalier : on arrive sur la case suivante, au premier", sim.chantiers.acces(j2, mai, ke) == "" and j2.etage == 1
 		and Batiments.case_de(mai, j2.pos.x, j2.pos.z) == Batiments.arrivee_haut(mai.modules[ke]))
+	# escalier praticable : on marche droit devant, on monte ; on fait demi-tour, on redescend (sans touche)
+	j2.etage = 0
+	var esc: Dictionary = mai.modules[ke]
+	var dv: Vector2 = Batiments.DIRS[int(esc.c)]
+	var dir3 := Basis(Vector3.UP, Batiments.theta(mai)) * Vector3(dv.x, 0, dv.y)
+	var dir_e := Vector2(dir3.x, dir3.z).normalized()
+	var bas2 := Batiments.centre_case(mai, int(esc.i) - int(dv.x), int(esc.j) - int(dv.y))
+	j2.pos = Regles._poser(m, bas2.x, bas2.y, sim.batiments, 0)
+	var hmax := -INF
+	for n in 60:
+		var av := Vector2(j2.pos.x, j2.pos.z)
+		j2.pos = Regles.deplacer(m, R, j2.pos, dir_e, false, 1.0, sim.batiments, j2.etage)
+		j2.etage = sim.batiments.etage_apres(av, Vector2(j2.pos.x, j2.pos.z), j2.etage)
+		hmax = maxf(hmax, j2.pos.y)
+	ok("Escalier : on monte en marchant, sans touche", j2.etage == 1 and absf(j2.pos.y - float(mai.base_y) - 3.0) < 0.01, "étage %d, %.2f m" % [j2.etage, j2.pos.y - float(mai.base_y)])
+	ok("…en montant peu à peu (pas de saut)", hmax <= float(mai.base_y) + 3.0 + 0.01)
+	var ys := []
+	for n in 60:
+		var av := Vector2(j2.pos.x, j2.pos.z)
+		j2.pos = Regles.deplacer(m, R, j2.pos, -dir_e, false, 1.0, sim.batiments, j2.etage)
+		j2.etage = sim.batiments.etage_apres(av, Vector2(j2.pos.x, j2.pos.z), j2.etage)
+		ys.append(j2.pos.y)
+	ok("Demi-tour : on redescend par l'escalier jusqu'en bas", j2.etage == 0 and absf(j2.pos.y - float(mai.base_y)) < 0.01, "étage %d" % j2.etage)
+	var saut := 0.0
+	for q in range(1, ys.size()):
+		saut = maxf(saut, absf(ys[q] - ys[q - 1]))
+	ok("…marche après marche (au plus 40 cm par pas)", saut < 0.4, "%.2f" % saut)
+	# par le côté de l'escalier, on ne monte pas
+	var cote := Batiments.centre_case(mai, int(esc.i) + 1, int(esc.j))
+	j2.pos = Regles._poser(m, cote.x, cote.y, sim.batiments, 0)
+	j2.etage = 0
+	var vers_esc := (Batiments.centre_case(mai, int(esc.i), int(esc.j)) - cote).normalized()
+	for n in 30:
+		var av := Vector2(j2.pos.x, j2.pos.z)
+		j2.pos = Regles.deplacer(m, R, j2.pos, vers_esc, false, 1.0, sim.batiments, j2.etage)
+		j2.etage = sim.batiments.etage_apres(av, Vector2(j2.pos.x, j2.pos.z), j2.etage)
+	ok("On n'entre pas dans l'escalier par le côté (rampe)", j2.etage == 0 and absf(j2.pos.y - float(mai.base_y)) < 0.01)
 	sim.batiments.retirer(int(mai.id))
 	sim.chantiers.verifier_etage(j2)
 	ok("Plancher disparu : on redescend au sol", j2.etage == 0)

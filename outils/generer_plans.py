@@ -118,11 +118,11 @@ def plan_cabane():
 
 def plan_maison():
     w, d = 3, 3
-    m = [{"t": "sol_terre", "i": i, "j": j, "n": 0} for i in range(w) for j in range(d) if (i, j) != (0, 2)]
-    m.append({"t": "escalier", "i": 0, "j": 2, "n": 0, "c": 0})        # monte vers le nord : on arrive en (0, 1)
+    m = [{"t": "sol_terre", "i": i, "j": j, "n": 0} for i in range(w) for j in range(d) if (i, j) != (0, 1)]
+    m.append({"t": "escalier", "i": 0, "j": 1, "n": 0, "c": 0})        # première marche côté (0, 2), on arrive en (0, 0)
     m += murs_perimetre(w, d, 0, "mur_pierre", {(1, 2, 2): "mur_pierre_porte", (2, 1, 1): "mur_pierre_fenetre",
                                                 (1, 0, 0): "mur_pierre_fenetre"})
-    m += [{"t": "plancher", "i": i, "j": j, "n": 1} for i in range(w) for j in range(d) if (i, j) != (0, 2)]
+    m += [{"t": "plancher", "i": i, "j": j, "n": 1} for i in range(w) for j in range(d) if (i, j) != (0, 1)]
     m += murs_perimetre(w, d, 1, "mur_bois", {(1, 0, 0): "mur_bois_fenetre", (1, 2, 2): "mur_bois_fenetre",
                                               (2, 1, 1): "mur_bois_fenetre", (0, 1, 3): "mur_bois_fenetre"})
     m += toit_deux_pans(w, d, 1, "toit_tuile", "pignon_bois", 1.0)

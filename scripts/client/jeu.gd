@@ -324,8 +324,8 @@ func _chercher_interaction() -> void:
 		var sb: Dictionary = b.s
 		for k in sb.modules.size():
 			var mo: Dictionary = sb.modules[k]
-			if Batiments.def(mo.t).get("famille", "") != "acces" or not Batiments.bati(mo):
-				continue
+			if mo.t != "echelle" or not Batiments.bati(mo):
+				continue            # un escalier se monte en marchant
 			var nom_acces := "l'escalier" if mo.t == "escalier" else "l'échelle"
 			var bas := Batiments.centre_case(sb, int(mo.i), int(mo.j))
 			var hk := Batiments.arrivee_haut(mo)

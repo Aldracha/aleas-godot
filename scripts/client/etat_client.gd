@@ -109,6 +109,7 @@ func pas_local(dir: Vector2, course: bool) -> Array:
 	var course_eff: bool = course and jauges.endurance > 0.0
 	pos_precedente = pos
 	pos = Regles.deplacer(monde, R, pos, dir, course_eff, facteur_vitesse, batiments, etage)
+	etage = batiments.etage_apres(Vector2(pos_precedente.x, pos_precedente.z), Vector2(pos.x, pos.z), etage)
 	if dir.length_squared() > 0.01:
 		angle = atan2(dir.x, dir.y)
 		assis = false
@@ -129,20 +130,25 @@ func recevoir_instantane(data: PackedFloat32Array) -> void:
 	# entiers envoyés en deux moitiés de 16 bits (un float32 n'en garde que 24 exacts)
 	var ack := (int(data[1]) << 16) | int(data[2])
 	var serveur_pos := Vector3(data[3], data[4], data[5])
-	etat = int(data[7])
+	etat = int(data[7]) % 16
+	var etage_serveur := int(data[7]) / 16
 	# recalage : on repart de la position du serveur et on rejoue ce qu'il n'a pas encore vu
 	while not en_attente.is_empty() and en_attente[0][0] <= ack:
 		en_attente.pop_front()
 	var p := serveur_pos
+	var e_rejeu := etage_serveur
 	var endu := float(data[6])
 	for e in en_attente:
 		var course_eff: bool = e[2] and endu > 0.0
-		p = Regles.deplacer(monde, R, p, e[1], course_eff, facteur_vitesse, batiments, etage)
+		var p_av := p
+		p = Regles.deplacer(monde, R, p, e[1], course_eff, facteur_vitesse, batiments, e_rejeu)
+		e_rejeu = batiments.etage_apres(Vector2(p_av.x, p_av.z), Vector2(p.x, p.z), e_rejeu)
 	var ecart := p.distance_to(pos)
-	if ecart > 0.02:
+	if ecart > 0.02 or e_rejeu != etage:
 		corrections += 1
 		ecart_max = maxf(ecart_max, ecart)
 		pos = p
+		etage = e_rejeu
 	# autres joueurs
 	var t := temps_serveur
 	var vus := {}
