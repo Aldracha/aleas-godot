@@ -48,6 +48,31 @@ MODULES = {
     "mur_pierre_porte": {"nom": "Mur de pierre avec porte", "famille": "mur", "place": "bord", "rang": 1, "bloque": True,
                          "ouverture": "porte",
                          "materiaux": {"Item_Res_Pierre": 10, "Item_Res_Poutre": 2}, "travail": 20, "talent": "taille_de_pierre"},
+    # ---- nouveaux matériaux (nuit de Noël) : colombage, brique, pierre de taille, rondins
+    **{f"mur_{mat}{suf}": {"nom": f"Mur {nom}{' avec ' + o if o else ''}", "famille": "mur", "place": "bord", "rang": 1, "bloque": True,
+                           **({"ouverture": ouv} if ouv else {}),
+                           "materiaux": mats, "travail": trav + (2 if ouv else 0), "talent": tal}
+       for (mat, nom, mats, trav, tal) in [
+           ("colombage", "à colombage", {"Item_Res_Poutre": 3, "Item_Res_Pierre": 4, "Item_Res_Fibre": 3}, 14, "travail_du_bois"),
+           ("brique", "de briques", {"Item_Res_Brique": 24, "Item_Res_Poutre": 1}, 16, "taille_de_pierre"),
+           ("pierre_taille", "de pierre de taille", {"Item_Res_Pierre": 18, "Item_Res_Poutre": 1}, 22, "taille_de_pierre"),
+           ("rondins", "de rondins", {"Item_Res_Bois": 10}, 10, ""),
+       ]
+       for (suf, o, ouv) in [("", "", ""), ("_fenetre", "fenêtre", "fenetre"), ("_porte", "porte", "porte")]},
+    "pignon_colombage": {"nom": "Pignon à colombage", "famille": "pignon", "place": "bord", "rang": 4,
+                         "materiaux": {"Item_Res_Poutre": 2, "Item_Res_Pierre": 2, "Item_Res_Fibre": 2}, "travail": 8, "talent": "travail_du_bois"},
+    "pignon_brique": {"nom": "Pignon de briques", "famille": "pignon", "place": "bord", "rang": 4,
+                      "materiaux": {"Item_Res_Brique": 12}, "travail": 8, "talent": "taille_de_pierre"},
+    "pignon_pierre": {"nom": "Pignon de pierre", "famille": "pignon", "place": "bord", "rang": 4,
+                      "materiaux": {"Item_Res_Pierre": 8}, "travail": 10, "talent": "taille_de_pierre"},
+    "pignon_rondins": {"nom": "Pignon de rondins", "famille": "pignon", "place": "bord", "rang": 4,
+                       "materiaux": {"Item_Res_Bois": 5}, "travail": 5, "talent": ""},
+    "toit_bardeaux": {"nom": "Toit de bardeaux", "famille": "toit", "place": "case", "rang": 5,
+                      "materiaux": {"Item_Res_Poutre": 1, "Item_Res_Planche": 3}, "travail": 9, "talent": "travail_du_bois"},
+    "sol_dalles": {"nom": "Dallage de pierre", "famille": "sol", "place": "case", "rang": 0,
+                   "materiaux": {"Item_Res_Pierre": 6}, "travail": 8, "talent": "taille_de_pierre"},
+    "sol_paves": {"nom": "Sol pavé", "famille": "sol", "place": "case", "rang": 0,
+                  "materiaux": {"Item_Res_Pierre": 4}, "travail": 6, "talent": ""},
     # ---- accès à l'étage (rang 2 : une fois les murs montés, avant le plancher du dessus)
     "escalier": {"nom": "Escalier", "famille": "acces", "place": "case", "rang": 2,
                  "materiaux": {"Item_Res_Planche": 6, "Item_Res_Poutre": 2}, "travail": 16, "talent": "menuiserie"},
@@ -161,6 +186,7 @@ def main():
         },
         "objets": {
             "Item_Res_Tuile": {"nom": "Tuile", "type": "Ressource", "stack": 60, "poids": 1.0},
+            "Item_Res_Brique": {"nom": "Brique", "type": "Ressource", "stack": 100, "poids": 1.2},
             "Item_Plan": {"nom": "Plan", "type": "Plan", "stack": 1, "poids": 0.1,
                           "description": "Plan dessiné à la table d'architecte : se pose comme chantier, se donne, se vend."},
         },

@@ -19,6 +19,12 @@
    "stack": 60,
    "poids": 1.0
   },
+  "Item_Res_Brique": {
+   "nom": "Brique",
+   "type": "Ressource",
+   "stack": 100,
+   "poids": 1.2
+  },
   "Item_Plan": {
    "nom": "Plan",
    "type": "Plan",
@@ -180,6 +186,250 @@
    },
    "travail": 20,
    "talent": "taille_de_pierre"
+  },
+  "mur_colombage": {
+   "nom": "Mur à colombage",
+   "famille": "mur",
+   "place": "bord",
+   "rang": 1,
+   "bloque": true,
+   "materiaux": {
+    "Item_Res_Poutre": 3,
+    "Item_Res_Pierre": 4,
+    "Item_Res_Fibre": 3
+   },
+   "travail": 14,
+   "talent": "travail_du_bois"
+  },
+  "mur_colombage_fenetre": {
+   "nom": "Mur à colombage avec fenêtre",
+   "famille": "mur",
+   "place": "bord",
+   "rang": 1,
+   "bloque": true,
+   "ouverture": "fenetre",
+   "materiaux": {
+    "Item_Res_Poutre": 3,
+    "Item_Res_Pierre": 4,
+    "Item_Res_Fibre": 3
+   },
+   "travail": 16,
+   "talent": "travail_du_bois"
+  },
+  "mur_colombage_porte": {
+   "nom": "Mur à colombage avec porte",
+   "famille": "mur",
+   "place": "bord",
+   "rang": 1,
+   "bloque": true,
+   "ouverture": "porte",
+   "materiaux": {
+    "Item_Res_Poutre": 3,
+    "Item_Res_Pierre": 4,
+    "Item_Res_Fibre": 3
+   },
+   "travail": 16,
+   "talent": "travail_du_bois"
+  },
+  "mur_brique": {
+   "nom": "Mur de briques",
+   "famille": "mur",
+   "place": "bord",
+   "rang": 1,
+   "bloque": true,
+   "materiaux": {
+    "Item_Res_Brique": 24,
+    "Item_Res_Poutre": 1
+   },
+   "travail": 16,
+   "talent": "taille_de_pierre"
+  },
+  "mur_brique_fenetre": {
+   "nom": "Mur de briques avec fenêtre",
+   "famille": "mur",
+   "place": "bord",
+   "rang": 1,
+   "bloque": true,
+   "ouverture": "fenetre",
+   "materiaux": {
+    "Item_Res_Brique": 24,
+    "Item_Res_Poutre": 1
+   },
+   "travail": 18,
+   "talent": "taille_de_pierre"
+  },
+  "mur_brique_porte": {
+   "nom": "Mur de briques avec porte",
+   "famille": "mur",
+   "place": "bord",
+   "rang": 1,
+   "bloque": true,
+   "ouverture": "porte",
+   "materiaux": {
+    "Item_Res_Brique": 24,
+    "Item_Res_Poutre": 1
+   },
+   "travail": 18,
+   "talent": "taille_de_pierre"
+  },
+  "mur_pierre_taille": {
+   "nom": "Mur de pierre de taille",
+   "famille": "mur",
+   "place": "bord",
+   "rang": 1,
+   "bloque": true,
+   "materiaux": {
+    "Item_Res_Pierre": 18,
+    "Item_Res_Poutre": 1
+   },
+   "travail": 22,
+   "talent": "taille_de_pierre"
+  },
+  "mur_pierre_taille_fenetre": {
+   "nom": "Mur de pierre de taille avec fenêtre",
+   "famille": "mur",
+   "place": "bord",
+   "rang": 1,
+   "bloque": true,
+   "ouverture": "fenetre",
+   "materiaux": {
+    "Item_Res_Pierre": 18,
+    "Item_Res_Poutre": 1
+   },
+   "travail": 24,
+   "talent": "taille_de_pierre"
+  },
+  "mur_pierre_taille_porte": {
+   "nom": "Mur de pierre de taille avec porte",
+   "famille": "mur",
+   "place": "bord",
+   "rang": 1,
+   "bloque": true,
+   "ouverture": "porte",
+   "materiaux": {
+    "Item_Res_Pierre": 18,
+    "Item_Res_Poutre": 1
+   },
+   "travail": 24,
+   "talent": "taille_de_pierre"
+  },
+  "mur_rondins": {
+   "nom": "Mur de rondins",
+   "famille": "mur",
+   "place": "bord",
+   "rang": 1,
+   "bloque": true,
+   "materiaux": {
+    "Item_Res_Bois": 10
+   },
+   "travail": 10,
+   "talent": ""
+  },
+  "mur_rondins_fenetre": {
+   "nom": "Mur de rondins avec fenêtre",
+   "famille": "mur",
+   "place": "bord",
+   "rang": 1,
+   "bloque": true,
+   "ouverture": "fenetre",
+   "materiaux": {
+    "Item_Res_Bois": 10
+   },
+   "travail": 12,
+   "talent": ""
+  },
+  "mur_rondins_porte": {
+   "nom": "Mur de rondins avec porte",
+   "famille": "mur",
+   "place": "bord",
+   "rang": 1,
+   "bloque": true,
+   "ouverture": "porte",
+   "materiaux": {
+    "Item_Res_Bois": 10
+   },
+   "travail": 12,
+   "talent": ""
+  },
+  "pignon_colombage": {
+   "nom": "Pignon à colombage",
+   "famille": "pignon",
+   "place": "bord",
+   "rang": 4,
+   "materiaux": {
+    "Item_Res_Poutre": 2,
+    "Item_Res_Pierre": 2,
+    "Item_Res_Fibre": 2
+   },
+   "travail": 8,
+   "talent": "travail_du_bois"
+  },
+  "pignon_brique": {
+   "nom": "Pignon de briques",
+   "famille": "pignon",
+   "place": "bord",
+   "rang": 4,
+   "materiaux": {
+    "Item_Res_Brique": 12
+   },
+   "travail": 8,
+   "talent": "taille_de_pierre"
+  },
+  "pignon_pierre": {
+   "nom": "Pignon de pierre",
+   "famille": "pignon",
+   "place": "bord",
+   "rang": 4,
+   "materiaux": {
+    "Item_Res_Pierre": 8
+   },
+   "travail": 10,
+   "talent": "taille_de_pierre"
+  },
+  "pignon_rondins": {
+   "nom": "Pignon de rondins",
+   "famille": "pignon",
+   "place": "bord",
+   "rang": 4,
+   "materiaux": {
+    "Item_Res_Bois": 5
+   },
+   "travail": 5,
+   "talent": ""
+  },
+  "toit_bardeaux": {
+   "nom": "Toit de bardeaux",
+   "famille": "toit",
+   "place": "case",
+   "rang": 5,
+   "materiaux": {
+    "Item_Res_Poutre": 1,
+    "Item_Res_Planche": 3
+   },
+   "travail": 9,
+   "talent": "travail_du_bois"
+  },
+  "sol_dalles": {
+   "nom": "Dallage de pierre",
+   "famille": "sol",
+   "place": "case",
+   "rang": 0,
+   "materiaux": {
+    "Item_Res_Pierre": 6
+   },
+   "travail": 8,
+   "talent": "taille_de_pierre"
+  },
+  "sol_paves": {
+   "nom": "Sol pavé",
+   "famille": "sol",
+   "place": "case",
+   "rang": 0,
+   "materiaux": {
+    "Item_Res_Pierre": 4
+   },
+   "travail": 6,
+   "talent": ""
   },
   "escalier": {
    "nom": "Escalier",

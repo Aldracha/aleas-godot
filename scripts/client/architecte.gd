@@ -9,9 +9,11 @@ extends CanvasLayer
 signal ferme
 
 const COUL := {"sol_terre": Color("7d5f3e"), "plancher": Color("b08a5a"), "trappe": Color("b08a5a"), "escalier": Color("d8b27a"),
-	"echelle": Color("8a6440"), "clayonnage": Color("b09060"), "bois": Color("6e4b2e"), "pierre": Color("8f8b82")}
-const PALETTE := [["Sols", ["sol_terre", "plancher", "trappe"]],
-	["Murs", ["mur_clayonnage", "mur_clayonnage_porte", "mur_bois", "mur_bois_fenetre", "mur_bois_porte", "mur_pierre", "mur_pierre_fenetre", "mur_pierre_porte"]],
+	"echelle": Color("8a6440"), "clayonnage": Color("b09060"), "bois": Color("6e4b2e"), "pierre": Color("8f8b82"),
+	"colombage": Color("e2d6bb"), "brique": Color("9c4a32"), "pierre_taille": Color("c4bba8"), "rondins": Color("7a5636"),
+	"sol_dalles": Color("9a968c"), "sol_paves": Color("817c72")}
+const PALETTE := [["Sols", ["sol_terre", "sol_paves", "sol_dalles", "plancher", "trappe"]],
+	["Murs (plein, fenêtre, porte)", ["clayonnage", "rondins", "bois", "colombage", "brique", "pierre", "pierre_taille"]],
 	["Étages", ["escalier", "echelle"]]]
 
 static var brouillon := {}             # le dernier plan dessiné (rouvrir la table le retrouve)
@@ -100,14 +102,37 @@ func _construire() -> void:
 	for groupe in PALETTE:
 		_etiquette(gauche, groupe[0])
 		for t in groupe[1]:
-			var b := Button.new()
-			b.text = str(Batiments.def(t).nom)
-			b.toggle_mode = true
-			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			b.add_theme_font_size_override("font_size", 12)
-			b.pressed.connect(func(): _choisir(t))
-			gauche.add_child(b)
-			_boutons_outil[t] = b
+			if Donnees.construction.modules.has(t):
+				var b := Button.new()
+				b.text = str(Batiments.def(t).nom)
+				b.toggle_mode = true
+				b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+				b.add_theme_font_size_override("font_size", 12)
+				b.pressed.connect(func(): _choisir(t))
+				gauche.add_child(b)
+				_boutons_outil[t] = b
+				continue
+			# une matière de mur : plein, fenêtre, porte sur une ligne
+			var ligne := HBoxContainer.new()
+			var nom := Label.new()
+			nom.text = {"clayonnage": "Clayonnage", "rondins": "Rondins", "bois": "Bois", "colombage": "Colombage", "brique": "Brique",
+				"pierre": "Pierre", "pierre_taille": "Pierre de taille"}[t]
+			nom.custom_minimum_size.x = 92
+			nom.add_theme_font_size_override("font_size", 12)
+			ligne.add_child(nom)
+			for v in [["", "▮"], ["_fenetre", "▢"], ["_porte", "⌂"]]:
+				var id: String = "mur_%s%s" % [t, v[0]]
+				if not Donnees.construction.modules.has(id):
+					continue
+				var b2 := Button.new()
+				b2.text = v[1]
+				b2.tooltip_text = str(Batiments.def(id).nom)
+				b2.toggle_mode = true
+				b2.custom_minimum_size.x = 34
+				b2.pressed.connect(func(): _choisir(id))
+				ligne.add_child(b2)
+				_boutons_outil[id] = b2
+			gauche.add_child(ligne)
 	var gomme := Button.new()
 	gomme.text = "Gomme (clic droit)"
 	gomme.toggle_mode = true
@@ -202,10 +227,10 @@ func _construire() -> void:
 	var ligne_toit := HBoxContainer.new()
 	droite.add_child(ligne_toit)
 	var choix_toit := OptionButton.new()
-	for o in [["Toit de chaume", "toit_chaume"], ["Toit de tuiles", "toit_tuile"], ["Pas de toit", ""]]:
+	for o in [["Toit de chaume", "toit_chaume"], ["Toit de tuiles", "toit_tuile"], ["Toit de bardeaux", "toit_bardeaux"], ["Pas de toit", ""]]:
 		choix_toit.add_item(o[0])
 		choix_toit.set_item_metadata(choix_toit.item_count - 1, o[1])
-	choix_toit.selected = ["toit_chaume", "toit_tuile", ""].find(toit)
+	choix_toit.selected = ["toit_chaume", "toit_tuile", "toit_bardeaux", ""].find(toit)
 	choix_toit.item_selected.connect(func(k):
 		toit = choix_toit.get_item_metadata(k)
 		_changer())
@@ -376,7 +401,20 @@ func _refaire_toit() -> String:
 		hi = Vector2i(maxi(hi.x, k.x), maxi(hi.y, k.y))
 	if cases.size() != (hi.x - lo.x + 1) * (hi.y - lo.y + 1):
 		return "Toit automatique : l'étage du haut doit former un rectangle."
-	var pignon := "pignon_clayonnage" if clay and toit == "toit_chaume" else "pignon_bois"
+	# le pignon prend la matière des murs du haut (la plus fréquente)
+	var compte := {}
+	for m in plan.modules:
+		if int(m.n) == haut and Batiments.def(m.t).get("famille", "") == "mur":
+			var mt := FormesBatiments.matiere(m.t)
+			compte[mt] = int(compte.get(mt, 0)) + 1
+	var mat_haut := "bois"
+	for mt in compte:
+		if int(compte[mt]) > int(compte.get(mat_haut, 0)):
+			mat_haut = mt
+	var pignon: String = {"clayonnage": "pignon_clayonnage", "colombage": "pignon_colombage", "brique": "pignon_brique",
+		"pierre": "pignon_pierre", "pierre_taille": "pignon_pierre", "rondins": "pignon_rondins"}.get(mat_haut, "pignon_bois")
+	if clay and toit == "toit_chaume" and compte.is_empty():
+		pignon = "pignon_clayonnage"
 	plan.modules.append_array(Batiments.toit_deux_pans(lo.x, lo.y, hi.x - lo.x + 1, hi.y - lo.y + 1, haut, toit, pignon, sens))
 	return ""
 

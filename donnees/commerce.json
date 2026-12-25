@@ -112,6 +112,11 @@
    "prix": 2,
    "vend": true,
    "achete": true
+  },
+  "Item_Res_Brique": {
+   "prix": 1,
+   "vend": true,
+   "achete": true
   }
  }
 }

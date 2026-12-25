@@ -691,6 +691,25 @@ func _commande_capture(cmd: String) -> void:
 				architecte.etage = int(cmd.substr(12))
 				architecte._maj_boutons()
 				architecte._changer()
+			elif cmd == "VITRINE":
+				# capture : une vitrine de tous les murs (plein, fenêtre, porte), toits et sols
+				var mats := ["clayonnage", "rondins", "bois", "colombage", "brique", "pierre", "pierre_taille"]
+				var mods := []
+				for k in mats.size():
+					for jj in 3:
+						mods.append({"t": "mur_%s%s" % [mats[k], ["", "_fenetre", "_porte"][jj]], "i": k, "j": jj * 2, "n": 0, "c": 0, "f": 999.0, "m": true})
+				var sols := ["sol_terre", "sol_paves", "sol_dalles", "plancher", "trappe", "sol_paves", "sol_dalles"]
+				for k in 7:
+					mods.append({"t": sols[k], "i": k, "j": 6, "n": 0, "f": 999.0, "m": true})
+				var toits := ["toit_chaume", "toit_tuile", "toit_bardeaux"]
+				for k in 3:
+					mods.append({"t": toits[k], "i": 2 * k, "j": 7, "n": -1, "c": 2, "h": [0.0, 0.6, 1.2], "f": 999.0, "m": true})
+				var jv: Dictionary = Reseau.simulation.joueurs[etat.id]
+				var sv := {"id": 999001, "type": "batiment", "plan": "vitrine", "nom": "Vitrine", "x": jv.pos.x, "z": jv.pos.z - 10.0, "r": 0,
+					"w": 7, "d": 8, "par": "Claude", "proprio": "", "contenu": {}, "modules": mods}
+				sv.base_y = Batiments.base_y(monde, sv)
+				Reseau.simulation.structures[999001] = sv
+				Reseau.simulation.maj_structure(sv)
 			elif cmd == "FP":
 				basculer_vue(true)
 			elif cmd == "DEDANS":
