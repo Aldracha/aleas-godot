@@ -55,7 +55,7 @@ plus vite. Tout se règle dans `reglages` : `facteur_duree` (4 aujourd'hui), les
    le maître connecté est prévenu s'ils attendent des matériaux ou une compétence.
 6. **Bâtiment fini** :
    - les murs arrêtent les joueurs, la porte laisse passer ;
-   - on marche sur le sol fini ; E près de l'escalier ou de l'échelle pour monter ou descendre ;
+   - on marche sur le sol fini ; **un escalier se monte et se descend en marchant** (sans touche) ; E près d'une échelle pour monter ou descendre ;
    - à l'étage, on ne marche que sur les planchers ;
    - en vue de dessus, l'étage du dessus et le toit s'effacent quand on est dedans ;
    - c'est un abri contre le froid ;
@@ -110,3 +110,17 @@ toutes les 4 secondes au plus).
 ## Ensuite
 - **B. Agrandissements façon Palia** : ajouter des modules à un bâtiment fini (une pièce, un étage).
 - **C. Atelier d'architecte** : l'éditeur « créatif » qui assemble les modules sur la grille et produit l'objet Plan.
+
+
+## Nuit de Noël (branche `annexe-noel`)
+
+- **Escaliers praticables** : un escalier bâti est une rampe (scripts/commun/batiments.gd, `rampes`) ; on y entre par
+  la première marche, on monte en marchant et on arrive à l'étage du dessus ; on redescend par le haut. On ne monte
+  pas par le côté. Règle de l'éditeur : il faut un sol devant la première marche. Les escaliers des remparts de la
+  capitale utilisent le même mécanisme.
+- **Nouveaux matériaux** (palette de l'éditeur, une ligne par matière : plein, fenêtre, porte) : colombage (pans de
+  bois et torchis, croix de Saint-André), brique, pierre de taille, rondins ; pignons assortis ; **toit de bardeaux** ;
+  sols **pavé** et **dallé**. Nouvel objet : brique (Berthe en vend). Le toit automatique de l'éditeur prend le pignon
+  de la matière des murs du dernier étage.
+- **Vitrine d'assets** : `godot --rendering-method gl_compatibility res://outils/vitrine/vitrine.tscn -- --jeu murs
+  --sortie murs.png` (ou `--jeu sols`) rend les modèles seuls, pour les contrôler.

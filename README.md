@@ -21,6 +21,8 @@ molette pour le zoom, F3 pour les performances. La fiche personnage (K) montre l
 la température, les réputations et la foi. L'accueil sert aussi à créer son personnage : apparence (avec aperçu),
 âge, répartition des attributs. Skins personnelles : glisser un PNG sur l'accueil (`docs/skins.md`).
 Construction : Tab > Plans > Poser…, puis E sur le chantier (`docs/construction.md`).
+Branche `annexe-noel` : capitale fortifiée et gardes (`docs/capitale.md`), faune, créatures, brigands, chasse (`docs/faune.md`),
+lettres, boîtes aux lettres et cartes, touche M (`docs/courrier.md`).
 Sur téléphone : manette virtuelle à gauche, boutons à droite, glisser à droite de l'écran pour tourner la caméra.
 
 ## Organisation

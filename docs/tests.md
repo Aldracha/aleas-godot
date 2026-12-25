@@ -16,8 +16,9 @@ Dans l'éditeur Godot : ouvrir une scène `tests/test_*.tscn` puis F6. Le résul
 | `test_palier3` | Mode MJ : rôles, commandes du MJ, commandes de test, passage par le chat | 40 |
 | `test_palier4` | Réputation par faction et oppositions, vol, commandes, commerce, arbres du village, prière, offrandes, bénédictions, voie et hérésie, dévotion par divinité, sauvegarde | 53 |
 | `test_attributs` | GDD v0.3 : création des 7 attributs, temps de jeu actif, progression par la pratique, anti-farm et plafond de 50, régression, effets, valeur effective, panthéon, prérequis de talents, `/mj attribut`, skins personnelles (vérification, envoi, refus, sauvegarde) | 96 |
-| `test_construction` | Plans et modules, pose (règles partagées), étapes et matériaux, compétences, ouvriers PNJ maître absent, jour et nuit, murs et porte, étages (échelle, escalier), réseau, logement, meubles, abandon, sauvegarde, `/mj chantier`, chemins des villageois, règles des plans dessinés, table d'architecte et objet Plan, agrandissements | 121 |
+| `test_construction` | Plans et modules, pose (règles partagées), étapes et matériaux, compétences, ouvriers PNJ maître absent, jour et nuit, murs et porte, étages (échelle, escalier), réseau, logement, meubles, abandon, sauvegarde, `/mj chantier`, chemins des villageois, règles des plans dessinés, table d'architecte et objet Plan, agrandissements, escaliers praticables | 126 |
 | `test_palier5` | Calendrier, saisons et repousse, météo, température et ses effets, âge (joueurs et villageois), sauvegarde | 50 |
+| `test_capitale` | Nuit de Noël : remparts et porte, escaliers et chemin de ronde, bâtiments de ville, gardes, faune (fuite, attaque, territoire), chasse et butin, brigands, lettres et boîtes aux lettres, cartes, nouveaux matériaux, sauvegarde, géométrie côté client | 94 |
 | `test_palier6` à `8` (branches) | Critères d'acceptation des paliers à venir, avec ce qui est déjà vérifiable | — |
 
 ## Détail de `test_fonctionnalites` (112 vérifications)

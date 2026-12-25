@@ -65,26 +65,29 @@ func _texture_region() -> ImageTexture:
 		return _tex_region
 	var m := etat.monde
 	var n := m.taille
-	var img: Image
-	var brut := FileAccess.get_file_as_bytes("res://monde/vallee_couleur.bin")
-	if brut.size() == n * n * 4:
-		img = Image.create_from_data(n, n, false, Image.FORMAT_RGBA8, brut)
-	else:
-		img = Image.create(n, n, false, Image.FORMAT_RGBA8)
-		img.fill(Color("6f8f4e"))
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var hmax: float = float(m.meta.get("hauteur_max", 100.0))
 	for z in n:
 		for x in n:
 			var h := m.hauteurs[z * n + x]
-			var c := img.get_pixel(x, z)
+			# teintes de carte : prés, bois, coteaux, roche
+			var k := clampf((h - m.niveau_eau) / (hmax * 0.6), 0.0, 1.0)
+			var c := Color("8fae64").lerp(Color("6d8f4c"), clampf(k * 3.0, 0.0, 1.0))
+			if k > 0.33:
+				c = c.lerp(Color("a39272"), clampf((k - 0.33) * 2.5, 0.0, 1.0))
+			if k > 0.75:
+				c = c.lerp(Color("cfc8bb"), clampf((k - 0.75) * 4.0, 0.0, 1.0))
 			if h < m.niveau_eau:
 				c = Color("4f86b0").lerp(Color("2d5f8a"), clampf((m.niveau_eau - h) / 3.0, 0.0, 1.0))
 			else:
 				var hx := m.hauteurs[z * n + mini(x + 1, n - 1)] - h
 				var hz := m.hauteurs[mini(z + 1, n - 1) * n + x] - h
-				var ombre := clampf(0.5 - (hx + hz) * 0.35, 0.0, 1.0)
-				c = c.darkened(0.25 * (1.0 - ombre)).lightened(0.12 * ombre)
+				var ombre := clampf(0.5 - (hx + hz) * 0.6, 0.0, 1.0)
+				c = c.darkened(0.35 * (1.0 - ombre)).lightened(0.15 * ombre)
+				if int(h) % 10 == 0 and absf(h - roundf(h)) < 0.25 and h > m.niveau_eau + 2.0:
+					c = c.darkened(0.18)          # courbes de niveau, tous les 10 m
 			# un léger ton parchemin
-			c = c.lerp(Color("e8d9b5"), 0.22)
+			c = c.lerp(Color("e8d9b5"), 0.15)
 			img.set_pixel(x, z, c)
 	_tex_region = ImageTexture.create_from_image(img)
 	return _tex_region
@@ -127,7 +130,7 @@ func _draw() -> void:
 		draw_colored_polygon(coins, col)
 		coins.append(coins[0])
 		draw_polyline(coins, Color("2a2018"), 1.0)
-		if vue == "ville" and s.get("nom", "") in ["Au Sanglier d'Or", "Chapelle de la Capitale", "Corps de garde"]:
+		if vue == "ville" and s.get("plan", "") in ["ville_taverne", "ville_chapelle", "ville_corps_de_garde"]:
 			_etiquette(police, vers_ecran(Vector2(s.x, s.z)) + Vector2(0, -10), str(s.nom))
 	# lieux
 	var lieux := []

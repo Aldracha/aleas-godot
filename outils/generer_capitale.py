@@ -182,10 +182,14 @@ for (rayon, pas, cycle) in ((24.5, 15, cycle_int), (33.5, 11, cycle_ext)):
         a += pas
 print("bâtiments :", len(poses), "refus :", refus)
 
-noms = {"ville_taverne": ["Au Sanglier d'Or"], "ville_chapelle": ["Chapelle de la Capitale"], "ville_corps_de_garde": ["Corps de garde"]}
+noms = {"ville_taverne": ["Au Sanglier d'Or", "La Chope Fêlée"], "ville_chapelle": ["Chapelle de la Capitale"],
+        "ville_corps_de_garde": ["Corps de garde", "Poste de la porte", "Poste du nord"]}
+deja = {}
 for i, b in enumerate(poses):
     n = noms.get(b["plan"])
-    b["nom"] = n[0] if n else plans[b["plan"]]["nom"]
+    k = deja.get(b["plan"], 0)
+    deja[b["plan"]] = k + 1
+    b["nom"] = n[k % len(n)] if n else plans[b["plan"]]["nom"]
 
 # ---- gardes : deux à la porte, deux en ronde sur le chemin de ronde, deux dans les rues
 porte_ext = pol(0, R * math.cos(math.radians(15)) + EP / 2 + 2.0)

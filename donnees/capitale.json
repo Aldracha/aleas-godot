@@ -180,7 +180,7 @@
    "x": 217.0,
    "z": 229.0,
    "r": 0,
-   "nom": "Au Sanglier d'Or"
+   "nom": "La Chope Fêlée"
   },
   {
    "plan": "ville_maison_colombage",
@@ -215,7 +215,7 @@
    "x": 215.5,
    "z": 282.0,
    "r": 2,
-   "nom": "Corps de garde"
+   "nom": "Poste de la porte"
   },
   {
    "plan": "ville_maison_colombage",
@@ -278,7 +278,7 @@
    "x": 208.0,
    "z": 216.5,
    "r": 0,
-   "nom": "Corps de garde"
+   "nom": "Poste du nord"
   },
   {
    "plan": "ville_maison_colombage",
