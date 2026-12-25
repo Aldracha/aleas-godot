@@ -394,15 +394,15 @@ func _village() -> void:
 	var v := monde.point("village")
 	var feu := {"id": -1, "type": "feu_de_camp", "x": v.x - 1.0, "z": v.y + 1.0, "angle": 0.0}
 	ajouter_structure(feu)
-	for k in 5:
-		var a := TAU * k / 5.0 + 0.4
-		var r := 17.0 + (k % 2) * 4.0
-		var p := v + Vector2(cos(a), sin(a)) * r
-		var hutte := MeshInstance3D.new()
-		hutte.mesh = Formes.mesh("hutte")
-		hutte.position = Vector3(p.x, monde.hauteur(p.x, p.y) - 0.1, p.y)
-		hutte.rotation.y = -a + PI / 2.0
-		add_child(hutte)
+	# la capitale fortifiée (remparts, tours, porte, escaliers, place pavée) ; ses maisons arrivent du serveur
+	if not Donnees.capitale.is_empty():
+		var cap := MeshInstance3D.new()
+		cap.name = "Capitale"
+		cap.mesh = FormesCapitale.mesh(monde)
+		var mc := Formes.materiau().duplicate() as StandardMaterial3D
+		mc.cull_mode = BaseMaterial3D.CULL_DISABLED
+		cap.material_override = mc
+		add_child(cap)
 	var pnj: Dictionary = Donnees.village.pnj
 	for qui in ["marchande", "intendant"]:
 		var pq := monde.point(qui)

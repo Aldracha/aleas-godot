@@ -1,0 +1,440 @@
+{
+ "_note": "Fichier généré par outils/generer_capitale.py : modifier le script, pas ce fichier. Capitale fortifiée (nuit de Noël). Enceinte : polygone de 'cotes' sommets (axe du mur) ; côté 0 = la porte (est, vers le gué). Le chemin de ronde est à 'sommet' m (constant) et se parcourt à l'étage 'etage_ronde' ; on y monte par les 'rampes' (escaliers de pierre).",
+ "centre": [
+  205.0,
+  250.0
+ ],
+ "rayon": 44.0,
+ "cotes": 12,
+ "epaisseur": 2.4,
+ "parapet": 0.5,
+ "sommet": 10.66,
+ "etage_ronde": 4,
+ "largeur_porte": 3.6,
+ "tour_rayon": 2.8,
+ "tour_hauteur": 3.2,
+ "tour_cotes": 8,
+ "sommets": [
+  [
+   247.501,
+   238.612
+  ],
+  [
+   247.501,
+   261.388
+  ],
+  [
+   236.113,
+   281.113
+  ],
+  [
+   216.388,
+   292.501
+  ],
+  [
+   193.612,
+   292.501
+  ],
+  [
+   173.887,
+   281.113
+  ],
+  [
+   162.499,
+   261.388
+  ],
+  [
+   162.499,
+   238.612
+  ],
+  [
+   173.887,
+   218.887
+  ],
+  [
+   193.612,
+   207.499
+  ],
+  [
+   216.388,
+   207.499
+  ],
+  [
+   236.113,
+   218.887
+  ]
+ ],
+ "porte": {
+  "exterieur": [
+   250.7,
+   250.0
+  ],
+  "interieur": [
+   244.3,
+   250.0
+  ]
+ },
+ "rampes": [
+  {
+   "angle": 120.0,
+   "centre": [
+    186.35,
+    282.303
+   ],
+   "axe": [
+    -0.5,
+    0.86603
+   ],
+   "long": 10.0,
+   "larg": 1.8,
+   "y0": 5.0
+  },
+  {
+   "angle": 240.0,
+   "centre": [
+    186.35,
+    217.697
+   ],
+   "axe": [
+    -0.5,
+    -0.86603
+   ],
+   "long": 10.0,
+   "larg": 1.8,
+   "y0": 5.0
+  }
+ ],
+ "batiments": [
+  {
+   "plan": "ville_chapelle",
+   "x": 179.0,
+   "z": 252.0,
+   "r": 1,
+   "nom": "Chapelle de la Capitale"
+  },
+  {
+   "plan": "ville_corps_de_garde",
+   "x": 235.0,
+   "z": 241.0,
+   "r": 0,
+   "nom": "Corps de garde"
+  },
+  {
+   "plan": "ville_taverne",
+   "x": 228.0,
+   "z": 259.0,
+   "r": 3,
+   "nom": "Au Sanglier d'Or"
+  },
+  {
+   "plan": "ville_maison_colombage",
+   "x": 209.0,
+   "z": 274.0,
+   "r": 2,
+   "nom": "Maison à colombage"
+  },
+  {
+   "plan": "ville_echoppe",
+   "x": 198.5,
+   "z": 273.5,
+   "r": 2,
+   "nom": "Échoppe"
+  },
+  {
+   "plan": "ville_maison_brique",
+   "x": 187.5,
+   "z": 267.5,
+   "r": 1,
+   "nom": "Maison de briques"
+  },
+  {
+   "plan": "ville_maison_bourgeoise",
+   "x": 182.0,
+   "z": 241.0,
+   "r": 1,
+   "nom": "Maison bourgeoise"
+  },
+  {
+   "plan": "ville_maison_colombage",
+   "x": 188.5,
+   "z": 232.0,
+   "r": 0,
+   "nom": "Maison à colombage"
+  },
+  {
+   "plan": "ville_echoppe",
+   "x": 198.5,
+   "z": 226.5,
+   "r": 0,
+   "nom": "Échoppe"
+  },
+  {
+   "plan": "ville_maison_brique",
+   "x": 206.5,
+   "z": 225.5,
+   "r": 0,
+   "nom": "Maison de briques"
+  },
+  {
+   "plan": "ville_taverne",
+   "x": 217.0,
+   "z": 229.0,
+   "r": 0,
+   "nom": "Au Sanglier d'Or"
+  },
+  {
+   "plan": "ville_maison_colombage",
+   "x": 226.0,
+   "z": 238.0,
+   "r": 3,
+   "nom": "Maison à colombage"
+  },
+  {
+   "plan": "ville_maison_colombage",
+   "x": 237.5,
+   "z": 258.0,
+   "r": 3,
+   "nom": "Maison à colombage"
+  },
+  {
+   "plan": "ville_grange",
+   "x": 233.0,
+   "z": 268.0,
+   "r": 3,
+   "nom": "Grange"
+  },
+  {
+   "plan": "ville_maison_brique",
+   "x": 224.0,
+   "z": 277.5,
+   "r": 2,
+   "nom": "Maison de briques"
+  },
+  {
+   "plan": "ville_corps_de_garde",
+   "x": 215.5,
+   "z": 282.0,
+   "r": 2,
+   "nom": "Corps de garde"
+  },
+  {
+   "plan": "ville_maison_colombage",
+   "x": 206.0,
+   "z": 283.5,
+   "r": 2,
+   "nom": "Maison à colombage"
+  },
+  {
+   "plan": "ville_echoppe",
+   "x": 198.0,
+   "z": 283.0,
+   "r": 2,
+   "nom": "Échoppe"
+  },
+  {
+   "plan": "ville_maison_bourgeoise",
+   "x": 177.0,
+   "z": 268.5,
+   "r": 1,
+   "nom": "Maison bourgeoise"
+  },
+  {
+   "plan": "ville_maison_brique",
+   "x": 172.0,
+   "z": 257.0,
+   "r": 1,
+   "nom": "Maison de briques"
+  },
+  {
+   "plan": "ville_grange",
+   "x": 171.5,
+   "z": 249.0,
+   "r": 1,
+   "nom": "Grange"
+  },
+  {
+   "plan": "ville_maison_colombage",
+   "x": 173.0,
+   "z": 239.5,
+   "r": 1,
+   "nom": "Maison à colombage"
+  },
+  {
+   "plan": "ville_grange",
+   "x": 177.5,
+   "z": 231.0,
+   "r": 1,
+   "nom": "Grange"
+  },
+  {
+   "plan": "ville_maison_brique",
+   "x": 198.5,
+   "z": 217.0,
+   "r": 0,
+   "nom": "Maison de briques"
+  },
+  {
+   "plan": "ville_corps_de_garde",
+   "x": 208.0,
+   "z": 216.5,
+   "r": 0,
+   "nom": "Corps de garde"
+  },
+  {
+   "plan": "ville_maison_colombage",
+   "x": 216.0,
+   "z": 218.5,
+   "r": 0,
+   "nom": "Maison à colombage"
+  },
+  {
+   "plan": "ville_echoppe",
+   "x": 223.0,
+   "z": 222.0,
+   "r": 0,
+   "nom": "Échoppe"
+  },
+  {
+   "plan": "ville_maison_bourgeoise",
+   "x": 230.5,
+   "z": 228.0,
+   "r": 3,
+   "nom": "Maison bourgeoise"
+  }
+ ],
+ "gardes": [
+  {
+   "nom": "Garde Aubert",
+   "poste": "porte",
+   "x": 250.7,
+   "z": 247.4
+  },
+  {
+   "nom": "Garde Ysolde",
+   "poste": "porte",
+   "x": 250.7,
+   "z": 252.6
+  },
+  {
+   "nom": "Garde Thibault",
+   "poste": "ronde",
+   "depart": 0
+  },
+  {
+   "nom": "Garde Mahé",
+   "poste": "ronde",
+   "depart": 6
+  },
+  {
+   "nom": "Garde Enguerrand",
+   "poste": "rues",
+   "depart": 0
+  },
+  {
+   "nom": "Garde Clémence",
+   "poste": "rues",
+   "depart": 6
+  }
+ ],
+ "ronde": [
+  [
+   247.25,
+   238.68
+  ],
+  [
+   247.25,
+   261.32
+  ],
+  [
+   235.93,
+   280.93
+  ],
+  [
+   216.32,
+   292.25
+  ],
+  [
+   193.68,
+   292.25
+  ],
+  [
+   174.07,
+   280.93
+  ],
+  [
+   162.75,
+   261.32
+  ],
+  [
+   162.75,
+   238.68
+  ],
+  [
+   174.07,
+   219.07
+  ],
+  [
+   193.68,
+   207.75
+  ],
+  [
+   216.32,
+   207.75
+  ],
+  [
+   235.93,
+   219.07
+  ]
+ ],
+ "rues": [
+  [
+   224.5,
+   250.0
+  ],
+  [
+   221.89,
+   259.75
+  ],
+  [
+   214.75,
+   266.89
+  ],
+  [
+   205.0,
+   269.5
+  ],
+  [
+   195.25,
+   266.89
+  ],
+  [
+   188.11,
+   259.75
+  ],
+  [
+   185.5,
+   250.0
+  ],
+  [
+   188.11,
+   240.25
+  ],
+  [
+   195.25,
+   233.11
+  ],
+  [
+   205.0,
+   230.5
+  ],
+  [
+   214.75,
+   233.11
+  ],
+  [
+   221.89,
+   240.25
+  ]
+ ],
+ "id_premier_batiment": 900000
+}

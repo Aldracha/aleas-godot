@@ -30,6 +30,9 @@ var factions: Factions        # palier 4 : réputation par faction
 var foi: Foi                  # palier 4 : autel, prière, offrandes, bénédictions
 var admin: AdminMJ            # palier 3 : mode MJ (/mj)
 var chantiers: Chantiers      # construction phase A : chantiers, ouvriers, étages
+var gardes: Gardes            # capitale : gardes de la porte, du chemin de ronde et des rues
+var faune: Faune              # animaux, créatures, bandits
+var courrier: Courrier        # lettres et boîtes aux lettres
 var batiments := Batiments.new()   # murs et planchers bâtis (collisions, hauteurs, étages)
 var calendrier_debut := 0.0   # palier 5 : date réelle (unix) de la création du monde = printemps de l'an 1
 var decalage_jours := 0.0     # palier 5 : avance du calendrier donnée par un MJ (/mj saison)
@@ -81,7 +84,14 @@ func _init(p_reseau: Node, p_chemin_sauvegarde := "") -> void:
 	artisanat = Artisanat.new(self)
 	agriculture = Agriculture.new(self)
 	chantiers = Chantiers.new(self)
+	gardes = Gardes.new(self)
+	faune = Faune.new(self)
+	courrier = Courrier.new(self)
 	_charger()
+	# capitale : enceinte (murs, chemin de ronde, porte) et bâtiments de la ville (jamais sauvegardés)
+	Capitale.installer(batiments)
+	for s in Capitale.batiments_ville(monde):
+		structures[int(s.id)] = s
 	batiments.reconstruire(structures)
 
 
@@ -122,6 +132,8 @@ func tick() -> void:
 	if _tick % 20 == 0:
 		_repousses()
 		village.chaque_seconde()
+		faune.chaque_seconde()
+		courrier.chaque_seconde()
 		_climat_seconde()
 	if _tick % int(R.tick_serveur / R.instantanes_par_seconde) == 0:
 		_envoyer_instantanes()
@@ -206,6 +218,8 @@ func ajouter_joueur(id: int, pseudo: String, skin: String, robot := false, compt
 		skin = "voyageur"
 	var cle_perso := compte if compte != "" else pseudo.to_lower()
 	for j in joueurs.values():
+		if j.has("bete") or j.has("bandit"):
+			continue          # « Renard » ou « Brigand » restent des noms de personnage possibles
 		if j.cle == cle_perso or j.pseudo.to_lower() == pseudo.to_lower():
 			reseau.vers(id, "s_refuse", ["Ce nom est déjà pris par un personnage en jeu."])
 			return
@@ -241,7 +255,7 @@ func ajouter_joueur(id: int, pseudo: String, skin: String, robot := false, compt
 		j.bourse += int(j.inventaire.Item_Mon_Bronze)
 		j.inventaire.erase("Item_Mon_Bronze")
 	joueurs[id] = j
-	stats.joueurs_max = max(stats.joueurs_max, joueurs.size() - village.villageois().size())
+	stats.joueurs_max = max(stats.joueurs_max, joueurs.values().filter(func(p): return not p.get("pnj", false)).size())
 	journal.emit("arrivée : %s (#%d)%s%s" % [pseudo, id, " [robot]" if robot else "", " [compte %s]" % compte.left(8) if compte != "" else ""])
 	if not robot:
 		reseau.vers(id, "s_bienvenue", [_etat_initial(j)])
@@ -285,8 +299,10 @@ func _nettoyer_pseudo(p: String) -> String:
 
 
 func _nom_vu_par(observateur: Dictionary, cible: Dictionary) -> String:
-	if observateur.id == cible.id or observateur.connus.has(cible.pseudo.to_lower()):
+	if observateur.id == cible.id or observateur.connus.has(cible.pseudo.to_lower()) or cible.has("bete") or cible.has("bandit"):
 		return cible.pseudo
+	if cible.has("garde"):
+		return "Garde de la ville"
 	return "Inconnu(e)"
 
 
@@ -342,7 +358,7 @@ func _appliquer_entrees(j: Dictionary) -> void:
 		var course: bool = e[2] and j.jauges.endurance > 0.0
 		var avant: Vector3 = j.pos
 		var avant2 := Vector2(j.pos.x, j.pos.z)
-		j.pos = Regles.deplacer(monde, R, j.pos, dir, course, Attributs.facteur(j, "agilite_vitesse", "agilite"),
+		j.pos = Regles.deplacer(monde, R, j.pos, dir, course, float(j.vitesse_x) if j.has("vitesse_x") else Attributs.facteur(j, "agilite_vitesse", "agilite"),
 			batiments, int(j.get("etage", 0)))
 		j.etage = batiments.etage_apres(avant2, Vector2(j.pos.x, j.pos.z), int(j.get("etage", 0)))
 		j.dernier_seq = e[0]
@@ -491,11 +507,19 @@ func _action(j: Dictionary, type: String, cible: int) -> void:
 				j.emote_fin = temps + float(em[1]) if float(em[1]) > 0.0 else 0.0
 				j.etat = em[0]
 				_chat(j, "emote", em[2])
+		"attaquer":
+			var raison_a := faune.attaquer(j, cible)
+			if raison_a != "":
+				return _refus(j, raison_a)
 		"se_presenter":
 			var autre: Dictionary = joueurs.get(cible, {})
 			if autre.is_empty() or j.pos.distance_to(autre.pos) > A.portee_presentation:
 				return _refus(j, "Personne n'est assez proche pour t'entendre.")
-			if autre.get("pnj", false):
+			if autre.has("garde"):
+				gardes.parler(j, autre)
+			elif autre.has("bandit") or autre.has("bete"):
+				_refus(j, "%s ne semble pas vouloir causer." % autre.pseudo)
+			elif autre.get("pnj", false):
 				village.parler_villageois(j, autre)
 			else:
 				if autre.connus.has(j.pseudo.to_lower()):
@@ -674,7 +698,7 @@ func _poser_meuble(j: Dictionary, uid: int, x: float, z: float, angle: float) ->
 	var def: Dictionary = Donnees.objets.get(e.o, {})
 	if not def.has("meuble"):
 		return "Ce n'est pas un meuble."
-	var raison := Regles.refus_meuble(monde, structures.values(), j.pos, j.cle, x, z)
+	var raison := Regles.refus_meuble(monde, structures.values(), j.pos, j.cle, x, z, str(def.meuble))
 	if raison != "":
 		return raison
 	retirer_exemplaire(j.inventaire, uid)
@@ -710,6 +734,8 @@ func _agir_structure(j: Dictionary, type: String, s: Dictionary) -> String:
 				chantiers.dialogue(j, s)
 			elif s.type == "champ":
 				agriculture.dialogue(j, s)
+			elif s.type == "boite_aux_lettres":
+				courrier.dialogue(j, s)
 			elif s.type in ["lit", "table", "tabouret", "coffre"]:
 				var choix := []
 				if s.type == "lit":
@@ -731,6 +757,8 @@ func _agir_structure(j: Dictionary, type: String, s: Dictionary) -> String:
 				return "Cela ne se ramasse pas."
 			if s.type == "coffre" and not Inventaire.objets(s.get("contenu", {})).is_empty():
 				return "Vide d'abord le coffre."
+			if s.type == "boite_aux_lettres" and not s.get("courrier", []).is_empty():
+				return "Relève d'abord ton courrier."
 			ajouter_exemplaire(j.inventaire, s.ex)
 			retirer_structure(s)
 			_message(j, "Tu reprends %s." % Donnees.nom_objet(s.ex.o).to_lower(), "info")
@@ -859,6 +887,26 @@ func _action_ext(j: Dictionary, type: String, a: Array) -> void:
 			if not _args(a, [TYPE_INT, TYPE_FLOAT, TYPE_FLOAT, TYPE_FLOAT]):
 				return
 			erreur = _poser_meuble(j, a[0], a[1], a[2], a[3])
+		"ecrire_lettre":
+			if not _args(a, [TYPE_STRING, TYPE_STRING, TYPE_BOOL]):
+				return
+			erreur = courrier.ecrire(j, a[0], a[1], a[2])
+		"lire_lettre":
+			if not _args(a, [TYPE_INT]):
+				return
+			erreur = courrier.lire(j, a[0])
+		"poster_lettre", "relever_courrier":
+			if a.is_empty() or typeof(a[0]) != TYPE_INT:
+				return
+			var bl: Dictionary = structures.get(a[0], {})
+			if bl.is_empty() or bl.type != "boite_aux_lettres":
+				erreur = "Il n'y a pas de boîte aux lettres ici."
+			elif Vector2(j.pos.x, j.pos.z).distance_to(Vector2(bl.x, bl.z)) > A.portee_station + 0.8:
+				erreur = "Approche-toi de la boîte."
+			elif type == "relever_courrier":
+				erreur = courrier.relever(j, bl)
+			elif a.size() == 2 and typeof(a[1]) == TYPE_INT:
+				erreur = courrier.poster(j, bl, a[1])
 		"examiner", "ramasser", "se_coucher", "s_asseoir_meuble", "arroser", "recolter_champ":
 			if a.is_empty() or typeof(a[0]) != TYPE_INT:
 				return
@@ -1510,8 +1558,8 @@ func sauvegarder() -> void:
 		var r: Dictionary = ressources[id]
 		if r.repousse_a >= 0.0 or r.coups < _coups_max(r.type):
 			res[str(id)] = [r.coups, r.repousse_a]
-	var data := {"version": 3, "temps": temps, "ressources": res, "structures": structures.values(),
-		"joueurs": _sauvegardes, "village": village.exporter(), "prochain_uid": prochain_uid,
+	var data := {"version": 3, "temps": temps, "ressources": res, "structures": structures.values().filter(func(s): return not Capitale.est_ville(s)),
+		"joueurs": _sauvegardes, "village": village.exporter(), "prochain_uid": prochain_uid, "courrier": courrier.exporter(),
 		"calendrier": {"debut": calendrier_debut, "decalage_jours": decalage_jours},
 		"meteo": {"actuelle": meteo.actuelle, "jusqu_a": meteo.jusqu_a, "forcee": meteo.forcee, "temperature_forcee": meteo.temperature_forcee},
 		"skins": _skins_a_garder()}
@@ -1571,6 +1619,8 @@ func _charger() -> void:
 		if s.has("ex"):
 			s.ex.u = int(s.ex.u)
 			prochain_uid = maxi(prochain_uid, int(s.ex.u) + 1)
+		if Capitale.est_ville(s):
+			continue
 		structures[s.id] = s
 		prochaine_structure = max(prochaine_structure, s.id + 1)
 	_sauvegardes = data.get("joueurs", {})
@@ -1581,6 +1631,11 @@ func _charger() -> void:
 			e.u = int(e.u)
 			prochain_uid = maxi(prochain_uid, int(e.u) + 1)
 	village.importer(data.get("village", {}))
+	courrier.importer(data.get("courrier", {}))
+	for s2 in structures.values():
+		for e in s2.get("courrier", []):
+			e.u = int(e.u)
+			prochain_uid = maxi(prochain_uid, int(e.u) + 1)
 	journal.emit("monde rechargé : %d structures, %d personnages connus" % [structures.size(), _sauvegardes.size()])
 
 
@@ -1629,7 +1684,12 @@ func _penser_robot(j: Dictionary) -> void:
 
 
 func _penser_villageois(j: Dictionary) -> void:
-	_appliquer_decision(j, village.penser(j))
+	if j.has("garde"):
+		_appliquer_decision(j, gardes.penser(j))
+	elif j.has("bete") or j.has("bandit"):
+		_appliquer_decision(j, faune.penser(j))
+	else:
+		_appliquer_decision(j, village.penser(j))
 
 
 func _appliquer_decision(j: Dictionary, dec: Dictionary) -> void:

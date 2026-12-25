@@ -124,7 +124,7 @@ func _depart(v: Dictionary, texte: String) -> void:
 func villageois() -> Array:
 	var res := []
 	for j in sim.joueurs.values():
-		if j.get("pnj", false):
+		if j.get("pnj", false) and j.has("vill"):
 			res.append(j)
 	return res
 
@@ -166,6 +166,9 @@ func parler(j: Dictionary, qui: String) -> void:
 				"Plus on t'apprécie au village, meilleurs sont mes prix."], [{"texte": "Voir les marchandises", "type": "commerce", "args": []}])
 		"intendant":
 			var lignes := ["Le village a toujours besoin de bras. Voici ce que nous attendons :"]
+			var n_lettres := sim.courrier.retirer_poste_restante(j)
+			if n_lettres > 0:
+				lignes.push_front("Ah, %s ! Le relais a laissé %d lettre(s) pour toi. Les voici." % [j.pseudo, n_lettres])
 			var choix := []
 			for i in commandes.size():
 				var c: Dictionary = commandes[i]

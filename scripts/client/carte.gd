@@ -1,0 +1,170 @@
+class_name Carte
+extends Control
+## Carte (touche M, nuit de Noël) : il faut en avoir une dans son sac. Carte de la capitale (remparts, bâtiments,
+## lieux) et carte de la vallée (relief, rivière, gués, capitale, tes bâtiments). Dessinée depuis les données du monde ;
+## le joueur y voit où il est (flèche). Données : donnees/p9_cartes.json
+
+var etat: EtatClient
+var vue := "region"             # "ville" ou "region"
+var _tex_region: ImageTexture
+var _zone := Rect2()            # partie du monde affichée (mètres)
+var _boutons: HBoxContainer
+const TAILLE := 600.0
+
+
+func _init(p_etat: EtatClient) -> void:
+	etat = p_etat
+
+
+func _ready() -> void:
+	custom_minimum_size = Vector2(TAILLE, TAILLE + 40)
+	size = custom_minimum_size
+	_boutons = HBoxContainer.new()
+	_boutons.position = Vector2(0, TAILLE + 6)
+	add_child(_boutons)
+
+
+static func cartes_possedees(inventaire: Dictionary) -> Array:
+	var res := []
+	for o in Inventaire.objets(inventaire):
+		var c: String = str(Donnees.objets.get(o, {}).get("carte", ""))
+		if c != "" and not c in res:
+			res.append(c)
+	return res
+
+
+func ouvrir(quelle: String) -> void:
+	vue = quelle
+	var possedees := cartes_possedees(etat.inventaire)
+	for b in _boutons.get_children():
+		b.queue_free()
+	for c in ["ville", "region"]:
+		if c in possedees:
+			var b := Button.new()
+			b.text = "Capitale" if c == "ville" else "Vallée"
+			b.toggle_mode = true
+			b.button_pressed = c == vue
+			b.pressed.connect(func(): ouvrir(c))
+			_boutons.add_child(b)
+	var l := Label.new()
+	l.text = "   (M ou Échap pour fermer)"
+	_boutons.add_child(l)
+	if vue == "ville":
+		var c := Capitale.centre()
+		var t: float = float(Donnees.cartes.get("ville", {}).get("taille", 120))
+		_zone = Rect2(c - Vector2(t, t) * 0.5, Vector2(t, t))
+	else:
+		var m := etat.monde
+		_zone = Rect2(Vector2.ZERO, Vector2(m.taille, m.taille) * m.espacement)
+	queue_redraw()
+
+
+## Image du relief : couleurs du sol, eau, ombrage des pentes (calculée une fois).
+func _texture_region() -> ImageTexture:
+	if _tex_region:
+		return _tex_region
+	var m := etat.monde
+	var n := m.taille
+	var img: Image
+	var brut := FileAccess.get_file_as_bytes("res://monde/vallee_couleur.bin")
+	if brut.size() == n * n * 4:
+		img = Image.create_from_data(n, n, false, Image.FORMAT_RGBA8, brut)
+	else:
+		img = Image.create(n, n, false, Image.FORMAT_RGBA8)
+		img.fill(Color("6f8f4e"))
+	for z in n:
+		for x in n:
+			var h := m.hauteurs[z * n + x]
+			var c := img.get_pixel(x, z)
+			if h < m.niveau_eau:
+				c = Color("4f86b0").lerp(Color("2d5f8a"), clampf((m.niveau_eau - h) / 3.0, 0.0, 1.0))
+			else:
+				var hx := m.hauteurs[z * n + mini(x + 1, n - 1)] - h
+				var hz := m.hauteurs[mini(z + 1, n - 1) * n + x] - h
+				var ombre := clampf(0.5 - (hx + hz) * 0.35, 0.0, 1.0)
+				c = c.darkened(0.25 * (1.0 - ombre)).lightened(0.12 * ombre)
+			# un léger ton parchemin
+			c = c.lerp(Color("e8d9b5"), 0.22)
+			img.set_pixel(x, z, c)
+	_tex_region = ImageTexture.create_from_image(img)
+	return _tex_region
+
+
+func vers_ecran(p: Vector2) -> Vector2:
+	return (p - _zone.position) / _zone.size * TAILLE
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2(-8, -8), Vector2(TAILLE + 16, TAILLE + 16)), Color("4a3a28"))
+	var m := etat.monde
+	var tex := _texture_region()
+	var src := Rect2(_zone.position / m.espacement, _zone.size / m.espacement)
+	draw_texture_rect_region(tex, Rect2(Vector2.ZERO, Vector2(TAILLE, TAILLE)), src)
+	var police := get_theme_default_font()
+	var echelle := TAILLE / _zone.size.x
+	# capitale : remparts et tours
+	if not Donnees.capitale.is_empty():
+		var poly := Capitale.sommets()
+		var pts := PackedVector2Array()
+		for q in poly:
+			pts.append(vers_ecran(q))
+		pts.append(pts[0])
+		draw_polyline(pts, Color("3b3530"), maxf(2.0, float(Donnees.capitale.epaisseur) * echelle), true)
+		for t in Capitale.tours():
+			draw_circle(vers_ecran(t.c), maxf(2.5, float(t.r) * echelle), Color("4a433c"))
+	# bâtiments (capitale et joueurs)
+	for s in etat.structures.values():
+		if not Batiments.est_batiment(s):
+			if s.get("proprio", "") == etat.cle and vue == "region":
+				draw_circle(vers_ecran(Vector2(s.x, s.z)), 2.5, Color("d0a020"))
+			continue
+		var c := float(Donnees.construction.reglages.case)
+		var coins := PackedVector2Array()
+		for uv in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+			coins.append(vers_ecran(Batiments.vers_monde(s, uv.x * float(s.w) * c, uv.y * float(s.d) * c)))
+		var mien: bool = s.get("proprio", "") == etat.cle
+		var col := Color("d0a020") if mien else (Color("a4502f") if Capitale.est_ville(s) else Color("8a6440"))
+		draw_colored_polygon(coins, col)
+		coins.append(coins[0])
+		draw_polyline(coins, Color("2a2018"), 1.0)
+		if vue == "ville" and s.get("nom", "") in ["Au Sanglier d'Or", "Chapelle de la Capitale", "Corps de garde"]:
+			_etiquette(police, vers_ecran(Vector2(s.x, s.z)) + Vector2(0, -10), str(s.nom))
+	# lieux
+	var lieux := []
+	if vue == "ville":
+		lieux.append(["Porte", Vector2(float(Donnees.capitale.porte.exterieur[0]), float(Donnees.capitale.porte.exterieur[1]))])
+		for r in Capitale.rampes():
+			lieux.append(["Escalier", Vector2(r.centre)])
+		lieux.append(["Le Veilleur", m.point("veilleur")])
+		lieux.append(["Marchande", m.point("marchande")])
+		lieux.append(["Intendant", m.point("intendant")])
+		lieux.append(["Architecte", Vector2(float(Donnees.construction.architecte.x), float(Donnees.construction.architecte.z))])
+		lieux.append(["Autel", Vector2(217.4, 270.6)])
+	else:
+		lieux.append(["Capitale", Capitale.centre() + Vector2(0, -50)])
+		for g in m.meta.get("gues", []):
+			lieux.append(["Gué", Vector2(float(g.x), float(g.z))])
+		# (les repaires de brigands ne figurent pas sur les cartes vendues…)
+	for l in lieux:
+		var e := vers_ecran(l[1])
+		draw_circle(e, 3.0, Color("2a2018"))
+		_etiquette(police, e + Vector2(0, -8), l[0])
+	# le joueur
+	var pj := vers_ecran(Vector2(etat.pos.x, etat.pos.z))
+	if Rect2(Vector2.ZERO, Vector2(TAILLE, TAILLE)).has_point(pj):
+		var yaw: float = get_meta("yaw", 0.0)
+		var avant := Vector2(-sin(yaw), -cos(yaw))
+		var cote := Vector2(-avant.y, avant.x)
+		draw_colored_polygon(PackedVector2Array([pj + avant * 9.0, pj - avant * 5.0 + cote * 5.0, pj - avant * 5.0 - cote * 5.0]), Color("c8202a"))
+		draw_arc(pj, 10.0, 0, TAU, 20, Color(1, 1, 1, 0.8), 1.5)
+	# titre et échelle
+	_etiquette(police, Vector2(TAILLE * 0.5, 20), "Carte de la capitale" if vue == "ville" else "Carte de la vallée", 20)
+	var dix := 10.0 if vue == "ville" else 100.0
+	draw_line(Vector2(20, TAILLE - 20), Vector2(20 + dix * echelle, TAILLE - 20), Color("2a2018"), 3.0)
+	draw_string(police, Vector2(20, TAILLE - 26), "%d m" % int(dix), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("2a2018"))
+
+
+func _etiquette(police: Font, p: Vector2, texte: String, taille := 13) -> void:
+	var l := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x
+	draw_string_outline(police, p - Vector2(l * 0.5, 0), texte, HORIZONTAL_ALIGNMENT_LEFT, -1, taille, 4, Color("f2e8d0"))
+	draw_string(police, p - Vector2(l * 0.5, 0), texte, HORIZONTAL_ALIGNMENT_LEFT, -1, taille, Color("2a2018"))

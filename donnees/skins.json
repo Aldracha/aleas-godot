@@ -9,6 +9,10 @@
   "robot_3": "Tisserande"
  },
  "non_proposees": [
-  "veilleur"
+  "veilleur",
+  "garde",
+  "garde_f",
+  "bandit",
+  "bandit_2"
  ]
 }

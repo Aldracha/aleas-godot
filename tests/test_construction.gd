@@ -47,7 +47,7 @@ func _tout_finir(s: Dictionary) -> void:
 func _donnees() -> void:
 	titre("Données : modules et plans")
 	var C: Dictionary = Donnees.construction
-	ok("Quatre plans tout faits", C.plans.size() == 4 and C.plans.has("remise") and C.plans.has("maison_etage"))
+	ok("Quatre plans tout faits pour les joueurs (+ ceux de la capitale)", C.plans.values().filter(func(P): return not P.get("ville", false)).size() == 4 and C.plans.has("remise") and C.plans.has("maison_etage"))
 	var types_ok := true
 	var mats_ok := true
 	for p in C.plans.values():

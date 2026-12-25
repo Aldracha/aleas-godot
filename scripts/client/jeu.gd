@@ -109,7 +109,7 @@ func _definir_touches() -> void:
 		"avancer": [KEY_W, KEY_UP], "reculer": [KEY_S, KEY_DOWN], "gauche": [KEY_A, KEY_LEFT], "droite": [KEY_D, KEY_RIGHT],
 		"courir": [KEY_SHIFT], "interagir": [KEY_E], "sac": [KEY_TAB, KEY_I], "assis": [KEY_C], "parler": [KEY_ENTER, KEY_KP_ENTER],
 		"tourner_g": [KEY_Q], "tourner_d": [KEY_R], "perf": [KEY_F3], "menu": [KEY_ESCAPE], "perso": [KEY_K],
-		"emotes": [KEY_G], "mj": [KEY_F10], "vue": [KEY_V],
+		"emotes": [KEY_G], "mj": [KEY_F10], "vue": [KEY_V], "carte": [KEY_SEMICOLON, KEY_M],
 	}
 	for action in touches:
 		if InputMap.has_action(action):
@@ -166,7 +166,7 @@ func _process(delta: float) -> void:
 
 func _entrees(delta: float) -> void:
 	var dir := Vector2.ZERO
-	var bloque := hud.chat_ouvert() or hud.dialogue_ouvert() or architecte != null
+	var bloque := hud.chat_ouvert() or hud.dialogue_ouvert() or architecte != null or hud.saisie_en_cours()
 	if not bloque:
 		dir = Vector2(Input.get_axis("gauche", "droite"), Input.get_axis("reculer", "avancer"))
 		if hud.joystick and hud.joystick.direction.length() > 0.1:
@@ -216,7 +216,10 @@ func _camera(delta: float) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if hud.chat_ouvert() or architecte != null:
+	if hud.saisie_en_cours() and e.is_action_pressed("menu"):
+		hud.fermer_panneau()
+		return
+	if hud.chat_ouvert() or architecte != null or hud.saisie_en_cours():
 		return
 	if e.is_action_pressed("parler"):
 		hud.ouvrir_chat()
@@ -242,9 +245,13 @@ func _unhandled_input(e: InputEvent) -> void:
 		hud.basculer("mj")
 	elif e.is_action_pressed("vue"):
 		basculer_vue(not vue_fp)
+	elif e.is_action_pressed("carte"):
+		hud.basculer_carte(_cam_yaw)
 	elif e.is_action_pressed("menu"):
 		if _construction != "":
 			_sortir_construction()
+		elif hud.carte_ouverte():
+			hud.basculer_carte(0.0)
 		elif hud.panneau_ouvert():
 			hud.fermer_panneau()
 		else:
@@ -316,8 +323,9 @@ func _chercher_interaction() -> void:
 			candidats.append([d_s + 0.5, ["ouvrir_reserve", int(s.id), "[E] Ouvrir %s" % ("ta réserve" if a_moi else "la réserve de " + str(s.get("par", "?")))]])
 		elif s.type in NOMS_POSTES and d_s < A.portee_station + emprise:
 			candidats.append([d_s + 0.6, ["poste", s.type, "[E] Travailler à %s" % NOMS_POSTES[s.type]]])
-		elif s.type in ["champ", "lit", "coffre", "table", "tabouret"] and d_s < A.portee_station + emprise * 0.8:
-			var libelle: String = {"champ": "le champ", "lit": "le lit", "coffre": "le coffre", "table": "la table", "tabouret": "le tabouret"}[s.type]
+		elif s.type in ["champ", "lit", "coffre", "table", "tabouret", "boite_aux_lettres"] and d_s < A.portee_station + emprise * 0.8:
+			var libelle: String = {"champ": "le champ", "lit": "le lit", "coffre": "le coffre", "table": "la table", "tabouret": "le tabouret",
+				"boite_aux_lettres": "la boîte aux lettres" if s.get("proprio", "") == etat.cle else "la boîte aux lettres de " + str(s.get("par", "?"))}[s.type]
 			candidats.append([d_s + (1.5 if s.type == "champ" else 0.2), ["examiner", int(s.id), "[E] Voir %s" % libelle]])
 	# construction : chantiers et bâtiments, escaliers et échelles
 	for b in etat.batiments.tous():
@@ -341,6 +349,13 @@ func _chercher_interaction() -> void:
 				var libelle_b: String = "[E] Chantier : %s (%d %%)" % [s.nom, roundi(Chantiers.avancement(s) * 100.0)] if s.type == "chantier" else "[E] %s" % s.nom
 				candidats.append([d_b + 1.2, ["examiner", int(s.id), libelle_b]])
 	for oid in _autres:
+		var sk: String = str(etat.autres[oid].get("skin", ""))
+		if sk.begins_with("bete_") or sk.begins_with("bandit"):
+			# faune, créatures, brigands : on attaque (arme en main de préférence)
+			var pb := etat.position_autre(oid)
+			if not pb.is_empty() and pb[0].distance_to(p) < float(Donnees.faune.get("reglages", {}).get("portee_attaque", 2.4)):
+				candidats.append([pb[0].distance_to(p) - 0.5, ["attaquer", oid, "[E] Attaquer : %s" % etat.autres[oid].nom]])
+			continue
 		if etat.autres[oid].get("pnj", false):
 			var pa := etat.position_autre(oid)
 			if not pa.is_empty() and pa[0].distance_to(p) < 3.0:
@@ -357,7 +372,9 @@ func _chercher_interaction() -> void:
 				for id in _grille.get(c + Vector2i(dx, dz), []):
 					if etat.epuisees.has(id):
 						continue
-					var r: Array = monde.ressources[id]
+					var r: Array = monde.ressource(id)
+					if r.is_empty():
+						continue
 					var d := Vector2(p.x, p.z).distance_to(Vector2(r[2], r[3]))
 					if d < meilleur:
 						meilleur = d
@@ -403,6 +420,8 @@ func _interagir() -> void:
 			hud.ouvrir_poste(_interaction[1])
 		return
 	Reseau.action(_interaction[0], _interaction[1])
+	if _interaction[0] == "attaquer":
+		moi.frapper()
 	if _interaction[0] in ["recolter", "boire"]:
 		moi.frapper()
 		if _interaction[0] == "recolter":
@@ -467,7 +486,7 @@ func _maj_construction() -> void:
 		var fm := visuel.fantome(Donnees.objets[e.o].meuble)
 		fm.position = monde.position_3d(_cons_pos.x, _cons_pos.y)
 		fm.rotation.y = _cons_angle
-		var r := Regles.refus_meuble(monde, etat.structures.values(), etat.pos, etat.cle, _cons_pos.x, _cons_pos.y)
+		var r := Regles.refus_meuble(monde, etat.structures.values(), etat.pos, etat.cle, _cons_pos.x, _cons_pos.y, str(Donnees.objets[e.o].meuble))
 		_cons_ok = r == ""
 		visuel.fantome_valide(_cons_ok)
 		hud.invite(("[E] Poser : %s   ·   A/R : tourner   ·   Échap : annuler" % Donnees.nom_objet(e.o)) if _cons_ok else r)
@@ -549,7 +568,8 @@ func _sur_evenement(ev: Dictionary) -> void:
 			visuel.ressource_epuisee(int(ev.id), ev.epuisee)
 		"coup":
 			var rp := visuel.position_ressource(int(ev.id))
-			var type: String = monde.ressources[int(ev.id)][1]
+			var rr: Array = monde.ressource(int(ev.id))
+			var type: String = rr[1] if not rr.is_empty() else ""
 			visuel.eclats(rp, Color("a07850") if type in ["pin", "chene"] else (Color("909090") if type == "rocher" else Color("b3203f")))
 			if _autres.has(int(ev.par)):
 				_autres[int(ev.par)].frapper()
@@ -712,6 +732,34 @@ func _commande_capture(cmd: String) -> void:
 				Reseau.simulation.maj_structure(sv)
 			elif cmd == "FP":
 				basculer_vue(true)
+			elif cmd == "RONDE":
+				# capture : sur le chemin de ronde, en haut du premier escalier des remparts
+				var rr: Dictionary = Capitale.rampes()[0]
+				var pr: Vector2 = rr.centre + rr.axe * (float(rr.long) * 0.5 + 0.6)
+				var jr: Dictionary = Reseau.simulation.joueurs[etat.id]
+				jr.etage = int(Donnees.capitale.etage_ronde)
+				jr.pos = Vector3(pr.x, float(Donnees.capitale.sommet), pr.y)
+				etat.etage = jr.etage
+				etat.recevoir_teleporte(jr.pos, jr.dernier_seq)
+				_cam_cible = jr.pos
+			elif cmd.begins_with("BETE:"):
+				var esp := cmd.substr(5)
+				for b in Reseau.simulation.joueurs.values():
+					if (b.has("bete") and str(b.bete.espece) == esp) or (esp == "bandit" and b.has("bandit")):
+						var jb: Dictionary = Reseau.simulation.joueurs[etat.id]
+						b.vitesse_x = 0.0
+						jb.pos = monde.position_3d(b.pos.x + 3.5, b.pos.z + 2.0)
+						etat.recevoir_teleporte(jb.pos, jb.dernier_seq)
+						_cam_cible = jb.pos
+						break
+			elif cmd.begins_with("DONNER:"):
+				var pd := cmd.split(":")
+				Reseau.simulation.donner_a(Reseau.simulation.joueurs[etat.id].inventaire, pd[1], int(pd[2]) if pd.size() > 2 else 1)
+				etat.inventaire[pd[1]] = int(etat.inventaire.get(pd[1], 0)) + (int(pd[2]) if pd.size() > 2 else 1)
+			elif cmd == "CARTE":
+				hud.basculer_carte(_cam_yaw)
+			elif cmd == "ECRIRE":
+				hud._ouvrir("ecrire")
 			elif cmd == "DEDANS":
 				var b_d: Array = etat.batiments.tous()
 				if not b_d.is_empty():

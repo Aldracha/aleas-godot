@@ -88,6 +88,8 @@ func point_plat_sec(pres: Vector2) -> Vector2:
 	for r in range(0, 80, 2):
 		for k in 12:
 			var p := pres + Vector2.from_angle(TAU * k / 12.0) * r
+			if p.distance_to(Capitale.centre()) < float(Donnees.capitale.rayon) + 12.0:
+				continue          # pas contre les remparts de la capitale
 			if m.profondeur_eau(p.x, p.y) < -1.0 and absf(m.hauteur(p.x + 3, p.y) - m.hauteur(p.x, p.y)) < 0.2 \
 					and absf(m.hauteur(p.x, p.y + 3) - m.hauteur(p.x, p.y)) < 0.2:
 				return p
@@ -336,7 +338,7 @@ func _construction() -> void:
 			break
 	sim.temps += 1.0
 	sim._action_ext(j, "construire", [rk.find("feu_de_camp"), site.x, site.y, 0.0])
-	ok("Feu de camp construit, matériaux consommés", sim.structures.size() == 1 and int(j.inventaire.Item_Res_Bois) == 95, str(site))
+	ok("Feu de camp construit, matériaux consommés", sim.structures.values().filter(func(x): return not Capitale.est_ville(x)).size() == 1 and int(j.inventaire.Item_Res_Bois) == 95, str(site))
 	ok("Le chevauchement est refusé", Regles.refus_pose(m, sim.structures.values(), present, j.pos, "feu_de_camp", site.x + 0.5, site.y).contains("déjà"))
 	ok("Tous les joueurs reçoivent la nouvelle construction", not res.evenements(1, "structure").is_empty())
 	sim.temps += 1.0
@@ -438,7 +440,7 @@ func _joueurs() -> void:
 	ok("Deux personnages du même nom refusés", sim.joueurs.has(3) and not sim.joueurs.has(4))
 	ok("Les autres sont prévenus d'une arrivée", true)
 	sim.ajouter_joueur(5, "Odon", "voyageur")
-	ok("Le nouvel arrivant reçoit l'état du monde (6 villageois inclus)", res.appels(5, "s_bienvenue")[0][1][0].joueurs.size() == 8)
+	ok("Le nouvel arrivant reçoit l'état du monde (6 villageois inclus)", res.appels(5, "s_bienvenue")[0][1][0].joueurs.filter(func(a): return int(a.id) >= 500 and int(a.id) < 600).size() == 6)
 	sim.retirer_joueur(3)
 	ok("Départ : retiré et annoncé", not sim.joueurs.has(3) and res.evenements(5, "depart").size() == 1)
 	sim.retirer_joueur(Village.ID_PREMIER_VILLAGEOIS)
@@ -542,7 +544,10 @@ func _villageois() -> void:
 	sim.village.recruter(j, v)
 	sim.temps = sim.R.duree_jour * (23.0 - 8.0) / 24.0
 	var dec := sim.village.penser(v)
-	var vers_maison: bool = dec.dir.length() < 0.01 or Vector2(v.pos.x, v.pos.z).direction_to(Vector2(150, 300)).dot(dec.dir) > 0.5
+	# (depuis la place de la capitale, le chemin passe par la porte de l'enceinte)
+	var ch := sim.batiments.chemin(Vector2(v.pos.x, v.pos.z), Vector2(150, 300))
+	var premier: Vector2 = ch[0] if not ch.is_empty() else Vector2(150, 300)
+	var vers_maison: bool = dec.dir.length() < 0.01 or Vector2(v.pos.x, v.pos.z).direction_to(premier).dot(dec.dir) > 0.5
 	ok("La nuit, il rentre dormir", vers_maison)
 
 

@@ -117,6 +117,75 @@
    "prix": 1,
    "vend": true,
    "achete": true
+  },
+  "Item_Carte_Ville": {
+   "prix": 10,
+   "vend": true
+  },
+  "Item_Carte_Region": {
+   "prix": 25,
+   "vend": true
+  },
+  "Item_Parchemin": {
+   "prix": 2,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Dec_BoiteLettres": {
+   "prix": 30,
+   "vend": true
+  },
+  "Item_Ali_ViandeCrue": {
+   "prix": 2,
+   "achete": true
+  },
+  "Item_Ali_ViandeCuite": {
+   "prix": 5,
+   "achete": true,
+   "vend": true
+  },
+  "Item_Res_Cuir": {
+   "prix": 4,
+   "achete": true,
+   "vend": true
+  },
+  "Item_Res_Fourrure": {
+   "prix": 6,
+   "achete": true
+  },
+  "Item_Res_Os": {
+   "prix": 1,
+   "achete": true
+  },
+  "Item_Res_Bois_Cerf": {
+   "prix": 8,
+   "achete": true
+  },
+  "Item_Res_Mousse_Tourbard": {
+   "prix": 25,
+   "achete": true
+  },
+  "Item_Res_Corne_Cendre": {
+   "prix": 60,
+   "achete": true
+  },
+  "Item_Res_Fourrure_Brume": {
+   "prix": 40,
+   "achete": true
+  },
+  "Item_Arm_Lance": {
+   "prix": 20,
+   "achete": true,
+   "vend": true
+  },
+  "Item_Arm_Epee": {
+   "prix": 70,
+   "achete": true,
+   "vend": true
+  },
+  "Item_Arm_Gourdin": {
+   "prix": 6,
+   "achete": true
   }
  }
 }

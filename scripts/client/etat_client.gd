@@ -94,6 +94,7 @@ func recevoir_bienvenue(d: Dictionary) -> void:
 		entamees[int(k)] = int(d.entamees[k])
 	for s in d.structures:
 		structures[int(s.id)] = s
+	Capitale.installer(batiments)
 	batiments.reconstruire(structures)
 	for j in d.joueurs:
 		_ajouter_autre(j)

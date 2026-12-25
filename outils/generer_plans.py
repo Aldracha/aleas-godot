@@ -168,6 +168,58 @@ def plan_grenier():
             "w": w, "d": d, "etages": 2, "lits": 1, "modules": m}
 
 
+# ---- bâtiments de la capitale (posés par le serveur ; « ville » : ne figurent pas dans la liste des joueurs)
+def maison_ville(nom, desc, w, d, rdc, haut, toit, pignon, fenetres_rdc, fenetres_haut, sol="sol_dalles", pente=1.0):
+    """Maison de ville à deux niveaux : escalier en (0, 1) vers le nord, porte au sud au milieu."""
+    m = [{"t": sol, "i": i, "j": j, "n": 0} for i in range(w) for j in range(d) if (i, j) != (0, 1)]
+    m.append({"t": "escalier", "i": 0, "j": 1, "n": 0, "c": 0})
+    sp = {(w // 2, d - 1, 2): f"mur_{rdc}_porte"}
+    sp.update({k: f"mur_{rdc}_fenetre" for k in fenetres_rdc})
+    m += murs_perimetre(w, d, 0, f"mur_{rdc}", sp)
+    m += [{"t": "plancher", "i": i, "j": j, "n": 1} for i in range(w) for j in range(d) if (i, j) != (0, 1)]
+    m += murs_perimetre(w, d, 1, f"mur_{haut}", {k: f"mur_{haut}_fenetre" for k in fenetres_haut})
+    m += toit_deux_pans(w, d, 1, toit, pignon, pente)
+    return {"nom": nom, "description": desc, "w": w, "d": d, "etages": 2, "lits": 0, "ville": True, "modules": m}
+
+
+def plain_pied_ville(nom, desc, w, d, mur, toit, pignon, porte, fenetres, sol="sol_dalles", pente=1.3):
+    m = [{"t": sol, "i": i, "j": j, "n": 0} for i in range(w) for j in range(d)]
+    sp = {porte: f"mur_{mur}_porte"}
+    sp.update({k: f"mur_{mur}_fenetre" for k in fenetres})
+    m += murs_perimetre(w, d, 0, f"mur_{mur}", sp)
+    m += toit_deux_pans(w, d, 0, toit, pignon, pente)
+    return {"nom": nom, "description": desc, "w": w, "d": d, "etages": 1, "lits": 0, "ville": True, "modules": m}
+
+
+def plans_ville():
+    return {
+        "ville_maison_colombage": maison_ville(
+            "Maison à colombage", "Maison de ville : rez-de-chaussée de pierre, étage à colombage, toit de tuiles.", 3, 3,
+            "pierre", "colombage", "toit_tuile", "pignon_colombage", [(2, 1, 1)], [(1, 0, 0), (1, 2, 2), (2, 1, 1)]),
+        "ville_maison_brique": maison_ville(
+            "Maison de briques", "Maison de ville en briques, toit de tuiles.", 3, 3,
+            "brique", "brique", "toit_tuile", "pignon_brique", [(0, 2, 2), (2, 2, 2)], [(0, 2, 2), (2, 2, 2), (1, 0, 0)]),
+        "ville_maison_bourgeoise": maison_ville(
+            "Maison bourgeoise", "Grande maison de pierre de taille, étage à colombage, toit de bardeaux.", 4, 3,
+            "pierre_taille", "colombage", "toit_bardeaux", "pignon_colombage", [(0, 2, 2), (3, 2, 2)],
+            [(0, 2, 2), (1, 2, 2), (3, 2, 2), (2, 0, 0)], pente=1.1),
+        "ville_taverne": maison_ville(
+            "Taverne", "La taverne de la capitale : grande salle en pierre, chambres à l'étage.", 4, 3,
+            "pierre", "colombage", "toit_tuile", "pignon_colombage", [(0, 2, 2), (3, 2, 2), (3, 1, 1)],
+            [(0, 2, 2), (1, 2, 2), (3, 2, 2), (3, 1, 1), (2, 0, 0)], sol="plancher"),
+        "ville_chapelle": plain_pied_ville(
+            "Chapelle", "Chapelle de pierre de taille.", 4, 2, "pierre_taille", "toit_tuile", "pignon_pierre", (0, 1, 3),
+            [(1, 0, 0), (2, 0, 0), (1, 1, 2), (2, 1, 2)], pente=1.6),
+        "ville_corps_de_garde": plain_pied_ville(
+            "Corps de garde", "Poste des gardes de la ville.", 3, 2, "pierre", "toit_bardeaux", "pignon_pierre", (1, 1, 2),
+            [(0, 0, 0), (2, 0, 0)]),
+        "ville_echoppe": plain_pied_ville(
+            "Échoppe", "Petite boutique de bois.", 2, 2, "bois", "toit_bardeaux", "pignon_bois", (0, 1, 2), [(1, 1, 2)], sol="plancher"),
+        "ville_grange": plain_pied_ville(
+            "Grange", "Grange de rondins.", 3, 2, "rondins", "toit_chaume", "pignon_rondins", (1, 1, 2), [], sol="sol_terre"),
+    }
+
+
 def main():
     donnees = {
         "_note": "Construction, phase A (21/12). Fichier généré par outils/generer_plans.py : modifier le script, pas ce fichier. "
@@ -202,6 +254,7 @@ def main():
             "cabane_chaume": plan_cabane(),
             "grenier_echelle": plan_grenier(),
             "maison_etage": plan_maison(),
+            **plans_ville(),
         },
     }
     # bilan des matériaux et du travail de chaque plan (pour l'affichage et la doc)
