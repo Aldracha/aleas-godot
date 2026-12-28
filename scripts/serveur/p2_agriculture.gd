@@ -93,7 +93,7 @@ func semer(j: Dictionary, s: Dictionary, culture: String) -> String:
 	s.arrose = false
 	sim._gagner(j, def.talent)
 	sim.pratiquer(j, "cultiver")
-	sim._debut_action(j, s.x, s.z)
+	sim._debut_action(j, s.x, s.z, "seme")
 	sim.maj_structure(s)
 	if not j.get("pnj", false):
 		sim._message(j, "Tu sèmes du %s. Arrose-le chaque jour : il sera mûr en %d jours." % [def.nom.to_lower(), int(def.pousse_jours)], "info")
@@ -116,7 +116,7 @@ func arroser(j: Dictionary, s: Dictionary) -> String:
 		seau.eau = int(seau.eau) - 1
 	s.arrose = true
 	sim.pratiquer(j, "cultiver")
-	sim._debut_action(j, s.x, s.z)
+	sim._debut_action(j, s.x, s.z, "arrose")
 	sim.maj_structure(s)
 	if not j.get("pnj", false):
 		sim._message(j, "Tu arroses le champ.", "info")
@@ -142,7 +142,7 @@ func recolter(j: Dictionary, s: Dictionary, dans: Dictionary = {}) -> String:
 	if Progression.gagner(j.niveaux, j.talents, def.talent, 3.0 * sim.facteur_progression(j)) and not j.get("pnj", false):
 		sim._message(j, "Tu progresses en %s." % Donnees.nom_talent(def.talent).to_lower(), "info")
 	preparer(s)
-	sim._debut_action(j, s.x, s.z)
+	sim._debut_action(j, s.x, s.z, "recolte")
 	sim.maj_structure(s)
 	if not j.get("pnj", false):
 		sim._message(j, "Récolte : %s." % sim._liste_objets(butin), "info")

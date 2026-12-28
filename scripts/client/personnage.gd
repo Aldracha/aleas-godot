@@ -17,6 +17,13 @@ const ETAT_ALLONGE := 8
 const ETAT_BRAS_CROISES := 9
 const ETAT_MONTRE := 10
 const ETAT_DANSE := 11
+const ETAT_A_GENOUX := 12
+const ETAT_FUITE := 13
+const ETAT_NAGE := 14
+const ETAT_SAUT := 15
+const ETAT_MONTE := 16
+const ETAT_PECHE := 17
+const ETAT_RAME := 18
 
 static var _cache_mesh := {}
 static var _cache_mat := {}
@@ -27,14 +34,24 @@ var bras_d: Node3D
 var bras_g: Node3D
 var jambe_d: Node3D
 var jambe_g: Node3D
+var avant_bras_d: Node3D       # squelette articulé (lot 2) : coudes et genoux
+var avant_bras_g: Node3D
+var tibia_d: Node3D
+var tibia_g: Node3D
+var haut := 0                  # haut du corps gardé en marchant : 1 bras croisés, 2 mains jointes
+var siege := false             # assis sur un meuble (et non par terre)
+var dans_les_yeux := false     # vue à la première personne : la tête est cachée, l'outil tenu reste visible
+var _pose: Array = []
+var _etat_avant := -1
+var _t_geste := 0.0
+var _geste_predit := Gestes.BASE
+var _accessoires: Node3D
 var etiquette: Label3D
 var bulle: Label3D
 var etat := ETAT_REPOS
 var _phase := 0.0
 var _action_t := 0.0
 var _bulle_t := 0.0
-var _assis_f := 0.0
-var _allonge_f := 0.0
 var _outil: MeshInstance3D
 var objet_tenu := ""
 var bete := false             # animal ou créature (skin « bete_<espèce> ») : modèle à quatre pattes
@@ -53,8 +70,10 @@ func _construire(skin: String, nom: String) -> void:
 		return
 	var mat := _materiau(skin)
 	# pivots : hanches à 12 px, épaules à 22 px, cou à 24 px ; le personnage regarde vers +Z
-	jambe_d = _membre("jambe_d", mat, Vector3(-2, 12, 0), Vector3(0, -6, 0))
-	jambe_g = _membre("jambe_g", mat, Vector3(2, 12, 0), Vector3(0, -6, 0))
+	jambe_d = _articule(self, "jambe_d", mat, Vector3(-2, 12, 0))
+	tibia_d = jambe_d.get_node("bas")
+	jambe_g = _articule(self, "jambe_g", mat, Vector3(2, 12, 0))
+	tibia_g = jambe_g.get_node("bas")
 	corps = _membre("corps", mat, Vector3(0, 12, 0), Vector3(0, 6, 0))
 	tete = Node3D.new()
 	tete.position = Vector3(0, 12, 0) * PX
@@ -62,14 +81,12 @@ func _construire(skin: String, nom: String) -> void:
 	_boite_dans(tete, "tete", mat, Vector3(0, 4, 0))
 	_boite_dans(tete, "capuche", mat, Vector3(0, 4, 0), 0.55)
 	_boite_dans(corps.get_child(0), "veste", mat, Vector3.ZERO, 0.3, true)
-	bras_d = Node3D.new()
-	bras_d.position = Vector3(-6, 10, 0) * PX
-	corps.add_child(bras_d)
-	_boite_dans(bras_d, "bras_d", mat, Vector3(0, -4, 0))
-	bras_g = Node3D.new()
-	bras_g.position = Vector3(6, 10, 0) * PX
-	corps.add_child(bras_g)
-	_boite_dans(bras_g, "bras_g", mat, Vector3(0, -4, 0))
+	# le pivot de l'épaule est 2 px sous le haut du bras : le haut du bras dépasse un peu au-dessus de l'articulation
+	bras_d = _articule(corps, "bras_d", mat, Vector3(-6, 10, 0), 2.0)
+	avant_bras_d = bras_d.get_node("bas")
+	bras_g = _articule(corps, "bras_g", mat, Vector3(6, 10, 0), 2.0)
+	avant_bras_g = bras_g.get_node("bas")
+	_pose = Poses.vide()
 
 	etiquette = Label3D.new()
 	etiquette.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -103,6 +120,31 @@ func _membre(nom: String, mat: Material, pivot: Vector3, centre: Vector3) -> Nod
 	return n
 
 
+## Membre articulé : 12 px de skin coupés en deux moitiés de 6 px (la texture du membre est simplement partagée entre
+## les deux), plus une petite boîte à l'articulation pour boucher l'angle quand le membre plie.
+func _articule(parent: Node3D, nom: String, mat: Material, pivot: Vector3, depasse := 0.0) -> Node3D:
+	var n := Node3D.new()
+	n.name = nom
+	n.position = pivot * PX
+	parent.add_child(n)
+	_segment(n, nom, mat, 0, Vector3(0, depasse - 3.0, 0))
+	var bas := Node3D.new()
+	bas.name = "bas"
+	bas.position = Vector3(0, depasse - 6.0, 0) * PX
+	n.add_child(bas)
+	_segment(bas, nom, mat, 1, Vector3(0, -3.0, 0))
+	_segment(bas, nom, mat, 2, Vector3.ZERO)
+	return n
+
+
+func _segment(parent: Node3D, nom: String, mat: Material, partie: int, centre: Vector3) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = _mesh_partie(nom, partie)
+	mi.material_override = mat
+	mi.position = centre * PX
+	parent.add_child(mi)
+
+
 func _boite_dans(parent: Node3D, nom: String, mat: Material, centre: Vector3, gonfle := 0.0, enfant_direct := false) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = _mesh(nom, gonfle)
@@ -123,16 +165,28 @@ const BOITES := {
 }
 
 
+## Une moitié de membre : partie 0 = haut (6 px), 1 = bas (6 px), 2 = articulation (4 px au milieu, un peu plus fine).
+static func _mesh_partie(nom: String, partie: int) -> ArrayMesh:
+	var cle := "%s_partie%d" % [nom, partie]
+	if not _cache_mesh.has(cle):
+		var b: Array = BOITES[nom]
+		var v0: float = [0.0, 6.0, 4.0][partie]
+		_cache_mesh[cle] = _pave(b[0], b[1], b[2], b[4], v0, [6.0, 6.0, 4.0][partie], -0.12 if partie == 2 else 0.0)
+	return _cache_mesh[cle]
+
+
 static func _mesh(nom: String, gonfle: float) -> ArrayMesh:
 	var cle := "%s_%s" % [nom, gonfle]
 	if _cache_mesh.has(cle):
 		return _cache_mesh[cle]
 	var b: Array = BOITES[nom]
-	var u: float = b[0]
-	var v: float = b[1]
-	var w: float = b[2]
-	var h: float = b[3]
-	var d: float = b[4]
+	var m := _pave(b[0], b[1], b[2], b[4], 0.0, b[3], gonfle)
+	_cache_mesh[cle] = m
+	return m
+
+
+## Pavé de skin : origine (u, v) du dépliage, largeur, profondeur, et tranche verticale [v0, v0 + h] des côtés.
+static func _pave(u: float, v: float, w: float, d: float, v0: float, h: float, gonfle: float) -> ArrayMesh:
 	var hx := (w / 2.0 + gonfle) * PX
 	var hy := (h / 2.0 + gonfle) * PX
 	var hz := (d / 2.0 + gonfle) * PX
@@ -141,13 +195,13 @@ static func _mesh(nom: String, gonfle: float) -> ArrayMesh:
 	# chaque face : 4 coins (haut-gauche, haut-droite, bas-droite, bas-gauche vus de l'extérieur) + rectangle UV
 	var faces := [
 		# face (+Z) : gauche de l'image = côté droit du personnage (-X)
-		[Vector3(-hx, hy, hz), Vector3(hx, hy, hz), Vector3(hx, -hy, hz), Vector3(-hx, -hy, hz), Rect2(u + d, v + d, w, h), Vector3.BACK],
+		[Vector3(-hx, hy, hz), Vector3(hx, hy, hz), Vector3(hx, -hy, hz), Vector3(-hx, -hy, hz), Rect2(u + d, v + d + v0, w, h), Vector3.BACK],
 		# dos (-Z)
-		[Vector3(hx, hy, -hz), Vector3(-hx, hy, -hz), Vector3(-hx, -hy, -hz), Vector3(hx, -hy, -hz), Rect2(u + 2 * d + w, v + d, w, h), Vector3.FORWARD],
+		[Vector3(hx, hy, -hz), Vector3(-hx, hy, -hz), Vector3(-hx, -hy, -hz), Vector3(hx, -hy, -hz), Rect2(u + 2 * d + w, v + d + v0, w, h), Vector3.FORWARD],
 		# côté droit du personnage (-X)
-		[Vector3(-hx, hy, -hz), Vector3(-hx, hy, hz), Vector3(-hx, -hy, hz), Vector3(-hx, -hy, -hz), Rect2(u, v + d, d, h), Vector3.LEFT],
+		[Vector3(-hx, hy, -hz), Vector3(-hx, hy, hz), Vector3(-hx, -hy, hz), Vector3(-hx, -hy, -hz), Rect2(u, v + d + v0, d, h), Vector3.LEFT],
 		# côté gauche (+X)
-		[Vector3(hx, hy, hz), Vector3(hx, hy, -hz), Vector3(hx, -hy, -hz), Vector3(hx, -hy, hz), Rect2(u + d + w, v + d, d, h), Vector3.RIGHT],
+		[Vector3(hx, hy, hz), Vector3(hx, hy, -hz), Vector3(hx, -hy, -hz), Vector3(hx, -hy, hz), Rect2(u + d + w, v + d + v0, d, h), Vector3.RIGHT],
 		# dessus (+Y) : bas de l'image du côté de la face
 		[Vector3(-hx, hy, -hz), Vector3(hx, hy, -hz), Vector3(hx, hy, hz), Vector3(-hx, hy, hz), Rect2(u + d, v, w, d), Vector3.UP],
 		# dessous (-Y)
@@ -160,9 +214,7 @@ static func _mesh(nom: String, gonfle: float) -> ArrayMesh:
 			st.set_normal(f[5])
 			st.set_uv(uv[k])
 			st.add_vertex(f[k])
-	var m := st.commit()
-	_cache_mesh[cle] = m
-	return m
+	return st.commit()
 
 
 static var _ecoute_skins := false
@@ -352,8 +404,12 @@ func dire(texte: String, duree := 6.0) -> void:
 	_bulle_t = duree
 
 
-func frapper() -> void:
-	_action_t = 0.5
+## Geste montré tout de suite chez soi, en attendant l'état du serveur.
+func frapper(geste := "frappe") -> void:
+	_action_t = 0.45
+	_geste_predit = Gestes.BASE + maxi(0, Gestes.LISTE.find(geste))
+	if _etat_avant == _geste_predit and geste == "frappe":
+		_t_geste = 0.0
 
 
 func tenir_si_humain(objet: String) -> void:
@@ -374,90 +430,127 @@ func tenir(objet: String) -> void:
 		return
 	_outil = MeshInstance3D.new()
 	_outil.mesh = Formes.mesh("outil_" + type)
-	_outil.position = Vector3(0, -11, 1) * PX
+	_outil.position = Vector3(0, -5, 1) * PX
 	_outil.rotation = Vector3(PI / 2.0, 0, 0)
-	bras_d.add_child(_outil)
+	avant_bras_d.add_child(_outil)
 
 
 func _process(delta: float) -> void:
 	if bete:
 		_animer_bete(delta)
 		return
-	var vitesse := 0.0
-	match etat:
-		ETAT_MARCHE:
-			vitesse = 9.0
-		ETAT_COURSE:
-			vitesse = 14.0
-	if etat == ETAT_ACTION and _action_t <= 0.0:
-		_action_t = 0.5
-	_phase += delta * vitesse
-	var amp := 0.0 if vitesse == 0.0 else (0.6 if etat == ETAT_MARCHE else 0.95)
-	var s := sin(_phase) * amp
-	_assis_f = move_toward(_assis_f, 1.0 if etat == ETAT_ASSIS else 0.0, delta * 4.0)
-	jambe_d.rotation.x = lerpf(s, -PI / 2.0, _assis_f)
-	jambe_g.rotation.x = lerpf(-s, -PI / 2.0, _assis_f)
-	bras_d.rotation = Vector3(-s * 0.9, 0, 0)
-	bras_g.rotation = Vector3(s * 0.9, 0, 0)
-	corps.rotation.x = 0.12 * amp if etat == ETAT_COURSE else 0.0
-	corps.rotation.z = 0.0
-	_allonge_f = move_toward(_allonge_f, 1.0 if etat == ETAT_ALLONGE else 0.0, delta * 3.0)
-	rotation.x = -PI / 2.0 * _allonge_f
-	var bas := -12.0 * PX * _assis_f
-	jambe_d.position.y = 12 * PX + bas
-	jambe_g.position.y = 12 * PX + bas
-	corps.position.y = 12 * PX + bas
-	_emote(delta)
-	if _action_t > 0.0:
-		_action_t -= delta
-		var k := 1.0 - _action_t / 0.5
-		bras_d.rotation.x = -2.6 * sin(k * PI)    # coup de hache / cueillette
-	else:
-		tete.rotation.y = sin(Time.get_ticks_msec() / 1700.0 + get_instance_id()) * 0.15 * (1.0 - amp)
+	_animer(delta)
 	if _bulle_t > 0.0:
 		_bulle_t -= delta
 		if _bulle_t <= 0.0:
 			bulle.visible = false
 
 
-## Poses des émotes (états 5 à 11), par-dessus la pose de base.
-func _emote(_delta: float) -> void:
-	var t := Time.get_ticks_msec() / 1000.0
-	match etat:
-		ETAT_SALUE:
-			# bras levé sur le côté (rotation z négative = vers l'extérieur pour le bras droit), la main s'agite
-			bras_d.rotation = Vector3(-2.5, 0, -0.75 - sin(t * 11.0) * 0.3)
-		ETAT_INCLINE:
-			corps.rotation.x = 0.55
-			bras_d.rotation.x = 0.3
-			bras_g.rotation.x = 0.3
-		ETAT_AGENOUILLE:
-			jambe_d.rotation.x = -1.45
-			jambe_g.rotation.x = 1.2
-			var b := -5.0 * PX
-			jambe_d.position.y = 12 * PX + b
-			jambe_g.position.y = 12 * PX + b
-			corps.position.y = 12 * PX + b
-		ETAT_BRAS_CROISES:
-			bras_d.rotation = Vector3(-1.25, 0, 0.75)
-			bras_g.rotation = Vector3(-1.25, 0, -0.75)
-		ETAT_MONTRE:
-			bras_d.rotation = Vector3(-PI / 2.0, 0, 0)
-		ETAT_DANSE:
-			# bras écartés qui montent et descendent à tour de rôle ; une jambe se lève à chaque temps (sans glisser) ;
-			# le corps sautille et se balance
-			var temps_d := sin(t * 7.0)
-			bras_d.rotation = Vector3(-1.9 + temps_d * 0.6, 0, -0.6)
-			bras_g.rotation = Vector3(-1.9 - temps_d * 0.6, 0, 0.6)
-			jambe_d.rotation.x = -maxf(0.0, temps_d) * 0.55
-			jambe_g.rotation.x = -maxf(0.0, -temps_d) * 0.55
-			var saut := absf(temps_d) * 0.8 * PX          # petit sautillement de tout le corps
-			jambe_d.position.y = 12 * PX + saut
-			jambe_g.position.y = 12 * PX + saut
-			corps.position.y = 12 * PX + saut
-			corps.rotation.z = sin(t * 3.5) * 0.08
-		ETAT_ALLONGE:
-			jambe_d.rotation.x = 0.0
-			jambe_g.rotation.x = 0.0
-			bras_d.rotation.x = 0.0
-			bras_g.rotation.x = 0.0
+## Le personnage glisse vers la pose de son état (scripts/client/poses.gd) : s'asseoir, s'agenouiller, se relever,
+## s'incliner… sont donc des mouvements, pas des changements de position secs.
+func _animer(delta: float) -> void:
+	var t := Time.get_ticks_msec() / 1000.0 + float(get_instance_id() % 97)
+	var e := etat
+	if _action_t > 0.0:                 # coup donné tout de suite, sans attendre la réponse du serveur
+		_action_t -= delta
+		if e in [ETAT_REPOS, ETAT_ACTION]:
+			e = _geste_predit
+	if e == ETAT_ACTION:
+		e = Gestes.BASE
+	if e != _etat_avant:
+		_etat_avant = e
+		_t_geste = 0.0
+		_equiper_geste(Gestes.nom(e))
+	_t_geste += delta
+	match e:
+		ETAT_MARCHE:
+			_phase += delta * 8.5
+		ETAT_COURSE:
+			_phase += delta * 12.5
+		ETAT_FUITE:
+			_phase += delta * 14.0
+	var c := Poses.cible(e, haut, _phase, t, _t_geste, siege)
+	if e == ETAT_REPOS or e == ETAT_ASSIS:
+		c[Poses.TETE].y += sin(t / 1.7) * 0.15        # il regarde un peu autour de lui
+	if dans_les_yeux and _outil and _outil.visible and e in [ETAT_REPOS, ETAT_MARCHE, ETAT_COURSE] and haut == 0:
+		# première personne : l'outil tenu est levé devant soi, dans le champ de vision
+		c[Poses.BD] = Vector3(-0.95 + c[Poses.BD].x * 0.12, 0, 0.05)
+		c[Poses.CD] = Vector3(-1.15, 0, 0)
+	# vitesse de transition : vive en marchant et pour les gestes, plus lente pour les postures
+	var v := 16.0 if e in [ETAT_MARCHE, ETAT_COURSE, ETAT_FUITE] or Gestes.est_geste(e) else 5.5
+	if e == ETAT_REPOS and _pose[Poses.H].y > 11.0:
+		v = 11.0
+	var f := 1.0 - exp(-delta * v)
+	for k in Poses.N:
+		_pose[k] = _pose[k].lerp(c[k], f)
+	_appliquer_pose()
+	_animer_accessoires()
+
+
+func _appliquer_pose() -> void:
+	var h: Vector3 = _pose[Poses.H]
+	if not etat in [ETAT_NAGE, ETAT_SAUT, ETAT_MONTE, ETAT_RAME] and not siege:
+		# les pieds et les genoux ne s'enfoncent pas dans le sol, même au milieu d'une transition
+		for jb in [[Poses.JD, Poses.GD], [Poses.JG, Poses.GG]]:
+			var a: float = _pose[jb[0]].x
+			var genou := 6.0 * cos(a)
+			h.y = maxf(h.y, maxf(genou + 6.0 * cos(a + _pose[jb[1]].x), genou + 1.6))
+	corps.position = h * PX
+	jambe_d.position = (h + Vector3(-2, 0, 0)) * PX
+	jambe_g.position = (h + Vector3(2, 0, 0)) * PX
+	corps.rotation = _pose[Poses.CORPS]
+	tete.rotation = _pose[Poses.TETE]
+	bras_d.rotation = _pose[Poses.BD]
+	avant_bras_d.rotation = _pose[Poses.CD]
+	bras_g.rotation = _pose[Poses.BG]
+	avant_bras_g.rotation = _pose[Poses.CG]
+	jambe_d.rotation = _pose[Poses.JD]
+	tibia_d.rotation = _pose[Poses.GD]
+	jambe_g.rotation = _pose[Poses.JG]
+	tibia_g.rotation = _pose[Poses.GG]
+
+
+## Position des yeux dans le repère du personnage (vue à la première personne) : ils suivent la posture.
+func yeux() -> Vector3:
+	if bete:
+		return Vector3(0, _haut_bete, 0)
+	var couche := clampf(-corps.rotation.x / (PI / 2.0), 0.0, 1.0)      # allongé : au-dessus du visage, pas dans le buste
+	return corps.transform * (tete.position + Vector3(0, 4.2, 1.6 + 4.0 * couche) * PX)
+
+
+## Les accessoires d'un geste de travail (bloc de pierre et burin, bûche et scie…), posés devant lui ou en main.
+func _equiper_geste(geste: String) -> void:
+	if _accessoires:
+		_accessoires.queue_free()
+		_accessoires = null
+	for m in [avant_bras_d, avant_bras_g]:
+		var vieux := (m as Node3D).get_node_or_null("accessoire")
+		if vieux:
+			vieux.name = "ancien"
+			vieux.queue_free()
+	var A := Accessoires.pour(geste)
+	if A.is_empty():
+		if _outil:
+			_outil.visible = true
+		return
+	if _outil:
+		_outil.visible = not A.get("cache_outil", false)
+	if A.has("sol"):
+		_accessoires = Node3D.new()
+		add_child(_accessoires)
+		for a in A.sol:
+			_accessoires.add_child(Accessoires.instance(a))
+	for cote in [["main_d", avant_bras_d], ["main_g", avant_bras_g]]:
+		if A.has(cote[0]):
+			var n := Accessoires.instance(A[cote[0]])
+			n.name = "accessoire"
+			n.position += Vector3(0, -5, 0) * PX
+			(cote[1] as Node3D).add_child(n)
+
+
+func _animer_accessoires() -> void:
+	if _accessoires == null:
+		return
+	var rabot := _accessoires.get_node_or_null("rabot") as Node3D
+	if rabot:
+		rabot.position.z = 0.5 + (sin(_t_geste * 3.6) * 0.5 + 0.5) * 0.42

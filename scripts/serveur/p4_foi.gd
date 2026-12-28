@@ -113,9 +113,10 @@ func prier(j: Dictionary, lieu: String, divinite := "") -> String:
 	sim.factions.action(j, "priere")
 	_ferveur(j)
 	j.assis = false
-	j.emote = "agenouille"
+	j.emote = "a_genoux"            # à genoux, mains jointes
+	j.haut = "mains_jointes"
 	j.emote_fin = sim.temps + 4.0
-	j.etat = "agenouille"
+	j.etat = "a_genoux"
 	benir(j, str(D.priere.benediction))
 	_compter(j, divinite, "p")
 	sim._message(j, "Tu t'agenouilles et tu pries %s. Un calme étrange t'envahit." % nom_court(divinite), "voix")

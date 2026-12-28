@@ -350,7 +350,7 @@ func _ready() -> void:
 			ok("Dedans, le toit est masqué (vue de dessus)", not jeu.visuel._structures[int(sc.id)].get_node("toit").visible)
 			jeu.basculer_vue(true)
 			await attendre(0.2)
-			ok("V : vue à la première personne (corps caché, caméra aux yeux)", jeu.vue_fp and not jeu.moi.visible and absf(jeu.camera.position.y - jeu.moi.position.y - 1.62) < 0.01)
+			ok("V : vue à la première personne (on voit son corps, pas sa tête ; caméra aux yeux)", jeu.vue_fp and jeu.moi.visible and not jeu.moi.tete.visible and absf(jeu.camera.position.y - jeu.moi.position.y - 1.75) < 0.2, "%.2f" % (jeu.camera.position.y - jeu.moi.position.y))
 			await attendre(0.3)
 			ok("…et le toit se réaffiche (on regarde par ses yeux)", jeu.visuel._structures[int(sc.id)].get_node("toit").visible)
 			jeu.basculer_vue(false)

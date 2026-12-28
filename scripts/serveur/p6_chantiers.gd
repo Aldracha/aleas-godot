@@ -381,12 +381,12 @@ func seconde_joueur(j: Dictionary) -> void:
 	var talent: String = str(Batiments.def(m.t).get("talent", ""))
 	var eff := Progression.efficacite(float(j.niveaux.get(talent, 0.0))) if talent != "" else 1.0
 	j.jauges.energie = maxf(0.0, float(j.jauges.energie) - float(D().reglages.energie_par_seconde))
-	j.etat = "action"
+	sim.montrer_geste(j, Gestes.de_module(str(m.t)))
 	j.derniere_action = sim.temps
 	j.derniere_activite = sim.temps
 	if sim._tick % 60 == 0:
 		var p := Batiments.position_module(s, m)
-		sim._debut_action(j, p.x, p.y)
+		sim._debut_action(j, p.x, p.y, Gestes.de_module(str(m.t)))
 		sim.pratiquer(j, "construire", 0.5)
 		if talent != "":
 			sim._gagner(j, talent)

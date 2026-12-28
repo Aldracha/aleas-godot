@@ -68,8 +68,8 @@ func _meubles() -> void:
 		if st.type == "lit":
 			lit = st
 	sim._agir_structure(j, "se_coucher", lit)
-	var pieds := Vector2(float(lit.x) + sin(1.0) * 0.85, float(lit.z) + cos(1.0) * 0.85)
-	ok("Couché DANS le lit : pieds au bout du lit, dans son axe", Vector2(j.pos.x, j.pos.z).distance_to(pieds) < 0.01 and absf(float(j.angle) - 1.0) < 0.001)
+	var hanches := Vector2(float(lit.x) + sin(1.0) * Simulation.HANCHES_AU_LIT, float(lit.z) + cos(1.0) * Simulation.HANCHES_AU_LIT)
+	ok("Couché DANS le lit : hanches au milieu, dans son axe", Vector2(j.pos.x, j.pos.z).distance_to(hanches) < 0.01 and absf(float(j.angle) - 1.0) < 0.001)
 	# reprendre : libre pendant 3 minutes, abîmé ensuite
 	j.etat = "repos"
 	ok("Reprendre juste après la pose : intact", sim._agir_structure(j, "ramasser", lit) == "" and not Inventaire.exemplaires(j.inventaire, "Item_Dec_Lit")[0].get("abime", false))

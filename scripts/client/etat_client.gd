@@ -32,6 +32,7 @@ var pos := Vector3.ZERO           # position prédite
 var pos_precedente := Vector3.ZERO
 var angle := 0.0
 var etat := 0
+var haut := 0                     # haut du corps gardé en marchant (bras croisés, mains jointes)
 var jauges := {"vie": 100.0, "faim": 100.0, "soif": 100.0, "energie": 100.0, "endurance": 100.0}
 var inventaire := {}
 var equipement := {}              # emplacement -> exemplaire (palier 2)
@@ -131,8 +132,9 @@ func recevoir_instantane(data: PackedFloat32Array) -> void:
 	# entiers envoyés en deux moitiés de 16 bits (un float32 n'en garde que 24 exacts)
 	var ack := (int(data[1]) << 16) | int(data[2])
 	var serveur_pos := Vector3(data[3], data[4], data[5])
-	etat = int(data[7]) % 16
-	var etage_serveur := int(data[7]) / 16
+	etat = int(data[7]) % 64
+	haut = int(data[7]) / 1024
+	var etage_serveur := (int(data[7]) / 64) % 16
 	# recalage : on repart de la position du serveur et on rejoue ce qu'il n'a pas encore vu
 	while not en_attente.is_empty() and en_attente[0][0] <= ack:
 		en_attente.pop_front()
@@ -159,8 +161,9 @@ func recevoir_instantane(data: PackedFloat32Array) -> void:
 		vus[oid] = true
 		if autres.has(oid):
 			var tampon: Array = autres[oid].tampon
-			var ef := int(data[i + 5])        # état + 16 x étage
-			tampon.append([t, data[i + 2], data[i + 3], data[i + 4], ef % 16, ef / 16])
+			var ef := int(data[i + 5])        # état + 64 x étage + 1024 x haut du corps (Gestes.code)
+			tampon.append([t, data[i + 2], data[i + 3], data[i + 4], ef % 64, (ef / 64) % 16])
+			autres[oid].haut = ef / 1024
 			while tampon.size() > 20:
 				tampon.pop_front()
 			autres[oid].visible = true
