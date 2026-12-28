@@ -208,6 +208,41 @@
   "Item_Out_Hotte": {
    "prix": 30,
    "achete": true
+  },
+  "Item_Arm_Arc": {
+   "prix": 30,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Mun_Fleche": {
+   "prix": 1,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Out_Canne": {
+   "prix": 14,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Arm_ArcLong": {
+   "prix": 55,
+   "achete": true
+  },
+  "Item_Ali_Truite": {
+   "prix": 3,
+   "achete": true
+  },
+  "Item_Ali_Carpe": {
+   "prix": 4,
+   "achete": true
+  },
+  "Item_Ali_Brochet": {
+   "prix": 10,
+   "achete": true
+  },
+  "Item_Ali_PoissonGrille": {
+   "prix": 5,
+   "achete": true
   }
  }
 }

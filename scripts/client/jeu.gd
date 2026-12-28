@@ -123,7 +123,7 @@ func _definir_touches() -> void:
 		"courir": [KEY_SHIFT], "interagir": [KEY_E], "sac": [KEY_TAB, KEY_I], "assis": [KEY_C], "parler": [KEY_ENTER, KEY_KP_ENTER],
 		"tourner_g": [KEY_Q], "tourner_d": [KEY_R], "perf": [KEY_F3], "menu": [KEY_ESCAPE], "perso": [KEY_K],
 		"emotes": [KEY_G], "mj": [KEY_F10], "vue": [KEY_V], "carte": [KEY_SEMICOLON, KEY_M],
-		"artisanat": [KEY_F], "batir": [KEY_B], "parcelles": [KEY_P],
+		"artisanat": [KEY_F], "batir": [KEY_B], "parcelles": [KEY_P], "sauter": [KEY_SPACE],
 	}
 	for action in touches:
 		if InputMap.has_action(action):
@@ -150,7 +150,15 @@ func _process(delta: float) -> void:
 	else:
 		# posture, émote ou geste : l'état vient du serveur
 		moi.etat = Personnage.ETAT_REPOS if etat.etat in [Personnage.ETAT_MARCHE, Personnage.ETAT_COURSE, Personnage.ETAT_FUITE] else etat.etat
+	if etat.mode == 2:
+		moi.etat = Personnage.ETAT_PECHE if etat.etat == Personnage.ETAT_PECHE else Personnage.ETAT_RAME
+	elif etat.mode == 1 and etat.etage == 0 and monde.profondeur_eau(p.x, p.z) > float(Donnees.chasse.nage.profondeur):
+		moi.etat = Personnage.ETAT_NAGE
 	moi.haut = etat.haut
+	_vol(etat.id, moi, delta)
+	visuel.avancer_fleches(delta)
+	visuel.animer_bouchon()
+	_viser(delta)
 	moi.tenir(str(etat.equipement.get("main", {}).get("o", "")))
 	_poser_sur_lit(moi)
 	# les autres
@@ -164,6 +172,7 @@ func _process(delta: float) -> void:
 			perso.etat = int(pa[2])
 			perso.haut = int(etat.autres[oid].get("haut", 0))
 			perso.etiquette.text = etat.autres[oid].nom
+			_vol(oid, perso, delta)
 			_poser_sur_lit(perso)
 	_gerer_souris()
 	_camera(delta)
@@ -325,6 +334,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		hud.toast("Limites des parcelles : vert à toi, jaune à vendre, rouge à quelqu'un, gris à la ville." if parcelles.basculer() else "Limites cachées.")
 	elif e.is_action_pressed("perso"):
 		hud.basculer("perso")
+	elif e.is_action_pressed("sauter"):
+		_sauter()
 	elif e.is_action_pressed("assis"):
 		Reseau.action("s_asseoir", 0)
 	elif e.is_action_pressed("perf"):
@@ -354,6 +365,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			_rotation_souris = e.pressed
 		elif e.button_index == MOUSE_BUTTON_LEFT and e.pressed and _construction != "":
 			_valider_construction()
+		elif e.button_index == MOUSE_BUTTON_LEFT:
+			_clic(e.pressed)
 		elif (e.button_index == MOUSE_BUTTON_WHEEL_UP or e.button_index == MOUSE_BUTTON_WHEEL_DOWN) and hud.ui_ouverte():
 			pass          # un menu est ouvert : la molette ne sert qu'à lui (pas de zoom)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_UP and e.pressed:
@@ -380,12 +393,106 @@ func _unhandled_input(e: InputEvent) -> void:
 		_cam_dist = clampf(_cam_dist + e.relative.y * 0.05, 6.0, 40.0)
 
 
+# ================================================================ sauter, tomber, viser (lot 6)
+var _vols := {}                # id -> {t, duree, de?, a?} : saut sur place, ou chute
+var _bande := -1.0             # arc bandé : 0 à 1 (−1 : non)
+
+
+func _sauter() -> void:
+	if etat.etat in [Personnage.ETAT_ASSIS, Personnage.ETAT_ALLONGE, Personnage.ETAT_NAGE] or _vols.has(etat.id):
+		return
+	Reseau.action_ext("sauter", [wrapf(_cam_yaw + PI, -PI, PI) if vue_fp else etat.angle])
+	if etat.etage == 0 and etat.mode != 2 and etat.jauges.endurance >= float(Donnees.chasse.saut.endurance) and etat.tire == 0:
+		_vols[etat.id] = {"t": 0.0, "duree": float(Donnees.chasse.saut.duree_s)}
+
+
+## Saut ou chute en cours : décale le personnage (et les yeux) par rapport à sa position au sol.
+func _vol(id: int, p: Personnage, delta: float) -> void:
+	if not _vols.has(id):
+		if id != etat.id and p.etat == Personnage.ETAT_SAUT:
+			_vols[id] = {"t": 0.0, "duree": float(Donnees.chasse.saut.duree_s)}
+		else:
+			return
+	var v: Dictionary = _vols[id]
+	v.t += delta
+	var u := clampf(float(v.t) / float(v.duree), 0.0, 1.0)
+	if v.has("de"):
+		var de: Vector3 = v.de
+		var a: Vector3 = v.a
+		p.position = Vector3(lerpf(de.x, a.x, minf(1.0, u * 1.6)), 0, lerpf(de.z, a.z, minf(1.0, u * 1.6)))
+		p.position.y = de.y + 0.5 * sin(minf(u * 5.0, PI)) * (1.0 - u) - (de.y - a.y) * u * u
+	else:
+		p.position.y += 4.0 * u * (1.0 - u) * float(Donnees.chasse.saut.hauteur)
+	if u < 1.0:
+		p.etat = Personnage.ETAT_SAUT
+	elif p.etat != Personnage.ETAT_SAUT or id == etat.id or v.has("de"):
+		_vols.erase(id)
+
+
+func _a_un_arc() -> bool:
+	return Donnees.objets.get(etat.equipement.get("main", {}).get("o", ""), {}).has("tir")
+
+
+## Clic gauche : bander puis tirer avec un arc ; sinon frapper ce qu'on a devant soi.
+func _clic(appuye: bool) -> void:
+	if hud.ui_ouverte() or etat.mode == 2:
+		_bande = -1.0
+		return
+	if _a_un_arc():
+		if appuye:
+			if int(etat.inventaire.get("Item_Mun_Fleche", 0)) <= 0:
+				hud.toast("Tu n'as plus de flèches.")
+				return
+			_bande = 0.0
+			moi.frapper("arc")
+		elif _bande >= 0.0:
+			var d := -camera.global_transform.basis.z
+			if not vue_fp:
+				d = Vector3(sin(etat.angle), 0.08, cos(etat.angle))
+			Reseau.action_ext("tirer", [d.x, d.y, d.z, maxf(_bande, 0.15)])
+			_bande = -1.0
+		return
+	if not appuye:
+		return
+	var devant := Vector2(-sin(_cam_yaw), -cos(_cam_yaw)) if vue_fp else Vector2(sin(etat.angle), cos(etat.angle))
+	var mieux := -1
+	var dmin := float(Donnees.faune.reglages.portee_attaque) + 0.3
+	for oid in _autres:
+		var sk: String = str(etat.autres[oid].get("skin", ""))
+		if not (sk.begins_with("bete_") or sk.begins_with("bandit")):
+			continue
+		var pb := etat.position_autre(oid)
+		if pb.is_empty():
+			continue
+		var e := Vector2(pb[0].x - etat.pos.x, pb[0].z - etat.pos.z)
+		if e.length() < dmin and e.normalized().dot(devant) > 0.3:
+			dmin = e.length()
+			mieux = oid
+	moi.frapper()
+	if mieux >= 0:
+		Reseau.action("attaquer", mieux)
+
+
+func _viser(delta: float) -> void:
+	var arc := _a_un_arc() and vue_fp and not hud.ui_ouverte() and etat.mode != 2
+	if _bande >= 0.0:
+		_bande = minf(1.0, _bande + delta / float(Donnees.chasse.arc.bande_s))
+		if moi._action_t < 0.2:
+			moi._action_t = 0.25             # garde l'arc bandé à l'écran tant qu'on tient
+	hud.reticule((maxf(_bande, 0.0)) if arc else -1.0)
+	camera.fov = lerpf(camera.fov, 70.0 * (1.0 - 0.22 * maxf(_bande, 0.0)), 1.0 - exp(-delta * 8.0)) if vue_fp else camera.fov
+
+
 # ================================================================ interactions
 func _chercher_interaction() -> void:
 	var p := etat.pos
 	var ici := Vector2(p.x, p.z)
 	var A: Dictionary = Donnees.regles.actions
 	_interaction = []
+	if etat.etat == Personnage.ETAT_PECHE:
+		_interaction = ["pecher", 0, "[E] Ferrer !" if visuel._bouchon_mord else "[E] Relever la ligne"]
+		hud.invite(_interaction[2])
+		return
 	# 1) les personnes et la réserve : on prend la PLUS PROCHE (pas un ordre fixe)
 	var candidats := []      # [distance, interaction]
 	var v := monde.point("veilleur")
@@ -428,9 +535,13 @@ func _chercher_interaction() -> void:
 			candidats.append([d_s + 0.4, ["examiner", int(s.id), "[E] Le feu de camp%s" % (" (éteint)" if s.get("eteint", false) else "")]])
 		elif s.type == "abri" and s.has("fin_reelle") and d_s < 2.4:
 			candidats.append([d_s + 1.0, ["examiner", int(s.id), "[E] Abri de fortune"]])
+		elif s.type == "fleche" and d_s < 1.6:
+			candidats.append([d_s + 0.3, ["ramasser_fleche", int(s.id), "[E] Reprendre la flèche"]])
+		elif Chasse.est_piege(s) and d_s < 2.4:
+			candidats.append([d_s, ["examiner", int(s.id), "[E] %s%s" % [Donnees.chasse.pieges[s.type].nom, " : une prise !" if str(s.get("prise", "")) != "" else ""]]])
 		elif s.type == "ballot" and d_s < 1.8 and int(s.get("etage", 0)) == etat.etage:
 			candidats.append([d_s, ["ouvrir_reserve", int(s.id), "[E] Ballot posé à terre"]])
-		elif Donnees.charges.vehicules.has(s.type) and not s.has("tireur") and etat.tire == 0 and d_s < 2.2:
+		elif Donnees.charges.vehicules.has(s.type) and not s.has("tireur") and etat.tire == 0 and d_s < (3.6 if s.type == "barque" else 2.2):
 			candidats.append([d_s + 0.2, ["examiner", int(s.id), "[E] %s%s" % [Donnees.charges.vehicules[s.type].nom, "" if s.get("proprio", "") == etat.cle else " de " + str(s.get("par", "?"))]]])
 		elif s.type == "comptoir" and d_s < 2.4 and int(s.get("etage", 0)) == etat.etage:
 			candidats.append([d_s - 0.3, ["examiner", int(s.id), "[E] %s" % ("Ton comptoir" if s.get("proprio", "") == etat.cle else "Acheter au comptoir de " + str(s.get("par", "?")))]])
@@ -503,9 +614,11 @@ func _chercher_interaction() -> void:
 			if not pa.is_empty() and pa[0].distance_to(p) < 3.0:
 				var nom: String = etat.autres[oid].nom
 				candidats.append([pa[0].distance_to(p), ["se_presenter", oid, "[E] Parler à %s" % ("cette personne" if nom == "Inconnu(e)" else nom)]])
+	if etat.mode == 2 and Donnees.objets.get(etat.equipement.get("main", {}).get("o", ""), {}).get("outil", "") == "canne":
+		candidats = [[0.0, ["pecher", 0, "[E] Pêcher   ·   Espace : quitter la barque"]]]
 	if etat.tire != 0 and candidats.is_empty():
 		var sv: Dictionary = etat.structures.get(etat.tire, {})
-		candidats.append([0.0, ["vehicule", etat.tire, "[E] Lâcher %s" % str(Donnees.charges.vehicules.get(sv.get("type", ""), {}).get("nom", "")).to_lower()]])
+		candidats.append([0.0, ["vehicule", etat.tire, ("[E] Débarquer de la %s" if etat.mode == 2 else "[E] Lâcher : %s") % str(Donnees.charges.vehicules.get(sv.get("type", ""), {}).get("nom", "")).to_lower()]])
 	if not candidats.is_empty():
 		candidats.sort_custom(func(x, y): return x[0] < y[0])
 		_interaction = candidats[0][1]
@@ -535,6 +648,9 @@ func _chercher_interaction() -> void:
 			if not pa.is_empty() and pa[0].distance_to(p) < A.portee_presentation - 0.5 and etat.autres[oid].nom == "Inconnu(e)" and not etat.autres[oid].get("pnj", false):
 				_interaction = ["se_presenter", oid, "[E] Te présenter à cette personne"]
 				break
+	if _interaction.is_empty() and monde.eau_proche(p.x, p.z, 4.0) \
+			and Donnees.objets.get(etat.equipement.get("main", {}).get("o", ""), {}).get("outil", "") == "canne":
+		_interaction = ["pecher", 0, "[E] Pêcher"]
 	if _interaction.is_empty() and monde.eau_proche(p.x, p.z, A.portee_eau - 0.3):
 		_interaction = ["boire", 0, "[E] Boire"]
 	hud.invite(_interaction[2] if not _interaction.is_empty() else "")
@@ -551,6 +667,9 @@ func _interagir() -> void:
 		return
 	if _interaction[0] == "parler":
 		Reseau.action_ext("parler", [_interaction[1]])
+		return
+	if _interaction[0] in ["pecher", "ramasser_fleche"]:
+		Reseau.action_ext(_interaction[0], [int(_interaction[1])] if _interaction[0] == "ramasser_fleche" else [])
 		return
 	if _interaction[0] == "vehicule":
 		Reseau.action_ext("vehicule", [int(_interaction[1])])
@@ -764,6 +883,12 @@ func _sur_evenement(ev: Dictionary) -> void:
 				ouvrir_architecte(etat.structures[int(ev.id)])
 		"structure_retiree":
 			visuel.retirer_structure(int(ev.id))
+		"tir":
+			visuel.tirer_fleche(ev.o, ev.v, float(ev.duree))
+		"chute":
+			_vols[int(ev.id)] = {"t": 0.0, "duree": float(ev.duree), "de": ev.de, "a": ev.a}
+		"peche":
+			visuel.bouchon(float(ev.get("x", 0)), float(ev.get("z", 0)), str(ev.etat))
 		"apparence":
 			if _autres.has(int(ev.id)):
 				_autres[int(ev.id)].tenir(str(ev.main))
@@ -858,6 +983,30 @@ func _commande_capture(cmd: String) -> void:
 				_valider_construction()
 			elif cmd.begins_with("MJ:"):
 				Reseau.chat("mj", "/mj " + cmd.substr(3))
+			elif cmd.begins_with("EQUIPER:"):
+				var je: Dictionary = Reseau.simulation.joueurs[etat.id]
+				Reseau.simulation.donner_a(je.inventaire, cmd.substr(8), 1)
+				Reseau.simulation.equiper(je, int(Inventaire.exemplaires(je.inventaire, cmd.substr(8)).back().u))
+			elif cmd == "BANDER":
+				_clic(true)
+			elif cmd == "LACHER":
+				_clic(false)
+			elif cmd == "SAUTER":
+				_sauter()
+			elif cmd.begins_with("STRUCT:"):
+				# pose une structure devant soi, sans vérification : STRUCT:type:distance
+				var ps := cmd.split(":")
+				var js: Dictionary = Reseau.simulation.joueurs[etat.id]
+				var ds := Vector2(-sin(_cam_yaw), -cos(_cam_yaw)) * float(ps[2])
+				var st := {"id": Reseau.simulation.prochaine_structure, "type": ps[1], "x": js.pos.x + ds.x, "z": js.pos.z + ds.y, "angle": _cam_yaw + PI, "par": js.pseudo, "proprio": js.cle, "contenu": {}}
+				Reseau.simulation.structures[st.id] = st
+				Reseau.simulation.prochaine_structure += 1
+				Reseau.simulation.maj_structure(st)
+			elif cmd == "VEHICULE":
+				for sv in Reseau.simulation.structures.values():
+					if Charge.est_vehicule(sv) and Vector2(sv.x, sv.z).distance_to(Vector2(etat.pos.x, etat.pos.z)) < 4.0:
+						Reseau.action_ext("vehicule", [int(sv.id)])
+						break
 			elif cmd.begins_with("EXT:"):
 				# action étendue : EXT:type:arg:arg (nombres entiers et true/false reconnus)
 				var pe := cmd.substr(4).split(":")

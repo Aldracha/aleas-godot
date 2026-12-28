@@ -203,3 +203,15 @@ func betes() -> void:
 			rang += 1
 	cam.position = Vector3(larg * 0.5, 1.4 + rang * 3.4 + larg * 0.1, larg * 0.55 + 1.6 + rang * 2.2)
 	cam.look_at(Vector3(larg * 0.5, 0.4, z * 0.5))
+
+
+## Les cultures à leurs quatre stades : --jeu cultures
+func cultures() -> void:
+	var x := 0
+	for c in ["seigle", "lin", "chou", "navet"]:
+		for stade in 4:
+			_poser(Formes.mesh("champ_%d_%s" % [stade, c]), Transform3D(Basis(), Vector3(stade * 7.0 - 10.5, -0.3, -x * 7.2)))
+		_texte(c, Vector3(-15.0, 0.8, -x * 7.2))
+		x += 1
+	cam.position = Vector3(0, 7.5, 12.5)
+	cam.look_at(Vector3(0, 0, -7.0))

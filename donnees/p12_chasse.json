@@ -1,0 +1,319 @@
+{
+ "_note": "Lot 6 : arc et flèches, pièges, pêche, nage, barque, saut et chute. Distances en m, temps en s, dégâts en points de vie.",
+ "arc": {
+  "vitesse_min": 14,
+  "vitesse_max": 34,
+  "bande_s": 1.1,
+  "cadence_s": 0.9,
+  "gravite": 9.8,
+  "portee_max": 70,
+  "fleche_perdue": 0.35,
+  "fleche_reste_s": 300,
+  "energie": 0.8,
+  "dispersion": 0.035
+ },
+ "pieges": {
+  "collet": {
+   "nom": "Collet",
+   "prises": [
+    "lapin",
+    "lievre",
+    "belette",
+    "rat"
+   ],
+   "attrait": 26
+  },
+  "cage_piege": {
+   "nom": "Piège à trappe",
+   "prises": [
+    "renard",
+    "blaireau",
+    "raton",
+    "lievre",
+    "lapin"
+   ],
+   "attrait": 30
+  }
+ },
+ "appats": {
+  "collet": [
+   "Item_Ali_Chou",
+   "Item_Ali_Navet",
+   "Item_Ali_Baies",
+   "Item_Res_Seigle"
+  ],
+  "cage_piege": [
+   "Item_Ali_ViandeCrue",
+   "Item_Ali_Truite",
+   "Item_Ali_Carpe",
+   "Item_Ali_Brochet"
+  ]
+ },
+ "peche": {
+  "attente": [
+   5,
+   16
+  ],
+  "touche_s": 1.8,
+  "energie": 1.0,
+  "rate": 0.12,
+  "prises": [
+   {
+    "o": "Item_Ali_Truite",
+    "poids": 5,
+    "ou": "riviere"
+   },
+   {
+    "o": "Item_Ali_Carpe",
+    "poids": 4,
+    "ou": "lac"
+   },
+   {
+    "o": "Item_Ali_Brochet",
+    "poids": 1.5,
+    "ou": "lac",
+    "niveau": 15
+   },
+   {
+    "o": "Item_Ali_Truite",
+    "poids": 1.5,
+    "ou": "lac"
+   },
+   {
+    "o": "Item_Ali_Carpe",
+    "poids": 1,
+    "ou": "riviere"
+   },
+   {
+    "o": "Item_Res_Bois",
+    "poids": 0.4,
+    "ou": "tout"
+   }
+  ]
+ },
+ "lac": {
+  "x": 302,
+  "z": 440,
+  "r": 70
+ },
+ "nage": {
+  "profondeur": 1.15,
+  "immersion": 1.0,
+  "vitesse": 0.5,
+  "endurance_par_s": 4.0,
+  "noyade_par_s": 4.0,
+  "mouille_s": 90,
+  "froid": 6,
+  "charge_max": 1.6
+ },
+ "barque": {
+  "profondeur_min": 0.35,
+  "vitesse": 1.15,
+  "debarquer": 3.6
+ },
+ "saut": {
+  "duree_s": 0.62,
+  "hauteur": 0.75,
+  "endurance": 7,
+  "portee": [
+   1.0,
+   2.4
+  ],
+  "gravite": 14.0,
+  "sans_mal": 2.6,
+  "degats_par_m": 11.0,
+  "eau_facteur": 0.1,
+  "boite_au_dela": 4.5,
+  "boite_s": 180,
+  "boite_vitesse": 0.55
+ },
+ "objets": {
+  "Item_Arm_Arc": {
+   "nom": "Arc de chasse",
+   "type": "Arme",
+   "stack": 1,
+   "poids": 1.0,
+   "emplacement": "main",
+   "outil": "arc",
+   "degats": 4,
+   "tir": 22,
+   "durabilite": 150,
+   "description": "Clic maintenu : bander. Relâcher : tirer."
+  },
+  "Item_Arm_ArcLong": {
+   "nom": "Arc long",
+   "type": "Arme",
+   "stack": 1,
+   "poids": 1.4,
+   "emplacement": "main",
+   "outil": "arc",
+   "degats": 4,
+   "tir": 32,
+   "durabilite": 220,
+   "description": "Plus puissant, il demande de la force."
+  },
+  "Item_Mun_Fleche": {
+   "nom": "Flèche",
+   "type": "Munition",
+   "stack": 40,
+   "poids": 0.05
+  },
+  "Item_Out_Canne": {
+   "nom": "Canne à pêche",
+   "type": "Outil",
+   "stack": 1,
+   "poids": 0.6,
+   "emplacement": "main",
+   "outil": "canne",
+   "durabilite": 120
+  },
+  "Item_Ali_Truite": {
+   "nom": "Truite",
+   "type": "Alimentation",
+   "stack": 20,
+   "poids": 0.4,
+   "faim": 4
+  },
+  "Item_Ali_Carpe": {
+   "nom": "Carpe",
+   "type": "Alimentation",
+   "stack": 20,
+   "poids": 0.9,
+   "faim": 4
+  },
+  "Item_Ali_Brochet": {
+   "nom": "Brochet",
+   "type": "Alimentation",
+   "stack": 10,
+   "poids": 1.8,
+   "faim": 5
+  },
+  "Item_Ali_PoissonGrille": {
+   "nom": "Poisson grillé",
+   "type": "Alimentation",
+   "stack": 20,
+   "poids": 0.4,
+   "faim": 26
+  }
+ },
+ "recettes": {
+  "arc": {
+   "nom": "Arc de chasse",
+   "ingredients": {
+    "Item_Res_Bois": 3,
+    "Item_Res_Corde": 1
+   },
+   "produit": {
+    "Item_Arm_Arc": 1
+   },
+   "poste": "etabli",
+   "xp": "travail_du_bois",
+   "qualite": true
+  },
+  "arc_long": {
+   "nom": "Arc long",
+   "ingredients": {
+    "Item_Res_Bois": 5,
+    "Item_Res_Corde": 2,
+    "Item_Res_Os": 1
+   },
+   "produit": {
+    "Item_Arm_ArcLong": 1
+   },
+   "poste": "etabli",
+   "talent": "chasse",
+   "xp": "travail_du_bois",
+   "qualite": true
+  },
+  "fleches": {
+   "nom": "Flèches",
+   "ingredients": {
+    "Item_Res_Bois": 1,
+    "Item_Res_Pierre": 1,
+    "Item_Res_Fibre": 2
+   },
+   "produit": {
+    "Item_Mun_Fleche": 6
+   },
+   "xp": "travail_du_bois"
+  },
+  "canne_a_peche": {
+   "nom": "Canne à pêche",
+   "ingredients": {
+    "Item_Res_Bois": 2,
+    "Item_Res_Corde": 1,
+    "Item_Res_Os": 1
+   },
+   "produit": {
+    "Item_Out_Canne": 1
+   },
+   "xp": "peche",
+   "qualite": true
+  },
+  "truite_grillee": {
+   "nom": "Truite grillée",
+   "ingredients": {
+    "Item_Ali_Truite": 1
+   },
+   "produit": {
+    "Item_Ali_PoissonGrille": 1
+   },
+   "station": "feu_de_camp",
+   "xp": "cuisine"
+  },
+  "carpe_grillee": {
+   "nom": "Carpe grillée",
+   "ingredients": {
+    "Item_Ali_Carpe": 1
+   },
+   "produit": {
+    "Item_Ali_PoissonGrille": 2
+   },
+   "station": "feu_de_camp",
+   "xp": "cuisine"
+  },
+  "brochet_grille": {
+   "nom": "Brochet grillé",
+   "ingredients": {
+    "Item_Ali_Brochet": 1
+   },
+   "produit": {
+    "Item_Ali_PoissonGrille": 4
+   },
+   "station": "feu_de_camp",
+   "xp": "cuisine"
+  },
+  "collet": {
+   "nom": "Collet (petit gibier)",
+   "place": "collet",
+   "emprise": 0.4,
+   "ingredients": {
+    "Item_Res_Corde": 2,
+    "Item_Res_Bois": 1
+   },
+   "xp": "chasse"
+  },
+  "cage_piege": {
+   "nom": "Piège à trappe",
+   "place": "cage_piege",
+   "emprise": 0.7,
+   "ingredients": {
+    "Item_Res_Planche": 5,
+    "Item_Res_Corde": 2
+   },
+   "xp": "chasse"
+  },
+  "barque": {
+   "nom": "Barque",
+   "place": "barque",
+   "emprise": 1.4,
+   "ingredients": {
+    "Item_Res_Planche": 18,
+    "Item_Res_Poutre": 4,
+    "Item_Res_Corde": 3
+   },
+   "talent": "menuiserie",
+   "xp": "menuiserie"
+  }
+ }
+}

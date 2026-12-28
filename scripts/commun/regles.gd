@@ -10,51 +10,62 @@ const PAS := 1.0 / 20.0   # un pas de simulation (= un tick serveur)
 ## Retourne la nouvelle position au sol.
 ## `bat` : murs et planchers bâtis (construction) ; `etage` : 0 au sol, 1 au premier… (null : pas de bâtiments).
 static func deplacer(monde: Monde, r: Dictionary, pos: Vector3, dir: Vector2, course: bool, facteur_vitesse := 1.0,
-		bat: Batiments = null, etage := 0) -> Vector3:
+		bat: Batiments = null, etage := 0, mode := 0) -> Vector3:
+	# mode : 0 à pied, l'eau profonde arrête ; 1 à pied, on nage ; 2 en barque (lot 6, voir Eau)
 	if dir.length_squared() > 1.0:
 		dir = dir.normalized()
 	if dir.length_squared() < 0.0001:
-		return _poser(monde, pos.x, pos.z, bat, etage)
+		return _poser(monde, pos.x, pos.z, bat, etage, mode)
 	var d: Dictionary = r.deplacement
-	var vitesse: float = (d.vitesse_course if course else d.vitesse_marche) * facteur_vitesse
 	var prof := monde.profondeur_eau(pos.x, pos.z)
-	if prof > float(d.profondeur_gue):
+	if mode == 1 and etage == 0 and prof > float(Donnees.chasse.nage.profondeur):
+		course = false                    # on nage : pas de course
+	var vitesse: float = (d.vitesse_course if course and mode != 2 else d.vitesse_marche) * facteur_vitesse
+	if mode == 2:
+		vitesse *= float(Donnees.chasse.barque.vitesse)
+	elif prof > float(d.profondeur_gue):
 		vitesse *= float(d.facteur_eau_peu_profonde)
 	var cible := Vector2(pos.x, pos.z) + dir * vitesse * PAS
 	var marge: float = d.marge_bord
 	cible.x = clampf(cible.x, marge, monde.taille * monde.espacement - marge)
 	cible.y = clampf(cible.y, marge, monde.taille * monde.espacement - marge)
-	if _bloque(monde, d, pos, cible, bat, etage):
+	if _bloque(monde, d, pos, cible, bat, etage, mode):
 		# on essaie de glisser le long de l'obstacle, axe par axe
 		var cx := Vector2(cible.x, pos.z)
 		var cz := Vector2(pos.x, cible.y)
-		if not _bloque(monde, d, pos, cx, bat, etage):
+		if not _bloque(monde, d, pos, cx, bat, etage, mode):
 			cible = cx
-		elif not _bloque(monde, d, pos, cz, bat, etage):
+		elif not _bloque(monde, d, pos, cz, bat, etage, mode):
 			cible = cz
 		else:
-			return _poser(monde, pos.x, pos.z, bat, etage)
+			return _poser(monde, pos.x, pos.z, bat, etage, mode)
 	var e2 := bat.etage_apres(Vector2(pos.x, pos.z), cible, etage) if bat else etage
-	return _poser(monde, cible.x, cible.y, bat, e2)
+	return _poser(monde, cible.x, cible.y, bat, e2, mode)
 
 
 ## Position 3D en (x, z) : sur un plancher bâti s'il y en a un à cet étage, sinon sur le terrain.
-static func _poser(monde: Monde, x: float, z: float, bat: Batiments, etage: int) -> Vector3:
+static func _poser(monde: Monde, x: float, z: float, bat: Batiments, etage: int, mode := 0) -> Vector3:
+	if mode == 2:
+		return Vector3(x, monde.niveau_eau - 0.1, z)
 	if bat:
 		var h := bat.hauteur(x, z, etage)
 		if not is_nan(h):
 			return Vector3(x, h, z)
+	if mode == 1 and etage == 0 and monde.profondeur_eau(x, z) > float(Donnees.chasse.nage.profondeur):
+		return Vector3(x, monde.niveau_eau - float(Donnees.chasse.nage.immersion), z)      # on flotte
 	return monde.position_3d(x, z)
 
 
-static func _bloque(monde: Monde, d: Dictionary, pos: Vector3, cible: Vector2, bat: Batiments = null, etage := 0) -> bool:
+static func _bloque(monde: Monde, d: Dictionary, pos: Vector3, cible: Vector2, bat: Batiments = null, etage := 0, mode := 0) -> bool:
+	if mode == 2:
+		return monde.profondeur_eau(cible.x, cible.y) < float(Donnees.chasse.barque.profondeur_min)
 	if bat:
 		if bat.bloque(pos, cible, etage):
 			return true
 		var e2 := bat.etage_apres(Vector2(pos.x, pos.z), cible, etage)
 		if e2 > 0 or not is_nan(bat.hauteur(cible.x, cible.y, e2)):
 			return false        # sur un plancher ou une rampe : ni eau ni pente (une marche de seuil passe)
-	if monde.profondeur_eau(cible.x, cible.y) > float(d.profondeur_max):
+	if mode == 0 and monde.profondeur_eau(cible.x, cible.y) > float(d.profondeur_max):
 		return true
 	var dist := Vector2(pos.x, pos.z).distance_to(cible)
 	if dist < 0.0001:
@@ -85,6 +96,8 @@ static func refus_pose(monde: Monde, structures: Array, ressource_presente: Call
 	if Vector2(pos_joueur.x, pos_joueur.z).distance_to(Vector2(x, z)) > float(V.distance_pose_max):
 		return "Trop loin de toi."
 	if Donnees.charges.get("vehicules", {}).has(rec.place):
+		if Donnees.charges.vehicules[rec.place].get("eau", false):
+			return "" if monde.profondeur_eau(x, z) > 0.45 else "Une barque se met à l'eau : tourne-toi vers une eau assez profonde."
 		# une brouette ou une charrette se monte partout où elle tient, en ville aussi
 		if monde.profondeur_eau(x, z) > -0.1:
 			return "Le sol est trop humide ici."
@@ -110,7 +123,7 @@ static func refus_pose(monde: Monde, structures: Array, ressource_presente: Call
 		return "Trop près des remparts de la capitale."
 	if cad:
 		var ici := cad.en(Vector2(x, z))
-		var libre: bool = rec.place in ["feu_de_camp", "abri"] and (ici.is_empty() or ici.proprio == "")
+		var libre: bool = rec.place in ["feu_de_camp", "abri", "collet", "cage_piege"] and (ici.is_empty() or ici.proprio == "")
 		var refus_p := "" if libre else cad.refus_batir(cle, [x - r, z - r, x + r, z + r])
 		if refus_p != "":
 			return refus_p

@@ -137,6 +137,21 @@
    "intellect": 2.0,
    "difficulte": 8
   },
+  "combat": {
+   "force": 0.6,
+   "agilite": 0.4,
+   "difficulte": 4
+  },
+  "tirer": {
+   "dexterite": 0.7,
+   "perception": 0.5,
+   "difficulte": 4
+  },
+  "pecher": {
+   "perception": 0.6,
+   "dexterite": 0.4,
+   "difficulte": 3
+  },
   "cultiver": {
    "constitution": 0.4,
    "perception": 0.4,

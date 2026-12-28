@@ -36,6 +36,8 @@ var gardes: Gardes            # capitale : gardes de la porte, du chemin de rond
 var faune: Faune              # animaux, créatures, bandits
 var courrier: Courrier        # lettres et boîtes aux lettres
 var charge: Charge            # poids d'inventaire, ballots, brouettes et charrettes (lot 5)
+var eau: Eau                  # nager, ramer, pêcher, sauter et tomber (lot 6)
+var chasse: Chasse            # arc, flèches et pièges (lot 6)
 var prevot: Prevot            # parcelles, ventes, impôts, registre, usages des bâtiments (lot 8)
 var batiments := Batiments.new()   # murs et planchers bâtis (collisions, hauteurs, étages)
 var calendrier_debut := 0.0   # palier 5 : date réelle (unix) de la création du monde = printemps de l'an 1
@@ -92,6 +94,8 @@ func _init(p_reseau: Node, p_chemin_sauvegarde := "") -> void:
 	faune = Faune.new(self)
 	courrier = Courrier.new(self)
 	charge = Charge.new(self)
+	eau = Eau.new(self)
+	chasse = Chasse.new(self)
 	prevot = Prevot.new(self)
 	_charger()
 	# capitale : enceinte (murs, chemin de ronde, porte) et bâtiments de la ville (jamais sauvegardés)
@@ -136,6 +140,7 @@ func tick() -> void:
 		_jauges(j, Regles.PAS)
 		if not j.robot:
 			_points_talent(j)
+	eau.chaque_tick()
 	if _tick % 20 == 0:
 		_repousses()
 		village.chaque_seconde()
@@ -144,6 +149,7 @@ func tick() -> void:
 		courrier.chaque_seconde()
 		prevot.chaque_seconde()
 		charge.chaque_seconde()
+		chasse.chaque_seconde()
 		_climat_seconde()
 	if _tick % int(R.tick_serveur / R.instantanes_par_seconde) == 0:
 		_envoyer_instantanes()
@@ -366,6 +372,9 @@ func _appliquer_entrees(j: Dictionary) -> void:
 	# crédit de pas : au plus un pas de déplacement par tick (+ petite réserve pour la gigue réseau)
 	j.credit = minf(j.credit + 1.0, 6.0)
 	var bouge := false
+	if j.has("chute") and not j.entrees.is_empty():
+		j.dernier_seq = j.entrees[-1][0]        # en l'air : on ne marche pas
+		j.entrees.clear()
 	while not j.entrees.is_empty() and j.credit >= 1.0:
 		var e: Array = j.entrees.pop_front()
 		j.credit -= 1.0
@@ -375,8 +384,8 @@ func _appliquer_entrees(j: Dictionary) -> void:
 		var avant2 := Vector2(j.pos.x, j.pos.z)
 		batiments.passant = "*" if j.get("pnj", false) or j.robot else str(j.cle)
 		j.pos = Regles.deplacer(monde, R, j.pos, dir, course, float(j.vitesse_x) if j.has("vitesse_x") else charge.vitesse(j),
-			batiments, int(j.get("etage", 0)))
-		j.etage = batiments.etage_apres(avant2, Vector2(j.pos.x, j.pos.z), int(j.get("etage", 0)))
+			batiments, int(j.get("etage", 0)), eau.mode(j))
+		j.etage = 0 if j.has("barque") else batiments.etage_apres(avant2, Vector2(j.pos.x, j.pos.z), int(j.get("etage", 0)))
 		j.dernier_seq = e[0]
 		if dir.length_squared() > 0.01:
 			bouge = true
@@ -423,6 +432,8 @@ func _appliquer_entrees(j: Dictionary) -> void:
 				j.etat = "repos"
 			else:
 				j.etat = j.emote
+	if not j.get("pnj", false) and not j.robot:
+		eau.apres_pas(j)
 
 
 func _jauges(j: Dictionary, dt: float) -> void:
@@ -433,7 +444,7 @@ func _jauges(j: Dictionary, dt: float) -> void:
 		var resistance := maxf(0.5, Attributs.facteur(j, "constitution_faim_soif", "constitution"))
 		J.faim = maxf(0.0, J.faim - g.faim_par_minute * dt / 60.0 * resistance)
 		J.soif = maxf(0.0, J.soif - g.soif_par_minute * dt / 60.0 * resistance)
-	if not j.etat in ["course", "fuite"]:
+	if not j.etat in ["course", "fuite", "nage"]:
 		J.endurance = minf(100.0, J.endurance + g.endurance_recuperation_par_seconde * dt * (1.0 if pnj else facteur_endurance(j)))
 	var repos: float = g.energie_repos_par_seconde
 	if j.assis:
@@ -481,6 +492,11 @@ func _mort(j: Dictionary) -> void:
 	var p := monde.point("apparition")
 	j.pos = monde.position_3d(p.x, p.y)
 	j.entrees.clear()
+	j.erase("chute")
+	j.erase("boite_fin")
+	if j.has("barque"):
+		eau.debarquer(j, true)
+		j.pos = monde.position_3d(p.x, p.y)
 	j.jauges = {"vie": 60.0, "faim": 50.0, "soif": 50.0, "energie": 50.0, "endurance": 100.0}
 	_message(j, "Tout devient noir… puis une main froide se pose sur ton front. Le Veilleur t'a ramené au village.", "voix")
 	j.etage = 0
@@ -836,6 +852,8 @@ func _agir_structure(j: Dictionary, type: String, s: Dictionary) -> String:
 				prevot.logis.ouvrir_comptoir(j, s)
 			elif Charge.est_vehicule(s):
 				charge.dialogue(j, s)
+			elif Chasse.est_piege(s):
+				chasse.dialogue(j, s)
 			elif s.type == "abri":
 				var reste := (float(s.get("fin_reelle", 0.0)) - unix_now()) / 3600.0
 				_dialogue(j, "Abri de fortune", ["L'abri de %s.%s" % [s.get("par", "?"), " Sans entretien, il tiendra encore %d h (réelles)." % ceili(reste) if s.has("fin_reelle") else ""]],
@@ -1105,6 +1123,30 @@ func _action_ext(j: Dictionary, type: String, a: Array) -> void:
 				if not _args(a, [TYPE_INT, TYPE_INT, TYPE_INT]):
 					return
 				erreur = _transferer_reserve(j, s, type == "deposer", _objet_par_index(a[1]), clampi(a[2], 1, 999))
+		"sauter":
+			if not _args(a, [TYPE_FLOAT]):
+				return
+			erreur = eau.sauter(j, a[0])
+		"tirer":
+			if not _args(a, [TYPE_FLOAT, TYPE_FLOAT, TYPE_FLOAT, TYPE_FLOAT]):
+				return
+			erreur = chasse.tirer(j, Vector3(a[0], a[1], a[2]), a[3])
+		"pecher":
+			erreur = eau.pecher(j)
+		"piege_appater":
+			if not _args(a, [TYPE_INT, TYPE_STRING]):
+				return
+			erreur = chasse.appater(j, a[0], a[1])
+		"piege_relever", "piege_demonter", "ramasser_fleche":
+			if not _args(a, [TYPE_INT]):
+				return
+			if type == "ramasser_fleche":
+				var fl: Dictionary = structures.get(a[0], {})
+				if not fl.is_empty() and fl.type == "fleche" and Vector2(j.pos.x, j.pos.z).distance_to(Vector2(float(fl.x), float(fl.z))) < 3.0:
+					donner_a(j.inventaire, "Item_Mun_Fleche", 1)
+					retirer_structure(fl)
+			else:
+				erreur = chasse.relever(j, a[0]) if type == "piege_relever" else chasse.demonter(j, a[0])
 		"lacher":
 			if not _args(a, [TYPE_STRING, TYPE_INT, TYPE_INT]):
 				return
@@ -1766,7 +1808,7 @@ func _envoyer_perso(j: Dictionary) -> void:
 		"temperature": j.get("temperature", []), "age": int(vie.age(j)), "age_tranche": vie.tranche(j),
 		"facteur_endurance": facteur_endurance(j), "attributs": Attributs.vue(j),
 		"facteur_vitesse": charge.vitesse(j), "charge": snappedf(float(j.get("charge", 0.0)), 0.1), "capacite": snappedf(float(j.get("capacite", 15.0)), 0.1),
-		"peut_courir": charge.peut_courir(j), "tire": int(j.get("tire", 0)),
+		"peut_courir": charge.peut_courir(j), "tire": int(j.get("tire", 0)), "mode": eau.mode(j),
 		"reputations": factions.toutes(j), "foi": foi.publique(j), "benedictions": foi.restantes(j), "role": admin.role(j), "prevot": prevot.est_prevot(j)}
 	var cle := str(etat)
 	if cle != j._perso_envoye:
@@ -1797,7 +1839,7 @@ func sauvegarder() -> void:
 		var r: Dictionary = ressources[id]
 		if r.repousse_a >= 0.0 or r.coups < _coups_max(r.type):
 			res[str(id)] = [r.coups, r.repousse_a]
-	var data := {"version": 3, "temps": temps, "ressources": res, "structures": structures.values().filter(func(s): return not Capitale.est_ville(s)),
+	var data := {"version": 3, "temps": temps, "ressources": res, "structures": structures.values().filter(func(s): return not Capitale.est_ville(s) and s.type != "fleche"),
 		"joueurs": _sauvegardes, "village": village.exporter(), "prochain_uid": prochain_uid, "courrier": courrier.exporter(), "cadastre": prevot.exporter(),
 		"calendrier": {"debut": calendrier_debut, "decalage_jours": decalage_jours},
 		"meteo": {"actuelle": meteo.actuelle, "jusqu_a": meteo.jusqu_a, "forcee": meteo.forcee, "temperature_forcee": meteo.temperature_forcee},

@@ -74,11 +74,11 @@ func maj(j: Dictionary) -> void:
 
 
 func vitesse(j: Dictionary) -> float:
-	return Attributs.facteur(j, "agilite_vitesse", "agilite") * float(j.get("vitesse_charge", 1.0))
+	return Attributs.facteur(j, "agilite_vitesse", "agilite") * float(j.get("vitesse_charge", 1.0)) * sim.eau.facteur_boite(j)
 
 
 func peut_courir(j: Dictionary) -> bool:
-	return not j.has("tire") and float(j.get("charge", 0.0)) <= float(j.get("capacite", INF)) * float(R().course_jusqu_a)
+	return not j.has("tire") and sim.eau.facteur_boite(j) >= 1.0 and float(j.get("charge", 0.0)) <= float(j.get("capacite", INF)) * float(R().course_jusqu_a)
 
 
 ## Peut-on encore prendre ce poids ? (trois fois sa capacité, au plus)
@@ -162,6 +162,8 @@ func prendre(j: Dictionary, s: Dictionary) -> String:
 		return "Cela ne se pousse pas."
 	if j.has("tire"):
 		return lacher_vehicule(j)
+	if Donnees.charges.vehicules[s.type].get("eau", false):
+		return sim.eau.embarquer(j, s)
 	if int(j.get("etage", 0)) != 0:
 		return "Redescends d'abord."
 	if int(s.get("tireur", 0)) != 0:
@@ -181,6 +183,8 @@ func prendre(j: Dictionary, s: Dictionary) -> String:
 
 
 func lacher_vehicule(j: Dictionary, pourquoi := "") -> String:
+	if j.has("barque"):
+		return sim.eau.debarquer(j)
 	var s := vehicule(j)
 	j.erase("tire")
 	if s.is_empty():
@@ -211,6 +215,11 @@ func chaque_seconde() -> void:
 		var s := vehicule(j)
 		if s.is_empty():
 			continue
+		if j.has("barque"):
+			s.x = float(j.pos.x)
+			s.z = float(j.pos.z)
+			s.angle = j.angle
+			continue
 		if int(j.get("etage", 0)) != 0:
 			lacher_vehicule(j, "Elle ne monte pas les marches : tu la laisses en bas.")
 		elif sim.monde.profondeur_eau(j.pos.x, j.pos.z) > 0.7:
@@ -227,5 +236,5 @@ func chaque_seconde() -> void:
 func dialogue(j: Dictionary, s: Dictionary) -> void:
 	var V: Dictionary = Donnees.charges.vehicules[s.type]
 	sim._dialogue(j, str(V.nom), ["%s de %s : %d kg sur %d." % [V.nom, s.par, ceili(poids(s.contenu)), int(V.capacite)]], [
-		{"texte": "Prendre les poignées", "type": "vehicule", "args": [int(s.id)]},
+		{"texte": "Monter dans la barque" if V.get("eau", false) else "Prendre les poignées", "type": "vehicule", "args": [int(s.id)]},
 		{"texte": "Charger ou décharger", "type": "ouvrir_reserve", "args": [int(s.id)]}])

@@ -161,6 +161,83 @@ static func mesh(type: String) -> Mesh:
 		"outil_lance":
 			_prim(st, _cyl(0.025, 0.025, 1.7, 6), Transform3D(Basis(), Vector3(0, 0.55, 0)), Color("7a5636"))
 			_prim(st, _cyl(0.0, 0.05, 0.25, 4), Transform3D(Basis(), Vector3(0, 1.5, 0)), Color("e8dfcc"))
+		"outil_arc":
+			# tenu par le milieu, en travers de la main (il se relève quand on vise : accessoire « arc »)
+			for k in 8:
+				var a0 := -1.0 + k * 0.25
+				var p0 := Vector3(0, a0 * 0.62, 0.16 - a0 * a0 * 0.16)
+				var a1 := a0 + 0.25
+				var p1 := Vector3(0, a1 * 0.62, 0.16 - a1 * a1 * 0.16)
+				Bete._branche(st, p0, p1, 0.02 - 0.008 * absf(a0), 0.02 - 0.008 * absf(a1), Color("7a5232"))
+			Bete._branche(st, Vector3(0, -0.62, 0), Vector3(0, 0.62, 0), 0.004, 0.004, Color("e8e0cc"))
+			_prim(st, _cyl(0.028, 0.028, 0.14, 6), Transform3D(Basis(), Vector3(0, 0, 0.15)), Color("4a3424"))
+		"outil_canne":
+			Bete._branche(st, Vector3(0, -0.1, 0), Vector3(0, 1.0, 0.15), 0.022, 0.014, Color("8a6a42"))
+			Bete._branche(st, Vector3(0, 1.0, 0.15), Vector3(0, 1.95, 0.5), 0.014, 0.004, Color("a08050"))
+			Bete._branche(st, Vector3(0, 1.95, 0.5), Vector3(0, 1.9, 1.5), 0.0025, 0.0025, Color("e8e0cc"))
+		"outil_chaine":
+			for k in 9:
+				_prim(st, _boite(Vector3(0.05, 0.07, 0.02)), Transform3D(Basis(Vector3.UP, k * 1.57), Vector3(0.03 * sin(k), 0.05 - k * 0.055, 0.02)), Color("8a8a90"))
+			for x in [-0.05, 0.05]:
+				_prim(st, _cyl(0.0, 0.015, 0.4, 5), Transform3D(Basis(Vector3.BACK, x * 3.0), Vector3(x, 0.18, 0)), Color("9a7650"))
+		"fleche":
+			# plantée : la pointe est au sol, vers +Z
+			var df := Basis(Vector3.RIGHT, 0.55)
+			_prim(st, _cyl(0.008, 0.008, 0.7, 5), Transform3D(df * Basis(Vector3.RIGHT, PI / 2.0), df * Vector3(0, 0, -0.33)), Color("c8a878"))
+			for k in 3:
+				_prim(st, _boite(Vector3(0.004, 0.05, 0.12)), Transform3D(df * Basis(Vector3.BACK, k * TAU / 3.0), df * (Basis(Vector3.BACK, k * TAU / 3.0) * Vector3(0, 0.03, 0) + Vector3(0, 0, -0.6))), Color("e8e4dc") if k else Color("c04838"))
+		"fleche_vol":
+			_prim(st, _cyl(0.008, 0.008, 0.7, 5), Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3.ZERO), Color("c8a878"))
+			_prim(st, _cyl(0.0, 0.018, 0.06, 4), Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(0, 0, 0.37)), Color("6a6a70"))
+			for k in 3:
+				_prim(st, _boite(Vector3(0.004, 0.05, 0.12)), Transform3D(Basis(Vector3.BACK, k * TAU / 3.0), Basis(Vector3.BACK, k * TAU / 3.0) * Vector3(0, 0.03, 0) + Vector3(0, 0, -0.28)), Color("e8e4dc") if k else Color("c04838"))
+		"collet", "collet_pris":
+			_prim(st, _cyl(0.025, 0.03, 0.5, 5), Transform3D(Basis(Vector3.BACK, 0.1), Vector3(-0.2, 0.22, 0)), Color("6b4f38"))
+			for k in 10:
+				var a := TAU * k / 10.0
+				var b := TAU * (k + 1) / 10.0
+				Bete._branche(st, Vector3(cos(a) * 0.11, 0.16 + sin(a) * 0.11, 0), Vector3(cos(b) * 0.11, 0.16 + sin(b) * 0.11, 0), 0.006, 0.006, Color("c8b88a"))
+			Bete._branche(st, Vector3(-0.1, 0.2, 0), Vector3(-0.2, 0.44, 0), 0.006, 0.006, Color("c8b88a"))
+			if type == "collet_pris":
+				_prim(st, _boule(0.13, 7, 4), Transform3D(Basis().scaled(Vector3(1.4, 0.8, 0.9)), Vector3(0.02, 0.1, 0.02)), Color("9a8468"), 0.08)
+		"cage_piege", "cage_piege_pris":
+			for x in [-0.32, 0.32]:
+				for z in [-0.42, 0.42]:
+					_prim(st, _boite(Vector3(0.06, 0.55, 0.06)), Transform3D(Basis(), Vector3(x, 0.27, z)), Color("6b4f38"))
+				for y in [0.06, 0.26, 0.46]:
+					_prim(st, _boite(Vector3(0.03, 0.06, 0.86)), Transform3D(Basis(), Vector3(x, y, 0)), Color("8a6440"))
+			_prim(st, _boite(Vector3(0.7, 0.04, 0.9)), Transform3D(Basis(), Vector3(0, 0.55, 0)), Color("9a7650"))
+			_prim(st, _boite(Vector3(0.66, 0.5, 0.04)), Transform3D(Basis(), Vector3(0, 0.27, -0.42)), Color("8a6440"))
+			_prim(st, _boite(Vector3(0.6, 0.5, 0.04)), Transform3D(Basis(), Vector3(0, 0.27 if type == "cage_piege_pris" else 0.78, 0.42)), Color("a07a4c"))
+			if type == "cage_piege_pris":
+				_prim(st, _boule(0.2, 7, 4), Transform3D(Basis().scaled(Vector3(1.0, 0.8, 1.3)), Vector3(0, 0.18, 0)), Color("7a6248"), 0.08)
+		"barque":
+			var coque := [[-1.62, 0.08, 0.36, 0.32], [-1.35, 0.05, 0.47, 0.32], [-0.5, 0.0, 0.62, 0.34], [0.5, 0.0, 0.62, 0.34], [1.3, 0.08, 0.4, 0.32], [1.9, 0.24, 0.012, 0.26]]
+			for i in coque.size() - 1:
+				var a: Array = coque[i]
+				var b: Array = coque[i + 1]
+				var bois := Color("7a5434").lightened(0.05 * (i % 2))
+				for sg in [-1.0, 1.0]:
+					var pts := []
+					for e in [a, b]:
+						pts.append([Vector3(sg * float(e[2]) * 0.55, float(e[1]) - 0.24, e[0]), Vector3(sg * float(e[2]), float(e[1]) + 0.02, e[0]), Vector3(sg * float(e[2]) * 1.06, float(e[1]) + float(e[3]) * 0.8, e[0])])
+					for k in 2:
+						for q in [pts[0][k], pts[1][k], pts[1][k + 1], pts[0][k], pts[1][k + 1], pts[0][k + 1]]:
+							st.set_color(bois if k else bois.darkened(0.12))
+							st.add_vertex(q)
+						for q in [pts[0][k], pts[1][k + 1], pts[1][k], pts[0][k], pts[0][k + 1], pts[1][k + 1]]:
+							st.set_color(bois.darkened(0.25))
+							st.add_vertex(q * Vector3(0.985, 1, 1))
+				Bete._branche(st, Vector3(float(a[2]) * 1.06, float(a[1]) + float(a[3]) * 0.8, a[0]), Vector3(float(b[2]) * 1.06, float(b[1]) + float(b[3]) * 0.8, b[0]), 0.035, 0.035, Color("9a7048"))
+				Bete._branche(st, Vector3(-float(a[2]) * 1.06, float(a[1]) + float(a[3]) * 0.8, a[0]), Vector3(-float(b[2]) * 1.06, float(b[1]) + float(b[3]) * 0.8, b[0]), 0.035, 0.035, Color("9a7048"))
+				var fond := (float(a[2]) + float(b[2])) * 0.55
+				_prim(st, _boite(Vector3(fond, 0.04, float(b[0]) - float(a[0]))), Transform3D(Basis(), Vector3(0, (float(a[1]) + float(b[1])) * 0.5 + 0.02, (float(a[0]) + float(b[0])) * 0.5)), Color("5e4230"))
+			_prim(st, _boite(Vector3(0.7, 0.42, 0.05)), Transform3D(Basis(), Vector3(0, 0.13, -1.61)), Color("6a4a30"))
+			for z in [-0.75, 0.35]:
+				_prim(st, _boite(Vector3(1.2, 0.05, 0.26)), Transform3D(Basis(), Vector3(0, 0.24, z)), Color("a07a4c"))
+			for sg in [-1.0, 1.0]:
+				Bete._branche(st, Vector3(sg * 0.35, 0.36, 0.05), Vector3(sg * 1.75, -0.02, 0.35), 0.022, 0.02, Color("b08a5a"))
+				_prim(st, _boite(Vector3(0.42, 0.02, 0.13)), Transform3D(Basis(Vector3.BACK, -0.26 * sg), Vector3(sg * 1.85, -0.04, 0.37)), Color("b08a5a"))
 		"outil_epee":
 			_prim(st, _boite(Vector3(0.04, 0.16, 0.04)), Transform3D(Basis(), Vector3(0, 0.08, 0)), Color("4a3424"))
 			_prim(st, _boite(Vector3(0.05, 0.04, 0.24)), Transform3D(Basis(), Vector3(0, 0.18, 0)), Color("8a7a50"))
@@ -263,11 +340,14 @@ static func mesh(type: String) -> Mesh:
 	return m
 
 
-## Champ de 6 × 6 m : « champ » (friche), ou « champ_<stade>_<culture> » (stade 1 à 3).
+## Champ de 6 × 6 m : « champ » (friche), ou « champ_<stade>_<culture> » (0 semé, 1 levée, 2 jeune, 3 mûr).
 static func _champ(st: SurfaceTool, type: String) -> void:
 	_prim(st, _boite(Vector3(6.2, 0.12, 6.2)), Transform3D(Basis(), Vector3(0, 0.04, 0)), Color("5a4430"))
 	for k in 7:
-		_prim(st, _boite(Vector3(0.35, 0.1, 6.0)), Transform3D(Basis(), Vector3(-2.7 + k * 0.9, 0.12, 0)), Color("6a5038"))
+		# billons : une crête de terre arrondie par rang
+		_prim(st, _cyl(0.1, 0.24, 0.14, 4), Transform3D(Basis(Vector3.UP, PI / 4.0).scaled(Vector3(1.0, 1.0, 1.0)), Vector3(-2.7 + k * 0.9, 0.13, -2.9)), Color("6a5038"))
+		_prim(st, _boite(Vector3(0.44, 0.07, 6.0)), Transform3D(Basis(), Vector3(-2.7 + k * 0.9, 0.11, 0)), Color("644b34"))
+		_prim(st, _boite(Vector3(0.24, 0.07, 5.9)), Transform3D(Basis(), Vector3(-2.7 + k * 0.9, 0.17, 0)), Color("6e543b"))
 	for x in [-3.15, 3.15]:
 		for z in [-3.15, 0.0, 3.15]:
 			_prim(st, _cyl(0.05, 0.06, 0.8, 5), Transform3D(Basis(), Vector3(x, 0.4, z)), Color("5a4331"))
@@ -276,17 +356,85 @@ static func _champ(st: SurfaceTool, type: String) -> void:
 		return
 	var stade := int(parts[1])
 	var culture := parts[2]
-	var couleurs := {"seigle": [Color("6a9a40"), Color("c8a848")], "lin": [Color("5a9a58"), Color("7890d8")],
-		"chou": [Color("5a8a48"), Color("8ab860")], "navet": [Color("5a9a48"), Color("b070a0")]}
-	var c: Array = couleurs.get(culture, [Color("5a9a48"), Color("a0a040")])
-	var h: float = [0.0, 0.15, 0.4, 0.75][stade]
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = hash(culture) + stade
+	var pas := {"seigle": 0.42, "lin": 0.42, "chou": 0.98, "navet": 0.7}.get(culture, 0.8) as float
 	for k in 7:
-		for n in 6:
-			var p := Vector3(-2.7 + k * 0.9, 0.18 + h * 0.5, -2.5 + n * 1.0)
-			if culture in ["chou", "navet"]:
-				_prim(st, _boule(0.12 + h * 0.35, 5, 3), Transform3D(Basis(), p), c[1] if stade == 3 else c[0], 0.15)
-			else:
-				_prim(st, _boite(Vector3(0.25, h + 0.05, 0.25)), Transform3D(Basis(), p), c[1] if stade == 3 else c[0])
+		var z := -2.75
+		while z <= 2.8:
+			var p := Vector3(-2.7 + k * 0.9 + rnd.randf_range(-0.06, 0.06), 0.2, z + rnd.randf_range(-0.08, 0.08))
+			_plant(st, culture, stade, p, rnd)
+			z += pas
+
+
+## Une feuille : un losange fin, plié vers le bas au bout.
+static func _feuille(st: SurfaceTool, p: Vector3, dir: Vector3, l: float, larg: float, c: Color, pli := 0.35) -> void:
+	var cote := dir.cross(Vector3.UP)
+	cote = Vector3.RIGHT if cote.length() < 0.01 else cote.normalized()
+	var m := p + dir * l * 0.55
+	var b := p + dir * l + Vector3(0, -l * pli, 0)
+	for f in [1.0, -1.0]:
+		st.set_color(c if f > 0 else c.darkened(0.15))
+		for v in ([p, m + cote * larg, b, p, b, m - cote * larg] if f > 0 else [p, b, m + cote * larg, p, m - cote * larg, b]):
+			st.add_vertex(v)
+
+
+## Une plante, selon la culture et son stade.
+static func _plant(st: SurfaceTool, culture: String, stade: int, p: Vector3, rnd: RandomNumberGenerator) -> void:
+	if stade == 0:
+		for k in 3:            # les graines dans le sillon
+			_prim(st, _boite(Vector3(0.03, 0.02, 0.04)), Transform3D(Basis(Vector3.UP, rnd.randf() * TAU), p + Vector3(rnd.randf_range(-0.05, 0.05), 0.012, rnd.randf_range(-0.12, 0.12))), Color("d8c08a") if culture != "chou" else Color("5a3a28"))
+		return
+	var h := rnd.randf_range(0.85, 1.12)
+	match culture:
+		"seigle":
+			var vert: Color = [Color("8abf5a"), Color("6a9a40"), Color("c9a94e")][stade - 1]
+			var hh: float = [0.16, 0.5, 0.98][stade - 1] * h
+			for k in ([2, 4, 4][stade - 1] as int):
+				var a := rnd.randf() * TAU
+				var d := Vector3(cos(a) * 0.16, 1.0, sin(a) * 0.16).normalized()
+				_feuille(st, p, d, hh, 0.016, vert.darkened(rnd.randf() * 0.12), 0.06)
+				if stade == 3:
+					var b := p + d * hh * 0.96
+					var pli := Vector3(cos(a), 0.35, sin(a)).normalized()
+					_prim(st, _cyl(0.008, 0.026, 0.17, 4), Transform3D(Basis(Quaternion(Vector3.UP, pli)), b + pli * 0.07), Color("d8b45a"))
+					_feuille(st, b + pli * 0.13, (pli + Vector3(0, 0.3, 0)).normalized(), 0.13, 0.004, Color("e8cc80"), 0.0)
+			if stade == 2:
+				_feuille(st, p + Vector3(0, hh * 0.3, 0), Vector3(rnd.randf_range(-1, 1), 0.6, rnd.randf_range(-1, 1)).normalized(), 0.3, 0.02, vert, 0.5)
+		"lin":
+			var vert: Color = [Color("8ac08a"), Color("5f9f68"), Color("6fa070")][stade - 1]
+			var hh: float = [0.12, 0.38, 0.66][stade - 1] * h
+			for k in ([2, 3, 4][stade - 1] as int):
+				var a := rnd.randf() * TAU
+				var d := Vector3(cos(a) * 0.12, 1.0, sin(a) * 0.12).normalized()
+				_feuille(st, p, d, hh, 0.009, vert, 0.0)
+				_feuille(st, p + d * hh * 0.5, Vector3(cos(a + 1.5), 0.9, sin(a + 1.5)).normalized(), hh * 0.3, 0.012, vert.lightened(0.08), 0.1)
+				if stade == 3:
+					var f := p + d * hh
+					for q in 5:
+						var an := TAU * q / 5.0
+						_feuille(st, f, Vector3(cos(an), 0.35, sin(an)).normalized(), 0.05, 0.02, Color("7f9be8").lightened(rnd.randf() * 0.12), 0.0)
+					_prim(st, _boule(0.012, 4, 2), Transform3D(Basis(), f + Vector3(0, 0.015, 0)), Color("f0e6a0"))
+		"chou":
+			var c: Color = [Color("8fbf7a"), Color("6fa582"), Color("7fae92")][stade - 1]
+			var r: float = [0.1, 0.24, 0.4][stade - 1] * h
+			for k in ([4, 7, 9][stade - 1] as int):
+				var an := TAU * k / ([4, 7, 9][stade - 1] as int) + rnd.randf() * 0.2
+				_feuille(st, p, Vector3(cos(an), 0.75 if k % 2 else 0.4, sin(an)).normalized(), r, r * 0.42, c.darkened(0.1 * (k % 2)), 0.25)
+			if stade == 3:
+				_prim(st, _boule(0.17 * h, 8, 5), Transform3D(Basis().scaled(Vector3(1, 0.88, 1)), p + Vector3(0, 0.14, 0)), Color("b4d6a4"), 0.12)
+				for k in 4:
+					var an := TAU * k / 4.0 + 0.4
+					_feuille(st, p + Vector3(cos(an) * 0.1, 0.04, sin(an) * 0.1), Vector3(cos(an) * 0.3, 1.0, sin(an) * 0.3).normalized(), 0.27, 0.12, Color("94c090"), -0.1)
+		_:
+			var c: Color = [Color("8ac060"), Color("5f9a44"), Color("558c3c")][stade - 1]
+			var l: float = [0.09, 0.24, 0.36][stade - 1] * h
+			for k in ([3, 5, 7][stade - 1] as int):
+				var an := TAU * k / ([3, 5, 7][stade - 1] as int) + rnd.randf() * 0.3
+				_feuille(st, p + Vector3(0, 0.06 if stade == 3 else 0.0, 0), Vector3(cos(an) * 0.6, 1.0, sin(an) * 0.6).normalized(), l, l * 0.2, c.lightened(0.07 * (k % 2)), 0.3)
+			if stade == 3:
+				_prim(st, _boule(0.1 * h, 8, 5), Transform3D(Basis().scaled(Vector3(1, 0.8, 1)), p + Vector3(0, 0.025, 0)), Color("b878a8"))
+				_prim(st, _boule(0.092 * h, 8, 4), Transform3D(Basis().scaled(Vector3(1, 0.7, 1)), p + Vector3(0, -0.012, 0)), Color("f0e8dc"))
 
 
 static func materiau() -> StandardMaterial3D:

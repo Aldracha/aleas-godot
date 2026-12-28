@@ -426,7 +426,7 @@ func droits_acquis() -> void:
 	var n := 0
 	for s in sim.structures.values():
 		var cle: String = s.get("proprio", "")
-		if cle in ["", Cadastre.VILLE] or Capitale.est_ville(s) or s.type in ["feu_de_camp", "abri", "ballot"] or Charge.est_vehicule(s) or s.has("ex") or cle.begins_with("robot"):
+		if cle in ["", Cadastre.VILLE] or Capitale.est_ville(s) or s.type in ["feu_de_camp", "abri", "ballot", "fleche"] or Chasse.est_piege(s) or Charge.est_vehicule(s) or s.has("ex") or cle.begins_with("robot"):
 			continue
 		var e := Cadastre.emprise(s)
 		if _couvert(cle, e):

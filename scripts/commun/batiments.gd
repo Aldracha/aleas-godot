@@ -628,6 +628,15 @@ func bloque(depuis: Vector3, vers: Vector2, etage: int) -> bool:
 	return false
 
 
+## Un mur (ou une fenêtre) de cet étage entre ces deux points ?
+func mur_entre(a: Vector2, b: Vector2, etage: int) -> bool:
+	for bat in _proche(a).b:
+		for seg in bat.segments.get(etage, []):
+			if Geometry2D.segment_intersects_segment(a, b, seg[0], seg[1]) != null:
+				return true
+	return false
+
+
 # ================================================================ chemins (villageois : contourner les murs)
 ## La ligne droite de a à b passe-t-elle à l'écart de tous les murs bâtis (avec la largeur d'un personnage) ?
 func segment_libre(a: Vector2, b: Vector2, etage := 0) -> bool:

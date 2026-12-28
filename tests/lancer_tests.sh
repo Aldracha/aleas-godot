@@ -19,6 +19,7 @@ lancer "Attributs, panthéon, skins (GDD v0.3)" "timeout 300 godot --headless re
 lancer "Construction (plans, chantiers, étages)" "timeout 300 godot --headless res://tests/test_construction.tscn" "^CONSTRUCTION"
 lancer "Palier 5 (saisons, météo, température, âge)" "timeout 300 godot --headless res://tests/test_palier5.tscn" "^PALIER5"
 lancer "Animations, postures, gestes (lot 2)" "timeout 300 godot --headless res://tests/test_animations.tscn" "^ANIMATIONS"
+lancer "Chasse, pêche, eau, chutes (lot 6)" "timeout 300 godot --headless res://tests/test_chasse.tscn" "^CHASSE"
 lancer "Poids, sacs, brouettes (lot 5)" "timeout 300 godot --headless res://tests/test_charge.tscn" "^CHARGE"
 lancer "Parcelles et propriété (lot 8)" "timeout 300 godot --headless res://tests/test_parcelles.tscn" "^PARCELLES"
 lancer "Retours de test du 28/12 (lot 1)" "timeout 300 godot --headless res://tests/test_retours.tscn" "^RETOURS"

@@ -125,14 +125,17 @@ func _vivant(id: int) -> Dictionary:
 
 
 ## Cibles possibles : les joueurs (pas les PNJ, pas les robots de test), hors de la capitale.
-func _proie(ici: Vector2, rayon: float) -> Dictionary:
+func _proie(ici: Vector2, rayon: float, discretion := false) -> Dictionary:
 	var meilleur := {}
 	var dmin := rayon
 	for p in sim.joueurs.values():
 		if p.get("pnj", false) or p.robot or int(p.get("etage", 0)) > 0:
 			continue
 		var q := Vector2(p.pos.x, p.pos.z)
+		# on se fait repérer de plus loin en courant, de moins loin immobile ou à genoux
 		var d := q.distance_to(ici)
+		if discretion:
+			d /= {"course": 1.3, "fuite": 1.3, "marche": 1.0, "nage": 0.8}.get(str(p.etat), 0.6) as float
 		if d < dmin and not _en_ville(q):
 			dmin = d
 			meilleur = p
@@ -198,7 +201,7 @@ func _decider(v: Dictionary, b: Dictionary, t: float) -> Dictionary:
 				b.replique = t + 12.0
 				res.chat = ["crier", F.bandit.repliques[randi() % F.bandit.repliques.size()]]
 	if comp == "craintif":
-		var menace := _proie(ici, float(E.get("fuite", 12)))
+		var menace := _proie(ici, float(E.get("fuite", 12)), true)
 		if not menace.is_empty() or t < float(b.fuite_jusqua):
 			if not menace.is_empty():
 				b.fuite_jusqua = t + 3.0
@@ -222,6 +225,18 @@ func _decider(v: Dictionary, b: Dictionary, t: float) -> Dictionary:
 		v.angle = atan2(pc.x - ici.x, pc.y - ici.y)
 		_mordre(v, b, E, cible, t)
 		return res
+	# un piège appâté : la bête s'en approche quand elle se croit seule
+	if v.has("bete"):
+		if t > float(b.get("flair", 0.0)):
+			b.flair = t + 4.0
+			b.piege = int(sim.chasse.attrait(str(b.espece), ici).get("id", -1))
+		var pg: Dictionary = sim.structures.get(int(b.get("piege", -1)), {})
+		if not pg.is_empty() and str(pg.get("appat", "")) != "":
+			var pp := Vector2(float(pg.x), float(pg.z))
+			if ici.distance_to(pp) < 0.9:
+				sim.chasse.prendre(pg, v)
+				return res
+			return _vers(ici, pp, false)
 	# flâner dans son territoire
 	if t > float(b.get("flane_jusqua", 0.0)):
 		b.flane_jusqua = t + randf_range(4.0, 14.0)
@@ -287,7 +302,7 @@ func _mordre(v: Dictionary, b: Dictionary, E: Dictionary, cible: Dictionary, t: 
 
 
 const ARTICLES := {"cerf": "Le cerf", "biche": "La biche", "lapin": "Le lapin", "renard": "Le renard", "sanglier": "Le sanglier",
-	"loup": "Le loup", "ours": "L'ours", "tourbard": "Le Tourbard", "cendrecorne": "Le Cendrecorne", "brumeloup": "Le Brumeloup"}
+	"lievre": "Le lièvre", "belette": "La belette", "blaireau": "Le blaireau", "rat": "Le rat", "raton": "Le raton laveur", "loup": "Le loup", "ours": "L'ours", "tourbard": "Le Tourbard", "cendrecorne": "Le Cendrecorne", "brumeloup": "Le Brumeloup"}
 
 
 static func _nom(v: Dictionary) -> String:
@@ -339,6 +354,13 @@ func attaquer(j: Dictionary, id: int) -> String:
 		sim.user(j, arme)
 	sim.montrer_geste(j, "frappe")
 	j.angle = atan2(v.pos.x - j.pos.x, v.pos.z - j.pos.z)
+	blesser(j, v, deg, "Tu frappes")
+	return ""
+
+
+## Dégâts d'un joueur à une bête ou un brigand (au corps à corps, à l'arc) : elle fuit ou riposte, ou tombe.
+func blesser(j: Dictionary, v: Dictionary, deg: float, verbe: String) -> void:
+	var t: float = sim.temps
 	var b: Dictionary = v.bete if v.has("bete") else v.bandit
 	b.vie = float(b.vie) - deg
 	var E: Dictionary = F.especes.get(b.get("espece", ""), F.bandit)
@@ -352,8 +374,16 @@ func attaquer(j: Dictionary, id: int) -> String:
 	if float(b.vie) <= 0.0:
 		_abattu(j, v, b, E)
 	else:
-		sim._message(j, "Tu frappes %s (−%d)." % [_nom(v).to_lower(), int(deg)], "info")
-	return ""
+		sim._message(j, "%s %s (−%d)." % [verbe, _nom(v).to_lower(), int(deg)], "info")
+
+
+## Enlève une bête du monde (prise au piège) ; elle réapparaîtra plus tard dans son territoire.
+func retirer(v: Dictionary) -> void:
+	morts.append({"quand": sim.temps + float(R().reapparition_s), "def": v.bete.def})
+	sim.joueurs.erase(int(v.id))
+	for autre in sim.joueurs.values():
+		if not autre.robot and not autre.get("pnj", false):
+			sim.reseau.vers(autre.id, "s_evenement", [{"t": "depart", "id": int(v.id)}])
 
 
 func _abattu(j: Dictionary, v: Dictionary, b: Dictionary, E: Dictionary) -> void:
@@ -369,8 +399,8 @@ func _abattu(j: Dictionary, v: Dictionary, b: Dictionary, E: Dictionary) -> void
 		j.bourse = int(j.bourse) + pieces
 		gains.append("%d pièces de bronze" % pieces)
 		sim.journal.emit("%s a mis un brigand hors d'état de nuire" % j.pseudo)
-	var quoi := "Le brigand s'effondre." if v.has("bandit") else "%s est abattu%s." % [_nom(v), "e" if str(v.bete.espece) == "biche" else ""]
-	sim._message(j, "%s Tu récupères : %s." % [quoi, ", ".join(gains)], "info")
+	var quoi := "Le brigand s'effondre." if v.has("bandit") else "%s est abattu%s." % [_nom(v), "e" if str(v.bete.espece) in ["biche", "belette"] else ""]
+	sim._message(j, quoi + (" Tu récupères : %s." % ", ".join(gains) if not gains.is_empty() else ""), "info")
 	var attente: float = float(R().reapparition_bandit_s) if v.has("bandit") else (float(R().reapparition_monstre_s) if E.get("monstre", false) else float(R().reapparition_s))
 	if not b.get("raid", false):
 		morts.append({"quand": sim.temps + attente, "def": b.def})

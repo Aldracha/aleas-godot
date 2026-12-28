@@ -417,6 +417,11 @@ func afficher_evenement(ev: Dictionary) -> void:
 				journal("[color=#c8c8c0]%s[/color]" % _echapper(ev.texte))
 		"refus":
 			toast(ev.texte)
+		"peche":
+			if ev.etat == "lance":
+				toast("Ligne à l'eau… attends que ça morde, puis E.")
+			elif ev.etat == "touche":
+				toast("ÇA MORD ! Appuie sur E !")
 		"identite":
 			journal("[color=#a0d0a0]Tu connais désormais le nom de %s.[/color]" % _echapper(ev.nom))
 		"arrivee":
@@ -568,6 +573,31 @@ func saisie_en_cours() -> bool:
 
 func carte_ouverte() -> bool:
 	return carte.visible
+
+
+## Réticule au centre (arc en main) : il se resserre à mesure qu'on bande l'arc. bande < 0 : caché.
+var _reticule: Control
+var _bande := -1.0
+
+func reticule(bande: float) -> void:
+	if _reticule == null:
+		_reticule = Control.new()
+		_reticule.set_anchors_preset(Control.PRESET_CENTER)
+		_reticule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_reticule.draw.connect(func():
+			if _bande < 0.0:
+				return
+			var e := lerpf(17.0, 5.0, _bande)
+			var c := Color(1, 1, 1, 0.85) if _bande < 1.0 else Color("f0d060")
+			for d in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+				_reticule.draw_line(d * e, d * (e + 7.0), Color(0, 0, 0, 0.5), 4.0)
+				_reticule.draw_line(d * e, d * (e + 7.0), c, 2.0)
+			_reticule.draw_circle(Vector2.ZERO, 1.6, c))
+		_panneau.get_parent().add_child(_reticule)
+		_panneau.get_parent().move_child(_reticule, 0)
+	if bande != _bande:
+		_bande = bande
+		_reticule.queue_redraw()
 
 
 ## Bandeau en haut de l'écran : la parcelle où l'on est (touche P).
@@ -784,7 +814,7 @@ func _remplir_menu() -> void:
 	for t in TOUCHES:
 		_ligne("%s (%s)" % [str(t[1]).capitalize().left(1) + str(t[1]).substr(1), t[0]], [["Ouvrir", func(): basculer(t[2])]])
 	_titre("Commandes")
-	for l in ["ZQSD : marcher · Maj : courir · C : s'asseoir ou se relever", "E : agir sur ce qu'on regarde · G : émotes · M : cartes · P : limites des parcelles",
+	for l in ["ZQSD : marcher · Maj : courir · Espace : sauter · C : s'asseoir ou se relever", "Clic : frapper ce qu'on a devant soi ; avec un arc, maintenir pour bander, relâcher pour tirer", "E : agir sur ce qu'on regarde · G : émotes · M : cartes · P : limites des parcelles",
 			"Entrée : parler (/ch chuchoter, /c crier, /me action, /hj hors jeu)", "Alt (maintenu) : libérer la souris · F3 : performances"]:
 		_ligne(l, [])
 	_titre("")

@@ -49,6 +49,8 @@ var charge := 0.0                 # kg portés, capacité, course possible, véh
 var capacite := 15.0
 var peut_courir := true
 var tire := 0
+var mode := 1                     # déplacement : 0 à pied, 1 on nage aussi, 2 en barque (voir Regles.deplacer)
+var fige_jusqu := 0.0             # pendant une chute, on ne marche pas (horloge locale)
 var facteur_vitesse := 1.0        # Agilité : le serveur envoie le facteur, la prédiction utilise le même
 var attributs: Dictionary = {}
 var reputations := {}             # palier 4 : faction -> valeur
@@ -116,11 +118,13 @@ func recevoir_bienvenue(d: Dictionary) -> void:
 ## Un pas de déplacement local (appelé 20 fois par seconde) ; renvoie l'entrée à envoyer au serveur.
 func pas_local(dir: Vector2, course: bool) -> Array:
 	seq += 1
+	if horloge() < fige_jusqu:
+		dir = Vector2.ZERO
 	if dir.length() > 1.0:
 		dir = dir.normalized()
 	var course_eff: bool = course and jauges.endurance > 0.0 and peut_courir
 	pos_precedente = pos
-	pos = Regles.deplacer(monde, R, pos, dir, course_eff, facteur_vitesse, batiments, etage)
+	pos = Regles.deplacer(monde, R, pos, dir, course_eff, facteur_vitesse, batiments, etage, mode)
 	etage = batiments.etage_apres(Vector2(pos_precedente.x, pos_precedente.z), Vector2(pos.x, pos.z), etage)
 	if dir.length_squared() > 0.01:
 		angle = atan2(dir.x, dir.y)
@@ -154,7 +158,7 @@ func recevoir_instantane(data: PackedFloat32Array) -> void:
 	for e in en_attente:
 		var course_eff: bool = e[2] and endu > 0.0 and peut_courir
 		var p_av := p
-		p = Regles.deplacer(monde, R, p, e[1], course_eff, facteur_vitesse, batiments, e_rejeu)
+		p = Regles.deplacer(monde, R, p, e[1], course_eff, facteur_vitesse, batiments, e_rejeu, mode)
 		e_rejeu = batiments.etage_apres(Vector2(p_av.x, p_av.z), Vector2(p.x, p.z), e_rejeu)
 	var ecart := p.distance_to(pos)
 	if ecart > 0.02 or e_rejeu != etage:
@@ -196,7 +200,7 @@ func position_autre(oid: int) -> Array:
 	var tampon: Array = a.tampon
 	var dernier: Array = tampon[-1]
 	if t >= dernier[0] or tampon.size() == 1:
-		return [_pos_autre(dernier[1], dernier[2], _etage_de(dernier)), dernier[3], dernier[4]]
+		return [_pos_autre(dernier[1], dernier[2], _etage_de(dernier), int(dernier[4])), dernier[3], dernier[4]]
 	for k in range(tampon.size() - 1, 0, -1):
 		var b: Array = tampon[k]
 		var av: Array = tampon[k - 1]
@@ -204,17 +208,17 @@ func position_autre(oid: int) -> Array:
 			var f := clampf((t - av[0]) / maxf(b[0] - av[0], 0.001), 0.0, 1.0)
 			var x := lerpf(av[1], b[1], f)
 			var z := lerpf(av[2], b[2], f)
-			return [_pos_autre(x, z, _etage_de(b)), lerp_angle(av[3], b[3], f), b[4]]
+			return [_pos_autre(x, z, _etage_de(b), int(b[4])), lerp_angle(av[3], b[3], f), b[4]]
 	var premier: Array = tampon[0]
-	return [_pos_autre(premier[1], premier[2], _etage_de(premier)), premier[3], premier[4]]
+	return [_pos_autre(premier[1], premier[2], _etage_de(premier), int(premier[4])), premier[3], premier[4]]
 
 
 static func _etage_de(e: Array) -> int:
 	return int(e[5]) if e.size() > 5 else 0
 
 
-func _pos_autre(x: float, z: float, et: int) -> Vector3:
-	return Regles._poser(monde, x, z, batiments, et)
+func _pos_autre(x: float, z: float, et: int, e := 0) -> Vector3:
+	return Regles._poser(monde, x, z, batiments, et, 2 if e == Gestes.ETATS.rame else 1)
 
 
 func recevoir_perso(d: Dictionary) -> void:
@@ -240,6 +244,7 @@ func recevoir_perso(d: Dictionary) -> void:
 	capacite = float(d.get("capacite", 15.0))
 	peut_courir = bool(d.get("peut_courir", true))
 	tire = int(d.get("tire", 0))
+	mode = int(d.get("mode", 1))
 	attributs = d.get("attributs", attributs)
 	reputations = d.get("reputations", {})
 	foi = d.get("foi", {})
@@ -274,6 +279,11 @@ func recevoir_evenement(ev: Dictionary) -> void:
 		"structure_retiree":
 			structures.erase(int(ev.id))
 			batiments.retirer(int(ev.id))
+		"mode":
+			mode = int(ev.m)
+		"chute":
+			if int(ev.id) == id:
+				fige_jusqu = horloge() + float(ev.duree)
 		"parcelle":
 			cadastre.remplacer(ev.p)
 		"parcelle_retiree":

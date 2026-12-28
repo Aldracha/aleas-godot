@@ -226,6 +226,8 @@ func eclats(pos: Vector3, couleur: Color) -> void:
 static func type_visuel(s: Dictionary) -> String:
 	if s.type == "champ" and str(s.get("culture", "")) != "":
 		return "champ_%d_%s" % [Agriculture.stade(s), s.culture]
+	if Chasse.est_piege(s) and str(s.get("prise", "")) != "":
+		return str(s.type) + "_pris"
 	return s.type
 
 
@@ -238,7 +240,7 @@ func ajouter_structure(s: Dictionary) -> void:
 		if s.has("tireur") or Donnees.charges.vehicules.has(s.type):
 			_structures[id].set_meta("tireur", int(s.get("tireur", 0)))
 			if not s.has("tireur"):
-				_structures[id].position = Vector3(float(s.x), monde.hauteur(float(s.x), float(s.z)), float(s.z))
+				_structures[id].position = Vector3(float(s.x), _y_vehicule(s), float(s.z))
 				_structures[id].rotation = Vector3(0, float(s.angle), 0)
 			return
 		var existant: MeshInstance3D = _structures[id].get_child(0)
@@ -252,7 +254,7 @@ func ajouter_structure(s: Dictionary) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = Formes.mesh(type_visuel(s))
 	n.add_child(mi)
-	n.position = Vector3(float(s.x), float(s.get("y", monde.hauteur(float(s.x), float(s.z)))), float(s.z))
+	n.position = Vector3(float(s.x), _y_vehicule(s) if Donnees.charges.vehicules.has(s.type) else float(s.get("y", monde.hauteur(float(s.x), float(s.z)))), float(s.z))
 	n.rotation.y = float(s.angle)
 	n.set_meta("bat", int(s.get("bat", -1)))
 	n.set_meta("etage", int(s.get("etage", 0)))
@@ -265,6 +267,73 @@ func ajouter_structure(s: Dictionary) -> void:
 				c.visible = not s.get("eteint", false)
 	add_child(n)
 	_structures[id] = n
+
+
+func _y_vehicule(s: Dictionary) -> float:
+	var h := monde.hauteur(float(s.x), float(s.z))
+	return maxf(h + 0.2, monde.niveau_eau) if Donnees.charges.vehicules.get(s.type, {}).get("eau", false) else h
+
+
+## Flèches en vol : [nœud, départ, vitesse, temps écoulé, durée].
+var _fleches: Array = []
+
+
+func tirer_fleche(o: Vector3, v: Vector3, duree: float) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = Formes.mesh("fleche_vol")
+	mi.material_override = Formes.materiau()
+	add_child(mi)
+	mi.position = o
+	_fleches.append([mi, o, v, 0.0, duree])
+
+
+func avancer_fleches(delta: float) -> void:
+	for k in range(_fleches.size() - 1, -1, -1):
+		var f: Array = _fleches[k]
+		f[3] += delta
+		var t: float = f[3]
+		var v: Vector3 = f[2]
+		if t > float(f[4]) + 0.05:
+			f[0].queue_free()
+			_fleches.remove_at(k)
+			continue
+		var g := float(Donnees.chasse.arc.gravite)
+		f[0].position = f[1] + v * t + Vector3(0, -0.5 * g * t * t, 0)
+		var dir := v + Vector3(0, -g * t, 0)
+		if dir.length() > 0.1 and absf(dir.normalized().y) < 0.99:
+			f[0].look_at(f[0].position - dir, Vector3.UP)
+
+
+## Bouchon de la ligne de pêche ; il plonge quand ça mord.
+var _bouchon: MeshInstance3D
+var _bouchon_mord := false
+
+
+func bouchon(x: float, z: float, etat_b: String) -> void:
+	if etat_b == "fin":
+		if _bouchon:
+			_bouchon.visible = false
+		return
+	if _bouchon == null:
+		_bouchon = MeshInstance3D.new()
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		Formes._prim(st, Formes._boule(0.05, 7, 4), Transform3D(), Color("c03828"))
+		Formes._prim(st, Formes._cyl(0.012, 0.012, 0.16, 5), Transform3D(Basis(), Vector3(0, 0.08, 0)), Color("f0ece2"))
+		st.generate_normals()
+		_bouchon.mesh = st.commit()
+		_bouchon.material_override = Formes.materiau()
+		add_child(_bouchon)
+	_bouchon.visible = true
+	_bouchon_mord = etat_b == "touche"
+	if etat_b == "lance":
+		_bouchon.position = Vector3(x, monde.niveau_eau, z)
+
+
+func animer_bouchon() -> void:
+	if _bouchon and _bouchon.visible:
+		var t := Time.get_ticks_msec() / 1000.0
+		_bouchon.position.y = monde.niveau_eau + (sin(t * 22.0) * 0.05 - 0.05 if _bouchon_mord else sin(t * 2.0) * 0.012)
 
 
 ## Brouettes et charrettes tenues par quelqu'un : elles suivent son corps, avec un peu de retard dans les virages.
@@ -281,6 +350,10 @@ func suivre_vehicules(qui: Callable, structures: Dictionary, delta: float) -> vo
 		n.rotation.y = lerp_angle(n.rotation.y, p.rotation.y, 1.0 - exp(-delta * 7.0))
 		var sens := 1.0 if V.ou == "devant" else -1.0
 		var q := p.position + Vector3(sin(n.rotation.y), 0, cos(n.rotation.y)) * float(V.distance) * sens
+		if V.get("eau", false):
+			n.rotation.y = p.rotation.y
+			n.position = Vector3(p.position.x, monde.niveau_eau + sin(Time.get_ticks_msec() / 700.0) * 0.02, p.position.z)
+			continue
 		var h := monde.hauteur(q.x, q.z)
 		q.y = h if absf(h - p.position.y) < 1.5 else p.position.y
 		n.position = q
