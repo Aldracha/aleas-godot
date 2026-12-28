@@ -113,7 +113,7 @@ func dessiner(j: Dictionary, brut: Dictionary) -> String:
 	if Batiments.plan_complexe(P):
 		sim._gagner(j, str(D().architecte.talent))
 	sim.pratiquer(j, "apprendre", 0.5)
-	sim._message(j, "Tu dessines le plan « %s ». Il est dans ton sac : pose-le (Tab > Plans), donne-le ou vends-le." % P.nom, "info")
+	sim._message(j, "Tu dessines le plan « %s ». Il est dans ton sac : pose-le (B > Plans), donne-le ou vends-le." % P.nom, "info")
 	return ""
 
 

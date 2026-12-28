@@ -98,8 +98,49 @@ func _ready() -> void:
 	ok("Tab ouvre le sac", hud.panneau_ouvert() and hud._mode == "sac")
 	await touche("perso")
 	ok("K ouvre le personnage et les talents", hud.panneau_ouvert() and hud._mode == "perso")
+	ok("La fiche montre le personnage en 3D", hud._apercu.visible and hud._apercu.perso != null)
+	var angle: float = hud._apercu._angle
+	var glisser := InputEventMouseButton.new()
+	glisser.button_index = MOUSE_BUTTON_LEFT
+	glisser.pressed = true
+	hud._apercu._gui_input(glisser)
+	var mvt := InputEventMouseMotion.new()
+	mvt.relative = Vector2(100, 0)
+	hud._apercu._gui_input(mvt)
+	ok("…et on le fait tourner à la souris", hud._apercu._angle > angle + 1.0)
 	await touche("menu")
 	ok("Échap ferme le panneau", not hud.panneau_ouvert())
+	await touche("menu")
+	ok("Échap, sans rien d'ouvert : le menu (touches, quitter)", hud._mode == "menu" and _bouton_dans(hud._panneau_liste, "Quitter", "Quitter la vallée") != null)
+	await touche("menu")
+
+	print("\n== Artisanat en arbre (F)")
+	await touche("artisanat")
+	var A3: ArbreCreation = hud.arbre
+	ok("F ouvre l'arbre de création, la souris est libre", A3.visible and hud.ui_ouverte() and hud.panneau_ouvert())
+	A3.famille = "tout"
+	A3.construire()
+	var manquants := ArbreCreation.recettes_artisanat().values().filter(func(r): return not A3._noeuds.has(r.produit.keys()[0]))
+	ok("Toutes les recettes sont dans l'arbre", manquants.is_empty(), str(manquants.size()))
+	var ordre := true
+	for r in ArbreCreation.recettes_artisanat().values():
+		for i in r.ingredients:
+			ordre = ordre and int(A3._prof[i]) < int(A3._prof[r.produit.keys()[0]])
+	ok("Chaque ingrédient est à gauche de ce qu'il sert à faire", ordre)
+	sim.donner_a(j.inventaire, "Item_Res_Fibre", 15)
+	sim.jauges_changees(j) if sim.has_method("jauges_changees") else null
+	A3.choix = "Item_Res_Corde"
+	await attendre(1.2)
+	A3.rafraichir()
+	ok("La corde est fabricable (fibres dans le sac)", A3._fabricable("Item_Res_Corde"), str(etat.inventaire))
+	var cordes := int(etat.inventaire.get("Item_Res_Corde", 0))
+	A3.lancer("corde", 3)
+	await attendre(3.8)
+	ok("Fabriquer à la suite : 3 cordes d'affilée", int(etat.inventaire.get("Item_Res_Corde", 0)) == cordes + 3, str(etat.inventaire))
+	await touche("artisanat")
+	ok("F referme l'arbre", not hud.panneau_ouvert())
+	j.inventaire.erase("Item_Res_Corde")
+	j.inventaire.erase("Item_Res_Fibre")
 
 	print("\n== Chat")
 	hud.ouvrir_chat()
@@ -239,7 +280,7 @@ func _ready() -> void:
 	ok("L'invite propose le poste du village", hud._invite.text.contains("Travailler"), hud._invite.text)
 	await touche("interagir")
 	await attendre(0.2)
-	ok("E ouvre la fabrication de ce poste", hud.panneau_ouvert() and hud._poste == pp.type)
+	ok("E ouvre la fabrication de ce poste", hud.panneau_ouvert() and hud.arbre.visible and hud.arbre.poste == pp.type)
 	hud.fermer_panneau()
 	var autel: Dictionary = Donnees.foi.lieux_sacres.autel_village
 	await teleporter(Vector2(float(autel.x) + 1.8, float(autel.z)))
@@ -292,10 +333,10 @@ func _ready() -> void:
 	hud.fermer_panneau()
 	await teleporter(Vector2(170, 300))
 	await attendre(0.3)
-	await touche("sac")
+	await touche("batir")
 	await attendre(0.2)
 	var poser_plan := _bouton_dans(hud._panneau_liste, "Poser…", "Remise en clayonnage")
-	ok("Tab : la liste des plans propose « Poser… »", poser_plan != null)
+	ok("B : la liste des plans propose « Poser… »", poser_plan != null)
 	if poser_plan:
 		poser_plan.pressed.emit()
 	await attendre(0.3)
@@ -385,9 +426,9 @@ func _ready() -> void:
 		ed.valider()
 		await attendre(0.6)
 	ok("« Dessiner le plan » : l'éditeur se ferme, le plan est dans le sac", jeu.architecte == null and Inventaire.exemplaires(etat.inventaire, "Item_Plan").any(func(e): return e.plan.nom == "Hutte de test"))
-	await touche("sac")
+	await touche("batir")
 	await attendre(0.2)
-	ok("Tab : le plan dessiné se pose comme les autres", _bouton_dans(hud._panneau_liste, "Poser…", "Hutte de test") != null)
+	ok("B : le plan dessiné se pose comme les autres", _bouton_dans(hud._panneau_liste, "Poser…", "Hutte de test") != null)
 	hud.fermer_panneau()
 	# agrandir un bâtiment fini à soi : l'éditeur s'ouvre sur ses modules
 	var mien: Dictionary = {}

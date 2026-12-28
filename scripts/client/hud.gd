@@ -34,12 +34,14 @@ var _dialogue_lignes: Array = []
 var _dialogue_options: Array = []
 var _panneau: PanelContainer
 var _panneau_liste: VBoxContainer
-var _mode := ""                 # "sac", "perso", "commerce", "reserve"
+var _apercu: ApercuPerso          # personnage en 3D, à gauche de la fiche (K)
+var _apercu_skin := ""
+var arbre: ArbreCreation         # artisanat en arbre (F)
+var _mode := ""                 # "sac", "batir", "perso", "menu", "commerce", "reserve"
 var _commerce: Dictionary = {}
 var _reserve_id := -1
 var _branche := "environnement"
 var _onglet_perso := "fiche"     # "fiche" ou "talents"
-var _poste := ""                 # poste de travail ouvert (fabrication filtrée)
 var _perf: Label
 var _emotes: PanelContainer
 var joystick: Joystick
@@ -231,12 +233,25 @@ func _panneaux(racine: Control) -> void:
 	_panneau.size = Vector2(600, 500)
 	_panneau.visible = false
 	racine.add_child(_panneau)
+	var cote := HBoxContainer.new()
+	cote.add_theme_constant_override("separation", 14)
+	_panneau.add_child(cote)
+	_apercu = ApercuPerso.new()
+	_apercu.visible = false
+	cote.add_child(_apercu)
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_panneau.add_child(sc)
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cote.add_child(sc)
 	_panneau_liste = VBoxContainer.new()
 	_panneau_liste.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(_panneau_liste)
+	arbre = ArbreCreation.new(etat)
+	arbre.set_anchors_preset(Control.PRESET_CENTER)
+	arbre.position = Vector2(-530, -330)
+	arbre.visible = false
+	racine.add_child(arbre)
 
 
 ## Roue d'émotes (touche G) : un clic = une émote ; la même émote une 2e fois l'arrête (genou, allongé, bras, danse).
@@ -286,12 +301,12 @@ func _tactile(racine: Control) -> void:
 	racine.add_child(joystick)
 	var boutons := VBoxContainer.new()
 	boutons.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	boutons.position = Vector2(-150, -390)
-	boutons.size = Vector2(130, 370)
+	boutons.position = Vector2(-150, -500)
+	boutons.size = Vector2(130, 480)
 	racine.add_child(boutons)
 	for b in [["Agir", func(): interagir.emit()], ["Courir", func(): Reseau.entree_course = not Reseau.entree_course],
-			["Sac", func(): basculer("sac")], ["Perso", func(): basculer("perso")], ["Parler", ouvrir_chat],
-			["Émotes", basculer_emotes]]:
+			["Sac", func(): basculer("sac")], ["Artisanat", func(): basculer("artisanat")], ["Bâtir", func(): basculer("batir")],
+			["Perso", func(): basculer("perso")], ["Parler", ouvrir_chat], ["Émotes", basculer_emotes]]:
 		var btn := Button.new()
 		btn.text = b[0]
 		btn.custom_minimum_size = Vector2(130, 54)
@@ -343,10 +358,11 @@ func rafraichir_perso() -> void:
 	var parts := []
 	for o in Inventaire.objets(etat.inventaire):
 		parts.append("%s ×%d" % [Donnees.nom_objet(o), etat.inventaire[o]])
-	_invent.text = "   ·   ".join(parts) if not parts.is_empty() else "(sac vide — Tab : sac et construction · K : personnage et talents)"
+	_invent.text = "   ·   ".join(parts) if not parts.is_empty() else "(sac vide — Tab : inventaire · F : artisanat · B : bâtir · K : personnage · Échap : menu)"
 	_bourse.text = "Bourse : %s" % Donnees.monnaie(etat.bourse)
-	if _panneau.visible and _mode in ["sac", "perso", "commerce", "reserve"]:
+	if _panneau.visible and _mode in ["sac", "batir", "perso", "commerce", "reserve"]:
 		_remplir()
+	arbre.rafraichir()
 
 
 func toast(texte: String) -> void:
@@ -416,7 +432,7 @@ static func _echapper(t: String) -> String:
 # ---------------------------------------------------------------- dialogues (avec choix)
 ## Une fenêtre du jeu est ouverte (la souris lui revient, la molette aussi).
 func ui_ouverte() -> bool:
-	return _panneau.visible or _dialogue.visible or _emotes.visible or carte.visible or _chat_saisie.visible
+	return _panneau.visible or arbre.visible or _dialogue.visible or _emotes.visible or carte.visible or _chat_saisie.visible
 
 
 func dialogue_ouvert() -> bool:
@@ -540,17 +556,24 @@ func carte_ouverte() -> bool:
 
 
 func panneau_ouvert() -> bool:
-	return _panneau.visible
+	return _panneau.visible or arbre.visible
 
 
 func fermer_panneau() -> void:
 	_panneau.visible = false
+	arbre.fermer()
 	_mode = ""
-	_poste = ""
 
 
 func basculer(mode: String) -> void:
-	_poste = ""
+	if mode == "artisanat":
+		var ouvert := arbre.visible
+		fermer_panneau()
+		if not ouvert:
+			_mode = "artisanat"
+			arbre.ouvrir()
+		return
+	arbre.fermer()
 	if mode == "mj" and etat.role == "joueur":
 		toast("Le mode MJ est réservé aux maîtres du jeu.")
 		return
@@ -566,12 +589,33 @@ func _ouvrir(mode: String) -> void:
 	_remplir()
 
 
+## La fiche (K) est plus large : le personnage en 3D est à gauche.
+func _cadrer() -> void:
+	var fiche := _mode == "perso" and _onglet_perso == "fiche"
+	_apercu.visible = fiche
+	var taille := Vector2(860, 540) if fiche else Vector2(620, 520)
+	if _panneau.size != taille:
+		_panneau.custom_minimum_size = taille
+		_panneau.size = taille
+		_panneau.position = _panneau.get_parent_area_size() * 0.5 - taille * 0.5
+	if fiche:
+		if _apercu.perso == null or _apercu_skin != _ma_skin():
+			_apercu_skin = _ma_skin()
+			_apercu.montrer(Personnage.creer(_ma_skin(), ""))
+		_apercu.perso.tenir(str(etat.equipement.get("main", {}).get("o", "")))
+
+
 func _remplir() -> void:
 	for c in _panneau_liste.get_children():
 		c.queue_free()
+	_cadrer()
 	match _mode:
 		"sac":
 			_remplir_sac()
+		"batir":
+			_remplir_batir()
+		"menu":
+			_remplir_menu()
 		"perso":
 			_remplir_perso()
 		"commerce":
@@ -642,8 +686,12 @@ func _remplir_sac() -> void:
 	# objets uniques : un par ligne, avec leur qualité et leur usure
 	for e in Inventaire.exemplaires(etat.inventaire):
 		_ligne_exemplaire(e, proche)
-	_remplir_fabrication()
-	_titre("Construire")
+	_ligne("Fabriquer : F · bâtir : B · équiper et se voir : K", []).modulate.a = 0.55
+
+
+## Bâtir (touche B) : postes et abris, puis les plans de bâtiments (chantiers).
+func _remplir_batir() -> void:
+	_titre("Installer")
 	var rk := Donnees.recettes.keys()
 	for r in rk:
 		var rec: Dictionary = Donnees.recettes[r]
@@ -672,6 +720,19 @@ func _remplir_sac() -> void:
 				fermer_panneau()
 				construire.emit("plan:" + pid)]])
 		l.tooltip_text = "Un ouvrier travaille %d h par jour de jeu (1 jour de jeu = 20 minutes)." % roundi(float(Donnees.construction.reglages.fin_journee) - float(Donnees.construction.reglages.debut_journee))
+
+
+## Menu (Échap) : les touches, se reposer, quitter.
+const TOUCHES := [["Tab", "inventaire", "sac"], ["F", "artisanat", "artisanat"], ["B", "bâtir", "batir"], ["K", "personnage, équipement et talents", "perso"]]
+
+func _remplir_menu() -> void:
+	_titre("Menu")
+	for t in TOUCHES:
+		_ligne("%s (%s)" % [str(t[1]).capitalize().left(1) + str(t[1]).substr(1), t[0]], [["Ouvrir", func(): basculer(t[2])]])
+	_titre("Commandes")
+	for l in ["ZQSD : marcher · Maj : courir · C : s'asseoir ou se relever", "E : agir sur ce qu'on regarde · G : émotes · M : cartes",
+			"Entrée : parler (/ch chuchoter, /c crier, /me action, /hj hors jeu)", "Alt (maintenu) : libérer la souris · F3 : performances"]:
+		_ligne(l, [])
 	_titre("")
 	_ligne("Se reposer (l'énergie revient plus vite assis, près d'un feu ou sous un toit)", [["Se lever" if etat.assis else "S'asseoir", func(): Reseau.action("s_asseoir", 0)]])
 	_ligne("Quitter la vallée (retour à l'accueil)", [["Quitter", func(): quitter.emit()]])
@@ -704,40 +765,11 @@ static func _couleur_qualite(q: String) -> Color:
 	return {"grossiere": Color("b8b0a0"), "correcte": Color.WHITE, "bonne": Color("b0e8a0"), "belle": Color("a0c8ff"), "exceptionnelle": Color("f0c860")}.get(q, Color.WHITE)
 
 
-## Recettes « à la main », puis par poste de travail (établi, billot, métier à tisser) ; filtré si un poste est ouvert.
-func _remplir_fabrication() -> void:
-	var rk := Donnees.recettes.keys()
-	var groupes := {"": "Fabriquer à la main ou au feu"}
-	for p in Donnees.atelier.postes:
-		groupes[p] = "%s (ou atelier)" % Donnees.atelier.postes[p].nom
-	for g in groupes:
-		if _poste != "" and g != _poste:
-			continue
-		var pres: bool = g == "" or _poste_a_portee(g)
-		_titre(groupes[g] + ("" if pres or g == "" else " — va à un %s" % Donnees.atelier.postes[g].nom.to_lower()))
-		for r in rk:
-			var rec: Dictionary = Donnees.recettes[r]
-			if rec.has("place") or str(rec.get("poste", "")) != g:
-				continue
-			_ligne_recette(r, rec, ["Fabriquer", func(): Reseau.action("fabriquer", rk.find(r))], pres)
-
-
-func _poste_a_portee(type: String) -> bool:
-	var ici := Vector2(etat.pos.x, etat.pos.z)
-	var portee := float(Donnees.regles.actions.portee_station)
-	for s in etat.structures.values():
-		if (s.type == type or s.type == "atelier") and ici.distance_to(Vector2(float(s.x), float(s.z))) <= portee + float(Donnees.recettes.get(s.type, {}).get("emprise", 1.0)):
-			return true
-	for p in Artisanat.postes_du_village(Donnees.monde):
-		if p.type == type and ici.distance_to(Vector2(p.x, p.z)) <= portee + 0.5:
-			return true
-	return false
-
-
 ## Ouvre la fabrication d'un poste de travail (touche E devant un établi, un billot, un métier à tisser).
 func ouvrir_poste(type: String) -> void:
-	_poste = type
-	_ouvrir("sac")
+	fermer_panneau()
+	_mode = "artisanat"
+	arbre.ouvrir(type)
 
 
 func _ligne_recette(_id: String, rec: Dictionary, bouton: Array, pres := true) -> void:
@@ -1055,3 +1087,7 @@ func _ligne(texte: String, boutons: Array) -> Control:
 
 func basculer_perf() -> void:
 	_perf.visible = not _perf.visible
+
+
+func _ma_skin() -> String:
+	return Reseau._skin if Reseau._skin != "" else "voyageur"

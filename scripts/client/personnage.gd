@@ -554,3 +554,8 @@ func _animer_accessoires() -> void:
 	var rabot := _accessoires.get_node_or_null("rabot") as Node3D
 	if rabot:
 		rabot.position.z = 0.5 + (sin(_t_geste * 3.6) * 0.5 + 0.5) * 0.42
+
+
+## Taille du personnage en mètres (du sol au sommet du crâne).
+func hauteur() -> float:
+	return 32.0 * PX * scale.y
