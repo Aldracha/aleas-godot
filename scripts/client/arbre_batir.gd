@@ -10,7 +10,7 @@ const ONGLETS := [["survie", "Survie"], ["atelier", "Atelier"], ["habitation", "
 	["chasse", "Chasse et pêche"], ["vehicules", "Véhicules"], ["tout", "Tout"]]
 const RANGER := {"feu_de_camp": "survie", "abri": "survie", "etabli": "atelier", "billot": "atelier", "metier_tisser": "atelier", "atelier": "atelier",
 	"reserve": "habitation", "cabane": "habitation", "brouette": "vehicules", "charrette": "vehicules", "carriole": "vehicules", "barque": "vehicules",
-	"collet": "chasse", "cage_piege": "chasse", "enclos": "elevage", "poulailler": "elevage", "champ": "elevage"}
+	"collet": "chasse", "cage_piege": "chasse", "enclos": "elevage", "poulailler": "elevage", "champ": "elevage", "torche_pied": "survie", "brasero": "survie", "lanterne": "habitation", "four_pain": "atelier", "fourneau": "atelier"}
 
 var _plans := {}                   # id -> recette équivalente
 var _vue: SubViewportContainer

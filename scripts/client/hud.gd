@@ -852,7 +852,7 @@ func _remplir_menu() -> void:
 		_panneau_liste.add_child(h)
 	_titre("Commandes")
 	for l in ["ZQSD : marcher · Maj : courir · Espace : sauter · C : s'asseoir ou se relever", "Clic : frapper ce qu'on a devant soi ; avec un arc, maintenir pour bander, relâcher pour tirer", "E : agir sur ce qu'on regarde · G : émotes · M : cartes · P : limites des parcelles",
-			"Entrée : parler (/ch chuchoter, /c crier, /me action, /hj hors jeu)", "Alt (maintenu) : libérer la souris · F3 : performances"]:
+			"Entrée : parler (/ch chuchoter, /c crier, /me action, /hj hors jeu)", "L : allumer ou éteindre sa torche · V : changer de vue · Alt (maintenu) : libérer la souris · F3 : performances"]:
 		_ligne(l, [])
 	_titre("")
 	_ligne("Se reposer (l'énergie revient plus vite assis, près d'un feu ou sous un toit)", [["Se lever" if etat.assis else "S'asseoir", func(): Reseau.action("s_asseoir", 0)]])
@@ -1093,6 +1093,8 @@ func _remplir_reserve() -> void:
 	var a_moi: bool = ev.get("a_moi", false)
 	if etat.structures.get(_reserve_id, {}).get("type", "") == "ballot":
 		_titre("Ballot posé à terre")
+	elif etat.structures.get(_reserve_id, {}).get("type", "") == "corps":
+		_titre("Ce qu'il avait sur lui")
 	else:
 		_titre("%s de %s%s" % [str(Donnees.charges.vehicules.get(etat.structures.get(_reserve_id, {}).get("type", ""), {}).get("nom", "")) if Donnees.charges.vehicules.has(etat.structures.get(_reserve_id, {}).get("type", "")) else "Coffre" if etat.structures.get(_reserve_id, {}).get("type", "") == "coffre" else "Réserve", ev.get("proprio", "?"), "" if a_moi else " — se servir ici, c'est voler"])
 	if float(ev.get("max", 0.0)) > 0.0:
@@ -1105,6 +1107,8 @@ func _remplir_reserve() -> void:
 		var n := int(contenu[o])
 		_ligne("%s ×%d" % [Donnees.nom_objet(o), n], [["Prendre 1", func(): Reseau.action_ext("retirer", [_reserve_id, idx, 1])],
 			["Tout", func(): Reseau.action_ext("retirer", [_reserve_id, idx, n])]])
+	if etat.structures.get(_reserve_id, {}).get("type", "") == "corps":
+		return
 	_titre("Déposer depuis le sac")
 	for o in Inventaire.objets(etat.inventaire):
 		var idx := cles.find(o)

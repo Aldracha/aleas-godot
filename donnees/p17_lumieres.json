@@ -1,0 +1,25 @@
+{
+ "_note": "Lot 1 du 29/12 : torches en main, lumières posées, foyers de cuisson. Les lumières posées s'allument seules à la tombée du jour tant qu'il leur reste des nuits ; recharge : [objet, combien, nuits ajoutées]. Foyers : ils brûlent du bois comme un feu de camp et servent de poste pour cuire. ville : lanternes de la capitale, allumées chaque soir par les gens du prévôt.",
+ "torche": {"minutes": 20, "portee": 8.0},
+ "lumieres": {
+  "torche_pied": {"nom": "Torche sur pied", "nuits_max": 9, "nuits_depart": 3, "recharge": ["Item_Res_Bois", 1, 3], "flamme": [0, 1.62, 0], "portee": 8.0},
+  "lanterne": {"nom": "Lanterne", "nuits_max": 20, "nuits_depart": 5, "recharge": ["Item_Res_Bois", 1, 5], "flamme": [0.32, 1.95, 0], "portee": 7.0},
+  "brasero": {"nom": "Brasero", "nuits_max": 6, "nuits_depart": 2, "recharge": ["Item_Res_Bois", 2, 2], "flamme": [0, 0.95, 0], "portee": 10.0, "chauffe": true}
+ },
+ "foyers": {
+  "four_pain": {"nom": "Four à pain", "bois_s": 600, "max_s": 3600, "flamme": [0, 0.75, 0.5]},
+  "fourneau": {"nom": "Fourneau", "bois_s": 600, "max_s": 3600, "flamme": [0, 0.45, 0.42]}
+ },
+ "objets": {
+  "Item_Out_Torche": {"nom": "Torche", "type": "Outil", "stack": 1, "poids": 0.5, "durabilite": 20, "outil": "torche", "emplacement": "main_g", "description": "Se tient de la main gauche. L : l'allumer ou l'éteindre. Elle brûle vingt minutes ; la pluie et l'eau l'éteignent."}
+ },
+ "recettes": {
+  "torche": {"nom": "Torche", "ingredients": {"Item_Res_Bois": 1, "Item_Res_Fibre": 3}, "produit": {"Item_Out_Torche": 1}, "xp": "travail_du_bois"},
+  "torche_pied": {"nom": "Torche sur pied", "ingredients": {"Item_Res_Bois": 2, "Item_Res_Fibre": 3}, "place": "torche_pied", "emprise": 0.4},
+  "lanterne": {"nom": "Lanterne sur poteau", "ingredients": {"Item_Res_Planche": 2, "Item_Res_Corde": 1, "Item_Res_Toile": 1}, "place": "lanterne", "emprise": 0.4},
+  "brasero": {"nom": "Brasero de pierre", "ingredients": {"Item_Res_Pierre": 6, "Item_Res_Bois": 3}, "place": "brasero", "emprise": 0.6},
+  "four_pain": {"nom": "Four à pain", "ingredients": {"Item_Res_Pierre": 22, "Item_Res_Bois": 4}, "place": "four_pain", "emprise": 1.2, "xp": "taille_de_pierre"},
+  "fourneau": {"nom": "Fourneau", "ingredients": {"Item_Res_Pierre": 14, "Item_Res_Bois": 4}, "place": "fourneau", "emprise": 0.8, "xp": "taille_de_pierre"}
+ },
+ "ville": []
+}

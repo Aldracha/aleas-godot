@@ -133,7 +133,7 @@ func _definir_touches() -> void:
 		"courir": [KEY_SHIFT], "interagir": [KEY_E], "sac": [KEY_TAB, KEY_I], "assis": [KEY_C], "parler": [KEY_ENTER, KEY_KP_ENTER],
 		"tourner_g": [KEY_Q], "tourner_d": [KEY_R], "perf": [KEY_F3], "menu": [KEY_ESCAPE], "perso": [KEY_K],
 		"emotes": [KEY_G], "mj": [KEY_F10], "vue": [KEY_V], "carte": [KEY_SEMICOLON, KEY_M],
-		"artisanat": [KEY_F], "batir": [KEY_B], "parcelles": [KEY_P], "sauter": [KEY_SPACE],
+		"artisanat": [KEY_F], "batir": [KEY_B], "parcelles": [KEY_P], "torche": [KEY_L], "sauter": [KEY_SPACE],
 	}
 	for action in touches:
 		if InputMap.has_action(action):
@@ -171,7 +171,7 @@ func _process(delta: float) -> void:
 	visuel.avancer_fleches(delta)
 	visuel.animer_bouchon()
 	_viser(delta)
-	moi.tenir(str(etat.equipement.get("main", {}).get("o", "")))
+	moi.tenir(str(etat.equipement.get("main", {}).get("o", "")) + ("/" + Lumieres.TORCHE if etat.equipement.get("main_g", {}).get("allume", false) else ""))
 	_poser_sur_lit(moi)
 	# les autres
 	for oid in _autres:
@@ -388,6 +388,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		hud.basculer("batir")
 	elif e.is_action_pressed("parcelles"):
 		hud.toast("Limites des parcelles : vert à toi, jaune à vendre, rouge à quelqu'un, gris à la ville." if parcelles.basculer() else "Limites cachées.")
+	elif e.is_action_pressed("torche"):
+		Reseau.action_ext("torche", [])
 	elif e.is_action_pressed("perso"):
 		hud.basculer("perso")
 	elif e.is_action_pressed("sauter"):
@@ -642,6 +644,13 @@ func _chercher_interaction() -> void:
 			candidats.append([d_s + 0.4, ["examiner", int(s.id), "[E] Le feu de camp%s" % (" (éteint)" if s.get("eteint", false) else "")]])
 		elif s.type == "abri" and s.has("fin_reelle") and d_s < 2.4:
 			candidats.append([d_s + 1.0, ["examiner", int(s.id), "[E] Abri de fortune"]])
+		elif s.type == "corps" and d_s < float(Donnees.depouilles.reglages.portee) and int(s.get("etage", 0)) == etat.etage and not s.has("tireur"):
+			if not s.get("os", false):
+				candidats.append([d_s - 0.2, ["examiner", int(s.id), "[E] %s" % (("Dépecer : " if s.genre == "bete" else "Le corps : ") + str(s.nom).to_lower())]])
+		elif s.type == "tombe" and d_s < 1.8:
+			candidats.append([d_s + 0.4, ["examiner", int(s.id), "[E] Lire la tombe"]])
+		elif (Lumieres.est_lumiere(s) or Lumieres.est_foyer(s)) and d_s < 2.2:
+			candidats.append([d_s + 0.5, ["examiner", int(s.id), "[E] %s%s" % [(Donnees.lumieres.foyers if Lumieres.est_foyer(s) else Donnees.lumieres.lumieres)[s.type].nom, " (froid)" if s.get("eteint", false) else ""]]])
 		elif s.type == "fleche" and d_s < 1.6:
 			candidats.append([d_s + 0.3, ["ramasser_fleche", int(s.id), "[E] Reprendre la flèche"]])
 		elif Elevage.est_enclos(s) and d_s < float(Donnees.elevage.enclos[s.type].rayon) + 1.2:
@@ -1073,6 +1082,19 @@ func _commande_capture(cmd: String) -> void:
 			hud.basculer("batir")
 		"TALENTS":
 			hud.basculer("talents")
+		"CORPS":
+			var sc: Simulation = Reseau.simulation
+			var q: Vector3 = sc.joueurs[etat.id].pos
+			var mal: Array = sc.joueurs.values().filter(func(x): return x.has("bandit"))
+			var betes: Array = sc.joueurs.values().filter(func(x): return x.has("bete") and x.bete.espece in ["cerf", "sanglier"])
+			for k in 2:
+				betes[k].pos = monde.position_3d(q.x - 2.6 + k * 4.4, q.z - 1.6)
+				sc.corps.tomber(betes[k], "bete", "La bête")
+				mal[k].pos = monde.position_3d(q.x - 1.0 + k * 2.2, q.z + 1.6)
+				sc.corps.tomber(mal[k], "humain", "Un brigand", {}, 5)
+				sc.joueurs[etat.id].karma = 0.0
+			sc.donner_a(sc.joueurs[etat.id].inventaire, "Item_Out_Pelle", 1)
+			sc.corps.enterrer(sc.joueurs[etat.id], int(sc.structures.values().filter(func(x): return x.type == "corps" and x.genre == "humain")[1].id))
 		"AVANCE":
 			Input.action_press("avancer")
 		"STOP":

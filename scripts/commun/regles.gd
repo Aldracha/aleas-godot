@@ -123,7 +123,7 @@ static func refus_pose(monde: Monde, structures: Array, ressource_presente: Call
 		return "Trop près des remparts de la capitale."
 	if cad:
 		var ici := cad.en(Vector2(x, z))
-		var libre: bool = rec.place in ["feu_de_camp", "abri", "collet", "cage_piege"] and (ici.is_empty() or ici.proprio == "")
+		var libre: bool = rec.place in ["feu_de_camp", "abri", "collet", "cage_piege", "torche_pied"] and (ici.is_empty() or ici.proprio == "")
 		var refus_p := "" if libre else cad.refus_batir(cle, [x - r, z - r, x + r, z + r])
 		if refus_p != "":
 			return refus_p
@@ -153,7 +153,7 @@ static func refus_pose(monde: Monde, structures: Array, ressource_presente: Call
 	return ""
 
 
-const POSTES_INTERIEUR := ["etabli", "billot", "metier_tisser"]
+const POSTES_INTERIEUR := ["etabli", "billot", "metier_tisser", "torche_pied", "lanterne", "brasero", "four_pain", "fourneau"]
 const BATIMENTS_HABITES := ["cabane", "abri", "atelier"]
 
 

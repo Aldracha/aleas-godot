@@ -2,6 +2,7 @@
  "_note": "Palier 2. Emplacements d'équipement et vêtements/armures. chaleur = °C ressentis en plus (palier 5 : température). protection = réduction des dégâts (combat, palier 6). Les armures de métal viendront avec la forge (palier 4).",
  "emplacements": {
   "main": "En main",
+  "main_g": "Main gauche",
   "tete": "Tête",
   "torse": "Torse",
   "jambes": "Jambes",

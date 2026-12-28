@@ -58,6 +58,7 @@ var _phase := 0.0
 var _action_t := 0.0
 var _bulle_t := 0.0
 var _outil: MeshInstance3D
+var _torche: Node3D             # torche allumée, main gauche
 var objet_tenu := ""
 var bete := false             # animal ou créature (skin « bete_<espèce> ») : modèle à quatre pattes
 var _haut_bete := 1.0
@@ -205,6 +206,7 @@ func _poser_squelette(a: Dictionary) -> void:
 		if _sq:
 			add_child(_sq)
 			_sq.montrer_tete(tete.visible)
+			_sq.appliquer(_pose, _pose[Poses.H])
 	for p in _pieces:
 		(p[0] as Node3D).visible = _sq == null and ((p[0] as Node3D).visible or not p[0] in [_capuche, _veste])
 	if _sq == null:
@@ -483,10 +485,13 @@ func tenir_si_humain(objet: String) -> void:
 
 
 ## Objet tenu dans la main droite (outil équipé) : "" pour rien.
+## « Item_Out_Hache/Item_Out_Torche » : la torche allumée est dans la main gauche.
 func tenir(objet: String) -> void:
 	if objet == objet_tenu:
 		return
 	objet_tenu = objet
+	_tenir_torche(objet.contains("/"))
+	objet = objet.get_slice("/", 0)
 	if _outil:
 		_outil.queue_free()
 		_outil = null
@@ -498,6 +503,39 @@ func tenir(objet: String) -> void:
 	_outil.position = Vector3(0, -5, 1) * PX
 	_outil.rotation = Vector3(PI / 2.0, 0, 0)
 	avant_bras_d.add_child(_outil)
+
+
+func _tenir_torche(oui: bool) -> void:
+	if oui == (_torche != null):
+		return
+	if not oui:
+		_torche.queue_free()
+		_torche = null
+		return
+	_torche = Node3D.new()
+	var mi := MeshInstance3D.new()
+	mi.mesh = Formes.mesh("outil_torche")
+	mi.material_override = Formes.materiau()
+	_torche.add_child(mi)
+	var f := Flamme.creer(float(Donnees.lumieres.torche.portee))
+	f.position = Vector3(0, 0.55, 0)
+	_torche.add_child(f)
+	_torche.position = Vector3(0, -5, 1) * PX
+	avant_bras_g.add_child(_torche)
+
+
+## Le corps d'un mort : couché, puis figé (il ne coûte plus rien à animer).
+func coucher_mort() -> void:
+	if bete:
+		_bete.rotation.z = PI / 2.0
+		_bete.position.y = _haut_bete * 0.16
+		set_process(false)
+		return
+	etat = ETAT_ALLONGE
+	etiquette.visible = false
+	for k in 40:
+		_animer(0.1)
+	set_process(false)
 
 
 func _process(delta: float) -> void:
@@ -551,6 +589,12 @@ func _animer(delta: float) -> void:
 	var c := Poses.cible(e, haut, _phase, t, _t_geste, siege)
 	if e == ETAT_REPOS or e == ETAT_ASSIS:
 		c[Poses.TETE].y += sin(t / 1.7) * 0.15        # il regarde un peu autour de lui
+	if _torche:
+		# le bras gauche lève la torche, l'avant-bras presque droit : la flamme reste au-dessus de la tête et devant
+		if not Gestes.est_geste(e) and e in [ETAT_REPOS, ETAT_MARCHE, ETAT_COURSE, ETAT_FUITE, ETAT_BRAS_CROISES]:
+			c[Poses.BG] = Vector3(-0.95 + c[Poses.BG].x * 0.1, 0, 0.35)
+			c[Poses.CG] = Vector3(-1.15, 0, 0)
+		_torche.global_basis = Basis(Vector3.UP, global_rotation.y).scaled(global_basis.get_scale())      # la torche reste droite
 	if dans_les_yeux and _outil and _outil.visible and e in [ETAT_REPOS, ETAT_MARCHE, ETAT_COURSE] and haut == 0:
 		# première personne : l'outil tenu est levé devant soi, dans le champ de vision
 		c[Poses.BD] = Vector3(-0.95 + c[Poses.BD].x * 0.12, 0, 0.05)

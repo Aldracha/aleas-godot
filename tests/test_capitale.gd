@@ -254,7 +254,12 @@ func _combat() -> void:
 		cerf.pos = j.pos + Vector3(1.5, 0, 0)
 		sim.faune.attaquer(j, int(cerf.id))
 	ok("Le cerf est abattu", not sim.joueurs.has(int(cerf.id)))
-	ok("Butin : viande, cuir, bois de cerf", int(j.inventaire.get("Item_Ali_ViandeCrue", 0)) == 4 and int(j.inventaire.get("Item_Res_Cuir", 0)) == 2 and int(j.inventaire.get("Item_Res_Bois_Cerf", 0)) == 1)
+	var corps_c: Dictionary = sim.structures.values().filter(func(x): return x.type == "corps")[0]
+	sim.donner_a(j.inventaire, "Item_Out_Couteau", 1)
+	j.niveaux["chasse"] = 0.0
+	sim.temps += 1.0
+	sim._action_ext(j, "corps_depecer", [int(corps_c.id)])
+	ok("Dépecé au couteau : viande, cuir, bois de cerf", int(j.inventaire.get("Item_Ali_ViandeCrue", 0)) == 4 and int(j.inventaire.get("Item_Res_Cuir", 0)) == 2 and int(j.inventaire.get("Item_Res_Bois_Cerf", 0)) == 1)
 	ok("Les joueurs sont prévenus de sa disparition", not res.evenements(1, "depart").filter(func(ev): return int(ev.id) == int(cerf.id)).is_empty())
 	var n0 := sim.joueurs.values().filter(func(x): return x.has("bete")).size()
 	sim.temps += float(Donnees.faune.reglages.reapparition_s) + 1.0
@@ -288,7 +293,11 @@ func _brigands() -> void:
 		sim.temps += 1.0
 		b[0].pos = j.pos + Vector3(1.2, 0, 0)
 		sim.faune.attaquer(j, int(b[0].id))
-	ok("Vaincu, il lâche sa bourse", not sim.joueurs.has(int(b[0].id)) and int(j.bourse) > bourse0, "%d -> %d" % [bourse0, int(j.bourse)])
+	var corps_b: Dictionary = sim.structures.values().filter(func(x): return x.type == "corps")[0]
+	ok("Vaincu, il reste à terre avec sa bourse", int(corps_b.bourse) > 0 and int(j.bourse) == bourse0)
+	sim.temps += 1.0
+	sim._action_ext(j, "corps_fouiller", [int(corps_b.id)])
+	ok("On la prend en le fouillant", not sim.joueurs.has(int(b[0].id)) and int(j.bourse) > bourse0, "%d -> %d" % [bourse0, int(j.bourse)])
 	# un garde chasse un brigand qui s'approche de la porte
 	var g: Dictionary = sim.gardes.gardes().filter(func(x): return x.garde.poste == "porte")[0]
 	b[1].pos = g.pos + Vector3(10, 0, 0)

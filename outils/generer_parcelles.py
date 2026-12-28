@@ -140,7 +140,7 @@ def main():
         "ville": {"publics_plans": PUBLICS_PLANS, "maison_prevot": MAISON_PREVOT},
         "prevot": {"nom": "Maître Anselme, le prévôt", "skin": "robot_2", "x": 186.4, "z": 238.8},
         "registre": {"x": 186.6, "z": 236.7},
-        "reserves": [{"nom": "gué", "x": round(x, 1), "z": round(z, 1), "r": 14} for x, z in GUES] + [{"nom": "porte de la capitale", "x": PORTE[0], "z": PORTE[1], "r": 12}]
+        "reserves": [{"nom": "gué", "x": round(x, 1), "z": round(z, 1), "r": 14} for x, z in GUES] + [{"nom": "porte de la capitale", "x": PORTE[0], "z": PORTE[1], "r": 12}, {"nom": "cimetière", "x": 246, "z": 304, "r": 11}]
         + [{"nom": "camp de brigands", "x": c["x"], "z": c["z"], "r": c["rayon"]} for c in faune["camps"]],
         "lots": lots,
         "objets": {

@@ -324,6 +324,8 @@ func frapper(garde: Dictionary, v: Dictionary) -> void:
 	if float(v.bandit.vie) <= 0.0:
 		if not v.bandit.get("raid", false):
 			morts.append({"quand": t + float(R().reapparition_bandit_s), "def": v.bandit.def})
+		var bourse: Array = F.bandit.bourse
+		sim.corps.tomber(v, "humain", "Un brigand", _contenu(F.bandit.get("butin", {})), randi_range(int(bourse[0]), int(bourse[1])))
 		sim.joueurs.erase(int(v.id))
 		for autre in sim.joueurs.values():
 			if not autre.robot and not autre.get("pnj", false):
@@ -386,21 +388,25 @@ func retirer(v: Dictionary) -> void:
 			sim.reseau.vers(autre.id, "s_evenement", [{"t": "depart", "id": int(v.id)}])
 
 
+## Butin d'un brigand, prêt à être fouillé.
+static func _contenu(butin: Dictionary) -> Dictionary:
+	var c := {}
+	for o in butin:
+		if int(butin[o]) > 0:
+			c[o] = int(butin[o])
+	return c
+
+
+## La bête ou le brigand tombe : son corps reste, à dépecer ou à fouiller (p16_corps.gd).
 func _abattu(j: Dictionary, v: Dictionary, b: Dictionary, E: Dictionary) -> void:
-	var gains := []
-	for o in E.get("butin", {}):
-		var n: int = int(E.butin[o])
-		if n > 0:
-			sim.donner_a(j.inventaire, o, n)
-			gains.append("%d %s" % [n, Donnees.nom_objet(o).to_lower()])
 	if v.has("bandit"):
 		var bourse: Array = F.bandit.bourse
-		var pieces := randi_range(int(bourse[0]), int(bourse[1]))
-		j.bourse = int(j.bourse) + pieces
-		gains.append("%d pièces de bronze" % pieces)
+		sim.corps.tomber(v, "humain", "Un brigand", _contenu(E.get("butin", {})), randi_range(int(bourse[0]), int(bourse[1])))
 		sim.journal.emit("%s a mis un brigand hors d'état de nuire" % j.pseudo)
-	var quoi := "Le brigand s'effondre." if v.has("bandit") else "%s est abattu%s." % [_nom(v), "e" if str(v.bete.espece) in ["biche", "belette"] else ""]
-	sim._message(j, quoi + (" Tu récupères : %s." % ", ".join(gains) if not gains.is_empty() else ""), "info")
+		sim._message(j, "Le brigand s'effondre. E : le fouiller, ou l'enterrer.", "info")
+	else:
+		sim.corps.tomber(v, "bete", _nom(v))
+		sim._message(j, "%s est abattu%s. E : dépecer, avec un couteau de préférence." % [_nom(v), "e" if str(v.bete.espece) in ["biche", "belette"] else ""], "info")
 	var attente: float = float(R().reapparition_bandit_s) if v.has("bandit") else (float(R().reapparition_monstre_s) if E.get("monstre", false) else float(R().reapparition_s))
 	if not b.get("raid", false):
 		morts.append({"quand": sim.temps + attente, "def": b.def})

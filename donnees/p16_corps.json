@@ -1,0 +1,12 @@
+{
+ "_note": "Lot 1 du 29/12 : dépouilles (dépecer, fouiller, enterrer) et cimetière. Durées en heures réelles ; bete_h et humain_h : au bout de ce temps, le corps disparaît de lui-même. sans_couteau : part du butin quand on dépèce avec autre chose qu'un couteau.",
+ "reglages": {"bete_h": 2, "humain_h": 24, "restes_min": 10, "corps_max": 40, "portee": 2.4, "sans_couteau": 0.5, "chance_chasse": 0.006,
+  "prime_cimetiere": 10, "karma_enterrer": 2, "karma_cimetiere": 4, "reputation_cimetiere": 1, "tombe_jours": 30, "tombes_max": 80},
+ "cimetiere": {"nom": "Cimetière des Veilleurs", "x": 246, "z": 304, "r": 8.5, "rang": 2.4},
+ "objets": {
+  "Item_Out_Pelle": {"nom": "Pelle", "type": "Outil", "stack": 1, "poids": 1.6, "durabilite": 120, "outil": "pelle", "emplacement": "main", "force": 1.5, "description": "Pour enterrer les morts. Le fossoyeur en vit."}
+ },
+ "recettes": {
+  "pelle": {"nom": "Pelle", "ingredients": {"Item_Res_Bois": 3, "Item_Res_Pierre": 1, "Item_Res_Corde": 1}, "produit": {"Item_Out_Pelle": 1}, "xp": "travail_du_bois"}
+ }
+}

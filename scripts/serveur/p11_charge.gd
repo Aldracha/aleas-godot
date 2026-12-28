@@ -126,7 +126,7 @@ func maj(j: Dictionary) -> void:
 	if not tr.is_empty():
 		var V: Dictionary = Donnees.charges.vehicules[tr.type]
 		var att := j.has("attele")          # une bête de trait soulage
-		j.vitesse_charge *= lerpf(maxf(float(V.vitesse_vide), 0.95 if att else 0.0), maxf(float(V.vitesse_pleine), 0.7 if att else 0.0), clampf(poids(tr.contenu) / float(V.capacite), 0.0, 1.0))
+		j.vitesse_charge *= lerpf(maxf(float(V.vitesse_vide), 0.95 if att else 0.0), maxf(float(V.vitesse_pleine), 0.7 if att else 0.0), clampf(poids(tr.contenu) / maxf(1.0, float(V.capacite)), 0.0, 1.0))
 
 
 func vitesse(j: Dictionary) -> float:
@@ -158,6 +158,8 @@ func contenance(s: Dictionary) -> float:
 
 
 func refus_deposer(s: Dictionary, objet: String, n: int) -> String:
+	if s.type == "corps":
+		return "On ne dépose rien sur un mort."
 	var c := contenance(s)
 	if c <= 0.0:
 		return ""
@@ -283,7 +285,7 @@ func chaque_seconde() -> void:
 			s.angle = j.angle
 			continue
 		if int(j.get("etage", 0)) != 0:
-			lacher_vehicule(j, "Elle ne monte pas les marches : tu la laisses en bas.")
+			lacher_vehicule(j, "Le corps ne passe pas les marches." if s.type == "corps" else "Elle ne monte pas les marches : tu la laisses en bas.")
 		elif sim.monde.profondeur_eau(j.pos.x, j.pos.z) > 0.7:
 			lacher_vehicule(j, "L'eau est trop profonde : tu lâches les poignées.")
 		elif j.assis or j.emote == "allonge":

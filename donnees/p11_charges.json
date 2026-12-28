@@ -18,6 +18,14 @@
   "abri": 0
  },
  "vehicules": {
+  "corps": {
+   "nom": "Corps",
+   "capacite": 0,
+   "vitesse_vide": 0.5,
+   "vitesse_pleine": 0.5,
+   "ou": "derriere",
+   "distance": 1.0
+  },
   "brouette": {
    "nom": "Brouette",
    "capacite": 80,

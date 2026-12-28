@@ -85,6 +85,7 @@ func mort_de_vieillesse(v: Dictionary) -> void:
 	var d: Dictionary = v.vill
 	var ancien_nom: String = v.pseudo
 	var maitre := sim.joueur_par_cle(d.maitre)
+	sim.corps.tomber(v, "humain", ancien_nom)
 	if d.recrute and not maitre.is_empty():
 		sim._message(maitre, "%s s'est éteint paisiblement, à %d ans. Le foyer est en deuil." % [ancien_nom, int(sim.vie.age(v))], "voix")
 	d.recrute = false

@@ -17,7 +17,9 @@ var _souches: MultiMeshInstance3D
 var _baies: MultiMeshInstance3D
 var _index := {}              # id de ressource -> [type, index d'instance, Transform3D]
 var _structures := {}         # id -> Node3D
-var _feux: Array[OmniLight3D] = []
+var _structures_lum := {}          # id -> Flamme (torches sur pied, lanternes, foyers)
+var _flammes_ville: Array = []
+var _nuit_ville := -1
 var ombres := true
 # palier 5 : saison et météo
 var _assets: Resource
@@ -236,6 +238,8 @@ func ajouter_structure(s: Dictionary) -> void:
 	if Batiments.est_batiment(s):
 		_ajouter_batiment(s)
 		return
+	if _structures.has(id) and s.type == "corps" and bool(s.get("os", false)) != bool(_structures[id].get_meta("os", false)):
+		retirer_structure(id)               # dépecé : le modèle change
 	if _structures.has(id):
 		if s.has("tireur") or Donnees.charges.vehicules.has(s.type):
 			_structures[id].set_meta("tireur", int(s.get("tireur", 0)))
@@ -247,8 +251,12 @@ func ajouter_structure(s: Dictionary) -> void:
 		existant.mesh = Formes.mesh(type_visuel(s))
 		if s.type == "feu_de_camp":
 			for c in _structures[id].get_children():
-				if c is OmniLight3D or c is CPUParticles3D:
+				if c is Flamme or c is CPUParticles3D:
 					c.visible = not s.get("eteint", false)
+		_allumer(s, _structures[id])
+		return
+	if s.type == "corps":
+		_ajouter_corps(s)
 		return
 	var n := Node3D.new()
 	var mi := MeshInstance3D.new()
@@ -263,10 +271,48 @@ func ajouter_structure(s: Dictionary) -> void:
 	if s.type == "feu_de_camp":
 		_ajouter_feu(n)
 		for c in n.get_children():
-			if c is OmniLight3D or c is CPUParticles3D:
+			if c is Flamme or c is CPUParticles3D:
 				c.visible = not s.get("eteint", false)
 	add_child(n)
 	_structures[id] = n
+	_allumer(s, n)
+
+
+## Lumières posées et foyers : une flamme, visible quand ça brûle.
+func _allumer(s: Dictionary, n: Node3D) -> void:
+	var foyer := Lumieres.est_foyer(s)
+	if not foyer and not Lumieres.est_lumiere(s):
+		return
+	var L: Dictionary = Donnees.lumieres.foyers[s.type] if foyer else Donnees.lumieres.lumieres[s.type]
+	var fl := n.get_node_or_null("flamme") as Flamme
+	if fl == null:
+		fl = Flamme.creer(float(L.get("portee", 6.0)), 0.75 if s.type == "lanterne" else (1.5 if foyer or s.type == "brasero" else 1.0))
+		fl.name = "flamme"
+		fl.position = Vector3(float(L.flamme[0]), float(L.flamme[1]), float(L.flamme[2]))
+		fl.s_entend = foyer or s.type == "brasero"
+		n.add_child(fl)
+	fl.visible = not s.get("eteint", false) if foyer else bool(s.get("allume", false))
+
+
+## Un mort : le même modèle que de son vivant, couché, immobile. Dépecé, il ne reste que des os.
+func _ajouter_corps(s: Dictionary) -> void:
+	var n := Node3D.new()
+	if s.get("os", false):
+		var mi := MeshInstance3D.new()
+		mi.mesh = Formes.mesh("os_au_sol")
+		mi.material_override = Formes.materiau()
+		n.add_child(mi)
+	else:
+		var p := Personnage.creer(str(s.skin), "")
+		n.add_child(p)
+		p.coucher_mort()
+	n.position = Vector3(float(s.x), float(s.y), float(s.z))
+	n.rotation.y = float(s.angle)
+	n.set_meta("bat", -1)
+	n.set_meta("etage", int(s.get("etage", 0)))
+	n.set_meta("os", s.get("os", false))
+	add_child(n)
+	_structures[int(s.id)] = n
 
 
 func _y_vehicule(s: Dictionary) -> float:
@@ -469,18 +515,14 @@ func retirer_structure(id: int) -> void:
 
 ## Où brûlent les feux (pour les entendre).
 func lieux_feux() -> Array:
-	return _feux.filter(func(f): return is_instance_valid(f) and f.is_inside_tree()).map(func(f): return f.global_position)
+	return Flamme.toutes.filter(func(f): return f.s_entend and f.is_visible_in_tree()).map(func(f): return f.global_position)
 
 
 func _ajouter_feu(n: Node3D) -> void:
-	var l := OmniLight3D.new()
-	l.light_color = Color(1.0, 0.62, 0.3)
-	l.omni_range = 9.0
-	l.light_energy = 1.6
-	l.position = Vector3(0, 0.8, 0)
-	l.shadow_enabled = false
+	var l := Flamme.creer(9.0, 1.0, false)
+	l.position = Vector3(0, 0.55, 0)
+	l.s_entend = true
 	n.add_child(l)
-	_feux.append(l)
 	var f := CPUParticles3D.new()
 	f.amount = 24
 	f.lifetime = 0.9
@@ -508,6 +550,43 @@ func _ajouter_feu(n: Node3D) -> void:
 	n.add_child(f)
 
 
+## Le cimetière, hors des murs : muret bas, entrée tournée vers la ville, une grande stèle au fond.
+func _cimetiere() -> void:
+	if Donnees.depouilles.is_empty():
+		return
+	var C: Dictionary = Donnees.depouilles.cimetiere
+	var c := Vector2(float(C.x), float(C.z))
+	var r := float(C.r)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var vers := (Capitale.centre() - c).angle()
+	var n := 26
+	for k in n:
+		var a := vers + TAU * (k + 0.5) / n
+		if absf(angle_difference(a, vers)) < 0.17:
+			continue
+		var p := c + Vector2.from_angle(a) * r
+		var h := monde.hauteur(p.x, p.y)
+		var pan := r * TAU / n * 1.04
+		Formes._prim(st, Formes._boite(Vector3(pan, 0.75, 0.34)), Transform3D(Basis(Vector3.UP, -a + PI / 2), Vector3(p.x, h + 0.28, p.y)), Color("857f74").lerp(Color("9a9488"), float(k % 3) / 2.0), 0.05)
+		Formes._prim(st, Formes._boite(Vector3(pan, 0.1, 0.44)), Transform3D(Basis(Vector3.UP, -a + PI / 2), Vector3(p.x, h + 0.7, p.y)), Color("a8a294"), 0.02)
+	for sg in [-1.0, 1.0]:
+		var q := c + Vector2.from_angle(vers + 0.21 * sg) * r
+		Formes._prim(st, Formes._boite(Vector3(0.45, 1.7, 0.45)), Transform3D(Basis(Vector3.UP, -vers), Vector3(q.x, monde.hauteur(q.x, q.y) + 0.8, q.y)), Color("8f897d"), 0.03)
+		Formes._prim(st, Formes._cyl(0.0, 0.36, 0.35, 4), Transform3D(Basis(Vector3.UP, -vers + PI / 4), Vector3(q.x, monde.hauteur(q.x, q.y) + 1.82, q.y)), Color("6f6a60"))
+	var fond := c + Vector2.from_angle(vers + PI) * (r - 1.2)
+	var hf := monde.hauteur(fond.x, fond.y)
+	Formes._prim(st, Formes._boite(Vector3(1.5, 0.35, 0.9)), Transform3D(Basis(Vector3.UP, -vers + PI / 2), Vector3(fond.x, hf + 0.15, fond.y)), Color("7d776c"), 0.03)
+	Formes._prim(st, Formes._boite(Vector3(0.95, 2.1, 0.3)), Transform3D(Basis(Vector3.UP, -vers + PI / 2), Vector3(fond.x, hf + 1.3, fond.y)), Color("9a9488"), 0.03)
+	Formes._prim(st, Formes._cyl(0.47, 0.47, 0.3, 12), Transform3D(Basis(Vector3.UP, -vers + PI / 2) * Basis(Vector3.RIGHT, PI / 2), Vector3(fond.x, hf + 2.35, fond.y)), Color("9a9488"))
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "Cimetiere"
+	mi.mesh = st.commit()
+	mi.material_override = Formes.materiau()
+	add_child(mi)
+
+
 # ================================================================ village-base (décor)
 func _village() -> void:
 	var v := monde.point("village")
@@ -522,6 +601,20 @@ func _village() -> void:
 		mc.cull_mode = BaseMaterial3D.CULL_DISABLED
 		cap.material_override = mc
 		add_child(cap)
+		for q in Flamme.lanternes_ville(monde):
+			var lan := MeshInstance3D.new()
+			lan.mesh = Formes.mesh("lanterne")
+			lan.material_override = Formes.materiau()
+			lan.position = monde.position_3d(q.x, q.y)
+			lan.rotation.y = atan2(-(Capitale.centre().y - q.y), Capitale.centre().x - q.x)      # le bras vers la rue
+			add_child(lan)
+			var fv := Flamme.creer(8.5, 0.75)
+			var pos_f: Array = Donnees.lumieres.lumieres.lanterne.flamme
+			fv.position = Vector3(float(pos_f[0]), float(pos_f[1]), float(pos_f[2]))
+			fv.visible = false
+			lan.add_child(fv)
+			_flammes_ville.append(fv)
+	_cimetiere()
 	var pnj: Dictionary = Donnees.village.pnj
 	for qui in ["marchande", "intendant"]:
 		var pq := monde.point(qui)
@@ -678,9 +771,14 @@ func regler_heure(heure: float, lever := 6.0, coucher := 18.0) -> void:
 			_eclair_t = randf_range(4.0, 14.0)
 		if _eclair_t > randf_range(0.0, 1.0) and _eclair_t < 0.25 + randf() * 0.1:
 			environnement.ambient_light_energy = 2.5
-	var scintille := 1.4 + sin(Time.get_ticks_msec() / 90.0) * 0.15 + sin(Time.get_ticks_msec() / 37.0) * 0.1
-	for f in _feux:
-		f.light_energy = scintille * lerpf(2.2, 1.0, jour)
+	var cam := get_viewport().get_camera_3d()
+	Flamme.gerer(cam.global_position if cam else Vector3.ZERO, jour, get_process_delta_time())
+	# les lanternes de la ville s'allument au coucher du soleil
+	var nuit := int(Lumieres.il_fait_nuit(heure, {"lever": lever, "coucher": coucher}))
+	if nuit != _nuit_ville:
+		_nuit_ville = nuit
+		for f in _flammes_ville:
+			f.visible = nuit == 1
 
 
 # ================================================================ saisons et météo (palier 5)

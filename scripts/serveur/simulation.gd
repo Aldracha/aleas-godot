@@ -39,6 +39,8 @@ var charge: Charge            # poids d'inventaire, ballots, brouettes et charre
 var eau: Eau                  # nager, ramer, pêcher, sauter et tomber (lot 6)
 var chasse: Chasse            # arc, flèches et pièges (lot 6)
 var elevage: Elevage          # bêtes de ferme, enclos, montures et attelages (lot 7)
+var corps: Depouilles         # corps à dépecer, fouiller, enterrer (29/12)
+var lumieres: Lumieres        # torches, lanternes, foyers (29/12)
 var allure: Allure            # apparence composée : tenue portée, corpulence, âge, barbière (lot 4)
 var prevot: Prevot            # parcelles, ventes, impôts, registre, usages des bâtiments (lot 8)
 var batiments := Batiments.new()   # murs et planchers bâtis (collisions, hauteurs, étages)
@@ -98,6 +100,8 @@ func _init(p_reseau: Node, p_chemin_sauvegarde := "") -> void:
 	chasse = Chasse.new(self)
 	elevage = Elevage.new(self)
 	allure = Allure.new(self)
+	corps = Depouilles.new(self)
+	lumieres = Lumieres.new(self)
 	prevot = Prevot.new(self)
 	_charger()
 	# capitale : enceinte (murs, chemin de ronde, porte) et bâtiments de la ville (jamais sauvegardés)
@@ -153,6 +157,8 @@ func tick() -> void:
 		charge.chaque_seconde()
 		chasse.chaque_seconde()
 		elevage.chaque_seconde()
+		corps.chaque_seconde()
+		lumieres.chaque_seconde()
 		_climat_seconde()
 	if _tick % int(R.tick_serveur / R.instantanes_par_seconde) == 0:
 		_envoyer_instantanes()
@@ -446,7 +452,7 @@ func _jauges(j: Dictionary, dt: float) -> void:
 	elif j.emote == "allonge":
 		repos *= float(g.get("multiplicateur_repos_couche", 4.0)) * (1.5 if j.get("au_lit", false) else 1.0)
 	if _tick % 20 == 0:
-		j["_pres_feu"] = _structure_proche(j.pos, "feu_de_camp", 6.0) >= 0 or j.pos.distance_to(monde.position_3d(monde.point("feu_village").x, monde.point("feu_village").y)) < 6.0
+		j["_pres_feu"] = lumieres.feu_proche(j.pos, 6.0) or j.pos.distance_to(monde.position_3d(monde.point("feu_village").x, monde.point("feu_village").y)) < 6.0
 		j["_pres_abri"] = _structure_proche(j.pos, "abri", 4.0) >= 0 or _structure_proche(j.pos, "cabane", 5.0) >= 0 \
 			or batiments.dedans(j.pos.x, j.pos.z).get("type", "") == "batiment"
 	if j.get("_pres_feu", false):
@@ -699,7 +705,7 @@ func _fabriquer(j: Dictionary, id_recette: String) -> void:
 		return _refus(j, "Il te faut le talent « %s » (touche K)." % Donnees.nom_talent(rec.talent))
 	if not _a_ingredients(j, rec):
 		return _refus(j, "Il te manque : %s." % _liste_objets(rec.ingredients))
-	if rec.has("station") and _structure_proche(j.pos, rec.station, R.actions.portee_station) < 0 \
+	if rec.has("station") and (_structure_proche(j.pos, rec.station, R.actions.portee_station) < 0 if rec.station != "feu_de_camp" else not lumieres.feu_proche(j.pos, float(R.actions.portee_station) + 0.6)) \
 			and not (rec.station == "feu_de_camp" and Vector2(j.pos.x, j.pos.z).distance_to(monde.point("feu_village")) < R.actions.portee_station):
 		return _refus(j, "Il faut être près d'un %s." % Donnees.recettes[rec.station].nom.to_lower())
 	if rec.has("poste") and not artisanat.poste_proche(j.pos, rec.poste):
@@ -773,6 +779,7 @@ func _construire(j: Dictionary, id_recette: String, x: float, z: float, angle: f
 		agriculture.preparer(s)
 	if Charge.est_vehicule(s) or Elevage.est_enclos(s):
 		s.contenu = {}
+	lumieres.poser(s)
 	pratiquer(j, "construire")
 	structures[prochaine_structure] = s
 	prochaine_structure += 1
@@ -844,6 +851,12 @@ func _agir_structure(j: Dictionary, type: String, s: Dictionary) -> String:
 				courrier.dialogue(j, s)
 			elif s.type == "feu_de_camp":
 				feu_dialogue(j, s)
+			elif Depouilles.est_corps(s):
+				corps.dialogue(j, s)
+			elif s.type == "tombe":
+				corps.lire_tombe(j, s)
+			elif Lumieres.est_lumiere(s) or Lumieres.est_foyer(s):
+				lumieres.dialogue(j, s)
 			elif s.type == "comptoir":
 				prevot.logis.ouvrir_comptoir(j, s)
 			elif Charge.est_vehicule(s):
@@ -1045,6 +1058,24 @@ func _action_ext(j: Dictionary, type: String, a: Array) -> void:
 			if not _args(a, [TYPE_INT]):
 				return
 			erreur = courrier.lire(j, a[0])
+		"torche":
+			erreur = lumieres.basculer(j)
+		"corps_depecer", "corps_fouiller", "corps_enterrer", "corps_trainer", "lum_recharger", "lum_demonter":
+			if not _args(a, [TYPE_INT]):
+				return
+			match type:
+				"corps_depecer":
+					erreur = corps.depecer(j, a[0])
+				"corps_fouiller":
+					erreur = corps.fouiller(j, a[0])
+				"corps_enterrer":
+					erreur = corps.enterrer(j, a[0])
+				"corps_trainer":
+					erreur = corps.trainer(j, a[0])
+				"lum_recharger":
+					erreur = lumieres.recharger(j, a[0])
+				"lum_demonter":
+					erreur = lumieres.demonter(j, a[0])
 		"feu_bois", "feu_disperser":
 			if a.is_empty() or typeof(a[0]) != TYPE_INT:
 				return
@@ -1442,9 +1473,10 @@ func equiper(j: Dictionary, uid: int) -> String:
 		return "Cela ne s'équipe pas."
 	retirer_exemplaire(j.inventaire, uid)
 	if j.equipement.has(place):
+		j.equipement[place].erase("allume")
 		ajouter_exemplaire(j.inventaire, j.equipement[place])
 	j.equipement[place] = e
-	if place == "main":
+	if place in ["main", "main_g"]:
 		_signaler_apparence(j)
 	else:
 		allure.maj(j)
@@ -1454,9 +1486,10 @@ func equiper(j: Dictionary, uid: int) -> String:
 func desequiper(j: Dictionary, place: String) -> String:
 	if not j.equipement.has(place):
 		return "Rien à retirer."
+	j.equipement[place].erase("allume")
 	ajouter_exemplaire(j.inventaire, j.equipement[place])
 	j.equipement.erase(place)
-	if place == "main":
+	if place in ["main", "main_g"]:
 		_signaler_apparence(j)
 	else:
 		allure.maj(j)
@@ -1465,7 +1498,7 @@ func desequiper(j: Dictionary, place: String) -> String:
 
 func objet_en_main(j: Dictionary) -> String:
 	var e: Dictionary = j.get("equipement", {}).get("main", {})
-	return "" if e.is_empty() else str(e.o)
+	return ("" if e.is_empty() else str(e.o)) + ("/" + Lumieres.TORCHE if Lumieres.torche_allumee(j) else "")
 
 
 func _signaler_apparence(j: Dictionary) -> void:
@@ -1515,7 +1548,7 @@ func user(j: Dictionary, e: Dictionary, n := 1.0) -> bool:
 			place = p
 	if place != "":
 		j.equipement.erase(place)
-		if place == "main":
+		if place in ["main", "main_g"]:
 			_signaler_apparence(j)
 		else:
 			allure.maj(j)
