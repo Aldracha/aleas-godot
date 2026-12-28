@@ -11,6 +11,7 @@ extends RefCounted
 const DIRS := [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)]
 const ANGLE_C := [0.0, -PI / 2.0, PI, PI / 2.0]      # rotation d'un module « case » orienté vers c (repère du plan)
 
+var passant := "*"            # clé de celui qui se déplace (portes fermées à clé) ; « * » : passe partout (PNJ)
 var _liste := {}          # id -> {s, theta, segments: {n: [[a, b]]}, sols: {n: {Vector2i: true}}, rayon}
 ## Rampes : escaliers qu'on monte en marchant (escaliers des bâtiments, des tours, des remparts). Un rectangle
 ## {centre, axe (vers le haut), long, larg, y0, y1, e0 (étage du bas), e1 (étage du haut), id}. Sur la rampe on est
@@ -160,7 +161,7 @@ static func releve_terrain(monde: Monde, s: Dictionary) -> Array:
 ## Peut-on poser ce plan ici ? "" si oui. Partagé par le client (fantôme vert / rouge) et le serveur (qui tranche).
 ## `plan` : l'identifiant d'un plan tout fait, ou le plan lui-même (Dictionary : w, d, modules), ou {} si inconnu.
 static func refus_plan(monde: Monde, structures: Array, ressource_presente: Callable, pos_joueur: Vector3,
-		plan: Variant, x: float, z: float, r: int, ignorer := -1) -> String:
+		plan: Variant, x: float, z: float, r: int, ignorer := -1, cad: Cadastre = null, cle := "") -> String:
 	var P: Dictionary = plan if typeof(plan) == TYPE_DICTIONARY else Donnees.construction.plans.get(str(plan), {})
 	if P.is_empty():
 		return "Plan inconnu."
@@ -173,6 +174,10 @@ static func refus_plan(monde: Monde, structures: Array, ressource_presente: Call
 		return "Le village appartient à tous : construis en dehors."
 	if not Donnees.capitale.is_empty() and Vector2(x, z).distance_to(Capitale.centre()) < float(Donnees.capitale.rayon) + 10.0 + ray:
 		return "Trop près des remparts de la capitale : laisse un fossé libre (10 m)."
+	if cad:
+		var refus_p := cad.refus_batir(cle, Cadastre.emprise(s))
+		if refus_p != "":
+			return refus_p
 	var t := releve_terrain(monde, s)
 	if not t[2]:
 		return "Le sol est trop humide ici."
@@ -203,6 +208,14 @@ static func _rectangles_proches(a: Dictionary, b: Dictionary) -> bool:
 				var p := vers_monde(s[0], u * float(s[0].w) * c, v * float(s[0].d) * c)
 				if distance(s[1], p.x, p.y) < 0.4:
 					return true
+	return false
+
+
+## Au pied ou au milieu d'un escalier ou d'une échelle de cet étage (on n'y pose rien) ?
+static func sur_passage(s: Dictionary, x: float, z: float, n := 0) -> bool:
+	for m in s.get("modules", []):
+		if int(m.n) == n and def(m.t).get("famille", "") == "acces" and bati(m) and centre_case(s, int(m.i), int(m.j)).distance_to(Vector2(x, z)) < 1.3:
+			return true
 	return false
 
 
@@ -464,6 +477,7 @@ func maj(s: Dictionary) -> void:
 		return
 	var segs := {}
 	var sols := {}
+	var portes_b := {}
 	rampes = rampes.filter(func(r): return r.id != id)
 	for m in s.modules:
 		if not bati(m):
@@ -487,13 +501,16 @@ func maj(s: Dictionary) -> void:
 				# la porte laisse un passage de 1 m au milieu du mur
 				segs[n].append([a, a.lerp(z, 0.25)])
 				segs[n].append([a.lerp(z, 0.75), z])
+				if not portes_b.has(n):
+					portes_b[n] = []
+				portes_b[n].append([a.lerp(z, 0.25), a.lerp(z, 0.75)])
 			else:
 				segs[n].append([a, z])
 		elif dm.get("famille", "") in ["sol", "acces"]:
 			if not sols.has(n):
 				sols[n] = {}
 			sols[n][Vector2i(int(m.i), int(m.j))] = true
-	_liste[id] = {"s": s, "segments": segs, "sols": sols, "rayon": rayon(s)}
+	_liste[id] = {"s": s, "segments": segs, "sols": sols, "portes": portes_b, "rayon": rayon(s)}
 
 
 func retirer(id: int) -> void:
@@ -585,7 +602,12 @@ func bloque(depuis: Vector3, vers: Vector2, etage: int) -> bool:
 			if dvf < rj and dvf < p.distance_to(Geometry2D.get_closest_point_to_segment(p, seg[0], seg[1])):
 				return true
 	if e2 != etage:
-		return false               # on change d'étage par une rampe : le haut (ou le bas) est un sol
+		# on change d'étage par une rampe : le haut (ou le bas) est un sol ; un étage fermé à clé reste fermé
+		if e2 > etage:
+			var chez := dedans(vers.x, vers.y)
+			if not chez.is_empty() and not Cadastre.peut_entrer(chez, e2, passant):
+				return true
+		return false
 	for b in _proche(p).b:
 		var s: Dictionary = b.s
 		if p.distance_to(Vector2(float(s.x), float(s.z))) > b.rayon + 2.0:
@@ -596,8 +618,22 @@ func bloque(depuis: Vector3, vers: Vector2, etage: int) -> bool:
 			var dv := vers.distance_to(Geometry2D.get_closest_point_to_segment(vers, seg[0], seg[1]))
 			if dv < rj and dv < p.distance_to(Geometry2D.get_closest_point_to_segment(p, seg[0], seg[1])):
 				return true
+		if not s.get("ferme", {}).is_empty() and not Cadastre.peut_entrer(s, etage, passant) and distance(s, p.x, p.y) > 0.01:
+			# porte fermée à clé : on n'entre pas (mais on peut toujours sortir)
+			for pt in b.portes.get(etage, []):
+				if Geometry2D.segment_intersects_segment(p, vers, pt[0], pt[1]) != null or vers.distance_to(Geometry2D.get_closest_point_to_segment(vers, pt[0], pt[1])) < rj:
+					return true
 	if etage > 0 and is_nan(hauteur(vers.x, vers.y, etage)):
 		return true            # à l'étage, on ne marche que sur les planchers (rampes et chemins de ronde compris)
+	return false
+
+
+## Un mur (ou une fenêtre) de cet étage entre ces deux points ?
+func mur_entre(a: Vector2, b: Vector2, etage: int) -> bool:
+	for bat in _proche(a).b:
+		for seg in bat.segments.get(etage, []):
+			if Geometry2D.segment_intersects_segment(a, b, seg[0], seg[1]) != null:
+				return true
 	return false
 
 

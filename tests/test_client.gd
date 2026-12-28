@@ -63,6 +63,8 @@ func _ready() -> void:
 	await attendre(0.5)
 	hud = jeu.hud
 	var j: Dictionary = sim.joueurs[etat.id]
+	sim.prevot.cad.obligatoire = false        # ce test bâtit où il veut (les parcelles : à la fin, et test_parcelles)
+	etat.cadastre.obligatoire = false
 	ok("Au départ : première personne (imposée par le serveur)", jeu.vue_fp and jeu.vue_imposee())
 	hud.basculer("sac")
 	await attendre(0.1)
@@ -266,7 +268,7 @@ func _ready() -> void:
 	var textes := _textes(hud._panneau_liste)
 	ok("La fiche montre les 7 attributs (GDD v0.3)", textes.contains("Attributs — total") and textes.contains("Force ") and textes.contains("Intellect "), textes.left(200))
 	ok("…avec une barre de progression par attribut", hud._panneau_liste.find_children("*", "ProgressBar", true, false).size() >= 7)
-	ok("Le client connaît son facteur de vitesse (Agilité)", etat.facteur_vitesse > 0.9 and etat.facteur_vitesse < 1.2, str(etat.facteur_vitesse))
+	ok("Le client connaît son facteur de vitesse (Agilité)", absf(etat.facteur_vitesse - sim.charge.vitesse(sim.joueurs[etat.id])) < 0.05 and etat.facteur_vitesse < 1.2, "%.3f (charge %.0f kg)" % [etat.facteur_vitesse, etat.charge])
 	if equiper:
 		equiper.pressed.emit()
 	await attendre(0.7)
@@ -396,6 +398,9 @@ func _ready() -> void:
 			ok("…et le toit se réaffiche (on regarde par ses yeux)", jeu.visuel._structures[int(sc.id)].get_node("toit").visible)
 			jeu.basculer_vue(false)
 
+	await _parcelles()
+	await _barbiere()
+
 	print("\n== Éditeur de plans : table d'architecte, agrandir")
 	var A: Dictionary = Donnees.construction.architecte
 	var moi_a: Dictionary = sim.joueurs[etat.id]
@@ -486,6 +491,97 @@ func _textes(n: Node) -> String:
 	for c in n.find_children("*", "Label", true, false):
 		t += (c as Label).text + "\n"
 	return t
+
+
+## Lot 8 : panneau, limites (P), registre, achat, menu de la porte, arpentage.
+## Lot 4 : le miroir (/mj miroir), puis la barbière ; le personnage à l'écran suit.
+func _barbiere() -> void:
+	var j: Dictionary = sim.joueurs[etat.id]
+	hud.fermer_panneau()
+	sim.allure.miroir(j)
+	await attendre(0.3)
+	var ed: EditeurApparence = hud._panneau_liste.find_children("*", "EditeurApparence", true, false)[0] if hud._mode == "barbier" and not hud._panneau_liste.find_children("*", "EditeurApparence", true, false).is_empty() else null
+	ok("Miroir : toute l'apparence se règle", ed != null and ed._lignes.size() == EditeurApparence.TOUT.size() and hud._apercu.visible)
+	if ed == null:
+		return
+	ed._mettre("sexe", "f")
+	ed._mettre("taille", 150)
+	ed._mettre("cheveux", 5)
+	ok("L'aperçu suit chaque réglage", hud._apercu.perso.skin == ed.code() and absf(hud._apercu.perso.hauteur() - 1.5) < 0.01)
+	_bouton_dans(hud._panneau_liste, "Valider", "Gratuit").pressed.emit()
+	await attendre(0.4)
+	ok("Validé : mon personnage a changé", j.apparence.taille == 150 and jeu.moi.skin == j.skin and etat.skin == j.skin and absf(jeu.moi.hauteur() - 1.5) < 0.01, jeu.moi.skin)
+	var B: Dictionary = Donnees.apparence.barbier
+	await teleporter(Vector2(float(B.x) + 1.0, float(B.z) + 0.6))
+	ok("Invite devant la barbière", jeu._interaction.size() == 3 and str(jeu._interaction[1]) == "barbiere", str(jeu._interaction))
+	j.bourse = 40
+	Reseau.action_ext("app_ouvrir", [])
+	await attendre(0.4)
+	ed = hud._panneau_liste.find_children("*", "EditeurApparence", true, false)[0]
+	ok("Chez elle, seulement la coupe, la couleur et les sourcils", ed._lignes.size() == 4 and not ed._barbe.visible)
+	ed._mettre("cheveux", 11)
+	ok("Le prix s'affiche", _textes(hud._panneau_liste).contains("Prix : 6 bronze"))
+	_bouton_dans(hud._panneau_liste, "Valider", "Prix").pressed.emit()
+	await attendre(0.4)
+	ok("Coiffée et payée", j.apparence.cheveux == 11 and int(j.bourse) == 34 and jeu.moi.skin == j.skin)
+
+
+func _parcelles() -> void:
+	print("\n== Parcelles : panneau, registre, maison, arpentage")
+	var j: Dictionary = sim.joueurs[etat.id]
+	var bourse := int(j.bourse)
+	j.bourse = 100000
+	j.etage = 0
+	var p: Dictionary = etat.cadastre.parcelles.values().filter(func(x): return x.zone == "faubourg" and x.statut == "a_vendre")[0]
+	await teleporter(Cadastre.panneau(p) + Vector2(0.8, 0.8))
+	await attendre(0.5)
+	jeu._chercher_interaction()
+	ok("Devant le panneau : E propose la parcelle", not jeu._interaction.is_empty() and jeu._interaction[0] == "cadastre" and jeu._interaction[1][1] == p.id, str(jeu._interaction))
+	await touche("interagir")
+	await attendre(0.3)
+	ok("Le détail de la parcelle s'ouvre", hud.panneau_ouvert() and hud._mode == "parcelle")
+	_bouton_dans(hud._panneau_liste, "Acheter", "Acheter :").pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var b := _bouton_dans(hud._panneau_liste, "Confirmer ?", "Acheter :")
+	ok("Acheter demande confirmation", b != null)
+	if b:
+		b.pressed.emit()
+	await attendre(0.5)
+	ok("La parcelle est à moi, le client le sait", etat.cadastre.parcelles[p.id].proprio == etat.cle)
+	hud.fermer_panneau()
+	await teleporter(Cadastre.centre(p))
+	await touche("parcelles")
+	await attendre(0.6)
+	ok("P : limites au sol et bandeau", jeu.parcelles.limites and hud._bandeau.text.contains(p.id), hud._bandeau.text)
+	await touche("parcelles")
+	etat.cadastre.obligatoire = true
+	var ici := Vector2(etat.pos.x, etat.pos.z)
+	ok("L'aperçu refuse hors de sa parcelle", etat.cadastre.refus_batir(etat.cle, [ici.x + 60, ici.y, ici.x + 62, ici.y + 2]) != "")
+	etat.cadastre.obligatoire = false
+	var v: Dictionary = etat.cadastre.parcelles.values().filter(func(x): return x.has("bat") and x.statut == "a_vendre" and str(Donnees.capitale.batiments[int(x.bat)].plan) == "ville_maison_brique")[0]
+	var s: Dictionary = sim.prevot.batiment_ville(sim.prevot.cad.parcelles[v.id])
+	await teleporter(Vector2(float(s.x), float(s.z)))
+	Reseau.action_ext("cad_acheter", [v.id])
+	await attendre(0.4)
+	Reseau.action_ext("cad_batiment", [int(s.id)])
+	await attendre(0.4)
+	ok("Menu du bâtiment : usages par étage", hud._mode == "batiment" and _bouton_dans(hud._panneau_liste, "Échoppe", "") != null)
+	Reseau.action_ext("cad_usage", [int(s.id), 0, "echoppe"])
+	await attendre(1.0)
+	ok("L'usage choisi revient au client", Cadastre.usage(etat.structures[int(s.id)], 0) == "echoppe")
+	hud.fermer_panneau()
+	jeu.ouvrir_arpenteur()
+	await attendre(0.2)
+	ok("L'arpentage s'ouvre et bloque la marche", jeu.arpenteur != null and jeu._outil_ouvert())
+	jeu.arpenteur._centre = Vector2(300, 300)
+	jeu.arpenteur._debut = Vector2(290, 290)
+	jeu.arpenteur._relacher(Vector2(306.4, 303.2), false)
+	ok("Un tracé suit la grille de 2 m", jeu.arpenteur._trace == [[290.0, 290.0, 306.0, 304.0]], str(jeu.arpenteur._trace))
+	jeu.arpenteur.fermer()
+	await attendre(0.1)
+	ok("Il se ferme", jeu.arpenteur == null)
+	j.bourse = bourse
 
 
 func _molette(haut: bool) -> InputEventMouseButton:

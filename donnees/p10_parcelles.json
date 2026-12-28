@@ -1,0 +1,1108 @@
+{
+ "_note": "Fichier généré par outils/generer_parcelles.py : modifier le script, pas ce fichier. Prix en pièces de bronze ; loyer, impôt : part du prix, par saison ; taxe_m2 : par saison et par m² de plancher, selon l'usage.",
+ "reglages": {
+  "obligatoire": true,
+  "pas": 2.0,
+  "ville": {
+   "nom": "Ville",
+   "prix_m2": 8,
+   "marge": 1.0
+  },
+  "faubourg": {
+   "nom": "Faubourgs",
+   "prix_m2": 3,
+   "cote_min": 10,
+   "cote_max": 24,
+   "surface_max": 576
+  },
+  "campagne": {
+   "nom": "Campagne",
+   "prix_m2": 1,
+   "cote_min": 20,
+   "cote_max": 60,
+   "surface_max": 3600
+  },
+  "abords_remparts": 10,
+  "faubourg_jusqu_a": 120,
+  "bonus_eau": 0.25,
+  "malus_pente": -0.25,
+  "facteur_batiment": 1.5,
+  "prix_defaut": {
+   "Item_Res_Poutre": 8
+  },
+  "loyer": 0.05,
+  "impot": 0.01,
+  "taxe_vente": 0.05,
+  "rachat_ville": 0.5,
+  "saisons_impayees_max": 2,
+  "prix_prevot": [
+   -0.2,
+   0.5
+  ],
+  "marge_acquis": 4.0,
+  "part_pnj": 0.05,
+  "abri_jours_reels": 3.0,
+  "portee_borne": 1.8,
+  "portee_panneau": 2.2,
+  "portee_affichage": 70,
+  "vol_recolte_karma": -1
+ },
+ "usages": {
+  "habitation": {
+   "nom": "Habitation",
+   "min_m2": 9,
+   "taxe_m2": 0.1,
+   "effet": "On y dort et on y loge des villageois."
+  },
+  "echoppe": {
+   "nom": "Échoppe",
+   "min_m2": 8,
+   "taxe_m2": 0.3,
+   "effet": "On y pose un comptoir : ta marchandise se vend même en ton absence."
+  },
+  "atelier": {
+   "nom": "Atelier",
+   "min_m2": 12,
+   "taxe_m2": 0.2,
+   "effet": "Les objets qu'on y fabrique sont de meilleure qualité.",
+   "bonus_niveau": 8
+  },
+  "entrepot": {
+   "nom": "Entrepôt",
+   "min_m2": 8,
+   "taxe_m2": 0.15,
+   "effet": "Les coffres y contiennent deux fois plus.",
+   "facteur_coffre": 2.0
+  }
+ },
+ "ville": {
+  "publics_plans": [
+   "ville_chapelle",
+   "ville_corps_de_garde",
+   "ville_taverne"
+  ],
+  "maison_prevot": 6
+ },
+ "prevot": {
+  "nom": "Maître Anselme, le prévôt",
+  "skin": "robot_2",
+  "x": 186.4,
+  "z": 238.8
+ },
+ "registre": {
+  "x": 186.6,
+  "z": 236.7
+ },
+ "reserves": [
+  {
+   "nom": "gué",
+   "x": 280.2,
+   "z": 262.0,
+   "r": 14
+  },
+  {
+   "nom": "gué",
+   "x": 339.8,
+   "z": 118.0,
+   "r": 14
+  },
+  {
+   "nom": "porte de la capitale",
+   "x": 250.7,
+   "z": 250.0,
+   "r": 12
+  },
+  {
+   "nom": "camp de brigands",
+   "x": 114,
+   "z": 330,
+   "r": 24
+  },
+  {
+   "nom": "camp de brigands",
+   "x": 186,
+   "z": 126,
+   "r": 24
+  }
+ ],
+ "lots": [
+  {
+   "id": "F01",
+   "zone": "faubourg",
+   "rects": [
+    [
+     252,
+     130,
+     262,
+     142
+    ]
+   ],
+   "prix": 360
+  },
+  {
+   "id": "F02",
+   "zone": "faubourg",
+   "rects": [
+    [
+     236,
+     180,
+     248,
+     192
+    ]
+   ],
+   "prix": 432
+  },
+  {
+   "id": "F03",
+   "zone": "faubourg",
+   "rects": [
+    [
+     252,
+     146,
+     270,
+     162
+    ]
+   ],
+   "prix": 864
+  },
+  {
+   "id": "F04",
+   "zone": "faubourg",
+   "rects": [
+    [
+     266,
+     130,
+     284,
+     142
+    ]
+   ],
+   "prix": 648
+  },
+  {
+   "id": "F05",
+   "zone": "faubourg",
+   "rects": [
+    [
+     252,
+     166,
+     264,
+     176
+    ]
+   ],
+   "prix": 360
+  },
+  {
+   "id": "F06",
+   "zone": "faubourg",
+   "rects": [
+    [
+     274,
+     146,
+     286,
+     162
+    ]
+   ],
+   "prix": 576
+  },
+  {
+   "id": "F07",
+   "zone": "faubourg",
+   "rects": [
+    [
+     252,
+     180,
+     276,
+     192
+    ]
+   ],
+   "prix": 864
+  },
+  {
+   "id": "F08",
+   "zone": "faubourg",
+   "rects": [
+    [
+     268,
+     166,
+     292,
+     176
+    ]
+   ],
+   "prix": 720
+  },
+  {
+   "id": "F09",
+   "zone": "faubourg",
+   "rects": [
+    [
+     290,
+     146,
+     314,
+     162
+    ]
+   ],
+   "prix": 1152
+  },
+  {
+   "id": "F10",
+   "zone": "faubourg",
+   "rects": [
+    [
+     252,
+     196,
+     268,
+     212
+    ]
+   ],
+   "prix": 768
+  },
+  {
+   "id": "F11",
+   "zone": "faubourg",
+   "rects": [
+    [
+     296,
+     166,
+     312,
+     176
+    ]
+   ],
+   "prix": 600
+  },
+  {
+   "id": "F12",
+   "zone": "faubourg",
+   "rects": [
+    [
+     280,
+     180,
+     296,
+     192
+    ]
+   ],
+   "prix": 720
+  },
+  {
+   "id": "F13",
+   "zone": "faubourg",
+   "rects": [
+    [
+     326,
+     196,
+     338,
+     212
+    ]
+   ],
+   "prix": 720
+  },
+  {
+   "id": "F14",
+   "zone": "faubourg",
+   "rects": [
+    [
+     306,
+     216,
+     318,
+     226
+    ]
+   ],
+   "prix": 360
+  },
+  {
+   "id": "F15",
+   "zone": "faubourg",
+   "rects": [
+    [
+     322,
+     216,
+     346,
+     226
+    ]
+   ],
+   "prix": 720
+  },
+  {
+   "id": "F16",
+   "zone": "faubourg",
+   "rects": [
+    [
+     304,
+     230,
+     328,
+     242
+    ]
+   ],
+   "prix": 864
+  },
+  {
+   "id": "F17",
+   "zone": "faubourg",
+   "rects": [
+    [
+     332,
+     230,
+     348,
+     242
+    ]
+   ],
+   "prix": 576
+  },
+  {
+   "id": "F18",
+   "zone": "faubourg",
+   "rects": [
+    [
+     318,
+     246,
+     334,
+     262
+    ]
+   ],
+   "prix": 768
+  },
+  {
+   "id": "F19",
+   "zone": "faubourg",
+   "rects": [
+    [
+     334,
+     266,
+     344,
+     276
+    ]
+   ],
+   "prix": 300
+  },
+  {
+   "id": "F20",
+   "zone": "faubourg",
+   "rects": [
+    [
+     316,
+     266,
+     330,
+     276
+    ]
+   ],
+   "prix": 420
+  },
+  {
+   "id": "F21",
+   "zone": "faubourg",
+   "rects": [
+    [
+     296,
+     266,
+     312,
+     276
+    ]
+   ],
+   "prix": 600
+  },
+  {
+   "id": "F22",
+   "zone": "faubourg",
+   "rects": [
+    [
+     332,
+     280,
+     350,
+     292
+    ]
+   ],
+   "prix": 648
+  },
+  {
+   "id": "F23",
+   "zone": "faubourg",
+   "rects": [
+    [
+     318,
+     280,
+     328,
+     292
+    ]
+   ],
+   "prix": 360
+  },
+  {
+   "id": "F24",
+   "zone": "faubourg",
+   "rects": [
+    [
+     300,
+     280,
+     314,
+     292
+    ]
+   ],
+   "prix": 504
+  },
+  {
+   "id": "F25",
+   "zone": "faubourg",
+   "rects": [
+    [
+     326,
+     296,
+     338,
+     312
+    ]
+   ],
+   "prix": 576
+  },
+  {
+   "id": "F26",
+   "zone": "faubourg",
+   "rects": [
+    [
+     304,
+     296,
+     322,
+     312
+    ]
+   ],
+   "prix": 864
+  },
+  {
+   "id": "F27",
+   "zone": "faubourg",
+   "rects": [
+    [
+     306,
+     316,
+     318,
+     326
+    ]
+   ],
+   "prix": 360
+  },
+  {
+   "id": "F28",
+   "zone": "faubourg",
+   "rects": [
+    [
+     304,
+     330,
+     328,
+     342
+    ]
+   ],
+   "prix": 864
+  },
+  {
+   "id": "F29",
+   "zone": "faubourg",
+   "rects": [
+    [
+     284,
+     316,
+     302,
+     326
+    ]
+   ],
+   "prix": 675
+  },
+  {
+   "id": "F30",
+   "zone": "faubourg",
+   "rects": [
+    [
+     288,
+     330,
+     300,
+     342
+    ]
+   ],
+   "prix": 432
+  },
+  {
+   "id": "F31",
+   "zone": "faubourg",
+   "rects": [
+    [
+     290,
+     346,
+     314,
+     362
+    ]
+   ],
+   "prix": 1152
+  },
+  {
+   "id": "F32",
+   "zone": "faubourg",
+   "rects": [
+    [
+     274,
+     346,
+     286,
+     362
+    ]
+   ],
+   "prix": 576
+  },
+  {
+   "id": "F33",
+   "zone": "faubourg",
+   "rects": [
+    [
+     232,
+     316,
+     248,
+     326
+    ]
+   ],
+   "prix": 480
+  },
+  {
+   "id": "F34",
+   "zone": "faubourg",
+   "rects": [
+    [
+     220,
+     346,
+     234,
+     362
+    ]
+   ],
+   "prix": 672
+  },
+  {
+   "id": "F35",
+   "zone": "faubourg",
+   "rects": [
+    [
+     214,
+     330,
+     230,
+     342
+    ]
+   ],
+   "prix": 576
+  },
+  {
+   "id": "F36",
+   "zone": "faubourg",
+   "rects": [
+    [
+     204,
+     316,
+     228,
+     326
+    ]
+   ],
+   "prix": 720
+  },
+  {
+   "id": "F37",
+   "zone": "faubourg",
+   "rects": [
+    [
+     214,
+     380,
+     232,
+     392
+    ]
+   ],
+   "prix": 648
+  },
+  {
+   "id": "F38",
+   "zone": "faubourg",
+   "rects": [
+    [
+     216,
+     366,
+     226,
+     376
+    ]
+   ],
+   "prix": 300
+  },
+  {
+   "id": "F39",
+   "zone": "faubourg",
+   "rects": [
+    [
+     200,
+     346,
+     216,
+     362
+    ]
+   ],
+   "prix": 768
+  },
+  {
+   "id": "F40",
+   "zone": "faubourg",
+   "rects": [
+    [
+     198,
+     366,
+     212,
+     376
+    ]
+   ],
+   "prix": 420
+  },
+  {
+   "id": "F41",
+   "zone": "faubourg",
+   "rects": [
+    [
+     200,
+     380,
+     210,
+     392
+    ]
+   ],
+   "prix": 360
+  },
+  {
+   "id": "F42",
+   "zone": "faubourg",
+   "rects": [
+    [
+     186,
+     330,
+     210,
+     342
+    ]
+   ],
+   "prix": 864
+  },
+  {
+   "id": "F43",
+   "zone": "faubourg",
+   "rects": [
+    [
+     182,
+     380,
+     196,
+     392
+    ]
+   ],
+   "prix": 504
+  },
+  {
+   "id": "F44",
+   "zone": "faubourg",
+   "rects": [
+    [
+     188,
+     316,
+     200,
+     326
+    ]
+   ],
+   "prix": 360
+  },
+  {
+   "id": "F45",
+   "zone": "faubourg",
+   "rects": [
+    [
+     178,
+     366,
+     194,
+     376
+    ]
+   ],
+   "prix": 480
+  },
+  {
+   "id": "F46",
+   "zone": "faubourg",
+   "rects": [
+    [
+     172,
+     346,
+     196,
+     362
+    ]
+   ],
+   "prix": 1152
+  },
+  {
+   "id": "F47",
+   "zone": "faubourg",
+   "rects": [
+    [
+     170,
+     330,
+     182,
+     342
+    ]
+   ],
+   "prix": 432
+  },
+  {
+   "id": "F48",
+   "zone": "faubourg",
+   "rects": [
+    [
+     156,
+     346,
+     168,
+     362
+    ]
+   ],
+   "prix": 576
+  },
+  {
+   "id": "C01",
+   "zone": "campagne",
+   "rects": [
+    [
+     100,
+     50,
+     120,
+     70
+    ]
+   ],
+   "prix": 300
+  },
+  {
+   "id": "C02",
+   "zone": "campagne",
+   "rects": [
+    [
+     130,
+     50,
+     166,
+     70
+    ]
+   ],
+   "prix": 540
+  },
+  {
+   "id": "C03",
+   "zone": "campagne",
+   "rects": [
+    [
+     176,
+     50,
+     204,
+     70
+    ]
+   ],
+   "prix": 420
+  },
+  {
+   "id": "C04",
+   "zone": "campagne",
+   "rects": [
+    [
+     214,
+     50,
+     246,
+     70
+    ]
+   ],
+   "prix": 480
+  },
+  {
+   "id": "C05",
+   "zone": "campagne",
+   "rects": [
+    [
+     256,
+     16,
+     288,
+     40
+    ]
+   ],
+   "prix": 576
+  },
+  {
+   "id": "C06",
+   "zone": "campagne",
+   "rects": [
+    [
+     256,
+     50,
+     280,
+     70
+    ]
+   ],
+   "prix": 480
+  },
+  {
+   "id": "C07",
+   "zone": "campagne",
+   "rects": [
+    [
+     340,
+     50,
+     360,
+     70
+    ]
+   ],
+   "prix": 400
+  },
+  {
+   "id": "C08",
+   "zone": "campagne",
+   "rects": [
+    [
+     382,
+     16,
+     402,
+     40
+    ]
+   ],
+   "prix": 360
+  },
+  {
+   "id": "C09",
+   "zone": "campagne",
+   "rects": [
+    [
+     370,
+     50,
+     406,
+     70
+    ]
+   ],
+   "prix": 720
+  },
+  {
+   "id": "C10",
+   "zone": "campagne",
+   "rects": [
+    [
+     370,
+     118,
+     402,
+     142
+    ]
+   ],
+   "prix": 768
+  },
+  {
+   "id": "C11",
+   "zone": "campagne",
+   "rects": [
+    [
+     412,
+     118,
+     436,
+     142
+    ]
+   ],
+   "prix": 576
+  },
+  {
+   "id": "C12",
+   "zone": "campagne",
+   "rects": [
+    [
+     382,
+     152,
+     406,
+     172
+    ]
+   ],
+   "prix": 480
+  },
+  {
+   "id": "C13",
+   "zone": "campagne",
+   "rects": [
+    [
+     466,
+     152,
+     486,
+     172
+    ]
+   ],
+   "prix": 300
+  },
+  {
+   "id": "C14",
+   "zone": "campagne",
+   "rects": [
+    [
+     458,
+     220,
+     486,
+     244
+    ]
+   ],
+   "prix": 504
+  },
+  {
+   "id": "C15",
+   "zone": "campagne",
+   "rects": [
+    [
+     454,
+     254,
+     486,
+     274
+    ]
+   ],
+   "prix": 480
+  },
+  {
+   "id": "C16",
+   "zone": "campagne",
+   "rects": [
+    [
+     446,
+     322,
+     486,
+     346
+    ]
+   ],
+   "prix": 720
+  },
+  {
+   "id": "C17",
+   "zone": "campagne",
+   "rects": [
+    [
+     466,
+     356,
+     486,
+     376
+    ]
+   ],
+   "prix": 300
+  },
+  {
+   "id": "C18",
+   "zone": "campagne",
+   "rects": [
+    [
+     416,
+     356,
+     456,
+     376
+    ]
+   ],
+   "prix": 600
+  },
+  {
+   "id": "C19",
+   "zone": "campagne",
+   "rects": [
+    [
+     382,
+     424,
+     402,
+     448
+    ]
+   ],
+   "prix": 480
+  },
+  {
+   "id": "C20",
+   "zone": "campagne",
+   "rects": [
+    [
+     370,
+     458,
+     406,
+     478
+    ]
+   ],
+   "prix": 900
+  },
+  {
+   "id": "C21",
+   "zone": "campagne",
+   "rects": [
+    [
+     214,
+     458,
+     246,
+     478
+    ]
+   ],
+   "prix": 640
+  },
+  {
+   "id": "C22",
+   "zone": "campagne",
+   "rects": [
+    [
+     176,
+     458,
+     204,
+     478
+    ]
+   ],
+   "prix": 420
+  },
+  {
+   "id": "C23",
+   "zone": "campagne",
+   "rects": [
+    [
+     172,
+     424,
+     208,
+     448
+    ]
+   ],
+   "prix": 648
+  },
+  {
+   "id": "C24",
+   "zone": "campagne",
+   "rects": [
+    [
+     130,
+     458,
+     166,
+     478
+    ]
+   ],
+   "prix": 540
+  }
+ ],
+ "objets": {
+  "Item_Out_Chaine": {
+   "nom": "Chaîne d'arpenteur",
+   "type": "Outil",
+   "poids": 1.5,
+   "stack": 1,
+   "unique": true,
+   "emplacement": "main",
+   "description": "Sert à tracer les parcelles. Réservée au prévôt et aux maîtres du jeu."
+  },
+  "Item_Registre_Prevot": {
+   "nom": "Registre du prévôt",
+   "type": "Registre",
+   "poids": 0.8,
+   "stack": 1,
+   "description": "La copie personnelle du prévôt : le registre, les impayés et ses propres notes."
+  },
+  "Item_Dec_Comptoir": {
+   "nom": "Comptoir",
+   "type": "Meuble",
+   "poids": 8,
+   "stack": 1,
+   "unique": true,
+   "meuble": "comptoir",
+   "description": "Se pose dans une échoppe : on y met sa marchandise, avec son prix."
+  }
+ },
+ "recettes": {
+  "comptoir": {
+   "nom": "Comptoir",
+   "ingredients": {
+    "Item_Res_Planche": 6,
+    "Item_Res_Poutre": 2
+   },
+   "produit": {
+    "Item_Dec_Comptoir": 1
+   },
+   "xp": "menuiserie",
+   "poste": "etabli",
+   "qualite": true
+  }
+ }
+}

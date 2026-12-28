@@ -17,6 +17,7 @@ var choix := ""                    # objet choisi
 var _prof := {}                    # objet -> colonne
 var _recette_de := {}              # objet -> [ids de recettes]
 var _noeuds := {}                  # objet -> Button
+var _variante := {}                # objet -> laquelle de ses recettes on montre (la truite ou la carpe, au feu…)
 var _onglets: HBoxContainer
 var _toile: Control
 var _fiche: VBoxContainer
@@ -99,6 +100,27 @@ func _indexer() -> void:
 		_profondeur(o, [])
 
 
+## Tout ce qui peut servir à le faire, toutes recettes confondues.
+func _ingredients(o: String) -> Array:
+	var l := []
+	for r in _recette_de.get(o, []):
+		for i in Donnees.recettes[r].ingredients:
+			if not i in l:
+				l.append(i)
+	return l
+
+
+## La recette montrée dans la fiche : celle qu'on a choisie, sinon la première faisable, sinon la première.
+func _id_recette(o: String) -> String:
+	var l: Array = _recette_de[o]
+	if _variante.has(o):
+		return l[int(_variante[o]) % l.size()]
+	for r in l:
+		if _faisable(Donnees.recettes[r]):
+			return r
+	return l[0]
+
+
 ## Colonne d'un objet : 0 pour une matière première, sinon un cran après son ingrédient le plus élaboré.
 func _profondeur(o: String, chemin: Array) -> int:
 	if _prof.has(o):
@@ -107,7 +129,7 @@ func _profondeur(o: String, chemin: Array) -> int:
 		_prof[o] = 0
 		return 0
 	var m := 0
-	for i in Donnees.recettes[_recette_de[o][0]].ingredients:
+	for i in _ingredients(o):
 		m = maxi(m, _profondeur(i, chemin + [o]))
 	_prof[o] = m + 1
 	return m + 1
@@ -134,9 +156,8 @@ func objets_visibles() -> Array:
 	var res := []
 	var pile := []
 	for o in _recette_de:
-		var rec: Dictionary = Donnees.recettes[_recette_de[o][0]]
 		if poste != "":
-			if str(rec.get("poste", rec.get("station", ""))) == poste:
+			if _recette_de[o].any(func(r): return str(Donnees.recettes[r].get("poste", Donnees.recettes[r].get("station", ""))) == poste):
 				pile.append(o)
 		elif famille == "tout" or famille_de(o) == famille:
 			pile.append(o)
@@ -146,7 +167,7 @@ func objets_visibles() -> Array:
 			continue
 		res.append(o)
 		if _recette_de.has(o):
-			for i in Donnees.recettes[_recette_de[o][0]].ingredients:
+			for i in _ingredients(o):
 				pile.append(i)
 	return res
 
@@ -233,7 +254,7 @@ func _placer(visibles: Array) -> Dictionary:
 		voisins[o] = []
 	for o in visibles:
 		if _recette_de.has(o):
-			for i in Donnees.recettes[_recette_de[o][0]].ingredients:
+			for i in _ingredients(o):
 				if i in visibles:
 					voisins[o].append(i)
 					voisins[i].append(o)
@@ -302,12 +323,12 @@ func _branche(o: String) -> Array:
 	while not pile.is_empty():
 		var x: String = pile.pop_back()
 		if _recette_de.has(x):
-			for i in Donnees.recettes[_recette_de[x][0]].ingredients:
+			for i in _ingredients(x):
 				if not i in res:
 					res.append(i)
 					pile.append(i)
 	for y in _recette_de:
-		if Donnees.recettes[_recette_de[y][0]].ingredients.has(o) and not y in res:
+		if o in _ingredients(y) and not y in res:
 			res.append(y)
 	return res
 
@@ -317,7 +338,7 @@ func _dessiner() -> void:
 	for o in _noeuds:
 		if not _recette_de.has(o):
 			continue
-		for i in Donnees.recettes[_recette_de[o][0]].ingredients:
+		for i in _ingredients(o):
 			if not _noeuds.has(i):
 				continue
 			var a: Vector2 = _noeuds[i].position + Vector2(L_NOEUD, 17)
@@ -351,7 +372,7 @@ func _remplir_fiche() -> void:
 	if def.has("description"):
 		_ajouter(str(def.description), 13, Color(1, 1, 1, 0.7))
 	var infos := []
-	for k in [["degats", "dégâts %d"], ["chaleur", "chaleur +%d °C"], ["protection", "protection %d"], ["faim", "faim +%d"], ["contenance_poids", "porte %d kg"]]:
+	for k in [["degats", "dégâts %d"], ["chaleur", "chaleur +%d °C"], ["protection", "protection %d"], ["faim", "faim +%d"], ["capacite_bonus", "porte %d kg de plus"]]:
 		if def.has(k[0]):
 			infos.append(k[1] % int(def[k[0]]))
 	infos.append("%s kg" % str(snappedf(float(def.get("poids", 0.0)), 0.01)).replace(".", ","))
@@ -359,8 +380,17 @@ func _remplir_fiche() -> void:
 	if not _recette_de.has(choix):
 		_ajouter("Matière première : elle se récolte, s'achète ou se trouve.", 13, Color(1, 1, 1, 0.6))
 		return
-	var id: String = _recette_de[choix][0]
+	var id := _id_recette(choix)
 	var rec: Dictionary = Donnees.recettes[id]
+	if _recette_de[choix].size() > 1:
+		var n_v: int = _recette_de[choix].find(id)
+		var bv := Button.new()
+		bv.text = "%s   (%d / %d) ▸" % [rec.nom, n_v + 1, _recette_de[choix].size()]
+		bv.tooltip_text = "Une autre façon de le faire"
+		bv.pressed.connect(func():
+			_variante[choix] = n_v + 1
+			_remplir_fiche())
+		_fiche.add_child(bv)
 	_ajouter("Il faut", 15, Color("e8d090"))
 	for i in rec.ingredients:
 		var a := int(etat.inventaire.get(i, 0))
@@ -386,7 +416,7 @@ func _remplir_fiche() -> void:
 	for q in [1, 5]:
 		var f := Button.new()
 		f.text = "Fabriquer" if q == 1 else "×5"
-		f.disabled = not _fabricable(choix)
+		f.disabled = not _faisable(rec)
 		f.pressed.connect(func(): lancer(id, q))
 		h.add_child(f)
 	if not _file.is_empty():
@@ -410,14 +440,14 @@ func _conditions(rec: Dictionary) -> Array:
 
 
 func _talent_ok(o: String) -> bool:
-	var rec: Dictionary = Donnees.recettes[_recette_de[o][0]]
-	return not rec.has("talent") or rec.talent in etat.talents
+	return _recette_de[o].any(func(r): return not Donnees.recettes[r].has("talent") or Donnees.recettes[r].talent in etat.talents)
 
 
 func _fabricable(o: String) -> bool:
-	if not _recette_de.has(o):
-		return false
-	var rec: Dictionary = Donnees.recettes[_recette_de[o][0]]
+	return _recette_de.has(o) and _recette_de[o].any(func(r): return _faisable(Donnees.recettes[r]))
+
+
+func _faisable(rec: Dictionary) -> bool:
 	for i in rec.ingredients:
 		if int(etat.inventaire.get(i, 0)) < int(rec.ingredients[i]):
 			return false
@@ -457,8 +487,7 @@ func lancer(id: String, n: int) -> void:
 func _process(_delta: float) -> void:
 	if not visible or _file.is_empty() or Time.get_ticks_msec() < int(_file.t):
 		return
-	var produit: String = Donnees.recettes[_file.id].produit.keys()[0]
-	if int(_file.reste) <= 0 or not _fabricable(produit):
+	if int(_file.reste) <= 0 or not _faisable(Donnees.recettes[_file.id]):
 		_file = {}
 	else:
 		Reseau.action("fabriquer", Donnees.recettes.keys().find(_file.id))

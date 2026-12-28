@@ -186,6 +186,88 @@
   "Item_Arm_Gourdin": {
    "prix": 6,
    "achete": true
+  },
+  "Item_Out_Ceinture": {
+   "prix": 22,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Out_Besace": {
+   "prix": 16,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Out_SacToile": {
+   "prix": 32,
+   "achete": true
+  },
+  "Item_Out_SacCuir": {
+   "prix": 40,
+   "achete": true
+  },
+  "Item_Out_Hotte": {
+   "prix": 30,
+   "achete": true
+  },
+  "Item_Arm_Arc": {
+   "prix": 30,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Mun_Fleche": {
+   "prix": 1,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Out_Canne": {
+   "prix": 14,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Arm_ArcLong": {
+   "prix": 55,
+   "achete": true
+  },
+  "Item_Ali_Truite": {
+   "prix": 3,
+   "achete": true
+  },
+  "Item_Ali_Carpe": {
+   "prix": 4,
+   "achete": true
+  },
+  "Item_Ali_Brochet": {
+   "prix": 10,
+   "achete": true
+  },
+  "Item_Ali_PoissonGrille": {
+   "prix": 5,
+   "achete": true
+  },
+  "Item_Ali_Lait": {
+   "prix": 3,
+   "achete": true
+  },
+  "Item_Ali_Oeuf": {
+   "prix": 2,
+   "achete": true
+  },
+  "Item_Ali_Fromage": {
+   "prix": 14,
+   "achete": true,
+   "vend": true
+  },
+  "Item_Ali_Omelette": {
+   "prix": 7,
+   "achete": true
+  },
+  "Item_Res_Laine": {
+   "prix": 4,
+   "achete": true
+  },
+  "Item_Res_Plume": {
+   "prix": 1,
+   "achete": true
   }
  }
 }

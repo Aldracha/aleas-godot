@@ -95,8 +95,8 @@ static func cible(etat: int, haut: int, phase: float, t: float, tg: float, siege
 			p[BG] = Vector3(-0.6, 0, -0.12)
 			p[CG].x = -0.8
 		Personnage.ETAT_PECHE:
-			p[BD] = Vector3(-0.75, 0, 0.1)
-			p[CD].x = -0.75 + sin(t * 1.3) * 0.06
+			p[BD] = Vector3(-0.5, 0, 0.12)
+			p[CD].x = -0.35 + sin(t * 1.3) * 0.05
 			p[BG] = Vector3(-0.8, 0, -0.35)
 			p[CG].x = -0.6
 			p[TETE].x = 0.15

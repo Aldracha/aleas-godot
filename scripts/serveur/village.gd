@@ -444,7 +444,8 @@ func _travailler(v: Dictionary, res: Dictionary, pm: Vector2, ici: Vector2) -> D
 		sim.signaler_reserve(reserve)
 		return res
 	var proches: Array = sim.vue_ressources_proches(v.pos, m.ressources, 90.0).filter(func(r):
-		return d.ignores.get(r[1], -1.0) < sim.temps and Vector2(r[2], r[3]).distance_to(sim.monde.point("village")) > float(Donnees.regles.village.rayon_protege))
+		return d.ignores.get(r[1], -1.0) < sim.temps and Vector2(r[2], r[3]).distance_to(sim.monde.point("village")) > float(Donnees.regles.village.rayon_protege) \
+			and sim.prevot.cad.droit_ici(d.maitre, Vector2(r[2], r[3]), "recolter"))
 	if proches.is_empty():
 		return _aller_et_asseoir(v, res, pm, ici)
 	var c: Array = proches[0]

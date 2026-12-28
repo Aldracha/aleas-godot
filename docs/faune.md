@@ -1,4 +1,8 @@
-# Faune, créatures et brigands (branche `annexe-noel`)
+# Faune, créatures et brigands
+
+> Lot 6 (28 décembre) : modèles refaits (`scripts/client/bete.gd`, proportions dans `outils/formes_betes.py`), cinq
+> petites espèces en plus (lièvre, belette, blaireau, rat, raton laveur), chasse à l'arc, pièges, pêche :
+> `docs/chasse-et-eau.md`. Bêtes de ferme : `docs/elevage.md`. Les tableaux ci-dessous datent de la nuit de Noël.
 
 ## Les bêtes
 
@@ -30,7 +34,7 @@ vendues. Les gardes de la capitale chassent les brigands qui s'approchent.
 
 ## Chasse et combat simple
 
-- **E** près d'une bête ou d'un brigand : « Attaquer ». Une frappe toutes les 0,8 s, à 2,4 m au plus.
+- **Clic gauche** (ou **E** près d'une bête ou d'un brigand) : frapper. Une frappe toutes les 0,8 s, à 2,4 m au plus.
 - Dégâts : mains nues 3, hache ou pioche 7, couteau 5, **gourdin 7, lance d'os 12, épée courte 17** ; × la Force
   (même effet que pour la récolte). L'arme s'use.
 - Les bêtes mordent ou chargent : les dégâts sont réduits par la Constitution. À 0 de vie, le Veilleur ramène le

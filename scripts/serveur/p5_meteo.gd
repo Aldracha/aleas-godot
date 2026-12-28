@@ -83,6 +83,8 @@ func ressentie(j: Dictionary) -> float:
 		t += float(T.feu_proche)
 	if j.get("_pres_abri", false):
 		t += float(T.toit)
+	if sim.temps < float(j.get("mouille_fin", -1.0)) and not j.get("_pres_feu", false):
+		t -= float(Donnees.chasse.nage.froid)          # trempé (un feu sèche)
 	t += sim.chaleur_vetements(j)
 	t += sim.bonus_chaleur(j)
 	return t

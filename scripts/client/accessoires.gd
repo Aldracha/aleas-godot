@@ -141,6 +141,26 @@ static func _mesh(nom: String) -> ArrayMesh:
 		"seau_lait":
 			Formes._prim(st, Formes._cyl(0.15, 0.12, 0.26, 9), _t(0, 0.13, 0), Color("8a6440"))
 			Formes._prim(st, Formes._cyl(0.135, 0.135, 0.02, 9), _t(0, 0.24, 0), Color("f3eee0"))
+		# sacs portés sur le dos (repère du buste, collés au dos : -Z est derrière)
+		"Item_Out_Besace":
+			Formes._prim(st, Formes._boite(Vector3(0.34, 0.26, 0.11)), _t(0.05, 0.2, -0.07), Color("a58a5c"), 0.03)
+			Formes._prim(st, Formes._boite(Vector3(0.35, 0.12, 0.125)), _t(0.05, 0.29, -0.07), Color("8f7449"))
+			Formes._prim(st, Formes._boite(Vector3(0.045, 0.72, 0.02)), _t(-0.02, 0.38, -0.012, Vector3(0, 0, -0.62)), Color("7a5a38"))
+		"Item_Out_SacCuir":
+			Formes._prim(st, Formes._boite(Vector3(0.4, 0.46, 0.2)), _t(0, 0.34, -0.115), Color("7c5030"), 0.04)
+			Formes._prim(st, Formes._boite(Vector3(0.42, 0.14, 0.22)), _t(0, 0.55, -0.115), Color("65401f"))
+			Formes._prim(st, Formes._cyl(0.07, 0.07, 0.44, 8), _t(0, 0.67, -0.11, Vector3(0, 0, PI / 2)), Color("9a8a6a"))
+			for x in [-0.1, 0.1]:
+				Formes._prim(st, Formes._boite(Vector3(0.03, 0.16, 0.01)), _t(x, 0.47, -0.228), Color("c9a86a"))
+		"Item_Out_SacToile":
+			Formes._prim(st, Formes._boule(0.21, 9, 6), _t(0, 0.3, -0.17), Color("b7a279"), 0.06)
+			Formes._prim(st, Formes._cyl(0.06, 0.13, 0.14, 8), _t(0, 0.53, -0.14), Color("a08a60"))
+			Formes._prim(st, Formes._cyl(0.075, 0.075, 0.03, 8), _t(0, 0.56, -0.14), Color("6f5636"))
+		"Item_Out_Hotte":
+			Formes._prim(st, Formes._cyl(0.27, 0.17, 0.66, 9), _t(0, 0.42, -0.24), Color("a98748"), 0.02)
+			for y in [0.16, 0.32, 0.48, 0.64]:
+				Formes._prim(st, Formes._cyl(0.18 + 0.15 * y, 0.17 + 0.15 * y, 0.035, 9), _t(0, y + 0.02, -0.24), Color("86683a"))
+			Formes._prim(st, Formes._cyl(0.25, 0.25, 0.02, 9), _t(0, 0.745, -0.24), Color("4f3d22"))
 		"bouchee":
 			Formes._prim(st, Formes._boite(Vector3(0.09, 0.06, 0.08)), _t(0, -0.03, 0.03), Color("c99a5a"))
 	st.generate_normals()

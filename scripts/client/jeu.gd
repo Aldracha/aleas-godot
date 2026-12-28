@@ -34,6 +34,8 @@ var _cons_ok := false
 var _meuble_uid := -1          # mode construction pour poser un meuble (palier 2) : _construction == "meuble"
 const NOMS_POSTES := {"etabli": "l'établi", "billot": "le billot", "metier_tisser": "le métier à tisser", "atelier": "l'atelier",
 	"table_architecte": "la table d'architecte"}
+var arpenteur: Arpenteur            # tracé des parcelles ouvert (chaîne d'arpenteur)
+var parcelles: ParcellesVisuel      # bornes, panneaux et limites (touche P)
 var architecte: Architecte          # éditeur de plans ouvert (table d'architecte, ou agrandir un bâtiment)
 
 
@@ -60,6 +62,9 @@ func _ready() -> void:
 	hud.quitter.connect(_quitter)
 	hud.construire.connect(_entrer_construction)
 	hud.poser_meuble.connect(_entrer_pose_meuble)
+	hud.arpenter.connect(ouvrir_arpenteur)
+	parcelles = ParcellesVisuel.new(etat)
+	add_child(parcelles)
 	for r in monde.ressources:
 		var c := Vector2i(int(r[2]) >> 3, int(r[3]) >> 3)
 		if not _grille.has(c):
@@ -96,8 +101,7 @@ func _ready() -> void:
 
 func _skin_de(id: int) -> String:
 	if id == etat.id:
-		var a := Reseau._skin
-		return a if a != "" else "voyageur"
+		return etat.skin
 	return etat.autres[id].skin
 
 
@@ -118,7 +122,7 @@ func _definir_touches() -> void:
 		"courir": [KEY_SHIFT], "interagir": [KEY_E], "sac": [KEY_TAB, KEY_I], "assis": [KEY_C], "parler": [KEY_ENTER, KEY_KP_ENTER],
 		"tourner_g": [KEY_Q], "tourner_d": [KEY_R], "perf": [KEY_F3], "menu": [KEY_ESCAPE], "perso": [KEY_K],
 		"emotes": [KEY_G], "mj": [KEY_F10], "vue": [KEY_V], "carte": [KEY_SEMICOLON, KEY_M],
-		"artisanat": [KEY_F], "batir": [KEY_B],
+		"artisanat": [KEY_F], "batir": [KEY_B], "parcelles": [KEY_P], "sauter": [KEY_SPACE],
 	}
 	for action in touches:
 		if InputMap.has_action(action):
@@ -133,6 +137,7 @@ func _definir_touches() -> void:
 # ================================================================ boucle
 func _process(delta: float) -> void:
 	_entrees(delta)
+	visuel.suivre_vehicules(func(id): return moi if id == etat.id else _autres.get(id), etat.structures, delta)
 	# mon personnage : position interpolée entre deux pas de simulation (20 par seconde)
 	var alpha := clampf(Reseau._acc_entree / Regles.PAS, 0.0, 1.0)
 	var p := etat.pos_precedente.lerp(etat.pos, alpha)
@@ -144,7 +149,17 @@ func _process(delta: float) -> void:
 	else:
 		# posture, émote ou geste : l'état vient du serveur
 		moi.etat = Personnage.ETAT_REPOS if etat.etat in [Personnage.ETAT_MARCHE, Personnage.ETAT_COURSE, Personnage.ETAT_FUITE] else etat.etat
+	if etat.mode == 2:
+		moi.etat = Personnage.ETAT_PECHE if etat.etat == Personnage.ETAT_PECHE else Personnage.ETAT_RAME
+	elif etat.mode == 1 and etat.etage == 0 and monde.profondeur_eau(p.x, p.z) > float(Donnees.chasse.nage.profondeur):
+		moi.etat = Personnage.ETAT_NAGE
+	if int(etat.liens.get(etat.id, {}).get("monte", 0)) != 0:
+		moi.etat = Personnage.ETAT_MONTE
 	moi.haut = etat.haut
+	_vol(etat.id, moi, delta)
+	visuel.avancer_fleches(delta)
+	visuel.animer_bouchon()
+	_viser(delta)
 	moi.tenir(str(etat.equipement.get("main", {}).get("o", "")))
 	_poser_sur_lit(moi)
 	# les autres
@@ -158,7 +173,9 @@ func _process(delta: float) -> void:
 			perso.etat = int(pa[2])
 			perso.haut = int(etat.autres[oid].get("haut", 0))
 			perso.etiquette.text = etat.autres[oid].nom
+			_vol(oid, perso, delta)
 			_poser_sur_lit(perso)
+	_lier_betes(delta)
 	_gerer_souris()
 	_camera(delta)
 	var c := etat.climat
@@ -181,7 +198,7 @@ func _process(delta: float) -> void:
 
 func _entrees(delta: float) -> void:
 	var dir := Vector2.ZERO
-	var bloque := hud.chat_ouvert() or hud.dialogue_ouvert() or architecte != null or hud.saisie_en_cours()
+	var bloque := hud.chat_ouvert() or hud.dialogue_ouvert() or _outil_ouvert() or hud.saisie_en_cours()
 	if not bloque:
 		dir = Vector2(Input.get_axis("gauche", "droite"), Input.get_axis("reculer", "avancer"))
 		if hud.joystick and hud.joystick.direction.length() > 0.1:
@@ -246,6 +263,7 @@ func _poser_sur_lit(p: Personnage) -> void:
 	for s in etat.structures.values():
 		if s.type == "tabouret" and p.etat == Personnage.ETAT_ASSIS and Vector2(float(s.x), float(s.z)).distance_to(Vector2(p.position.x, p.position.z)) < 0.4:
 			p.siege = true          # assis sur un tabouret, pas par terre
+			p.position.y += 0.437 * (1.0 - p.scale.y)      # petits et grands s'assoient à la même hauteur
 			return
 		if s.type != "lit":
 			continue
@@ -267,7 +285,7 @@ func vue_imposee() -> bool:
 func _gerer_souris() -> void:
 	if _capture_auto:
 		return
-	var capturer := vue_fp and not hud.ui_ouverte() and architecte == null and not Input.is_key_pressed(KEY_ALT) \
+	var capturer := vue_fp and not hud.ui_ouverte() and not _outil_ouvert() and not Input.is_key_pressed(KEY_ALT) \
 		and get_window().has_focus()
 	var voulu := Input.MOUSE_MODE_CAPTURED if capturer else Input.MOUSE_MODE_VISIBLE
 	if Input.mouse_mode != voulu:
@@ -297,7 +315,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if hud.saisie_en_cours() and e.is_action_pressed("menu"):
 		hud.fermer_panneau()
 		return
-	if hud.chat_ouvert() or architecte != null or hud.saisie_en_cours():
+	if hud.chat_ouvert() or _outil_ouvert() or hud.saisie_en_cours():
 		return
 	if e.is_action_pressed("parler"):
 		hud.ouvrir_chat()
@@ -315,8 +333,12 @@ func _unhandled_input(e: InputEvent) -> void:
 		hud.basculer("artisanat")
 	elif e.is_action_pressed("batir"):
 		hud.basculer("batir")
+	elif e.is_action_pressed("parcelles"):
+		hud.toast("Limites des parcelles : vert à toi, jaune à vendre, rouge à quelqu'un, gris à la ville." if parcelles.basculer() else "Limites cachées.")
 	elif e.is_action_pressed("perso"):
 		hud.basculer("perso")
+	elif e.is_action_pressed("sauter"):
+		_sauter()
 	elif e.is_action_pressed("assis"):
 		Reseau.action("s_asseoir", 0)
 	elif e.is_action_pressed("perf"):
@@ -346,6 +368,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			_rotation_souris = e.pressed
 		elif e.button_index == MOUSE_BUTTON_LEFT and e.pressed and _construction != "":
 			_valider_construction()
+		elif e.button_index == MOUSE_BUTTON_LEFT:
+			_clic(e.pressed)
 		elif (e.button_index == MOUSE_BUTTON_WHEEL_UP or e.button_index == MOUSE_BUTTON_WHEEL_DOWN) and hud.ui_ouverte():
 			pass          # un menu est ouvert : la molette ne sert qu'à lui (pas de zoom)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_UP and e.pressed:
@@ -372,12 +396,150 @@ func _unhandled_input(e: InputEvent) -> void:
 		_cam_dist = clampf(_cam_dist + e.relative.y * 0.05, 6.0, 40.0)
 
 
+# ================================================================ montures et attelages (lot 7)
+var _avant_lien := {}            # joueur -> [position, vitesse lissée]
+
+
+## La monture est sous son cavalier (qu'on hausse à la hauteur du dos), la bête de trait entre lui et la carriole.
+func _lier_betes(delta: float) -> void:
+	for jid in etat.liens:
+		var l: Dictionary = etat.liens[jid]
+		var p: Personnage = moi if int(jid) == etat.id else _autres.get(int(jid))
+		if p == null or not p.visible:
+			continue
+		var m := int(l.get("monte", 0))
+		var a := int(l.get("attele", 0))
+		if m == 0 and a == 0:
+			continue
+		var b: Personnage = _autres.get(m if m != 0 else a)
+		if b == null:
+			continue
+		var av: Array = _avant_lien.get(jid, [p.position, 0.0])
+		var v := Vector2(p.position.x - av[0].x, p.position.z - av[0].z).length() / maxf(delta, 0.001)
+		av = [p.position, lerpf(float(av[1]), v, 1.0 - exp(-delta * 8.0))]
+		_avant_lien[jid] = av
+		b.visible = true
+		b.etat = Personnage.ETAT_REPOS if float(av[1]) < 0.4 else (Personnage.ETAT_COURSE if float(av[1]) > 7.0 else Personnage.ETAT_MARCHE)
+		if m != 0:
+			b.rotation.y = p.rotation.y
+			b.position = p.position
+			b.etiquette.visible = false
+			var esp := str(etat.autres[m].skin).substr(5)
+			p.position.y += float(Donnees.elevage.especes.get(esp, {}).get("monture", {}).get("selle", 0.8)) + absf(sin(Time.get_ticks_msec() / 110.0)) * 0.05 * clampf(float(av[1]) / 6.0, 0.0, 1.0)
+		else:
+			b.rotation.y = lerp_angle(b.rotation.y, p.rotation.y, 1.0 - exp(-delta * 6.0))
+			var q := p.position - Vector3(sin(b.rotation.y), 0, cos(b.rotation.y)) * 1.9
+			b.position = Vector3(q.x, monde.hauteur(q.x, q.z), q.z)
+
+
+# ================================================================ sauter, tomber, viser (lot 6)
+var _vols := {}                # id -> {t, duree, de?, a?} : saut sur place, ou chute
+var _bande := -1.0             # arc bandé : 0 à 1 (−1 : non)
+
+
+func _sauter() -> void:
+	if etat.etat in [Personnage.ETAT_ASSIS, Personnage.ETAT_ALLONGE, Personnage.ETAT_NAGE] or _vols.has(etat.id):
+		return
+	Reseau.action_ext("sauter", [wrapf(_cam_yaw + PI, -PI, PI) if vue_fp else etat.angle])
+	if etat.etage == 0 and etat.mode != 2 and etat.jauges.endurance >= float(Donnees.chasse.saut.endurance) and etat.tire == 0:
+		_vols[etat.id] = {"t": 0.0, "duree": float(Donnees.chasse.saut.duree_s)}
+
+
+## Saut ou chute en cours : décale le personnage (et les yeux) par rapport à sa position au sol.
+func _vol(id: int, p: Personnage, delta: float) -> void:
+	if not _vols.has(id):
+		if id != etat.id and p.etat == Personnage.ETAT_SAUT:
+			_vols[id] = {"t": 0.0, "duree": float(Donnees.chasse.saut.duree_s)}
+		else:
+			return
+	var v: Dictionary = _vols[id]
+	v.t += delta
+	var u := clampf(float(v.t) / float(v.duree), 0.0, 1.0)
+	if v.has("de"):
+		var de: Vector3 = v.de
+		var a: Vector3 = v.a
+		p.position = Vector3(lerpf(de.x, a.x, minf(1.0, u * 1.6)), 0, lerpf(de.z, a.z, minf(1.0, u * 1.6)))
+		p.position.y = de.y + 0.5 * sin(minf(u * 5.0, PI)) * (1.0 - u) - (de.y - a.y) * u * u
+	else:
+		p.position.y += 4.0 * u * (1.0 - u) * float(Donnees.chasse.saut.hauteur)
+	if u < 1.0:
+		p.etat = Personnage.ETAT_SAUT
+	elif p.etat != Personnage.ETAT_SAUT or id == etat.id or v.has("de"):
+		_vols.erase(id)
+
+
+func _a_un_arc() -> bool:
+	return Donnees.objets.get(etat.equipement.get("main", {}).get("o", ""), {}).has("tir")
+
+
+## Clic gauche : bander puis tirer avec un arc ; sinon frapper ce qu'on a devant soi.
+func _clic(appuye: bool) -> void:
+	if hud.ui_ouverte() or etat.mode == 2:
+		_bande = -1.0
+		return
+	if _a_un_arc():
+		if appuye:
+			if int(etat.inventaire.get("Item_Mun_Fleche", 0)) <= 0:
+				hud.toast("Tu n'as plus de flèches.")
+				return
+			_bande = 0.0
+			moi.frapper("arc")
+		elif _bande >= 0.0:
+			var d := -camera.global_transform.basis.z
+			if not vue_fp:
+				d = Vector3(sin(etat.angle), 0.08, cos(etat.angle))
+			Reseau.action_ext("tirer", [d.x, d.y, d.z, maxf(_bande, 0.15)])
+			_bande = -1.0
+		return
+	if not appuye:
+		return
+	var devant := Vector2(-sin(_cam_yaw), -cos(_cam_yaw)) if vue_fp else Vector2(sin(etat.angle), cos(etat.angle))
+	var mieux := -1
+	var dmin := float(Donnees.faune.reglages.portee_attaque) + 0.3
+	for oid in _autres:
+		var sk: String = str(etat.autres[oid].get("skin", ""))
+		if not (sk.begins_with("bete_") or sk.begins_with("bandit")) or _de_ferme(sk):
+			continue
+		var pb := etat.position_autre(oid)
+		if pb.is_empty():
+			continue
+		var e := Vector2(pb[0].x - etat.pos.x, pb[0].z - etat.pos.z)
+		if e.length() < dmin and e.normalized().dot(devant) > 0.3:
+			dmin = e.length()
+			mieux = oid
+	moi.frapper()
+	if mieux >= 0:
+		Reseau.action("attaquer", mieux)
+
+
+func _viser(delta: float) -> void:
+	var arc := _a_un_arc() and vue_fp and not hud.ui_ouverte() and etat.mode != 2
+	if _bande >= 0.0:
+		_bande = minf(1.0, _bande + delta / float(Donnees.chasse.arc.bande_s))
+		if moi._action_t < 0.2:
+			moi._action_t = 0.25             # garde l'arc bandé à l'écran tant qu'on tient
+	hud.reticule((maxf(_bande, 0.0)) if arc else -1.0)
+	camera.fov = lerpf(camera.fov, 70.0 * (1.0 - 0.22 * maxf(_bande, 0.0)), 1.0 - exp(-delta * 8.0)) if vue_fp else camera.fov
+
+
+func _de_ferme(sk: String) -> bool:
+	return sk.begins_with("bete_") and Donnees.elevage.get("especes", {}).has(sk.substr(5).split("~")[0])
+
+
+func _liee(oid: int) -> bool:
+	return etat.liens.values().any(func(l): return int(l.get("monte", 0)) == oid or int(l.get("attele", 0)) == oid)
+
+
 # ================================================================ interactions
 func _chercher_interaction() -> void:
 	var p := etat.pos
 	var ici := Vector2(p.x, p.z)
 	var A: Dictionary = Donnees.regles.actions
 	_interaction = []
+	if etat.etat == Personnage.ETAT_PECHE:
+		_interaction = ["pecher", 0, "[E] Ferrer !" if visuel._bouchon_mord else "[E] Relever la ligne"]
+		hud.invite(_interaction[2])
+		return
 	# 1) les personnes et la réserve : on prend la PLUS PROCHE (pas un ordre fixe)
 	var candidats := []      # [distance, interaction]
 	var v := monde.point("veilleur")
@@ -387,6 +549,20 @@ func _chercher_interaction() -> void:
 		var d_pnj := ici.distance_to(monde.point(qui))
 		if d_pnj < A.portee_veilleur:
 			candidats.append([d_pnj, ["parler", qui, "[E] Parler à %s" % Donnees.village.pnj[qui].nom]])
+	if not Donnees.parcelles.is_empty():
+		var d_pv := ici.distance_to(Vector2(float(Donnees.parcelles.prevot.x), float(Donnees.parcelles.prevot.z)))
+		if d_pv < A.portee_veilleur:
+			candidats.append([d_pv, ["parler", "prevot", "[E] Parler au prévôt"]])
+		var d_el := ici.distance_to(Vector2(float(Donnees.elevage.eleveuse.x), float(Donnees.elevage.eleveuse.z)))
+		if d_el < A.portee_veilleur:
+			candidats.append([d_el, ["parler", "eleveuse", "[E] Parler à Odile l'éleveuse"]])
+		var barb: Dictionary = Donnees.apparence.barbier
+		var d_ba := ici.distance_to(Vector2(float(barb.x), float(barb.z)))
+		if d_ba < A.portee_veilleur:
+			candidats.append([d_ba, ["parler", "barbiere", "[E] Parler à %s" % barb.nom]])
+		var d_reg := ici.distance_to(Vector2(float(Donnees.parcelles.registre.x), float(Donnees.parcelles.registre.z)))
+		if d_reg < 2.0:
+			candidats.append([d_reg, ["cadastre", ["registre", ""], "[E] Consulter le registre des terres"]])
 	for id in Donnees.maitres.maitres:
 		var m: Dictionary = Donnees.maitres.maitres[id]
 		if m.has("pos"):
@@ -411,6 +587,20 @@ func _chercher_interaction() -> void:
 			candidats.append([d_s + 0.5, ["ouvrir_reserve", int(s.id), "[E] Ouvrir %s" % ("ta réserve" if a_moi else "la réserve de " + str(s.get("par", "?")))]])
 		elif s.type == "feu_de_camp" and d_s < 2.0:
 			candidats.append([d_s + 0.4, ["examiner", int(s.id), "[E] Le feu de camp%s" % (" (éteint)" if s.get("eteint", false) else "")]])
+		elif s.type == "abri" and s.has("fin_reelle") and d_s < 2.4:
+			candidats.append([d_s + 1.0, ["examiner", int(s.id), "[E] Abri de fortune"]])
+		elif s.type == "fleche" and d_s < 1.6:
+			candidats.append([d_s + 0.3, ["ramasser_fleche", int(s.id), "[E] Reprendre la flèche"]])
+		elif Elevage.est_enclos(s) and d_s < float(Donnees.elevage.enclos[s.type].rayon) + 1.2:
+			candidats.append([maxf(d_s, 1.9) + 0.5, ["examiner", int(s.id), "[E] %s%s" % [Donnees.elevage.enclos[s.type].nom, "" if s.get("proprio", "") == etat.cle else " de " + str(s.get("par", "?"))]]])
+		elif Chasse.est_piege(s) and d_s < 2.4:
+			candidats.append([d_s, ["examiner", int(s.id), "[E] %s%s" % [Donnees.chasse.pieges[s.type].nom, " : une prise !" if str(s.get("prise", "")) != "" else ""]]])
+		elif s.type == "ballot" and d_s < 1.8 and int(s.get("etage", 0)) == etat.etage:
+			candidats.append([d_s, ["ouvrir_reserve", int(s.id), "[E] Ballot posé à terre"]])
+		elif Donnees.charges.vehicules.has(s.type) and not s.has("tireur") and etat.tire == 0 and d_s < (3.6 if s.type == "barque" else 2.2):
+			candidats.append([d_s + 0.2, ["examiner", int(s.id), "[E] %s%s" % [Donnees.charges.vehicules[s.type].nom, "" if s.get("proprio", "") == etat.cle else " de " + str(s.get("par", "?"))]]])
+		elif s.type == "comptoir" and d_s < 2.4 and int(s.get("etage", 0)) == etat.etage:
+			candidats.append([d_s - 0.3, ["examiner", int(s.id), "[E] %s" % ("Ton comptoir" if s.get("proprio", "") == etat.cle else "Acheter au comptoir de " + str(s.get("par", "?")))]])
 		elif s.type in NOMS_POSTES and d_s < A.portee_station + emprise:
 			candidats.append([d_s + 0.6, ["poste", s.type, "[E] Travailler à %s" % NOMS_POSTES[s.type]]])
 		elif s.type in ["champ", "lit", "coffre", "table", "tabouret", "boite_aux_lettres"] and int(s.get("etage", 0)) == etat.etage \
@@ -443,7 +633,8 @@ func _chercher_interaction() -> void:
 			if d_c < 1.8:
 				candidats.append([d_c + 1.2, ["examiner", int(s.id), "[E] Chantier : %s (%d %%)" % [s.nom, roundi(Chantiers.avancement(s) * 100.0)]]])
 			continue
-		if s.get("proprio", "") != etat.cle and not Capitale.est_ville(s):
+		var logement: bool = not s.get("a_louer", {}).is_empty() or s.get("occupants", {}).values().any(func(o): return o.get("cle", "") == etat.cle)
+		if s.get("proprio", "") != etat.cle and not Capitale.est_ville(s) and not logement:
 			continue
 		if Vector2(s.x, s.z).distance_to(ici) > 20.0:
 			continue
@@ -453,8 +644,26 @@ func _chercher_interaction() -> void:
 				if d_porte < 1.4:
 					candidats.append([d_porte + 0.8, ["examiner", int(s.id), "[E] %s" % s.nom]])
 					break
+	# panneau d'une parcelle à vendre ; borne de la sienne (ou d'une autre, pour savoir à qui elle est)
+	if etat.etage == 0:
+		for pa_c in etat.cadastre.proches(ici, 3.0):
+			if pa_c.statut == "a_vendre":
+				var d_pa := ici.distance_to(Cadastre.panneau(pa_c))
+				if d_pa < float(Cadastre.reg("portee_panneau")):
+					candidats.append([d_pa + 0.4, ["cadastre", ["parcelle", pa_c.id], "[E] Parcelle %s : à vendre %s" % [pa_c.id, Donnees.monnaie(int(pa_c.prix))]]])
+			elif pa_c.zone != "ville":
+				for q_c in Cadastre.coins(pa_c):
+					var d_bo := ici.distance_to(q_c)
+					if d_bo < float(Cadastre.reg("portee_borne")):
+						candidats.append([d_bo + 0.8, ["cadastre", ["parcelle", pa_c.id], "[E] Borne de la parcelle %s%s" % [pa_c.id, "" if pa_c.nom == "" else " (%s)" % pa_c.nom]]])
+						break
 	for oid in _autres:
 		var sk: String = str(etat.autres[oid].get("skin", ""))
+		if _de_ferme(sk):
+			var pf := etat.position_autre(oid)
+			if not pf.is_empty() and pf[0].distance_to(p) < float(Donnees.elevage.reglages.portee) and not _liee(oid):
+				candidats.append([pf[0].distance_to(p) + 0.2, ["elv_examiner", oid, "[E] %s (%s)" % [etat.autres[oid].nom, Donnees.elevage.especes[sk.substr(5).split("~")[0]].nom.to_lower()]]])
+			continue
 		if sk.begins_with("bete_") or sk.begins_with("bandit"):
 			# faune, créatures, brigands : on attaque (arme en main de préférence)
 			var pb := etat.position_autre(oid)
@@ -466,6 +675,13 @@ func _chercher_interaction() -> void:
 			if not pa.is_empty() and pa[0].distance_to(p) < 3.0:
 				var nom: String = etat.autres[oid].nom
 				candidats.append([pa[0].distance_to(p), ["se_presenter", oid, "[E] Parler à %s" % ("cette personne" if nom == "Inconnu(e)" else nom)]])
+	if int(etat.liens.get(etat.id, {}).get("monte", 0)) != 0 and candidats.is_empty():
+		candidats.append([0.0, ["elv_descendre", 0, "[E] Descendre de selle"]])
+	if etat.mode == 2 and Donnees.objets.get(etat.equipement.get("main", {}).get("o", ""), {}).get("outil", "") == "canne":
+		candidats = [[0.0, ["pecher", 0, "[E] Pêcher   ·   Espace : quitter la barque"]]]
+	if etat.tire != 0 and candidats.is_empty():
+		var sv: Dictionary = etat.structures.get(etat.tire, {})
+		candidats.append([0.0, ["vehicule", etat.tire, ("[E] Débarquer de la %s" if etat.mode == 2 else "[E] Lâcher : %s") % str(Donnees.charges.vehicules.get(sv.get("type", ""), {}).get("nom", "")).to_lower()]])
 	if not candidats.is_empty():
 		candidats.sort_custom(func(x, y): return x[0] < y[0])
 		_interaction = candidats[0][1]
@@ -495,9 +711,18 @@ func _chercher_interaction() -> void:
 			if not pa.is_empty() and pa[0].distance_to(p) < A.portee_presentation - 0.5 and etat.autres[oid].nom == "Inconnu(e)" and not etat.autres[oid].get("pnj", false):
 				_interaction = ["se_presenter", oid, "[E] Te présenter à cette personne"]
 				break
+	if _interaction.is_empty() and monde.eau_proche(p.x, p.z, 4.0) \
+			and Donnees.objets.get(etat.equipement.get("main", {}).get("o", ""), {}).get("outil", "") == "canne":
+		_interaction = ["pecher", 0, "[E] Pêcher"]
 	if _interaction.is_empty() and monde.eau_proche(p.x, p.z, A.portee_eau - 0.3):
 		_interaction = ["boire", 0, "[E] Boire"]
 	hud.invite(_interaction[2] if not _interaction.is_empty() else "")
+	if parcelles.limites:
+		var p_ici := etat.cadastre.en(ici)
+		hud.bandeau(ParcellesVisuel.resume(p_ici, etat.cle) if not p_ici.is_empty() else {"ville": "Rues de la Capitale", "abords": "Fossé des remparts (à tous)",
+			"faubourg": "Faubourgs : terrain commun", "campagne": "Campagne : terrain commun"}[Cadastre.zone_de(ici)])
+	else:
+		hud.bandeau("")
 
 
 func _interagir() -> void:
@@ -505,6 +730,15 @@ func _interagir() -> void:
 		return
 	if _interaction[0] == "parler":
 		Reseau.action_ext("parler", [_interaction[1]])
+		return
+	if _interaction[0] in ["pecher", "ramasser_fleche", "elv_examiner", "elv_descendre"]:
+		Reseau.action_ext(_interaction[0], [int(_interaction[1])] if _interaction[0] in ["ramasser_fleche", "elv_examiner"] else [])
+		return
+	if _interaction[0] == "vehicule":
+		Reseau.action_ext("vehicule", [int(_interaction[1])])
+		return
+	if _interaction[0] == "cadastre":
+		Reseau.action_ext("cad_ouvrir", _interaction[1].duplicate())
 		return
 	if _interaction[0] == "ouvrir_reserve":
 		Reseau.action_ext("ouvrir_reserve", [_interaction[1]])
@@ -537,6 +771,19 @@ func _interagir() -> void:
 			var rp := visuel.position_ressource(_interaction[1])
 			if rp != Vector3.INF:
 				etat.angle = atan2(rp.x - etat.pos.x, rp.z - etat.pos.z)
+
+
+func _outil_ouvert() -> bool:
+	return architecte != null or arpenteur != null
+
+
+func ouvrir_arpenteur() -> void:
+	if arpenteur != null:
+		return
+	arpenteur = Arpenteur.new()
+	add_child(arpenteur)
+	arpenteur.ouvrir(etat)
+	arpenteur.ferme.connect(func(): arpenteur = null)
 
 
 ## L'éditeur de plans : vide (table d'architecte) ou sur un de ses bâtiments (agrandir, modifier).
@@ -596,7 +843,11 @@ func _maj_construction() -> void:
 		var y_m := etat.batiments.hauteur(_cons_pos.x, _cons_pos.y, etat.etage)
 		fm.position = Vector3(_cons_pos.x, monde.hauteur(_cons_pos.x, _cons_pos.y) if is_nan(y_m) else y_m, _cons_pos.y)
 		fm.rotation.y = _cons_angle
-		var r := Regles.refus_meuble(monde, etat.structures.values(), etat.pos, etat.cle, _cons_pos.x, _cons_pos.y, str(Donnees.objets[e.o].meuble), etat.etage)
+		var r := Regles.refus_meuble(monde, etat.structures.values(), etat.pos, etat.cle, _cons_pos.x, _cons_pos.y, str(Donnees.objets[e.o].meuble), etat.etage, etat.cadastre)
+		if r == "" and Donnees.objets[e.o].meuble == "comptoir":
+			var b_c := etat.batiments.dedans(_cons_pos.x, _cons_pos.y)
+			if b_c.is_empty() or Cadastre.usage(b_c, etat.etage) != "echoppe":
+				r = "Un comptoir se pose dans une échoppe (choisis cet usage au menu de la porte)."
 		if r == "" and etat.etage > 0 and is_nan(y_m):
 			r = "Il n'y a pas de plancher ici."
 		if r == "" and e.get("abime", false):
@@ -613,6 +864,9 @@ func _maj_construction() -> void:
 	_cons_pos = Vector2(etat.pos.x, etat.pos.z) + avant * (float(rec.get("emprise", 1.5)) + 2.5)
 	var f := visuel.fantome(rec.place)
 	f.position = monde.position_3d(_cons_pos.x, _cons_pos.y)
+	var y_b := etat.batiments.hauteur(_cons_pos.x, _cons_pos.y, 0)
+	if not is_nan(y_b) and not etat.batiments.dedans(_cons_pos.x, _cons_pos.y).is_empty():
+		f.position.y = y_b                 # un poste de travail dans un bâtiment
 	f.rotation.y = _cons_angle
 	# l'ordre des messages : d'abord ce qui ne dépend pas de l'endroit (talent, matériaux), puis l'emplacement
 	var raison := ""
@@ -624,7 +878,7 @@ func _maj_construction() -> void:
 				raison = "Il te manque des matériaux (%s)." % Donnees.nom_objet(o).to_lower()
 				break
 	if raison == "":
-		raison = Regles.refus_pose(monde, etat.structures.values(), func(id): return not etat.epuisees.has(id), etat.pos, _construction, _cons_pos.x, _cons_pos.y)
+		raison = Regles.refus_pose(monde, etat.structures.values(), func(id): return not etat.epuisees.has(id), etat.pos, _construction, _cons_pos.x, _cons_pos.y, etat.cadastre, etat.cle)
 	_cons_ok = raison == ""
 	visuel.fantome_valide(_cons_ok)
 	hud.invite(("[E] Construire : %s   ·   A/R : tourner   ·   Échap : annuler" % rec.nom) if _cons_ok else raison)
@@ -648,7 +902,7 @@ func _maj_pose_plan(plan: String) -> void:
 	var f := visuel.fantome_plan(plan, P)
 	f.position = Vector3(_cons_pos.x, Batiments.base_y(monde, s), _cons_pos.y)
 	f.rotation.y = Batiments.theta(s)
-	var raison := Batiments.refus_plan(monde, etat.structures.values(), func(id): return not etat.epuisees.has(id), etat.pos, P, _cons_pos.x, _cons_pos.y, _cons_r)
+	var raison := Batiments.refus_plan(monde, etat.structures.values(), func(id): return not etat.epuisees.has(id), etat.pos, P, _cons_pos.x, _cons_pos.y, _cons_r, -1, etat.cadastre, etat.cle)
 	_cons_ok = raison == ""
 	visuel.fantome_valide(_cons_ok)
 	hud.invite(("[E] Poser le chantier : %s   ·   molette : tourner   ·   Échap : annuler" % P.nom) if _cons_ok else raison)
@@ -692,9 +946,18 @@ func _sur_evenement(ev: Dictionary) -> void:
 				ouvrir_architecte(etat.structures[int(ev.id)])
 		"structure_retiree":
 			visuel.retirer_structure(int(ev.id))
+		"tir":
+			visuel.tirer_fleche(ev.o, ev.v, float(ev.duree))
+		"chute":
+			_vols[int(ev.id)] = {"t": 0.0, "duree": float(ev.duree), "de": ev.de, "a": ev.a}
+		"peche":
+			visuel.bouchon(float(ev.get("x", 0)), float(ev.get("z", 0)), str(ev.etat))
 		"apparence":
 			if _autres.has(int(ev.id)):
 				_autres[int(ev.id)].tenir(str(ev.main))
+				_autres[int(ev.id)].changer_skin(str(ev.get("skin", "")))
+			elif int(ev.id) == etat.id:
+				moi.changer_skin(etat.skin)
 		"chat":
 			var qui: Personnage = moi if int(ev.de) == etat.id else _autres.get(int(ev.de))
 			if qui and ev.mode == "chuchotement_vu":
@@ -752,6 +1015,12 @@ func _commande_capture(cmd: String) -> void:
 			hud.basculer("artisanat")
 		"BATIR":
 			hud.basculer("batir")
+		"BOURSE":
+			Reseau.simulation.joueurs[etat.id].bourse = 100000
+		"LIMITES":
+			parcelles.basculer()
+		"ARPENTER":
+			ouvrir_arpenteur()
 		"MENU":
 			hud.basculer("menu")
 		"FERMER":
@@ -780,6 +1049,50 @@ func _commande_capture(cmd: String) -> void:
 				_valider_construction()
 			elif cmd.begins_with("MJ:"):
 				Reseau.chat("mj", "/mj " + cmd.substr(3))
+			elif cmd.begins_with("EQUIPER:"):
+				var je: Dictionary = Reseau.simulation.joueurs[etat.id]
+				Reseau.simulation.donner_a(je.inventaire, cmd.substr(8), 1)
+				Reseau.simulation.equiper(je, int(Inventaire.exemplaires(je.inventaire, cmd.substr(8)).back().u))
+			elif cmd == "BANDER":
+				_clic(true)
+			elif cmd == "LACHER":
+				_clic(false)
+			elif cmd == "SAUTER":
+				_sauter()
+			elif cmd.begins_with("STRUCT:"):
+				# pose une structure devant soi, sans vérification : STRUCT:type:distance
+				var ps := cmd.split(":")
+				var js: Dictionary = Reseau.simulation.joueurs[etat.id]
+				var ds := Vector2(-sin(_cam_yaw), -cos(_cam_yaw)) * float(ps[2])
+				var st := {"id": Reseau.simulation.prochaine_structure, "type": ps[1], "x": js.pos.x + ds.x, "z": js.pos.z + ds.y, "angle": _cam_yaw + PI, "par": js.pseudo, "proprio": js.cle, "contenu": {}}
+				Reseau.simulation.structures[st.id] = st
+				Reseau.simulation.prochaine_structure += 1
+				Reseau.simulation.maj_structure(st)
+			elif cmd.begins_with("FERME:"):
+				# une bête à soi, devant : FERME:espece:distance[:suit]
+				var pf2 := cmd.split(":")
+				var jf: Dictionary = Reseau.simulation.joueurs[etat.id]
+				var df := Vector2(-sin(_cam_yaw), -cos(_cam_yaw)).rotated(randf_range(-0.4, 0.4)) * float(pf2[2])
+				var ou := Vector2(jf.pos.x, jf.pos.z) + df
+				Reseau.simulation.elevage.creer(pf2[1], jf.cle, ou, {"suit": int(etat.id) if pf2.size() > 3 else 0, "x": ou.x, "z": ou.y})
+			elif cmd == "MONTER":
+				for bm in Reseau.simulation.elevage.betes_de(Reseau.simulation.joueurs[etat.id].cle):
+					if Donnees.elevage.especes[bm.ferme.espece].has("monture"):
+						bm.pos = Reseau.simulation.joueurs[etat.id].pos
+						Reseau.action_ext("elv_monter", [int(bm.id)])
+						break
+			elif cmd == "VEHICULE":
+				for sv in Reseau.simulation.structures.values():
+					if Charge.est_vehicule(sv) and Vector2(sv.x, sv.z).distance_to(Vector2(etat.pos.x, etat.pos.z)) < 4.0:
+						Reseau.action_ext("vehicule", [int(sv.id)])
+						break
+			elif cmd.begins_with("EXT:"):
+				# action étendue : EXT:type:arg:arg (nombres entiers et true/false reconnus)
+				var pe := cmd.substr(4).split(":")
+				var ae := []
+				for v in pe.slice(1):
+					ae.append(int(v) if v.is_valid_int() else (v == "true" if v in ["true", "false"] else str(v)))
+				Reseau.action_ext(pe[0], ae)
 			elif cmd.begins_with("EMOTE:"):
 				hud.faire_emote(cmd.substr(6))
 			elif cmd == "FICHE":

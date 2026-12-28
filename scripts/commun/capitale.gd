@@ -242,6 +242,19 @@ static func dedans(p: Vector2) -> bool:
 	return Geometry2D.is_point_in_polygon(p, sommets())
 
 
+## Dans l'épaisseur du rempart ou d'une tour (avec la place d'un corps) : on n'y tombe pas.
+static func dans_mur(p: Vector2) -> bool:
+	if D().is_empty() or absf(p.distance_to(centre()) - float(D().rayon)) > 9.0:
+		return false
+	var ep: float = float(D().epaisseur)
+	if Geometry2D.is_point_in_polygon(p, decale(ep * 0.5 + 0.4)) and not Geometry2D.is_point_in_polygon(p, decale(-ep * 0.5 - 0.4)):
+		return true
+	for t in tours():
+		if p.distance_to(t.c) < float(t.r) + 0.4:
+			return true
+	return false
+
+
 ## Pour aller de `ici` à `cible` à pied : passer d'abord par la porte si l'enceinte les sépare (robots, villageois).
 static func etape_porte(ici: Vector2, cible: Vector2) -> Vector2:
 	if Donnees.capitale.is_empty():

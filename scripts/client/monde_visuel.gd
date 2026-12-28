@@ -226,6 +226,8 @@ func eclats(pos: Vector3, couleur: Color) -> void:
 static func type_visuel(s: Dictionary) -> String:
 	if s.type == "champ" and str(s.get("culture", "")) != "":
 		return "champ_%d_%s" % [Agriculture.stade(s), s.culture]
+	if Chasse.est_piege(s) and str(s.get("prise", "")) != "":
+		return str(s.type) + "_pris"
 	return s.type
 
 
@@ -235,6 +237,12 @@ func ajouter_structure(s: Dictionary) -> void:
 		_ajouter_batiment(s)
 		return
 	if _structures.has(id):
+		if s.has("tireur") or Donnees.charges.vehicules.has(s.type):
+			_structures[id].set_meta("tireur", int(s.get("tireur", 0)))
+			if not s.has("tireur"):
+				_structures[id].position = Vector3(float(s.x), _y_vehicule(s), float(s.z))
+				_structures[id].rotation = Vector3(0, float(s.angle), 0)
+			return
 		var existant: MeshInstance3D = _structures[id].get_child(0)
 		existant.mesh = Formes.mesh(type_visuel(s))
 		if s.type == "feu_de_camp":
@@ -246,10 +254,12 @@ func ajouter_structure(s: Dictionary) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = Formes.mesh(type_visuel(s))
 	n.add_child(mi)
-	n.position = Vector3(float(s.x), float(s.get("y", monde.hauteur(float(s.x), float(s.z)))), float(s.z))
+	n.position = Vector3(float(s.x), _y_vehicule(s) if Donnees.charges.vehicules.has(s.type) else float(s.get("y", monde.hauteur(float(s.x), float(s.z)))), float(s.z))
 	n.rotation.y = float(s.angle)
 	n.set_meta("bat", int(s.get("bat", -1)))
 	n.set_meta("etage", int(s.get("etage", 0)))
+	if s.has("tireur"):
+		n.set_meta("tireur", int(s.tireur))
 	if s.type == "feu_de_camp":
 		_ajouter_feu(n)
 		for c in n.get_children():
@@ -257,6 +267,96 @@ func ajouter_structure(s: Dictionary) -> void:
 				c.visible = not s.get("eteint", false)
 	add_child(n)
 	_structures[id] = n
+
+
+func _y_vehicule(s: Dictionary) -> float:
+	var h := monde.hauteur(float(s.x), float(s.z))
+	return maxf(h + 0.2, monde.niveau_eau) if Donnees.charges.vehicules.get(s.type, {}).get("eau", false) else h
+
+
+## Flèches en vol : [nœud, départ, vitesse, temps écoulé, durée].
+var _fleches: Array = []
+
+
+func tirer_fleche(o: Vector3, v: Vector3, duree: float) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = Formes.mesh("fleche_vol")
+	mi.material_override = Formes.materiau()
+	add_child(mi)
+	mi.position = o
+	_fleches.append([mi, o, v, 0.0, duree])
+
+
+func avancer_fleches(delta: float) -> void:
+	for k in range(_fleches.size() - 1, -1, -1):
+		var f: Array = _fleches[k]
+		f[3] += delta
+		var t: float = f[3]
+		var v: Vector3 = f[2]
+		if t > float(f[4]) + 0.05:
+			f[0].queue_free()
+			_fleches.remove_at(k)
+			continue
+		var g := float(Donnees.chasse.arc.gravite)
+		f[0].position = f[1] + v * t + Vector3(0, -0.5 * g * t * t, 0)
+		var dir := v + Vector3(0, -g * t, 0)
+		if dir.length() > 0.1 and absf(dir.normalized().y) < 0.99:
+			f[0].look_at(f[0].position - dir, Vector3.UP)
+
+
+## Bouchon de la ligne de pêche ; il plonge quand ça mord.
+var _bouchon: MeshInstance3D
+var _bouchon_mord := false
+
+
+func bouchon(x: float, z: float, etat_b: String) -> void:
+	if etat_b == "fin":
+		if _bouchon:
+			_bouchon.visible = false
+		return
+	if _bouchon == null:
+		_bouchon = MeshInstance3D.new()
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		Formes._prim(st, Formes._boule(0.05, 7, 4), Transform3D(), Color("c03828"))
+		Formes._prim(st, Formes._cyl(0.012, 0.012, 0.16, 5), Transform3D(Basis(), Vector3(0, 0.08, 0)), Color("f0ece2"))
+		st.generate_normals()
+		_bouchon.mesh = st.commit()
+		_bouchon.material_override = Formes.materiau()
+		add_child(_bouchon)
+	_bouchon.visible = true
+	_bouchon_mord = etat_b == "touche"
+	if etat_b == "lance":
+		_bouchon.position = Vector3(x, monde.niveau_eau, z)
+
+
+func animer_bouchon() -> void:
+	if _bouchon and _bouchon.visible:
+		var t := Time.get_ticks_msec() / 1000.0
+		_bouchon.position.y = monde.niveau_eau + (sin(t * 22.0) * 0.05 - 0.05 if _bouchon_mord else sin(t * 2.0) * 0.012)
+
+
+## Brouettes et charrettes tenues par quelqu'un : elles suivent son corps, avec un peu de retard dans les virages.
+func suivre_vehicules(qui: Callable, structures: Dictionary, delta: float) -> void:
+	for id in structures:
+		var s: Dictionary = structures[id]
+		if not s.has("tireur") or not _structures.has(int(id)):
+			continue
+		var p: Node3D = qui.call(int(s.tireur))
+		if p == null:
+			continue
+		var V: Dictionary = Donnees.charges.vehicules[s.type]
+		var n: Node3D = _structures[int(id)]
+		n.rotation.y = lerp_angle(n.rotation.y, p.rotation.y, 1.0 - exp(-delta * 7.0))
+		var sens := 1.0 if V.ou == "devant" else -1.0
+		var q := p.position + Vector3(sin(n.rotation.y), 0, cos(n.rotation.y)) * float(V.distance) * sens
+		if V.get("eau", false):
+			n.rotation.y = p.rotation.y
+			n.position = Vector3(p.position.x, monde.niveau_eau + sin(Time.get_ticks_msec() / 700.0) * 0.02, p.position.z)
+			continue
+		var h := monde.hauteur(q.x, q.z)
+		q.y = h if absf(h - p.position.y) < 1.5 else p.position.y
+		n.position = q
 
 
 # ================================================================ construction : chantiers et bâtiments
@@ -431,6 +531,44 @@ func _village() -> void:
 		p.rotation.y = atan2(dir.x, dir.y)
 		p.etiquette.modulate = Color("f0e0b0")
 		add_child(p)
+	# lot 8 : le prévôt, et le registre des terres sur son lutrin
+	if not Donnees.parcelles.is_empty():
+		var dp: Dictionary = Donnees.parcelles.prevot
+		var pp := Vector2(float(dp.x), float(dp.z))
+		var prevot := Personnage.creer(str(dp.skin), str(dp.nom))
+		prevot.position = monde.position_3d(pp.x, pp.y)
+		prevot.rotation.y = atan2(v.x - pp.x, v.y - pp.y)
+		prevot.etiquette.modulate = Color("f0e0b0")
+		add_child(prevot)
+		var de: Dictionary = Donnees.elevage.eleveuse
+		var pe := Vector2(float(de.x), float(de.z))
+		var eleveuse := Personnage.creer(str(de.skin), str(de.nom))
+		eleveuse.position = monde.position_3d(pe.x, pe.y)
+		eleveuse.rotation.y = atan2(v.x - pe.x, v.y - pe.y)
+		eleveuse.etiquette.modulate = Color("f0e0b0")
+		add_child(eleveuse)
+		# lot 4 : la barbière, son tabouret et son enseigne
+		var db: Dictionary = Donnees.apparence.barbier
+		var pb := Vector2(float(db.x), float(db.z))
+		var barbiere := Personnage.creer(Apparence.encoder(db.apparence, {"tenue": db.tenue}), str(db.nom))
+		barbiere.position = monde.position_3d(pb.x, pb.y)
+		barbiere.rotation.y = atan2(v.x - pb.x, v.y - pb.y)
+		barbiere.etiquette.modulate = Color("f0e0b0")
+		add_child(barbiere)
+		var tab := MeshInstance3D.new()
+		tab.mesh = Formes.mesh("tabouret")
+		tab.position = monde.position_3d(pb.x - 1.1, pb.y + 0.3)
+		add_child(tab)
+		var enseigne := MeshInstance3D.new()
+		enseigne.mesh = Formes.mesh("enseigne_barbier")
+		enseigne.position = monde.position_3d(pb.x + 1.0, pb.y - 0.4)
+		add_child(enseigne)
+		var pr := Vector2(float(Donnees.parcelles.registre.x), float(Donnees.parcelles.registre.z))
+		var lutrin := MeshInstance3D.new()
+		lutrin.mesh = Formes.mesh("lutrin_registre")
+		lutrin.position = monde.position_3d(pr.x, pr.y)
+		lutrin.rotation.y = atan2(v.x - pr.x, v.y - pr.y)
+		add_child(lutrin)
 	# palier 2 : les maîtres, et leur poste de travail en accès libre
 	for id in Donnees.maitres.maitres:
 		var m: Dictionary = Donnees.maitres.maitres[id]

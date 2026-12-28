@@ -1,0 +1,1181 @@
+{
+ "_note": "Fichier généré par outils/generer_elevage.py : modifier le script, pas ce fichier. Lot 7. Durées en jours de jeu (20 min réelles).",
+ "reglages": {
+  "id_premier": 200000,
+  "max_par_joueur": 24,
+  "suit_max": 3,
+  "chance_naissance": 0.12,
+  "faim_par_jour": 25,
+  "jeune_taille": [
+   0.5,
+   0.75,
+   1.0
+  ],
+  "rachat": 0.6,
+  "portee": 2.6,
+  "rayon_garde": 18,
+  "repos_garde_s": 60
+ },
+ "eleveuse": {
+  "nom": "Odile l'éleveuse",
+  "skin": "robot_1",
+  "x": 229.6,
+  "z": 270.6
+ },
+ "enclos": {
+  "enclos": {
+   "nom": "Enclos",
+   "places": 8,
+   "rayon": 3.6
+  },
+  "poulailler": {
+   "nom": "Poulailler",
+   "places": 4,
+   "rayon": 2.6,
+   "petits": true
+  }
+ },
+ "noms": [
+  "Marguerite",
+  "Brunette",
+  "Noiraud",
+  "Câline",
+  "Roussette",
+  "Grison",
+  "Bijou",
+  "Pâquerette",
+  "Mousse",
+  "Tonnerre",
+  "Noisette",
+  "Perle",
+  "Grelot",
+  "Fauvette",
+  "Sabot",
+  "Ficelle",
+  "Muguet",
+  "Cannelle",
+  "Bougon",
+  "Plume"
+ ],
+ "especes": {
+  "cheval": {
+   "nom": "Cheval",
+   "article": "le cheval",
+   "prix": 400,
+   "place": 3,
+   "mange": [
+    "Item_Res_Fibre",
+    "Item_Res_Seigle",
+    "Item_Ali_Navet",
+    "Item_Ali_Chou"
+   ],
+   "viande": {
+    "Item_Ali_ViandeCrue": 8,
+    "Item_Res_Cuir": 4,
+    "Item_Res_Os": 2
+   },
+   "pature": true,
+   "croissance": 60,
+   "gestation": 40,
+   "portee": 1,
+   "monture": {
+    "vitesse": 1.75,
+    "selle": 0.86
+   },
+   "trait": 1.0,
+   "suit": true,
+   "forme": {
+    "L": 1.75,
+    "H": 1.52,
+    "P": 0.86,
+    "larg": 0.56,
+    "cou": [
+     0.78,
+     52,
+     0.46,
+     0.26
+    ],
+    "tete": [
+     0.36,
+     0.23,
+     0.29
+    ],
+    "museau": [
+     0.3,
+     0.16,
+     0.17
+    ],
+    "oreilles": [
+     "pointues",
+     0.16,
+     0.07
+    ],
+    "queue": [
+     "crins",
+     0.75,
+     0.09
+    ],
+    "coul": {
+     "corps": "7a4a2a",
+     "ventre": "70442a",
+     "tete": "744627",
+     "museau": "4e3222",
+     "pattes": "4a2f20",
+     "sabots": "221a15",
+     "criniere": "2a1c14",
+     "queue": "2a1c14",
+     "toupet": "2a1c14"
+    },
+    "broute": true,
+    "patte": 0.1,
+    "croupe": 1.04,
+    "descend": 0.95,
+    "port": 38,
+    "oeil": 0.16
+   }
+  },
+  "ane": {
+   "nom": "Âne",
+   "article": "l'âne",
+   "prix": 160,
+   "place": 2,
+   "mange": [
+    "Item_Res_Fibre",
+    "Item_Res_Seigle",
+    "Item_Ali_Navet",
+    "Item_Ali_Chou"
+   ],
+   "viande": {
+    "Item_Ali_ViandeCrue": 5,
+    "Item_Res_Cuir": 3,
+    "Item_Res_Os": 1
+   },
+   "pature": true,
+   "croissance": 45,
+   "gestation": 36,
+   "portee": 1,
+   "monture": {
+    "vitesse": 1.3,
+    "selle": 0.5
+   },
+   "trait": 0.85,
+   "suit": true,
+   "forme": {
+    "L": 1.25,
+    "H": 1.12,
+    "P": 0.64,
+    "larg": 0.44,
+    "cou": [
+     0.52,
+     44,
+     0.32,
+     0.22
+    ],
+    "tete": [
+     0.31,
+     0.22,
+     0.25
+    ],
+    "museau": [
+     0.21,
+     0.15,
+     0.15
+    ],
+    "oreilles": [
+     "longues",
+     0.3,
+     0.085
+    ],
+    "queue": [
+     "fine",
+     0.5,
+     0.03
+    ],
+    "coul": {
+     "corps": "857c72",
+     "ventre": "d5ccbe",
+     "tete": "80776d",
+     "museau": "e0d8ca",
+     "pattes": "9a9186",
+     "sabots": "2a231e",
+     "criniere": "3a332d",
+     "queue": "7a7167",
+     "bout": "332c27",
+     "raie": "4a433c"
+    },
+    "broute": true,
+    "patte": 0.075,
+    "descend": 0.9,
+    "port": 30,
+    "oeil": 0.18
+   }
+  },
+  "boeuf": {
+   "nom": "Bœuf",
+   "article": "le bœuf",
+   "prix": 260,
+   "place": 3,
+   "mange": [
+    "Item_Res_Fibre",
+    "Item_Res_Seigle",
+    "Item_Ali_Navet",
+    "Item_Ali_Chou"
+   ],
+   "viande": {
+    "Item_Ali_ViandeCrue": 12,
+    "Item_Res_Cuir": 5,
+    "Item_Res_Os": 3
+   },
+   "pature": true,
+   "croissance": 50,
+   "trait": 0.9,
+   "suit": true,
+   "sterile": true,
+   "forme": {
+    "L": 2.0,
+    "H": 1.48,
+    "P": 0.7,
+    "larg": 0.82,
+    "cou": [
+     0.52,
+     14,
+     0.66,
+     0.42
+    ],
+    "tete": [
+     0.4,
+     0.34,
+     0.36
+    ],
+    "museau": [
+     0.26,
+     0.24,
+     0.21
+    ],
+    "oreilles": [
+     "feuille",
+     0.24,
+     0.13
+    ],
+    "queue": [
+     "fine",
+     0.85,
+     0.045
+    ],
+    "coul": {
+     "corps": "9a5f38",
+     "ventre": "b98a5e",
+     "tete": "935a34",
+     "museau": "d9b9a0",
+     "pattes": "8a5430",
+     "sabots": "2a211b",
+     "bout": "3a261a",
+     "truffe": "6a4a40"
+    },
+    "cornes": "vache",
+    "broute": true,
+    "patte": 0.14,
+    "bosse": 0.22,
+    "descend": 0.7,
+    "port": 24,
+    "jarret": 0.22,
+    "oeil": 0.13
+   }
+  },
+  "vache": {
+   "nom": "Vache",
+   "article": "la vache",
+   "prix": 220,
+   "place": 3,
+   "mange": [
+    "Item_Res_Fibre",
+    "Item_Res_Seigle",
+    "Item_Ali_Navet",
+    "Item_Ali_Chou"
+   ],
+   "viande": {
+    "Item_Ali_ViandeCrue": 10,
+    "Item_Res_Cuir": 5,
+    "Item_Res_Os": 3
+   },
+   "pature": true,
+   "croissance": 50,
+   "gestation": 36,
+   "portee": 1,
+   "suit": true,
+   "produit": {
+    "objet": "Item_Ali_Lait",
+    "n": 3,
+    "jours": 1,
+    "verbe": "Traire",
+    "outil": "seau",
+    "geste": "trait",
+    "femelle": true
+   },
+   "forme": {
+    "L": 1.85,
+    "H": 1.36,
+    "P": 0.64,
+    "larg": 0.76,
+    "cou": [
+     0.48,
+     16,
+     0.52,
+     0.34
+    ],
+    "tete": [
+     0.38,
+     0.3,
+     0.32
+    ],
+    "museau": [
+     0.25,
+     0.22,
+     0.2
+    ],
+    "oreilles": [
+     "feuille",
+     0.24,
+     0.13
+    ],
+    "queue": [
+     "fine",
+     0.8,
+     0.04
+    ],
+    "coul": {
+     "corps": "e9e0d0",
+     "ventre": "e4c9b6",
+     "tete": "ddd2bf",
+     "museau": "d8b0a0",
+     "pattes": "dcd0bc",
+     "sabots": "3a2f26",
+     "bout": "4a382a",
+     "truffe": "b08878"
+    },
+    "cornes": "vache",
+    "taches": "6e4428",
+    "broute": true,
+    "patte": 0.12,
+    "ventre": 1.08,
+    "descend": 0.7,
+    "port": 24,
+    "jarret": 0.22,
+    "oeil": 0.14
+   }
+  },
+  "cochon": {
+   "nom": "Cochon",
+   "article": "le cochon",
+   "prix": 90,
+   "place": 2,
+   "mange": [
+    "Item_Ali_Navet",
+    "Item_Ali_Chou",
+    "Item_Ali_Baies",
+    "Item_Res_Seigle",
+    "Item_Ali_Pain",
+    "Item_Ali_ViandeCrue",
+    "Item_Res_Fibre",
+    "Item_Res_Seigle",
+    "Item_Ali_Navet",
+    "Item_Ali_Chou"
+   ],
+   "viande": {
+    "Item_Ali_ViandeCrue": 9,
+    "Item_Res_Cuir": 2,
+    "Item_Res_Os": 2
+   },
+   "croissance": 24,
+   "gestation": 16,
+   "portee": 4,
+   "forme": {
+    "L": 1.05,
+    "H": 0.72,
+    "P": 0.24,
+    "larg": 0.46,
+    "cou": [
+     0.16,
+     6,
+     0.42,
+     0.34
+    ],
+    "tete": [
+     0.28,
+     0.27,
+     0.28
+    ],
+    "museau": [
+     0.15,
+     0.13,
+     0.13
+    ],
+    "oreilles": [
+     "tombantes",
+     0.17,
+     0.13
+    ],
+    "queue": [
+     "tirebouchon",
+     0.1,
+     0.018
+    ],
+    "coul": {
+     "corps": "d9a596",
+     "ventre": "e3b8aa",
+     "tete": "d59e8f",
+     "museau": "dba898",
+     "pattes": "c98f80",
+     "sabots": "6a4a40",
+     "truffe": "c08078"
+    },
+    "groin": true,
+    "broute": true,
+    "patte": 0.075,
+    "ventre": 1.08,
+    "descend": 0.4,
+    "port": 14,
+    "oeil": 0.13
+   }
+  },
+  "mouton": {
+   "nom": "Mouton",
+   "article": "le mouton",
+   "prix": 80,
+   "place": 1,
+   "mange": [
+    "Item_Res_Fibre",
+    "Item_Res_Seigle",
+    "Item_Ali_Navet",
+    "Item_Ali_Chou"
+   ],
+   "viande": {
+    "Item_Ali_ViandeCrue": 4,
+    "Item_Res_Laine": 1,
+    "Item_Res_Os": 1
+   },
+   "pature": true,
+   "croissance": 24,
+   "gestation": 20,
+   "portee": 1,
+   "produit": {
+    "objet": "Item_Res_Laine",
+    "n": 4,
+    "jours": 8,
+    "verbe": "Tondre",
+    "outil": "couteau",
+    "geste": "caresse"
+   },
+   "forme": {
+    "L": 0.95,
+    "H": 0.72,
+    "P": 0.33,
+    "larg": 0.42,
+    "cou": [
+     0.24,
+     34,
+     0.26,
+     0.17
+    ],
+    "tete": [
+     0.19,
+     0.14,
+     0.16
+    ],
+    "museau": [
+     0.13,
+     0.09,
+     0.09
+    ],
+    "oreilles": [
+     "tombantes",
+     0.13,
+     0.07
+    ],
+    "queue": [
+     "courte",
+     0.16,
+     0.06
+    ],
+    "coul": {
+     "corps": "e6dfcd",
+     "ventre": "d8cfbb",
+     "tete": "4a4038",
+     "museau": "463c34",
+     "pattes": "4a4038",
+     "sabots": "241d18",
+     "cou": "ddd5c2",
+     "oreilles": "463c34",
+     "queue": "e0d8c5"
+    },
+    "laine": true,
+    "broute": true,
+    "patte": 0.05,
+    "descend": 0.7,
+    "port": 28,
+    "oeil": 0.2
+   }
+  },
+  "chevre": {
+   "nom": "Chèvre",
+   "article": "la chèvre",
+   "prix": 90,
+   "place": 1,
+   "mange": [
+    "Item_Res_Fibre",
+    "Item_Res_Seigle",
+    "Item_Ali_Navet",
+    "Item_Ali_Chou",
+    "Item_Ali_Baies"
+   ],
+   "viande": {
+    "Item_Ali_ViandeCrue": 4,
+    "Item_Res_Cuir": 2,
+    "Item_Res_Os": 1
+   },
+   "pature": true,
+   "croissance": 24,
+   "gestation": 20,
+   "portee": 2,
+   "suit": true,
+   "produit": {
+    "objet": "Item_Ali_Lait",
+    "n": 2,
+    "jours": 1,
+    "verbe": "Traire",
+    "outil": "seau",
+    "geste": "trait",
+    "femelle": true
+   },
+   "forme": {
+    "L": 0.95,
+    "H": 0.76,
+    "P": 0.42,
+    "larg": 0.32,
+    "cou": [
+     0.32,
+     50,
+     0.22,
+     0.14
+    ],
+    "tete": [
+     0.2,
+     0.14,
+     0.16
+    ],
+    "museau": [
+     0.14,
+     0.085,
+     0.085
+    ],
+    "oreilles": [
+     "feuille",
+     0.17,
+     0.07
+    ],
+    "queue": [
+     "courte",
+     0.12,
+     0.04
+    ],
+    "coul": {
+     "corps": "b9a184",
+     "ventre": "e6dac4",
+     "tete": "a98f70",
+     "museau": "8d7557",
+     "pattes": "6e5840",
+     "sabots": "241d18",
+     "raie": "5a4632"
+    },
+    "cornes": "chevre",
+    "barbiche": true,
+    "broute": true,
+    "patte": 0.05,
+    "ventre": 1.06,
+    "descend": 0.95,
+    "port": 28,
+    "oeil": 0.2
+   }
+  },
+  "poule": {
+   "nom": "Poule",
+   "article": "la poule",
+   "prix": 14,
+   "place": 0.4,
+   "mange": [
+    "Item_Gra_Seigle",
+    "Item_Gra_Lin",
+    "Item_Res_Seigle",
+    "Item_Gra_Chou",
+    "Item_Gra_Navet"
+   ],
+   "viande": {
+    "Item_Ali_ViandeCrue": 1,
+    "Item_Res_Plume": 3
+   },
+   "croissance": 10,
+   "gestation": 6,
+   "portee": 3,
+   "produit": {
+    "objet": "Item_Ali_Oeuf",
+    "n": 1,
+    "jours": 1,
+    "verbe": "Ramasser l'œuf",
+    "geste": "ramasse",
+    "femelle": true
+   },
+   "forme": {
+    "type": "oiseau",
+    "L": 0.36,
+    "P": 0.1,
+    "larg": 0.2,
+    "D": 0.105,
+    "cou": [
+     0.12,
+     62,
+     0.11,
+     0.07
+    ],
+    "tete": 0.038,
+    "bec": [
+     "pointu",
+     0.035
+    ],
+    "queue": [
+     "plumes",
+     0.16,
+     0.5
+    ],
+    "broute": true,
+    "descend": 0.6,
+    "coul": {
+     "corps": "b0622f",
+     "ventre": "c98048",
+     "ailes": "8f4c24",
+     "cou": "c47a3c",
+     "tete": "c47a3c",
+     "queue": "4a2c1c",
+     "pattes": "d8a840",
+     "bec": "d8a840",
+     "crete": "c8302a"
+    }
+   }
+  },
+  "dindon": {
+   "nom": "Dindon",
+   "article": "le dindon",
+   "prix": 30,
+   "place": 0.6,
+   "mange": [
+    "Item_Gra_Seigle",
+    "Item_Gra_Lin",
+    "Item_Res_Seigle",
+    "Item_Gra_Chou",
+    "Item_Gra_Navet"
+   ],
+   "viande": {
+    "Item_Ali_ViandeCrue": 3,
+    "Item_Res_Plume": 5
+   },
+   "croissance": 16,
+   "gestation": 10,
+   "portee": 3,
+   "forme": {
+    "type": "oiseau",
+    "L": 0.62,
+    "P": 0.19,
+    "larg": 0.36,
+    "D": 0.19,
+    "cou": [
+     0.24,
+     66,
+     0.15,
+     0.07
+    ],
+    "tete": 0.05,
+    "bec": [
+     "pointu",
+     0.05
+    ],
+    "queue": [
+     "roue",
+     0.42,
+     0.3
+    ],
+    "broute": true,
+    "descend": 0.7,
+    "patte": 0.02,
+    "coul": {
+     "corps": "3a2c24",
+     "ventre": "4a382c",
+     "ailes": "5a4636",
+     "cou": "7a8fa0",
+     "tete": "8aa0b2",
+     "queue": "5a3c26",
+     "bout": "d8c4a0",
+     "pattes": "b87868",
+     "bec": "cfc0a0",
+     "caroncule": "b8342e"
+    }
+   }
+  },
+  "canard": {
+   "nom": "Canard",
+   "article": "le canard",
+   "prix": 16,
+   "place": 0.4,
+   "mange": [
+    "Item_Gra_Seigle",
+    "Item_Gra_Lin",
+    "Item_Res_Seigle",
+    "Item_Gra_Chou",
+    "Item_Gra_Navet"
+   ],
+   "viande": {
+    "Item_Ali_ViandeCrue": 1,
+    "Item_Res_Plume": 4
+   },
+   "pature": true,
+   "croissance": 12,
+   "gestation": 8,
+   "portee": 4,
+   "produit": {
+    "objet": "Item_Ali_Oeuf",
+    "n": 1,
+    "jours": 2,
+    "verbe": "Ramasser l'œuf",
+    "geste": "ramasse",
+    "femelle": true
+   },
+   "forme": {
+    "type": "oiseau",
+    "L": 0.42,
+    "P": 0.07,
+    "larg": 0.2,
+    "D": 0.095,
+    "cou": [
+     0.12,
+     58,
+     0.09,
+     0.07
+    ],
+    "tete": 0.042,
+    "bec": [
+     "plat",
+     0.055
+    ],
+    "queue": [
+     "plumes",
+     0.1,
+     0.9
+    ],
+    "broute": true,
+    "descend": 0.6,
+    "palme": true,
+    "coul": {
+     "corps": "9a9288",
+     "ventre": "c4bcb0",
+     "ailes": "7a6e62",
+     "cou": "2f5a3c",
+     "tete": "2f6242",
+     "queue": "3a342e",
+     "pattes": "d88a30",
+     "bec": "d8b040",
+     "collier": "f0ece2"
+    }
+   }
+  },
+  "oie": {
+   "nom": "Oie",
+   "article": "l'oie",
+   "prix": 28,
+   "place": 0.5,
+   "mange": [
+    "Item_Gra_Seigle",
+    "Item_Gra_Lin",
+    "Item_Res_Seigle",
+    "Item_Gra_Chou",
+    "Item_Gra_Navet",
+    "Item_Res_Fibre"
+   ],
+   "viande": {
+    "Item_Ali_ViandeCrue": 2,
+    "Item_Res_Plume": 6
+   },
+   "pature": true,
+   "croissance": 16,
+   "gestation": 10,
+   "portee": 3,
+   "garde": true,
+   "produit": {
+    "objet": "Item_Res_Plume",
+    "n": 3,
+    "jours": 5,
+    "verbe": "Prendre des plumes",
+    "geste": "caresse"
+   },
+   "forme": {
+    "type": "oiseau",
+    "L": 0.6,
+    "P": 0.13,
+    "larg": 0.3,
+    "D": 0.15,
+    "cou": [
+     0.34,
+     72,
+     0.12,
+     0.075
+    ],
+    "tete": 0.05,
+    "bec": [
+     "plat",
+     0.06
+    ],
+    "queue": [
+     "plumes",
+     0.13,
+     1.0
+    ],
+    "broute": true,
+    "descend": 0.9,
+    "palme": true,
+    "patte": 0.018,
+    "coul": {
+     "corps": "eeeae0",
+     "ventre": "f6f3ec",
+     "ailes": "e2ddd0",
+     "cou": "f2efe6",
+     "tete": "f2efe6",
+     "queue": "e6e1d4",
+     "pattes": "e08a34",
+     "bec": "e08a34"
+    }
+   }
+  },
+  "lapin_ferme": {
+   "nom": "Lapin",
+   "article": "le lapin",
+   "prix": 12,
+   "place": 0.3,
+   "mange": [
+    "Item_Res_Fibre",
+    "Item_Res_Seigle",
+    "Item_Ali_Navet",
+    "Item_Ali_Chou"
+   ],
+   "viande": {
+    "Item_Ali_ViandeCrue": 1,
+    "Item_Res_Fourrure": 1
+   },
+   "croissance": 8,
+   "gestation": 6,
+   "portee": 5,
+   "forme": {
+    "L": 0.38,
+    "H": 0.2,
+    "P": 0.08,
+    "larg": 0.15,
+    "cou": [
+     0.05,
+     40,
+     0.1,
+     0.08
+    ],
+    "tete": [
+     0.09,
+     0.075,
+     0.08
+    ],
+    "museau": [
+     0.035,
+     0.045,
+     0.04
+    ],
+    "oreilles": [
+     "longues",
+     0.1,
+     0.04
+    ],
+    "queue": [
+     "courte",
+     0.05,
+     0.035
+    ],
+    "coul": {
+     "corps": "d9d0c2",
+     "ventre": "f0eade",
+     "tete": "d4cabb",
+     "pattes": "e2dace",
+     "queue": "ece4d6"
+    },
+    "saute": true,
+    "broute": true,
+    "griffu": true,
+    "patte": 0.032,
+    "croupe": 1.15,
+    "poitrail": 0.85,
+    "jarret": 0.7,
+    "descend": 0.4,
+    "oeil": 0.26
+   }
+  },
+  "chien": {
+   "nom": "Chien",
+   "article": "le chien",
+   "prix": 60,
+   "place": 0,
+   "mange": [
+    "Item_Ali_ViandeCrue",
+    "Item_Ali_ViandeCuite",
+    "Item_Ali_Truite",
+    "Item_Ali_Carpe",
+    "Item_Ali_PoissonGrille",
+    "Item_Ali_Pain"
+   ],
+   "viande": {},
+   "croissance": 20,
+   "gestation": 14,
+   "portee": 3,
+   "suit": true,
+   "garde": true,
+   "compagnon": true,
+   "forme": {
+    "L": 0.72,
+    "H": 0.55,
+    "P": 0.32,
+    "larg": 0.24,
+    "cou": [
+     0.22,
+     40,
+     0.19,
+     0.15
+    ],
+    "tete": [
+     0.17,
+     0.15,
+     0.15
+    ],
+    "museau": [
+     0.13,
+     0.08,
+     0.075
+    ],
+    "oreilles": [
+     "tombantes",
+     0.12,
+     0.08
+    ],
+    "queue": [
+     "relevee",
+     0.32,
+     0.03
+    ],
+    "coul": {
+     "corps": "8a6238",
+     "ventre": "e4d3b4",
+     "tete": "8a6238",
+     "museau": "d6c09a",
+     "pattes": "c9ae84",
+     "sabots": "6e5232",
+     "oreilles": "5f4226",
+     "bout": "e4d3b4"
+    },
+    "griffu": true,
+    "patte": 0.048,
+    "remue": true,
+    "poitrail": 1.05,
+    "croupe": 0.86,
+    "oeil": 0.2
+   }
+  },
+  "chat": {
+   "nom": "Chat",
+   "article": "le chat",
+   "prix": 25,
+   "place": 0,
+   "mange": [
+    "Item_Ali_ViandeCrue",
+    "Item_Ali_ViandeCuite",
+    "Item_Ali_Truite",
+    "Item_Ali_Carpe",
+    "Item_Ali_PoissonGrille",
+    "Item_Ali_Lait"
+   ],
+   "viande": {},
+   "croissance": 14,
+   "gestation": 12,
+   "portee": 3,
+   "suit": true,
+   "compagnon": true,
+   "forme": {
+    "L": 0.4,
+    "H": 0.27,
+    "P": 0.15,
+    "larg": 0.13,
+    "cou": [
+     0.08,
+     45,
+     0.095,
+     0.08
+    ],
+    "tete": [
+     0.09,
+     0.095,
+     0.085
+    ],
+    "museau": [
+     0.025,
+     0.045,
+     0.035
+    ],
+    "oreilles": [
+     "pointues",
+     0.055,
+     0.05
+    ],
+    "queue": [
+     "relevee",
+     0.27,
+     0.018
+    ],
+    "coul": {
+     "corps": "8d8276",
+     "ventre": "c9beae",
+     "tete": "8d8276",
+     "museau": "ddd3c4",
+     "pattes": "a0968a",
+     "raie": "5a5148",
+     "bout": "4a423b",
+     "truffe": "c08a80"
+    },
+    "griffu": true,
+    "patte": 0.026,
+    "oeil": 0.26
+   }
+  }
+ },
+ "objets": {
+  "Item_Ali_Lait": {
+   "nom": "Lait",
+   "type": "Alimentation",
+   "stack": 20,
+   "poids": 1.0,
+   "faim": 6,
+   "soif": 14
+  },
+  "Item_Ali_Oeuf": {
+   "nom": "Œuf",
+   "type": "Alimentation",
+   "stack": 24,
+   "poids": 0.06,
+   "faim": 5
+  },
+  "Item_Ali_Omelette": {
+   "nom": "Omelette",
+   "type": "Alimentation",
+   "stack": 10,
+   "poids": 0.2,
+   "faim": 24
+  },
+  "Item_Ali_Fromage": {
+   "nom": "Fromage",
+   "type": "Alimentation",
+   "stack": 20,
+   "poids": 0.5,
+   "faim": 28
+  },
+  "Item_Res_Laine": {
+   "nom": "Laine",
+   "type": "Ressource",
+   "stack": 40,
+   "poids": 0.25
+  },
+  "Item_Res_Plume": {
+   "nom": "Plumes",
+   "type": "Ressource",
+   "stack": 60,
+   "poids": 0.02
+  }
+ },
+ "recettes": {
+  "enclos": {
+   "nom": "Enclos (8 places)",
+   "place": "enclos",
+   "emprise": 4.2,
+   "ingredients": {
+    "Item_Res_Bois": 14,
+    "Item_Res_Corde": 2
+   },
+   "xp": "elevage"
+  },
+  "poulailler": {
+   "nom": "Poulailler (volailles et lapins)",
+   "place": "poulailler",
+   "emprise": 2.2,
+   "ingredients": {
+    "Item_Res_Planche": 10,
+    "Item_Res_Fibre": 6,
+    "Item_Res_Corde": 1
+   },
+   "xp": "elevage"
+  },
+  "omelette": {
+   "nom": "Omelette",
+   "ingredients": {
+    "Item_Ali_Oeuf": 3
+   },
+   "produit": {
+    "Item_Ali_Omelette": 1
+   },
+   "station": "feu_de_camp",
+   "xp": "cuisine"
+  },
+  "fromage": {
+   "nom": "Fromage",
+   "ingredients": {
+    "Item_Ali_Lait": 4
+   },
+   "produit": {
+    "Item_Ali_Fromage": 1
+   },
+   "station": "feu_de_camp",
+   "xp": "cuisine"
+  },
+  "toile_laine": {
+   "nom": "Toile de laine",
+   "ingredients": {
+    "Item_Res_Laine": 3
+   },
+   "produit": {
+    "Item_Res_Toile": 1
+   },
+   "poste": "metier_tisser",
+   "xp": "tissage"
+  },
+  "fleches_plumes": {
+   "nom": "Flèches empennées",
+   "ingredients": {
+    "Item_Res_Bois": 1,
+    "Item_Res_Pierre": 1,
+    "Item_Res_Plume": 2
+   },
+   "produit": {
+    "Item_Mun_Fleche": 10
+   },
+   "xp": "travail_du_bois"
+  },
+  "carriole": {
+   "nom": "Carriole",
+   "place": "carriole",
+   "emprise": 1.6,
+   "ingredients": {
+    "Item_Res_Planche": 24,
+    "Item_Res_Poutre": 8,
+    "Item_Res_Corde": 5,
+    "Item_Res_Cuir": 2
+   },
+   "talent": "menuiserie",
+   "xp": "menuiserie"
+  }
+ }
+}

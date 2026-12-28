@@ -1,5 +1,8 @@
 # Skins des personnages
 
+> Depuis le lot 4, on peut aussi **composer** son personnage (corps, cheveux, barbe, vêtements portés visibles) :
+> `docs/apparence.md`. Cette page décrit les skins complètes, d'un seul bloc.
+
 Format Minecraft 1.8+ : **64 × 64 px**, ou **HD** 128, 256, 512 px (mêmes proportions). Le rendu est net
 (pixel art), les calques capuche et veste sont transparents là où le PNG l'est. Gabarits : `docs/art/`.
 

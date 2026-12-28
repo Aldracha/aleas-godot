@@ -37,6 +37,8 @@ var _panneau_liste: VBoxContainer
 var _apercu: ApercuPerso          # personnage en 3D, à gauche de la fiche (K)
 var _apercu_skin := ""
 var arbre: ArbreCreation         # artisanat en arbre (F)
+var cadastre: PanneauxCadastre   # registre, parcelles, bâtiments, comptoirs (lot 8)
+signal arpenter
 var _mode := ""                 # "sac", "batir", "perso", "menu", "commerce", "reserve"
 var _commerce: Dictionary = {}
 var _reserve_id := -1
@@ -252,6 +254,7 @@ func _panneaux(racine: Control) -> void:
 	arbre.position = Vector2(-530, -330)
 	arbre.visible = false
 	racine.add_child(arbre)
+	cadastre = PanneauxCadastre.new(self)
 
 
 ## Roue d'émotes (touche G) : un clic = une émote ; la même émote une 2e fois l'arrête (genou, allongé, bras, danse).
@@ -359,10 +362,20 @@ func rafraichir_perso() -> void:
 	for o in Inventaire.objets(etat.inventaire):
 		parts.append("%s ×%d" % [Donnees.nom_objet(o), etat.inventaire[o]])
 	_invent.text = "   ·   ".join(parts) if not parts.is_empty() else "(sac vide — Tab : inventaire · F : artisanat · B : bâtir · K : personnage · Échap : menu)"
-	_bourse.text = "Bourse : %s" % Donnees.monnaie(etat.bourse)
+	_bourse.text = "Bourse : %s\n%s" % [Donnees.monnaie(etat.bourse), texte_charge()]
+	_bourse.modulate = Color.WHITE if etat.charge <= etat.capacite else (Color("ffc080") if etat.peut_courir else Color("ff9070"))
 	if _panneau.visible and _mode in ["sac", "batir", "perso", "commerce", "reserve"]:
 		_remplir()
 	arbre.rafraichir()
+
+
+func texte_charge() -> String:
+	var t := ("Charge : %s / %s kg" % [str(snappedf(etat.charge, 0.1)), str(snappedf(etat.capacite, 0.1))]).replace(".", ",")
+	return t + ("" if etat.charge <= etat.capacite else (" — trop lourd, tu ralentis" if etat.peut_courir else " — tu ne peux plus courir"))
+
+
+static func _kg(v: float) -> String:
+	return (str(snappedf(v, 0.01)) + " kg").replace(".", ",")
 
 
 func toast(texte: String) -> void:
@@ -404,10 +417,16 @@ func afficher_evenement(ev: Dictionary) -> void:
 				journal("[color=#c8c8c0]%s[/color]" % _echapper(ev.texte))
 		"refus":
 			toast(ev.texte)
+		"peche":
+			if ev.etat == "lance":
+				toast("Ligne à l'eau… attends que ça morde, puis E.")
+			elif ev.etat == "touche":
+				toast("ÇA MORD ! Appuie sur E !")
 		"identite":
 			journal("[color=#a0d0a0]Tu connais désormais le nom de %s.[/color]" % _echapper(ev.nom))
 		"arrivee":
-			journal("[color=#808080]Quelqu'un arrive dans la vallée.[/color]")
+			if not ev.get("pnj", false) and not str(ev.get("skin", "")).begins_with("bete_") and not str(ev.get("skin", "")).begins_with("bandit"):
+				journal("[color=#808080]Quelqu'un arrive dans la vallée.[/color]")
 		"dialogue":
 			_dialogue_lignes = ev.lignes.duplicate()
 			_dialogue_options = ev.get("choix", [])
@@ -416,6 +435,16 @@ func afficher_evenement(ev: Dictionary) -> void:
 		"commerce":
 			_commerce = ev
 			_ouvrir("commerce")
+		"cadastre", "batiment", "comptoir", "parcelle", "parcelle_retiree", "structure":
+			cadastre.evenement(ev)
+		"eleveuse":
+			_ouvrir("eleveuse")
+		"barbier":
+			_barbier = ev
+			_ouvrir("barbier")
+		"bete_ui":
+			_panneau.set_meta("bete", ev)
+			_ouvrir("bete")
 		"reserve":
 			_reserve_id = int(ev.id)
 			_panneau.set_meta("reserve", ev)
@@ -555,6 +584,49 @@ func carte_ouverte() -> bool:
 	return carte.visible
 
 
+## Réticule au centre (arc en main) : il se resserre à mesure qu'on bande l'arc. bande < 0 : caché.
+var _reticule: Control
+var _bande := -1.0
+
+func reticule(bande: float) -> void:
+	if _reticule == null:
+		_reticule = Control.new()
+		_reticule.set_anchors_preset(Control.PRESET_CENTER)
+		_reticule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_reticule.draw.connect(func():
+			if _bande < 0.0:
+				return
+			var e := lerpf(17.0, 5.0, _bande)
+			var c := Color(1, 1, 1, 0.85) if _bande < 1.0 else Color("f0d060")
+			for d in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+				_reticule.draw_line(d * e, d * (e + 7.0), Color(0, 0, 0, 0.5), 4.0)
+				_reticule.draw_line(d * e, d * (e + 7.0), c, 2.0)
+			_reticule.draw_circle(Vector2.ZERO, 1.6, c))
+		_panneau.get_parent().add_child(_reticule)
+		_panneau.get_parent().move_child(_reticule, 0)
+	if bande != _bande:
+		_bande = bande
+		_reticule.queue_redraw()
+
+
+## Bandeau en haut de l'écran : la parcelle où l'on est (touche P).
+var _bandeau: Label
+
+func bandeau(texte: String) -> void:
+	if _bandeau == null:
+		_bandeau = Label.new()
+		_bandeau.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		_bandeau.position = Vector2(-400, 16)
+		_bandeau.size = Vector2(800, 30)
+		_bandeau.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_bandeau.add_theme_font_size_override("font_size", 17)
+		_bandeau.add_theme_constant_override("outline_size", 6)
+		_bandeau.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
+		_panneau.get_parent().add_child(_bandeau)
+		_panneau.get_parent().move_child(_bandeau, 0)
+	_bandeau.text = texte
+
+
 func panneau_ouvert() -> bool:
 	return _panneau.visible or arbre.visible
 
@@ -591,7 +663,7 @@ func _ouvrir(mode: String) -> void:
 
 ## La fiche (K) est plus large : le personnage en 3D est à gauche.
 func _cadrer() -> void:
-	var fiche := _mode == "perso" and _onglet_perso == "fiche"
+	var fiche := (_mode == "perso" and _onglet_perso == "fiche") or _mode == "barbier"
 	_apercu.visible = fiche
 	var taille := Vector2(860, 540) if fiche else Vector2(620, 520)
 	if _panneau.size != taille:
@@ -599,6 +671,11 @@ func _cadrer() -> void:
 		_panneau.size = taille
 		_panneau.position = _panneau.get_parent_area_size() * 0.5 - taille * 0.5
 	if fiche:
+		if _mode == "barbier":
+			_apercu_skin = ""
+			return
+		if _apercu_skin == "":
+			_apercu.de_face()          # retour du miroir : on revoit tout le personnage
 		if _apercu.perso == null or _apercu_skin != _ma_skin():
 			_apercu_skin = _ma_skin()
 			_apercu.montrer(Personnage.creer(_ma_skin(), ""))
@@ -616,6 +693,14 @@ func _remplir() -> void:
 			_remplir_batir()
 		"menu":
 			_remplir_menu()
+		"registre", "miennes", "prevot", "parcelle", "batiment", "comptoir":
+			cadastre.remplir(_mode)
+		"eleveuse":
+			_remplir_eleveuse()
+		"barbier":
+			_remplir_barbier()
+		"bete":
+			_remplir_bete()
 		"perso":
 			_remplir_perso()
 		"commerce":
@@ -659,7 +744,20 @@ func _remplir_ecrire() -> void:
 
 
 func _remplir_sac() -> void:
-	_titre("Sac — %s" % Donnees.monnaie(etat.bourse))
+	_titre("Inventaire — %s" % Donnees.monnaie(etat.bourse))
+	var barre := ProgressBar.new()
+	barre.max_value = maxf(etat.capacite, 0.1)
+	barre.value = etat.charge
+	barre.show_percentage = false
+	barre.custom_minimum_size.y = 8
+	barre.modulate = Color("90c870") if etat.charge <= etat.capacite else Color("f08050")
+	_panneau_liste.add_child(barre)
+	var porte := []
+	for place in ["ceinture", "dos"]:
+		var ep: Dictionary = etat.equipement.get(place, {})
+		if not ep.is_empty():
+			porte.append(Donnees.nom_objet(ep.o).to_lower())
+	_ligne("%s · %s" % [texte_charge(), "tu portes : " + ", ".join(porte) if not porte.is_empty() else "les mains et les poches : une ceinture ou un sac permet de porter plus"], []).modulate = Color(1, 1, 1, 0.75)
 	var cles := Donnees.objets.keys()
 	if Inventaire.objets(etat.inventaire).is_empty():
 		_ligne("Rien pour l'instant.", [])
@@ -674,6 +772,8 @@ func _remplir_sac() -> void:
 			boutons.append(["Consommer", func(): Reseau.action("manger", idx)])
 		if o == "Item_Parchemin":
 			boutons.append(["Écrire…", func(): _ouvrir("ecrire")])
+		if o == "Item_Registre_Prevot":
+			boutons.append(["Consulter", func(): Reseau.action_ext("cad_ouvrir", ["prevot", ""])])
 		if def.has("carte"):
 			boutons.append(["Ouvrir", func():
 				fermer_panneau()
@@ -682,7 +782,11 @@ func _remplir_sac() -> void:
 				carte.visible = true])
 		if proche >= 0:
 			boutons.append(["Donner 1", func(): Reseau.action_ext("donner", [proche, idx, 1])])
-		_ligne("%s ×%d" % [Donnees.nom_objet(o), etat.inventaire[o]], boutons)
+		var n_o := int(etat.inventaire[o])
+		boutons.append(["Poser 1", func(): Reseau.action_ext("lacher", [o, -1, 1])])
+		if n_o > 1:
+			boutons.append(["Tout", func(): Reseau.action_ext("lacher", [o, -1, n_o])])
+		_ligne("%s ×%d   (%s)" % [Donnees.nom_objet(o), n_o, _kg(float(def.get("poids", 0.0)) * n_o)], boutons)
 	# objets uniques : un par ligne, avec leur qualité et leur usure
 	for e in Inventaire.exemplaires(etat.inventaire):
 		_ligne_exemplaire(e, proche)
@@ -722,6 +826,77 @@ func _remplir_batir() -> void:
 		l.tooltip_text = "Un ouvrier travaille %d h par jour de jeu (1 jour de jeu = 20 minutes)." % roundi(float(Donnees.construction.reglages.fin_journee) - float(Donnees.construction.reglages.debut_journee))
 
 
+## Lot 7 : les bêtes à vendre chez l'éleveuse.
+func _remplir_eleveuse() -> void:
+	_titre("Bêtes à vendre — tu as %s" % Donnees.monnaie(etat.bourse))
+	for e in Donnees.elevage.especes:
+		var D: Dictionary = Donnees.elevage.especes[e]
+		var infos := []
+		if D.has("produit"):
+			infos.append(Donnees.nom_objet(D.produit.objet).to_lower())
+		if D.has("monture"):
+			infos.append("se monte")
+		if D.has("trait"):
+			infos.append("tire une carriole")
+		if D.get("garde", false):
+			infos.append("donne l'alerte")
+		infos.append("%s place(s) d'enclos" % str(D.place).trim_suffix(".0").replace(".", ",") if float(D.place) > 0.0 else "vit sans enclos")
+		var b := []
+		if etat.bourse >= int(D.prix):
+			if D.get("sterile", false):
+				b.append(["Acheter", func(): Reseau.action_ext("elv_acheter", [e, "m"])])
+			else:
+				b.append(["Femelle", func(): Reseau.action_ext("elv_acheter", [e, "f"])])
+				b.append(["Mâle", func(): Reseau.action_ext("elv_acheter", [e, "m"])])
+		_ligne("%s — %s\n%s" % [D.nom, Donnees.monnaie(int(D.prix)), " · ".join(infos)], b)
+	_ligne("Une bête achetée te suit : mène-la jusqu'à ton enclos (B pour en bâtir un, sur ta parcelle), puis E.", []).modulate.a = 0.6
+
+
+## Lot 4 : le miroir de la barbière (coupe, couleur, barbe, sourcils), ou tout le personnage (/mj miroir).
+var _barbier := {}
+
+
+func _remplir_barbier() -> void:
+	var tout: bool = _barbier.get("tout", false)
+	_titre("Toute ton apparence" if tout else "Devant le miroir — tu as %s" % Donnees.monnaie(etat.bourse))
+	var avant := Apparence.decoder(str(_barbier.code))
+	var ed := EditeurApparence.new(avant, EditeurApparence.TOUT if tout else EditeurApparence.BARBIER)
+	_panneau_liste.add_child(ed)
+	var l := _ligne("", [["Valider", func():
+		Reseau.action_ext("app_changer", [ed.code()])
+		fermer_panneau()]])
+	var maj := func():
+		var cout := 0 if tout else Allure.prix(avant, ed.a)
+		(l.get_child(0) as Label).text = "Gratuit, et une seule fois." if tout else ("Rien de changé." if cout == 0 else "Prix : %s%s" % [Donnees.monnaie(cout), "" if cout <= etat.bourse else " (tu n'as pas assez)"])
+		(l.get_child(1) as Button).disabled = not tout and (cout == 0 or cout > etat.bourse)
+		if _apercu.perso:
+			_apercu.perso.changer_skin(ed.code())
+	_apercu.montrer(Personnage.creer(ed.code(), ""))
+	_apercu.de_face(not tout)
+	ed.change.connect(maj)
+	maj.call()
+
+
+## Renommer ou abattre une bête.
+func _remplir_bete() -> void:
+	var ev: Dictionary = _panneau.get_meta("bete", {})
+	if ev.quoi == "nommer":
+		_titre("Un nouveau nom pour %s" % ev.nom)
+		var l := LineEdit.new()
+		l.text = ev.nom
+		l.max_length = 16
+		_panneau_liste.add_child(l)
+		_ligne("", [["Donner ce nom", func():
+			Reseau.action_ext("elv_nommer", [int(ev.id), l.text])
+			fermer_panneau()]])
+		l.grab_focus.call_deferred()
+	else:
+		_titre("Abattre %s ?" % ev.nom)
+		_ligne("On récupère la viande, le cuir ou les plumes. Il faut un couteau. C'est définitif.", [["Abattre", func():
+			Reseau.action_ext("elv_abattre", [int(ev.id)])
+			fermer_panneau()], ["Non", fermer_panneau]])
+
+
 ## Menu (Échap) : les touches, se reposer, quitter.
 const TOUCHES := [["Tab", "inventaire", "sac"], ["F", "artisanat", "artisanat"], ["B", "bâtir", "batir"], ["K", "personnage, équipement et talents", "perso"]]
 
@@ -730,7 +905,7 @@ func _remplir_menu() -> void:
 	for t in TOUCHES:
 		_ligne("%s (%s)" % [str(t[1]).capitalize().left(1) + str(t[1]).substr(1), t[0]], [["Ouvrir", func(): basculer(t[2])]])
 	_titre("Commandes")
-	for l in ["ZQSD : marcher · Maj : courir · C : s'asseoir ou se relever", "E : agir sur ce qu'on regarde · G : émotes · M : cartes",
+	for l in ["ZQSD : marcher · Maj : courir · Espace : sauter · C : s'asseoir ou se relever", "Clic : frapper ce qu'on a devant soi ; avec un arc, maintenir pour bander, relâcher pour tirer", "E : agir sur ce qu'on regarde · G : émotes · M : cartes · P : limites des parcelles",
 			"Entrée : parler (/ch chuchoter, /c crier, /me action, /hj hors jeu)", "Alt (maintenu) : libérer la souris · F3 : performances"]:
 		_ligne(l, [])
 	_titre("")
@@ -744,6 +919,10 @@ func _ligne_exemplaire(e: Dictionary, proche := -1) -> void:
 	var boutons := []
 	if def.has("emplacement"):
 		boutons.append(["Équiper", func(): Reseau.action_ext("equiper", [uid])])
+	if e.o == "Item_Out_Chaine":
+		boutons.append(["Arpenter…", func():
+			fermer_panneau()
+			arpenter.emit()])
 	if e.has("lettre"):
 		boutons.append(["Lire", func():
 			fermer_panneau()
@@ -757,6 +936,8 @@ func _ligne_exemplaire(e: Dictionary, proche := -1) -> void:
 	if proche >= 0:
 		var idx := Donnees.objets.keys().find(e.o)
 		boutons.append(["Donner", func(): Reseau.action_ext("donner", [proche, idx, 1])])
+	if _mode == "sac":
+		boutons.append(["Poser à terre", func(): Reseau.action_ext("lacher", ["", uid, 1])])
 	var l := _ligne(Inventaire.decrire(e), boutons)
 	l.modulate = _couleur_qualite(e.q)
 
@@ -995,7 +1176,12 @@ func _remplir_reserve() -> void:
 	var ev: Dictionary = _panneau.get_meta("reserve", {})
 	var contenu: Dictionary = etat.reserves.get(_reserve_id, {})
 	var a_moi: bool = ev.get("a_moi", false)
-	_titre("%s de %s%s" % ["Coffre" if etat.structures.get(_reserve_id, {}).get("type", "") == "coffre" else "Réserve", ev.get("proprio", "?"), "" if a_moi else " — se servir ici, c'est voler"])
+	if etat.structures.get(_reserve_id, {}).get("type", "") == "ballot":
+		_titre("Ballot posé à terre")
+	else:
+		_titre("%s de %s%s" % [str(Donnees.charges.vehicules.get(etat.structures.get(_reserve_id, {}).get("type", ""), {}).get("nom", "")) if Donnees.charges.vehicules.has(etat.structures.get(_reserve_id, {}).get("type", "")) else "Coffre" if etat.structures.get(_reserve_id, {}).get("type", "") == "coffre" else "Réserve", ev.get("proprio", "?"), "" if a_moi else " — se servir ici, c'est voler"])
+	if float(ev.get("max", 0.0)) > 0.0:
+		_ligne("%s sur %d kg · toi : %s" % [_kg(Charge.poids(contenu)), int(ev.max), texte_charge().to_lower()], []).modulate = Color(1, 1, 1, 0.75)
 	var cles := Donnees.objets.keys()
 	if Inventaire.objets(contenu).is_empty():
 		_ligne("Vide.", [])
@@ -1090,4 +1276,4 @@ func basculer_perf() -> void:
 
 
 func _ma_skin() -> String:
-	return Reseau._skin if Reseau._skin != "" else "voyageur"
+	return etat.skin

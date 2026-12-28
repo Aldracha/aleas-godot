@@ -32,6 +32,11 @@ const COMMANDES := {
 	"jauge": ["test", "/mj jauge <nom|moi> <vie|faim|soif|energie> <valeur>"],
 	"bourse": ["test", "/mj bourse <nom|moi> <bronze>"],
 	"donner": ["test", "/mj donner <nom|moi> <objet> [quantité] [qualité] : ex. /mj donner moi hache de pierre 1 belle"],
+	"prevot": ["mj", "/mj prevot <nom|aucun> : confier la charge de prévôt à un joueur (il reçoit la chaîne d'arpenteur et son registre)"],
+	"parcelle": ["mj", "/mj parcelle [id] : la parcelle où tu es, ou celle-ci ; /mj parcelle donner <id> <nom> ; /mj parcelle liberer <id>"],
+	"impots": ["test", "/mj impots : passer tout de suite les loyers et les impôts de la saison"],
+	"miroir": ["test", "/mj miroir [nom] : rouvrir toute l'apparence d'un personnage (sexe, taille, traits…), une fois et gratuitement"],
+	"corpulence": ["test", "/mj corpulence <nom|moi> <-100 à 100> : maigre sous -50, fort au-dessus de 50"],
 	"attaque": ["mj", "/mj attaque [nombre] : des brigands (5 par défaut, 12 au plus) attaquent la capitale par la porte ; /mj attaque fin : ils s'enfuient"],
 }
 
@@ -43,6 +48,8 @@ const ARGUMENTS := {
 	"reputation": ["nom", "faction"], "karma": ["nom"], "chantier": [["avancer", "finir", "materiaux"]],
 	"foi": ["divinite", "nom"], "jauge": ["nom", ["vie", "faim", "soif", "energie"]], "bourse": ["nom"],
 	"donner": ["nom", "objet"], "attaque": [["fin", "3", "5", "8", "12"]],
+	"miroir": ["nom"], "corpulence": ["nom", ["-60", "0", "60"]],
+	"prevot": ["nom"], "parcelle": [["donner", "liberer"]],
 }
 
 var sim: Simulation
@@ -112,6 +119,48 @@ func _faire(j: Dictionary, cmd: String, a: Array) -> String:
 				l.append("%s%s (%d, %d), %d ans" % [p.pseudo, " [villageois]" if p.get("pnj", false) else (" [robot]" if p.robot else ""),
 					int(p.pos.x), int(p.pos.z), int(sim.vie.age(p))])
 			return ", ".join(l)
+		"prevot":
+			if a.is_empty():
+				return "Prévôt : %s." % (sim.prevot.prevot_nom if sim.prevot.prevot_nom != "" else "Maître Anselme (PNJ)")
+			return sim.prevot.nommer("" if str(a[0]).to_lower() == "aucun" else (j.pseudo if a[0] == "moi" else " ".join(a)))
+		"miroir":
+			var c := j if a.is_empty() else cible(j, a)
+			return "Je ne vois pas de qui tu parles." if c.is_empty() or c.get("pnj", false) else sim.allure.miroir(c)
+		"corpulence":
+			var c := cible(j, a)
+			if c.is_empty() or a.size() < 2 or c.get("apparence", {}).is_empty():
+				return COMMANDES.corpulence[1]
+			c.corpulence = clampf(float(a[1]), -100.0, 100.0)
+			sim.allure.entretenir(c, 0.0)
+			return "%s : corpulence %d." % [c.pseudo, int(c.corpulence)]
+		"impots":
+			sim.prevot.percevoir()
+			return "Loyers et impôts perçus. Caisse de la ville : %s." % Donnees.monnaie(sim.prevot.caisse)
+		"parcelle":
+			var cad: Cadastre = sim.prevot.cad
+			if a.size() >= 2 and str(a[0]) in ["donner", "liberer"]:
+				var pc: Dictionary = cad.parcelles.get(str(a[1]).to_upper(), {})
+				if pc.is_empty():
+					return "Parcelle inconnue."
+				if a[0] == "liberer":
+					if pc.proprio == "":
+						return "Elle est déjà à la ville."
+					sim.prevot.noter("parcelle %s reprise à %s par décision du maître du jeu." % [pc.id, pc.nom])
+					sim.prevot._reprendre(pc, pc.proprio)
+					return "La parcelle %s est à la ville." % pc.id
+				var nom_p: String = j.pseudo if a.size() < 3 or a[2] == "moi" else " ".join(a.slice(2))
+				var cle_p: String = sim.courrier.cle_de(nom_p)
+				if cle_p == "":
+					return "Aucun personnage de ce nom."
+				if pc.proprio != "":
+					return "Elle est à %s : libère-la d'abord." % pc.nom
+				sim.prevot._attribuer(pc, cle_p, sim.prevot.nom_de(cle_p), "vendue")
+				sim.prevot.noter("parcelle %s donnée à %s par décision du maître du jeu." % [pc.id, pc.nom])
+				return "La parcelle %s est à %s." % [pc.id, pc.nom]
+			var ici: Dictionary = cad.parcelles.get(str(a[0]).to_upper(), {}) if not a.is_empty() else cad.en(Vector2(j.pos.x, j.pos.z))
+			if ici.is_empty():
+				return "Aucune parcelle ici (zone : %s)." % Cadastre.zone_de(Vector2(j.pos.x, j.pos.z))
+			return "Parcelle %s, %s, %d m², %s%s, %s." % [ici.id, ici.zone, int(Cadastre.surface(ici)), Cadastre.STATUTS[ici.statut], "" if ici.nom == "" else " (%s)" % ici.nom, Donnees.monnaie(int(ici.prix))]
 		"attaque":
 			if a.size() > 0 and str(a[0]) == "fin":
 				var n_fuite := sim.faune.fin_attaque()

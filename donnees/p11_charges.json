@@ -1,0 +1,170 @@
+{
+ "_note": "Lot 5 : poids d'inventaire et transport. Capacité = base + force + ceinture + sac (capacite_bonus des objets portés à la ceinture ou au dos). Au-delà, on ralentit ; rien n'est interdit avant 'max_fois' la capacité. Véhicules : capacite en kg ; vitesse à vide et chargé.",
+ "reglages": {
+  "base": 15,
+  "par_point_force": 1.5,
+  "outils_ceinture": 4,
+  "ralenti_a": 2.0,
+  "vitesse_mini": 0.4,
+  "course_jusqu_a": 1.4,
+  "max_fois": 3.0,
+  "endurance_surcharge": 1.5,
+  "ballot_minutes": 30,
+  "portee_poignees": 2.2
+ },
+ "contenants": {
+  "coffre": 120,
+  "reserve": 600,
+  "abri": 0
+ },
+ "vehicules": {
+  "brouette": {
+   "nom": "Brouette",
+   "capacite": 80,
+   "vitesse_vide": 0.9,
+   "vitesse_pleine": 0.65,
+   "ou": "devant",
+   "distance": 0.95
+  },
+  "charrette": {
+   "nom": "Charrette à bras",
+   "capacite": 220,
+   "vitesse_vide": 0.75,
+   "vitesse_pleine": 0.45,
+   "ou": "derriere",
+   "distance": 1.75
+  },
+  "barque": {
+   "nom": "Barque",
+   "capacite": 150,
+   "vitesse_vide": 1.0,
+   "vitesse_pleine": 0.75,
+   "ou": "dessous",
+   "distance": 0.0,
+   "eau": true
+  },
+  "carriole": {
+   "nom": "Carriole",
+   "capacite": 500,
+   "vitesse_vide": 0.95,
+   "vitesse_pleine": 0.7,
+   "ou": "derriere",
+   "distance": 4.1,
+   "attelage": true
+  }
+ },
+ "objets": {
+  "Item_Out_Ceinture": {
+   "nom": "Ceinture à outils",
+   "type": "Outil",
+   "stack": 1,
+   "poids": 0.4,
+   "emplacement": "ceinture",
+   "capacite_bonus": 3,
+   "description": "Quatre outils s'y accrochent et ne pèsent plus dans le sac ; la bourse y pend aussi."
+  },
+  "Item_Out_Besace": {
+   "nom": "Besace",
+   "type": "Outil",
+   "stack": 1,
+   "poids": 0.4,
+   "emplacement": "dos",
+   "capacite_bonus": 10,
+   "description": "Un petit sac porté en bandoulière."
+  },
+  "Item_Out_SacCuir": {
+   "nom": "Sac de cuir",
+   "type": "Outil",
+   "stack": 1,
+   "poids": 1.2,
+   "emplacement": "dos",
+   "capacite_bonus": 30,
+   "description": "Solide et profond, avec des bretelles."
+  },
+  "Item_Out_Hotte": {
+   "nom": "Hotte d'osier",
+   "type": "Outil",
+   "stack": 1,
+   "poids": 2.0,
+   "emplacement": "dos",
+   "capacite_bonus": 45,
+   "description": "La hotte des porteurs : bois, pierres, récoltes."
+  }
+ },
+ "recettes": {
+  "ceinture_outils": {
+   "nom": "Ceinture à outils",
+   "ingredients": {
+    "Item_Res_Cuir": 2,
+    "Item_Res_Corde": 1
+   },
+   "produit": {
+    "Item_Out_Ceinture": 1
+   },
+   "xp": "tannage",
+   "qualite": true
+  },
+  "besace": {
+   "nom": "Besace",
+   "ingredients": {
+    "Item_Res_Toile": 1,
+    "Item_Res_Corde": 1
+   },
+   "produit": {
+    "Item_Out_Besace": 1
+   },
+   "xp": "ouvrage_textile",
+   "qualite": true
+  },
+  "sac_cuir": {
+   "nom": "Sac de cuir",
+   "ingredients": {
+    "Item_Res_Cuir": 5,
+    "Item_Res_Corde": 2
+   },
+   "produit": {
+    "Item_Out_SacCuir": 1
+   },
+   "xp": "tannage",
+   "poste": "billot",
+   "qualite": true
+  },
+  "hotte": {
+   "nom": "Hotte d'osier",
+   "ingredients": {
+    "Item_Res_Fibre": 16,
+    "Item_Res_Bois": 4,
+    "Item_Res_Corde": 2
+   },
+   "produit": {
+    "Item_Out_Hotte": 1
+   },
+   "xp": "ouvrage_textile",
+   "poste": "etabli",
+   "qualite": true
+  },
+  "brouette": {
+   "nom": "Brouette",
+   "place": "brouette",
+   "emprise": 0.8,
+   "ingredients": {
+    "Item_Res_Planche": 6,
+    "Item_Res_Poutre": 2,
+    "Item_Res_Corde": 1
+   },
+   "xp": "menuiserie"
+  },
+  "charrette": {
+   "nom": "Charrette à bras",
+   "place": "charrette",
+   "emprise": 1.2,
+   "ingredients": {
+    "Item_Res_Planche": 14,
+    "Item_Res_Poutre": 4,
+    "Item_Res_Corde": 3
+   },
+   "talent": "menuiserie",
+   "xp": "menuiserie"
+  }
+ }
+}

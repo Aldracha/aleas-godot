@@ -32,6 +32,7 @@ var R: Dictionary
 var resultats := []
 var groupe := ""
 var nom_test := "TEST"
+var parcelles_obligatoires := false
 
 
 func preparer() -> void:
@@ -48,6 +49,7 @@ func nouvelle_sim(sauvegarde := "") -> void:
 	add_child(res)
 	sim = Simulation.new(res, sauvegarde)
 	sim.set_process(false)
+	sim.prevot.cad.obligatoire = parcelles_obligatoires     # la plupart des tests bâtissent où ils veulent
 	add_child(sim)
 
 

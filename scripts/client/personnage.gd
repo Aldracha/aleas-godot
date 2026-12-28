@@ -56,6 +56,13 @@ var _outil: MeshInstance3D
 var objet_tenu := ""
 var bete := false             # animal ou créature (skin « bete_<espèce> ») : modèle à quatre pattes
 var _haut_bete := 1.0
+var _bete: Bete
+var skin := ""
+var _mat: Material
+var _ecart_jambes := 2.0
+var _capuche: MeshInstance3D
+var _veste: MeshInstance3D
+var _sac: Node3D              # besace, sac ou hotte, sur le dos (apparence composée)
 
 
 static func creer(skin: String, nom := "") -> Personnage:
@@ -64,11 +71,20 @@ static func creer(skin: String, nom := "") -> Personnage:
 	return p
 
 
-func _construire(skin: String, nom: String) -> void:
-	if skin.begins_with("bete_") and Donnees.faune.get("especes", {}).has(skin.substr(5)):
-		_construire_bete(Donnees.faune.especes[skin.substr(5)], nom)
-		return
+func _construire(p_skin: String, nom: String) -> void:
+	skin = p_skin
+	if skin.begins_with("bete_"):
+		# « bete_vache », ou « bete_vache~50 » pour un petit (50 % de la taille)
+		var m := skin.substr(5).split("~")
+		var esp: Dictionary = Donnees.faune.get("especes", {}).get(m[0], Donnees.elevage.get("especes", {}).get(m[0], {}))
+		if not esp.is_empty():
+			_construire_bete(esp, nom)
+			if m.size() > 1:
+				_bete.scale = Vector3.ONE * float(m[1]) / 100.0
+				_haut_bete *= float(m[1]) / 100.0
+			return
 	var mat := _materiau(skin)
+	_mat = mat
 	# pivots : hanches à 12 px, épaules à 22 px, cou à 24 px ; le personnage regarde vers +Z
 	jambe_d = _articule(self, "jambe_d", mat, Vector3(-2, 12, 0))
 	tibia_d = jambe_d.get_node("bas")
@@ -79,8 +95,8 @@ func _construire(skin: String, nom: String) -> void:
 	tete.position = Vector3(0, 12, 0) * PX
 	corps.add_child(tete)
 	_boite_dans(tete, "tete", mat, Vector3(0, 4, 0))
-	_boite_dans(tete, "capuche", mat, Vector3(0, 4, 0), 0.55)
-	_boite_dans(corps.get_child(0), "veste", mat, Vector3.ZERO, 0.3, true)
+	_capuche = _boite_dans(tete, "capuche", mat, Vector3(0, 4, 0), 0.55)
+	_veste = _boite_dans(corps.get_child(0), "veste", mat, Vector3.ZERO, 0.3, true)
 	# le pivot de l'épaule est 2 px sous le haut du bras : le haut du bras dépasse un peu au-dessus de l'articulation
 	bras_d = _articule(corps, "bras_d", mat, Vector3(-6, 10, 0), 2.0)
 	avant_bras_d = bras_d.get_node("bas")
@@ -110,6 +126,54 @@ func _construire(skin: String, nom: String) -> void:
 	bulle.autowrap_mode = TextServer.AUTOWRAP_WORD
 	bulle.visible = false
 	add_child(bulle)
+	_proportions()
+
+
+## Change d'apparence sans refaire le personnage : vêtement enfilé, coupe de cheveux, embonpoint, cheveux gris.
+func changer_skin(nouvelle: String) -> void:
+	if bete or nouvelle == skin or nouvelle == "":
+		return
+	skin = nouvelle
+	var mat := _materiau(nouvelle)
+	for m in find_children("*", "MeshInstance3D", true, false):
+		if (m as MeshInstance3D).material_override == _mat:
+			(m as MeshInstance3D).material_override = mat
+	_mat = mat
+	_proportions()
+
+
+## Taille, morphologie et sac d'un personnage composé (lot 4). Les pavés sont épaissis, pas les articulations : le
+## squelette et les animations ne changent pas.
+func _proportions() -> void:
+	var a := Apparence.decoder(skin)
+	var ext := Apparence.calques_externes(skin)
+	_capuche.visible = ext[0]
+	_veste.visible = ext[1]
+	var M: Dictionary = Donnees.apparence.morphologies[int(a.get("morpho", 1))]
+	var finesse := 0.93 if a.get("sexe", "m") == "f" else 1.0
+	var lx := float(M.corps[0]) * finesse
+	var lz := float(M.corps[1])
+	var e := float(M.membres) * finesse
+	(corps.get_child(0) as Node3D).scale = Vector3(lx, 1, lz)
+	for m in [bras_d, bras_g, avant_bras_d, avant_bras_g, jambe_d, jambe_g, tibia_d, tibia_g]:
+		for c in (m as Node3D).get_children():
+			if c is MeshInstance3D and (c as MeshInstance3D).material_override == _mat:
+				(c as Node3D).scale = Vector3(e, 1, e)
+	bras_d.position.x = -(4.0 * lx + 2.0 * e) * PX
+	bras_g.position.x = -bras_d.position.x
+	_ecart_jambes = 2.0 * maxf(e, lx)
+	var s := float(a.get("taille", 184)) / 184.0
+	scale = Vector3.ONE * s
+	etiquette.scale = Vector3.ONE / s
+	bulle.scale = Vector3.ONE / s
+	if _sac:
+		_sac.queue_free()
+		_sac = null
+	var dos := str(a.get("tenue", {}).get("dos", ""))
+	if dos != "":
+		_sac = Accessoires.instance(dos)
+		_sac.position = Vector3(0, 0, -2.0 * lz) * PX
+		corps.add_child(_sac)
 
 
 func _membre(nom: String, mat: Material, pivot: Vector3, centre: Vector3) -> Node3D:
@@ -145,7 +209,7 @@ func _segment(parent: Node3D, nom: String, mat: Material, partie: int, centre: V
 	parent.add_child(mi)
 
 
-func _boite_dans(parent: Node3D, nom: String, mat: Material, centre: Vector3, gonfle := 0.0, enfant_direct := false) -> void:
+func _boite_dans(parent: Node3D, nom: String, mat: Material, centre: Vector3, gonfle := 0.0, enfant_direct := false) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = _mesh(nom, gonfle)
 	mi.material_override = mat
@@ -154,6 +218,7 @@ func _boite_dans(parent: Node3D, nom: String, mat: Material, centre: Vector3, go
 	if enfant_direct:
 		mi.position = Vector3.ZERO
 	parent.add_child(mi)
+	return mi
 
 
 # ---------------------------------------------------------------- géométrie
@@ -208,7 +273,7 @@ static func _pave(u: float, v: float, w: float, d: float, v0: float, h: float, g
 		[Vector3(-hx, -hy, hz), Vector3(hx, -hy, hz), Vector3(hx, -hy, -hz), Vector3(-hx, -hy, -hz), Rect2(u + d + w, v, w, d), Vector3.DOWN],
 	]
 	for f in faces:
-		var r: Rect2 = f[4]
+		var r: Rect2 = (f[4] as Rect2).grow(-0.05)      # un cheveu en deçà : pas de liseré pris au pavé voisin de la skin
 		var uv := [r.position / 64.0, Vector2(r.end.x, r.position.y) / 64.0, r.end / 64.0, Vector2(r.position.x, r.end.y) / 64.0]
 		for k in [0, 1, 2, 0, 2, 3]:
 			st.set_normal(f[5])
@@ -224,7 +289,10 @@ static func _materiau(skin: String) -> Material:
 	if _cache_mat.has(skin):
 		return _cache_mat[skin]
 	var m := StandardMaterial3D.new()
-	if Skins.est_perso(skin):
+	if skin.begins_with(Apparence.PREFIXE):
+		var t := Apparence.texture(skin)
+		m.albedo_texture = t if t else load("res://personnages/skins/voyageur.png")
+	elif Skins.est_perso(skin):
 		# skin personnelle : celle du fichier si on l'a, sinon la voyageuse/le voyageur en attendant le serveur ;
 		# le matériau est partagé, donc tous les personnages qui la portent changent d'un coup à la réception.
 		var t := Skins.texture(skin)
@@ -250,96 +318,15 @@ static func _materiau(skin: String) -> Material:
 
 # ---------------------------------------------------------------- animation
 # ---------------------------------------------------------------- bêtes (faune et créatures, nuit de Noël)
-## Modèle procédural à quatre pattes, d'après la « forme » de l'espèce (donnees/p8_faune.json). Les pattes arrière
-## sont jambe_d/jambe_g, les pattes avant bras_d/bras_g : l'animation de marche les balance en diagonale.
+## Modèle fait par le code (scripts/client/bete.gd), d'après la « forme » de l'espèce.
 func _construire_bete(E: Dictionary, nom: String) -> void:
 	bete = true
-	var f: Dictionary = E.forme
-	var L := float(f.long)
-	var H := float(f.haut)
+	_bete = Bete.creer(E.forme)
+	add_child(_bete)
+	corps = _bete.corps
+	tete = _bete.tete
+	var H := _bete.hauteur
 	_haut_bete = H
-	var trapu: bool = f.get("trapu", false)
-	var c_corps := Color(str(f.corps))
-	var c_ventre := Color(str(f.ventre))
-	var c_tete := Color(str(f.tete))
-	var patte := H * (0.45 if trapu else 0.56)
-	var hc := H - patte + 0.05            # hauteur du tronc
-	var W := L * (0.42 if trapu else 0.3)
-	var mat := Formes.materiau()
-	corps = Node3D.new()
-	add_child(corps)
-	var st := _st()
-	Formes._prim(st, Formes._boite(Vector3(W, hc, L * 0.78)), Transform3D(Basis(), Vector3(0, patte + hc * 0.5, 0)), c_corps, 0.0)
-	Formes._prim(st, Formes._boite(Vector3(W * 0.86, hc * 0.3, L * 0.6)), Transform3D(Basis(), Vector3(0, patte + hc * 0.12, 0)), c_ventre, 0.0)
-	if trapu:
-		Formes._prim(st, Formes._boite(Vector3(W * 1.05, hc * 1.12, L * 0.3)), Transform3D(Basis(), Vector3(0, patte + hc * 0.56, L * 0.2)), c_corps.darkened(0.06), 0.0)
-	var q := float(f.get("queue", 0.1))
-	if q > 0.0:
-		Formes._prim(st, Formes._boite(Vector3(W * 0.22, W * 0.22, q)), Transform3D(Basis(Vector3.RIGHT, 0.5 if q > 0.3 else -0.6), Vector3(0, patte + hc * 0.75, -L * 0.39 - q * 0.4)), c_corps.darkened(0.1), 0.0)
-	if f.has("pics"):
-		for k in 6:
-			var z := -L * 0.3 + k * L * 0.12
-			Formes._prim(st, Formes._cyl(0.0, W * 0.12, hc * 0.45, 4), Transform3D(Basis(), Vector3(0, patte + hc + hc * 0.2, z)), Color(str(f.pics)), 0.0)
-	_poser_mesh(corps, st, mat)
-	# tête (au bout du cou)
-	tete = Node3D.new()
-	var cou := float(f.get("cou", 0.2))
-	tete.position = Vector3(0, patte + hc * 0.75 + cou * H * 0.5, L * 0.39)
-	corps.add_child(tete)
-	var ht := H * (0.28 if not trapu else 0.32)
-	var st2 := _st()
-	if cou > 0.2:
-		Formes._prim(st2, Formes._boite(Vector3(W * 0.5, cou * H, W * 0.5)), Transform3D(Basis(Vector3.RIGHT, 0.45), Vector3(0, -cou * H * 0.35, -0.05)), c_corps, 0.0)
-	Formes._prim(st2, Formes._boite(Vector3(ht * 0.9, ht, ht * 1.1)), Transform3D(Basis(), Vector3(0, cou * H * 0.15, ht * 0.35)), c_tete, 0.0)
-	if f.get("museau", false) or not f.get("oreilles", false):
-		Formes._prim(st2, Formes._boite(Vector3(ht * 0.5, ht * 0.5, ht * 0.6)), Transform3D(Basis(), Vector3(0, cou * H * 0.15 - ht * 0.18, ht * 1.1)), c_tete.lightened(0.08), 0.0)
-		Formes._prim(st2, Formes._boite(Vector3(ht * 0.2, ht * 0.14, ht * 0.06)), Transform3D(Basis(), Vector3(0, cou * H * 0.15 - ht * 0.08, ht * 1.42)), Color("1d1714"), 0.0)
-	if f.get("oreilles", false):
-		for sg in [-1.0, 1.0]:
-			Formes._prim(st2, Formes._boite(Vector3(ht * 0.18, ht * 1.1, ht * 0.1)), Transform3D(Basis(Vector3.BACK, sg * 0.15), Vector3(sg * ht * 0.22, cou * H * 0.15 + ht * 0.95, ht * 0.15)), c_tete, 0.0)
-	if f.get("oreilles_pointues", false) or f.get("oreilles_rondes", false):
-		for sg in [-1.0, 1.0]:
-			var oreille: PrimitiveMesh = Formes._cyl(0.0, ht * 0.16, ht * 0.4, 4) if f.get("oreilles_pointues", false) else Formes._boule(ht * 0.15, 6, 3)
-			Formes._prim(st2, oreille, Transform3D(Basis(), Vector3(sg * ht * 0.3, cou * H * 0.15 + ht * 0.62, ht * 0.15)), c_tete.darkened(0.1), 0.0)
-	if f.get("bois", false):
-		for sg in [-1.0, 1.0]:
-			var base := Vector3(sg * ht * 0.25, cou * H * 0.15 + ht * 0.5, ht * 0.2)
-			Formes._prim(st2, Formes._cyl(0.025, 0.04, 0.7, 5), Transform3D(Basis(Vector3.BACK, sg * 0.45), base + Vector3(sg * 0.15, 0.3, 0)), Color("d8c8a4"), 0.0)
-			for k in 3:
-				Formes._prim(st2, Formes._cyl(0.015, 0.03, 0.3, 4), Transform3D(Basis(Vector3.RIGHT, 0.7) * Basis(Vector3.BACK, sg * 0.2), base + Vector3(sg * (0.1 + 0.1 * k), 0.2 + 0.17 * k, 0.1)), Color("d8c8a4"), 0.0)
-	if f.get("defenses", false):
-		for sg in [-1.0, 1.0]:
-			Formes._prim(st2, Formes._cyl(0.0, 0.035, 0.22, 4), Transform3D(Basis(Vector3.RIGHT, -0.5), Vector3(sg * ht * 0.3, cou * H * 0.15 - ht * 0.15, ht * 1.15)), Color("efe6d2"), 0.0)
-	if f.has("corne"):
-		Formes._prim(st2, Formes._cyl(0.0, ht * 0.16, ht * 1.4, 6), Transform3D(Basis(Vector3.RIGHT, 0.7), Vector3(0, cou * H * 0.15 + ht * 0.75, ht * 0.75)), Color(str(f.corne)), 0.0)
-	_poser_mesh(tete, st2, mat)
-	if f.has("yeux"):
-		var my := StandardMaterial3D.new()
-		my.albedo_color = Color(str(f.yeux))
-		my.emission_enabled = true
-		my.emission = Color(str(f.yeux))
-		my.emission_energy_multiplier = 2.5
-		for sg in [-1.0, 1.0]:
-			var oeil := MeshInstance3D.new()
-			var bm := BoxMesh.new()
-			bm.size = Vector3(ht * 0.16, ht * 0.12, ht * 0.05)
-			oeil.mesh = bm
-			oeil.material_override = my
-			oeil.position = Vector3(sg * ht * 0.24, cou * H * 0.15 + ht * 0.15, ht * 0.91)
-			tete.add_child(oeil)
-	# pattes : arrière (jambe_d, jambe_g), avant (bras_d, bras_g)
-	var lp := W * (0.3 if trapu else 0.22)
-	var pts := {"jambe_d": Vector3(-W * 0.32, patte, -L * 0.29), "jambe_g": Vector3(W * 0.32, patte, -L * 0.29),
-		"bras_d": Vector3(-W * 0.32, patte, L * 0.29), "bras_g": Vector3(W * 0.32, patte, L * 0.29)}
-	for n in pts:
-		var nd := Node3D.new()
-		nd.position = pts[n]
-		corps.add_child(nd)
-		var st3 := _st()
-		Formes._prim(st3, Formes._boite(Vector3(lp, patte, lp)), Transform3D(Basis(), Vector3(0, -patte * 0.5, 0)), c_corps.darkened(0.12), 0.0)
-		Formes._prim(st3, Formes._boite(Vector3(lp * 1.05, patte * 0.14, lp * 1.1)), Transform3D(Basis(), Vector3(0, -patte * 0.93, 0.01)), Color("2a221c"), 0.0)
-		_poser_mesh(nd, st3, mat)
-		set(n, nd)
 	etiquette = Label3D.new()
 	etiquette.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	etiquette.position = Vector3(0, H + 0.55, 0)
@@ -371,31 +358,15 @@ static func _poser_mesh(parent: Node3D, st: SurfaceTool, mat: Material) -> void:
 
 
 func _animer_bete(delta: float) -> void:
-	var vitesse := 0.0
+	var allure := 0
 	match etat:
 		ETAT_MARCHE:
-			vitesse = 7.0
-		ETAT_COURSE:
-			vitesse = 13.0
-	vitesse /= sqrt(maxf(_haut_bete, 0.25))
-	_phase += delta * vitesse
-	var amp := 0.0 if vitesse == 0.0 else (0.45 if etat == ETAT_MARCHE else 0.8)
-	var s := sin(_phase) * amp
-	jambe_d.rotation.x = s
-	bras_g.rotation.x = s
-	jambe_g.rotation.x = -s
-	bras_d.rotation.x = -s
-	corps.position.y = absf(sin(_phase)) * 0.04 * amp * _haut_bete
-	if etat == ETAT_ACTION and _action_t <= 0.0:
-		_action_t = 0.5
-	if _action_t > 0.0:
-		_action_t -= delta
-		var k := 1.0 - _action_t / 0.5
-		tete.rotation.x = 0.5 * sin(k * PI)          # coup de tête, morsure
-		corps.position.z = 0.25 * sin(k * PI) * _haut_bete
-	else:
-		tete.rotation.x = 0.35 if etat == ETAT_REPOS and fmod(Time.get_ticks_msec() / 1000.0 + get_instance_id() % 7, 9.0) < 3.0 else 0.0
-		corps.position.z = 0.0
+			allure = 1
+		ETAT_COURSE, ETAT_FUITE:
+			allure = 2
+		ETAT_NAGE:
+			allure = 3
+	_bete.animer(delta, allure, etat >= Gestes.BASE)
 
 
 func dire(texte: String, duree := 6.0) -> void:
@@ -496,8 +467,8 @@ func _appliquer_pose() -> void:
 			var genou := 6.0 * cos(a)
 			h.y = maxf(h.y, maxf(genou + 6.0 * cos(a + _pose[jb[1]].x), genou + 1.6))
 	corps.position = h * PX
-	jambe_d.position = (h + Vector3(-2, 0, 0)) * PX
-	jambe_g.position = (h + Vector3(2, 0, 0)) * PX
+	jambe_d.position = (h + Vector3(-_ecart_jambes, 0, 0)) * PX
+	jambe_g.position = (h + Vector3(_ecart_jambes, 0, 0)) * PX
 	corps.rotation = _pose[Poses.CORPS]
 	tete.rotation = _pose[Poses.TETE]
 	bras_d.rotation = _pose[Poses.BD]
@@ -515,7 +486,7 @@ func yeux() -> Vector3:
 	if bete:
 		return Vector3(0, _haut_bete, 0)
 	var couche := clampf(-corps.rotation.x / (PI / 2.0), 0.0, 1.0)      # allongé : au-dessus du visage, pas dans le buste
-	return corps.transform * (tete.position + Vector3(0, 4.2, 1.6 + 4.0 * couche) * PX)
+	return corps.transform * (tete.position + Vector3(0, 4.2, 1.6 + 4.0 * couche) * PX) * scale.y
 
 
 ## Les accessoires d'un geste de travail (bloc de pierre et burin, bûche et scie…), posés devant lui ou en main.

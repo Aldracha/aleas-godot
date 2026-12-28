@@ -148,3 +148,110 @@ func details() -> void:
 		_perso("voyageuse" if k % 2 else "voyageur", l[k][1], l[k][0], Vector3((k % 4 - 1.5) * 1.7, -0.3, -float(k / 4) * 2.6), 0.9, l[k][2])
 	cam.position = Vector3(0, 3.0, 5.4)
 	cam.look_at(Vector3(0, 0.6, -1.2))
+
+
+## Des modèles de Formes, par leur nom : --jeu formes --liste brouette,charrette,coffre
+func formes() -> void:
+	var a := OS.get_cmdline_user_args()
+	var liste: Array = ["brouette", "charrette", "ballot", "comptoir", "lutrin_registre", "panneau_vente", "borne_pierre", "enseigne"]
+	if a.find("--liste") >= 0:
+		liste = Array(a[a.find("--liste") + 1].split(","))
+	var par_rang := 4 if liste.size() <= 8 else 6
+	for i in liste.size():
+		var p := Vector3((i % par_rang - (par_rang - 1) * 0.5) * 2.7, -0.3, -float(i / par_rang) * 3.2)
+		_poser(Formes.mesh(liste[i]), Transform3D(Basis(Vector3.UP, 0.7), p))
+		_texte(liste[i], p + Vector3(0, 2.1, 0))
+	var rangs := ceili(liste.size() / float(par_rang))
+	cam.position = Vector3(0, 3.2 + rangs * 0.7, 7.4 + rangs * 1.3)
+	cam.look_at(Vector3(0, 0.6, -float(rangs - 1) * 1.6))
+
+
+## Les animaux : --jeu betes [--liste cerf,loup] (par défaut toutes les espèces sauvages et de ferme)
+func betes() -> void:
+	var a := OS.get_cmdline_user_args()
+	var F := {}
+	for src in [Donnees.faune.get("especes", {}), Donnees.get("elevage").get("especes", {}) if Donnees.get("elevage") != null else {}]:
+		for e in src:
+			F[e] = src[e].forme
+	var liste: Array = F.keys()
+	if a.find("--liste") >= 0:
+		liste = Array(a[a.find("--liste") + 1].split(","))
+	var allure := int(a[a.find("--allure") + 1]) if a.find("--allure") >= 0 else 0
+	var x := 0.0
+	var z := 0.0
+	var larg := 0.0
+	var rang := 0
+	for e in liste:
+		var b := Bete.creer(F[e])
+		var l := float(F[e].L)
+		var ech := 1.0 if l > 0.6 else 0.9 / l            # les petits sont agrandis pour être vus
+		b.scale = Vector3.ONE * ech
+		var place := maxf(1.7, l * ech * 1.5)
+		x += place * 0.5
+		b.position = Vector3(x, -0.3, z)
+		x += place * 0.5
+		b.rotation.y = 0.95
+		add_child(b)
+		b._t = 7.0
+		for k in 14:
+			b.animer(0.05, allure)
+		_texte("%s%s" % [e, "" if ech == 1.0 else " (x%.1f)" % ech], b.position + Vector3(0, b.hauteur * ech + 0.45, 0))
+		larg = maxf(larg, x)
+		if x > 11.0:
+			x = 0.0
+			z -= 3.4
+			rang += 1
+	cam.position = Vector3(larg * 0.5, 1.4 + rang * 3.4 + larg * 0.1, larg * 0.55 + 1.6 + rang * 2.2)
+	cam.look_at(Vector3(larg * 0.5, 0.4, z * 0.5))
+
+
+## Les cultures à leurs quatre stades : --jeu cultures
+func cultures() -> void:
+	var x := 0
+	for c in ["seigle", "lin", "chou", "navet"]:
+		for stade in 4:
+			_poser(Formes.mesh("champ_%d_%s" % [stade, c]), Transform3D(Basis(), Vector3(stade * 7.0 - 10.5, -0.3, -x * 7.2)))
+		_texte(c, Vector3(-15.0, 0.8, -x * 7.2))
+		x += 1
+	cam.position = Vector3(0, 7.5, 12.5)
+	cam.look_at(Vector3(0, 0, -7.0))
+
+
+## L'apparence composée (lot 4) : --jeu apparences (corps, coiffures, barbes) ; --jeu tenues (vêtements, âge, tailles)
+func _compo(a: Dictionary, etat: Dictionary, nom: String, p: Vector3, angle := 0.35) -> void:
+	var d := Apparence.defaut(a.get("sexe", "m"))
+	d.merge(a, true)
+	_perso(Apparence.encoder(d, etat), 0, nom, p, angle)
+
+
+func apparences() -> void:
+	attente = 0.3
+	var D: Dictionary = Donnees.apparence
+	var k := 0
+	for c in range(0, D.coiffures.size()):
+		_compo({"sexe": "f" if c in [4, 5, 6, 7, 11, 12] else "m", "cheveux": c, "couleur": c % 8, "peau": c % 9, "yeux": c % 7, "visage": c % 5, "sourcils": 1 + c % 4}, {}, D.coiffures[c], Vector3((k % 7 - 3) * 1.25, -0.3, -float(k / 7) * 2.6))
+		k += 1
+	for b in range(1, D.barbes.size()):
+		_compo({"cheveux": 1, "barbe": b, "couleur": (b * 3) % 8, "marque": b, "peau": 1 + b % 3}, {}, "%s, %s" % [D.barbes[b], D.marques[b]], Vector3((k % 7 - 3) * 1.25, -0.3, -float(k / 7) * 2.6))
+		k += 1
+	cam.fov = 34
+	cam.position = Vector3(0, 4.6, 8.4)
+	cam.look_at(Vector3(0, 0.6, -2.4))
+
+
+func tenues() -> void:
+	attente = 0.3
+	var T := {"torse": "Item_Vet_TuniqueToile", "jambes": "Item_Vet_Braies", "pieds": "Item_Vet_Sabots"}
+	var l := [
+		[{}, {}, "sous-vêtements"], [{"sexe": "f"}, {}, "sous-vêtements"],
+		[{}, {"tenue": T}, "toile"], [{"sexe": "f"}, {"tenue": T.merged({"tete": "Item_Vet_Chaperon", "dos": "Item_Out_Besace"})}, "chaperon, besace"],
+		[{}, {"tenue": T.merged({"torse": "Item_Arm_Gambison", "ceinture": "Item_Out_Ceinture", "dos": "Item_Out_SacCuir"}, true)}, "gambison, sac"],
+		[{}, {"tenue": T.merged({"torse": "Item_Vet_TuniqueVeilleur", "dos": "Item_Out_Hotte"}, true)}, "Veilleur, hotte"],
+		[{"morpho": 0}, {"tenue": T}, "maigre"], [{"morpho": 2}, {"tenue": T}, "fort"], [{"morpho": 2, "sexe": "f"}, {}, "forte"],
+		[{"taille": 125}, {"tenue": T}, "1,25 m"], [{"taille": 210}, {"tenue": T}, "2,10 m"],
+		[{"barbe": 4}, {"gris": 1, "calvitie": 1, "tenue": T}, "45 ans"], [{"barbe": 4}, {"gris": 2, "calvitie": 2, "tenue": T}, "55 ans"], [{"barbe": 5}, {"gris": 3, "calvitie": 3, "tenue": T}, "65 ans"]]
+	for k in l.size():
+		_compo(l[k][0], l[k][1], l[k][2], Vector3((k % 7 - 3) * 1.3, -0.3, -float(k / 7) * 3.0), 0.5 if not l[k][1].get("tenue", {}).has("dos") else 2.4)
+	cam.fov = 34
+	cam.position = Vector3(0, 3.4, 8.6)
+	cam.look_at(Vector3(0, 0.7, -1.4))

@@ -10,7 +10,7 @@
   "reapparition_bandit_s": 600,
   "degats_mains_nues": 3,
   "pas_dans_la_ville": true,
-  "id_premier": 800
+  "id_premier": 100000
  },
  "especes": {
   "cerf": {
@@ -18,8 +18,8 @@
    "comportement": "craintif",
    "vie": 45,
    "degats": 0,
-   "vitesse": 1.0,
-   "fuite": 14,
+   "vitesse": 0.95,
+   "fuite": 15,
    "biome": "foret",
    "butin": {
     "Item_Ali_ViandeCrue": 4,
@@ -28,14 +28,50 @@
     "Item_Res_Bois_Cerf": 1
    },
    "forme": {
-    "long": 1.6,
-    "haut": 1.15,
-    "corps": "8a5a36",
-    "ventre": "c9a57c",
-    "tete": "7d5030",
+    "L": 1.45,
+    "H": 1.2,
+    "P": 0.72,
+    "larg": 0.46,
+    "cou": [
+     0.62,
+     52,
+     0.36,
+     0.2
+    ],
+    "tete": [
+     0.27,
+     0.19,
+     0.21
+    ],
+    "museau": [
+     0.2,
+     0.11,
+     0.11
+    ],
+    "oreilles": [
+     "feuille",
+     0.2,
+     0.1
+    ],
+    "queue": [
+     "courte",
+     0.13,
+     0.05
+    ],
+    "coul": {
+     "corps": "8f5c36",
+     "ventre": "c9a57c",
+     "tete": "85532f",
+     "cou": "7a4c2c",
+     "museau": "6b4329",
+     "pattes": "6f4528",
+     "sabots": "2a211b"
+    },
     "bois": true,
-    "queue": 0.12,
-    "cou": 0.6
+    "broute": true,
+    "patte": 0.075,
+    "croupe": 0.92,
+    "descend": 0.95
    }
   },
   "biche": {
@@ -43,7 +79,7 @@
    "comportement": "craintif",
    "vie": 35,
    "degats": 0,
-   "vitesse": 1.0,
+   "vitesse": 0.95,
    "fuite": 16,
    "biome": "foret",
    "butin": {
@@ -52,13 +88,49 @@
     "Item_Res_Os": 1
    },
    "forme": {
-    "long": 1.35,
-    "haut": 1.0,
-    "corps": "9a6a42",
-    "ventre": "d3b58e",
-    "tete": "8d5e3a",
-    "queue": 0.1,
-    "cou": 0.55
+    "L": 1.3,
+    "H": 1.03,
+    "P": 0.62,
+    "larg": 0.38,
+    "cou": [
+     0.52,
+     55,
+     0.27,
+     0.15
+    ],
+    "tete": [
+     0.24,
+     0.16,
+     0.18
+    ],
+    "museau": [
+     0.17,
+     0.09,
+     0.09
+    ],
+    "oreilles": [
+     "feuille",
+     0.2,
+     0.1
+    ],
+    "queue": [
+     "courte",
+     0.13,
+     0.05
+    ],
+    "coul": {
+     "corps": "a06c42",
+     "ventre": "dcc29c",
+     "tete": "95623a",
+     "cou": "966339",
+     "museau": "7c5030",
+     "pattes": "80532f",
+     "sabots": "2a211b"
+    },
+    "broute": true,
+    "patte": 0.062,
+    "croupe": 1.0,
+    "descend": 0.95
    }
   },
   "lapin": {
@@ -66,7 +138,7 @@
    "comportement": "craintif",
    "vie": 6,
    "degats": 0,
-   "vitesse": 0.9,
+   "vitesse": 0.8,
    "fuite": 8,
    "biome": "prairie",
    "butin": {
@@ -74,13 +146,52 @@
     "Item_Res_Fourrure": 1
    },
    "forme": {
-    "long": 0.42,
-    "haut": 0.24,
-    "corps": "8b7d6b",
-    "ventre": "d8cfc0",
-    "tete": "857764",
-    "oreilles": true,
-    "queue": 0.06
+    "L": 0.34,
+    "H": 0.2,
+    "P": 0.08,
+    "larg": 0.15,
+    "cou": [
+     0.05,
+     40,
+     0.1,
+     0.08
+    ],
+    "tete": [
+     0.09,
+     0.075,
+     0.08
+    ],
+    "museau": [
+     0.035,
+     0.045,
+     0.04
+    ],
+    "oreilles": [
+     "longues",
+     0.1,
+     0.04
+    ],
+    "queue": [
+     "courte",
+     0.05,
+     0.035
+    ],
+    "coul": {
+     "corps": "8b7d6b",
+     "ventre": "d8cfc0",
+     "tete": "857764",
+     "pattes": "9a8d7a",
+     "queue": "ece4d6"
+    },
+    "saute": true,
+    "broute": true,
+    "griffu": true,
+    "patte": 0.032,
+    "croupe": 1.15,
+    "poitrail": 0.85,
+    "jarret": 0.7,
+    "descend": 0.4,
+    "oeil": 0.26
    }
   },
   "renard": {
@@ -88,7 +199,7 @@
    "comportement": "craintif",
    "vie": 14,
    "degats": 0,
-   "vitesse": 1.0,
+   "vitesse": 0.9,
    "fuite": 11,
    "biome": "prairie",
    "butin": {
@@ -96,14 +207,51 @@
     "Item_Res_Fourrure": 1
    },
    "forme": {
-    "long": 0.8,
-    "haut": 0.38,
-    "corps": "c0622a",
-    "ventre": "eee3d2",
-    "tete": "c0622a",
-    "museau": true,
-    "queue": 0.45,
-    "oreilles_pointues": true
+    "L": 0.68,
+    "H": 0.4,
+    "P": 0.24,
+    "larg": 0.2,
+    "cou": [
+     0.15,
+     42,
+     0.17,
+     0.13
+    ],
+    "tete": [
+     0.15,
+     0.14,
+     0.13
+    ],
+    "museau": [
+     0.13,
+     0.055,
+     0.05
+    ],
+    "oreilles": [
+     "pointues",
+     0.12,
+     0.085
+    ],
+    "queue": [
+     "touffue",
+     0.48,
+     0.075
+    ],
+    "coul": {
+     "corps": "c4632a",
+     "ventre": "efe4d2",
+     "tete": "c4632a",
+     "museau": "c86f38",
+     "menton": "f3ead9",
+     "pattes": "3a2a22",
+     "sabots": "2a201b",
+     "oreilles": "4a2f22",
+     "queue": "b95a26",
+     "bout": "f3ead9"
+    },
+    "griffu": true,
+    "patte": 0.038,
+    "poitrail": 0.95
    }
   },
   "sanglier": {
@@ -119,15 +267,55 @@
     "Item_Res_Os": 1
    },
    "forme": {
-    "long": 1.3,
-    "haut": 0.8,
-    "corps": "4a3a2e",
-    "ventre": "5c4a3a",
-    "tete": "43352a",
+    "L": 1.25,
+    "H": 0.82,
+    "P": 0.32,
+    "larg": 0.46,
+    "cou": [
+     0.24,
+     6,
+     0.5,
+     0.34
+    ],
+    "tete": [
+     0.34,
+     0.28,
+     0.32
+    ],
+    "museau": [
+     0.26,
+     0.13,
+     0.14
+    ],
+    "oreilles": [
+     "pointues",
+     0.13,
+     0.09
+    ],
+    "queue": [
+     "fine",
+     0.26,
+     0.022
+    ],
+    "coul": {
+     "corps": "4a3a2e",
+     "ventre": "5d4b3b",
+     "tete": "43352a",
+     "museau": "5a4739",
+     "pattes": "33281f",
+     "sabots": "201813",
+     "raie": "2c221b",
+     "truffe": "7a5c50"
+    },
+    "groin": true,
     "defenses": true,
-    "museau": true,
-    "queue": 0.15,
-    "cou": 0.15
+    "bosse": 0.55,
+    "poitrail": 1.12,
+    "croupe": 0.82,
+    "patte": 0.07,
+    "port": 16,
+    "descend": 0.35,
+    "broute": true
    }
   },
   "loup": {
@@ -144,15 +332,50 @@
     "Item_Res_Os": 1
    },
    "forme": {
-    "long": 1.2,
-    "haut": 0.75,
-    "corps": "6e6a64",
-    "ventre": "a9a49b",
-    "tete": "65615b",
-    "museau": true,
-    "queue": 0.5,
-    "oreilles_pointues": true,
-    "cou": 0.25
+    "L": 1.1,
+    "H": 0.78,
+    "P": 0.45,
+    "larg": 0.33,
+    "cou": [
+     0.3,
+     32,
+     0.3,
+     0.22
+    ],
+    "tete": [
+     0.23,
+     0.2,
+     0.19
+    ],
+    "museau": [
+     0.2,
+     0.09,
+     0.09
+    ],
+    "oreilles": [
+     "pointues",
+     0.13,
+     0.1
+    ],
+    "queue": [
+     "touffue",
+     0.5,
+     0.085
+    ],
+    "coul": {
+     "corps": "6e6a64",
+     "ventre": "b5afa4",
+     "tete": "6a665f",
+     "museau": "8d877c",
+     "menton": "c4beb2",
+     "pattes": "8a8478",
+     "sabots": "4a4641",
+     "raie": "4d4a46"
+    },
+    "griffu": true,
+    "patte": 0.068,
+    "poitrail": 1.08,
+    "croupe": 0.88
    }
   },
   "ours": {
@@ -168,15 +391,345 @@
     "Item_Res_Os": 2
    },
    "forme": {
-    "long": 1.9,
-    "haut": 1.1,
-    "corps": "5a3c26",
-    "ventre": "4e3422",
-    "tete": "533722",
-    "museau": true,
-    "queue": 0.08,
-    "trapu": true,
-    "oreilles_rondes": true
+    "L": 1.65,
+    "H": 1.08,
+    "P": 0.46,
+    "larg": 0.74,
+    "cou": [
+     0.34,
+     8,
+     0.6,
+     0.42
+    ],
+    "tete": [
+     0.34,
+     0.36,
+     0.34
+    ],
+    "museau": [
+     0.2,
+     0.16,
+     0.16
+    ],
+    "oreilles": [
+     "rondes",
+     0.15,
+     0.13
+    ],
+    "queue": [
+     "courte",
+     0.1,
+     0.07
+    ],
+    "coul": {
+     "corps": "5a3c26",
+     "ventre": "4e3422",
+     "tete": "5f4029",
+     "museau": "8a6a4a",
+     "pattes": "482f1e",
+     "sabots": "2a1e16"
+    },
+    "griffu": true,
+    "bosse": 0.4,
+    "poitrail": 1.05,
+    "patte": 0.14,
+    "jarret": 0.2,
+    "oeil": 0.12,
+    "port": 8
+   }
+  },
+  "lievre": {
+   "nom": "Lièvre",
+   "comportement": "craintif",
+   "vie": 8,
+   "degats": 0,
+   "vitesse": 1.05,
+   "fuite": 14,
+   "biome": "prairie",
+   "butin": {
+    "Item_Ali_ViandeCrue": 2,
+    "Item_Res_Fourrure": 1
+   },
+   "forme": {
+    "L": 0.5,
+    "H": 0.34,
+    "P": 0.2,
+    "larg": 0.17,
+    "cou": [
+     0.09,
+     50,
+     0.11,
+     0.09
+    ],
+    "tete": [
+     0.12,
+     0.08,
+     0.09
+    ],
+    "museau": [
+     0.05,
+     0.05,
+     0.045
+    ],
+    "oreilles": [
+     "longues",
+     0.17,
+     0.045
+    ],
+    "queue": [
+     "courte",
+     0.07,
+     0.03
+    ],
+    "coul": {
+     "corps": "a4814f",
+     "ventre": "e3d6bb",
+     "tete": "9a7848",
+     "pattes": "b08f5e",
+     "queue": "2d251e",
+     "oreilles": "8a6b40"
+    },
+    "saute": true,
+    "broute": true,
+    "griffu": true,
+    "patte": 0.034,
+    "croupe": 1.15,
+    "poitrail": 0.85,
+    "jarret": 0.65,
+    "descend": 0.7,
+    "oeil": 0.28
+   }
+  },
+  "belette": {
+   "nom": "Belette",
+   "comportement": "craintif",
+   "vie": 5,
+   "degats": 0,
+   "vitesse": 0.95,
+   "fuite": 9,
+   "biome": "foret",
+   "butin": {
+    "Item_Res_Fourrure": 1
+   },
+   "forme": {
+    "L": 0.3,
+    "H": 0.1,
+    "P": 0.045,
+    "larg": 0.065,
+    "cou": [
+     0.09,
+     30,
+     0.055,
+     0.045
+    ],
+    "tete": [
+     0.055,
+     0.045,
+     0.04
+    ],
+    "museau": [
+     0.025,
+     0.025,
+     0.02
+    ],
+    "oreilles": [
+     "rondes",
+     0.024,
+     0.02
+    ],
+    "queue": [
+     "nue",
+     0.1,
+     0.014
+    ],
+    "coul": {
+     "corps": "9a6236",
+     "ventre": "f1e6d2",
+     "tete": "94592f",
+     "menton": "f1e6d2",
+     "pattes": "9a6236"
+    },
+    "griffu": true,
+    "patte": 0.014,
+    "oeil": 0.3
+   }
+  },
+  "blaireau": {
+   "nom": "Blaireau",
+   "comportement": "neutre",
+   "vie": 26,
+   "degats": 5,
+   "vitesse": 0.7,
+   "biome": "foret",
+   "nuit": true,
+   "butin": {
+    "Item_Ali_ViandeCrue": 1,
+    "Item_Res_Fourrure": 1,
+    "Item_Res_Os": 1
+   },
+   "forme": {
+    "L": 0.72,
+    "H": 0.34,
+    "P": 0.13,
+    "larg": 0.32,
+    "cou": [
+     0.12,
+     5,
+     0.24,
+     0.17
+    ],
+    "tete": [
+     0.16,
+     0.15,
+     0.13
+    ],
+    "museau": [
+     0.12,
+     0.065,
+     0.06
+    ],
+    "oreilles": [
+     "rondes",
+     0.05,
+     0.05
+    ],
+    "queue": [
+     "courte",
+     0.16,
+     0.05
+    ],
+    "coul": {
+     "corps": "8b8880",
+     "ventre": "2a2623",
+     "tete": "efeae0",
+     "museau": "efeae0",
+     "pattes": "24201d",
+     "sabots": "1c1917",
+     "queue": "c4c0b6",
+     "oreilles": "24201d",
+     "raie": "75726b"
+    },
+    "raies": "1e1a18",
+    "griffu": true,
+    "patte": 0.055,
+    "port": 20
+   }
+  },
+  "rat": {
+   "nom": "Rat",
+   "comportement": "craintif",
+   "vie": 3,
+   "degats": 0,
+   "vitesse": 0.75,
+   "fuite": 6,
+   "biome": "prairie",
+   "butin": {},
+   "forme": {
+    "L": 0.2,
+    "H": 0.085,
+    "P": 0.03,
+    "larg": 0.075,
+    "cou": [
+     0.03,
+     10,
+     0.055,
+     0.045
+    ],
+    "tete": [
+     0.055,
+     0.045,
+     0.045
+    ],
+    "museau": [
+     0.035,
+     0.022,
+     0.02
+    ],
+    "oreilles": [
+     "rondes",
+     0.035,
+     0.03
+    ],
+    "queue": [
+     "nue",
+     0.22,
+     0.008
+    ],
+    "coul": {
+     "corps": "5e544a",
+     "ventre": "8d8377",
+     "tete": "5a5046",
+     "pattes": "a0857a",
+     "queue": "a88a80",
+     "truffe": "b88a80"
+    },
+    "griffu": true,
+    "patte": 0.012,
+    "oeil": 0.28,
+    "croupe": 1.15,
+    "poitrail": 0.85
+   }
+  },
+  "raton": {
+   "nom": "Raton laveur",
+   "comportement": "craintif",
+   "vie": 15,
+   "degats": 0,
+   "vitesse": 0.75,
+   "fuite": 9,
+   "biome": "marais",
+   "nuit": true,
+   "butin": {
+    "Item_Ali_ViandeCrue": 1,
+    "Item_Res_Fourrure": 1
+   },
+   "forme": {
+    "L": 0.55,
+    "H": 0.33,
+    "P": 0.15,
+    "larg": 0.27,
+    "cou": [
+     0.08,
+     20,
+     0.19,
+     0.15
+    ],
+    "tete": [
+     0.14,
+     0.16,
+     0.13
+    ],
+    "museau": [
+     0.08,
+     0.05,
+     0.045
+    ],
+    "oreilles": [
+     "rondes",
+     0.07,
+     0.06
+    ],
+    "queue": [
+     "annelee",
+     0.32,
+     0.055
+    ],
+    "coul": {
+     "corps": "7c766d",
+     "ventre": "a39c90",
+     "tete": "a8a196",
+     "museau": "d9d3c7",
+     "pattes": "4a443e",
+     "sabots": "332e2a",
+     "queue": "8d867b",
+     "bout": "332d28",
+     "oreilles": "8a847a"
+    },
+    "masque": "26211e",
+    "griffu": true,
+    "patte": 0.045,
+    "croupe": 1.12,
+    "bosse": 0.3
    }
   },
   "tourbard": {
@@ -195,15 +748,53 @@
     "Item_Ali_ViandeCrue": 3
    },
    "forme": {
-    "long": 2.2,
-    "haut": 1.3,
-    "corps": "3e5234",
-    "ventre": "56483a",
-    "tete": "35472d",
-    "trapu": true,
+    "L": 2.0,
+    "H": 1.4,
+    "P": 0.55,
+    "larg": 1.05,
+    "cou": [
+     0.4,
+     4,
+     0.9,
+     0.6
+    ],
+    "tete": [
+     0.5,
+     0.5,
+     0.46
+    ],
+    "museau": [
+     0.3,
+     0.34,
+     0.24
+    ],
+    "oreilles": [
+     "rondes",
+     0.12,
+     0.12
+    ],
+    "queue": [
+     "courte",
+     0.5,
+     0.16
+    ],
+    "coul": {
+     "corps": "3e5234",
+     "ventre": "56483a",
+     "tete": "35472d",
+     "museau": "4a4032",
+     "pattes": "33402a",
+     "sabots": "241f18",
+     "raie": "5c7a3e"
+    },
+    "griffu": true,
+    "bosse": 0.5,
+    "patte": 0.2,
     "pics": "6f8a4a",
     "yeux": "ffb040",
-    "queue": 0.3
+    "jarret": 0.15,
+    "port": 14,
+    "oeil": 0.16
    }
   },
   "cendrecorne": {
@@ -222,15 +813,52 @@
     "Item_Res_Os": 2
    },
    "forme": {
-    "long": 2.1,
-    "haut": 1.35,
-    "corps": "6b6763",
-    "ventre": "4d4946",
-    "tete": "5d5955",
+    "L": 2.0,
+    "H": 1.4,
+    "P": 0.72,
+    "larg": 0.62,
+    "cou": [
+     0.62,
+     36,
+     0.52,
+     0.32
+    ],
+    "tete": [
+     0.36,
+     0.3,
+     0.3
+    ],
+    "museau": [
+     0.28,
+     0.17,
+     0.16
+    ],
+    "oreilles": [
+     "pointues",
+     0.2,
+     0.12
+    ],
+    "queue": [
+     "touffue",
+     0.8,
+     0.13
+    ],
+    "coul": {
+     "corps": "6b6763",
+     "ventre": "4d4946",
+     "tete": "5d5955",
+     "museau": "48443f",
+     "pattes": "3f3b38",
+     "sabots": "1e1b1a",
+     "criniere": "2d2a29",
+     "queue": "3a3735",
+     "bout": "ff7a3a"
+    },
+    "griffu": true,
+    "patte": 0.13,
     "corne": "1e1b1a",
     "yeux": "ff5a2a",
-    "queue": 0.7,
-    "cou": 0.35
+    "poitrail": 1.1
    }
   },
   "brumeloup": {
@@ -249,16 +877,50 @@
     "Item_Res_Os": 1
    },
    "forme": {
-    "long": 1.45,
-    "haut": 0.95,
-    "corps": "cfd8de",
-    "ventre": "e8eef2",
-    "tete": "c4ced5",
-    "museau": true,
-    "queue": 0.6,
-    "oreilles_pointues": true,
+    "L": 1.35,
+    "H": 0.98,
+    "P": 0.58,
+    "larg": 0.38,
+    "cou": [
+     0.38,
+     32,
+     0.34,
+     0.25
+    ],
+    "tete": [
+     0.27,
+     0.23,
+     0.21
+    ],
+    "museau": [
+     0.24,
+     0.1,
+     0.1
+    ],
+    "oreilles": [
+     "pointues",
+     0.18,
+     0.11
+    ],
+    "queue": [
+     "touffue",
+     0.65,
+     0.1
+    ],
+    "coul": {
+     "corps": "cfd8de",
+     "ventre": "e8eef2",
+     "tete": "c4ced5",
+     "museau": "dfe7ec",
+     "pattes": "b8c4cc",
+     "sabots": "8fa0ab",
+     "raie": "aebcc6"
+    },
+    "griffu": true,
+    "patte": 0.07,
     "yeux": "8fe8ff",
-    "cou": 0.3
+    "poitrail": 1.08,
+    "croupe": 0.86
    }
   }
  },
@@ -454,6 +1116,83 @@
    "x": 138,
    "z": 390,
    "rayon": 26,
+   "n": 2
+  },
+  {
+   "espece": "lievre",
+   "x": 378,
+   "z": 186,
+   "rayon": 32,
+   "n": 1
+  },
+  {
+   "espece": "lievre",
+   "x": 282,
+   "z": 162,
+   "rayon": 32,
+   "n": 1
+  },
+  {
+   "espece": "lievre",
+   "x": 390,
+   "z": 210,
+   "rayon": 32,
+   "n": 1
+  },
+  {
+   "espece": "lievre",
+   "x": 342,
+   "z": 282,
+   "rayon": 32,
+   "n": 1
+  },
+  {
+   "espece": "blaireau",
+   "x": 294,
+   "z": 66,
+   "rayon": 26,
+   "n": 1
+  },
+  {
+   "espece": "blaireau",
+   "x": 210,
+   "z": 474,
+   "rayon": 26,
+   "n": 1
+  },
+  {
+   "espece": "belette",
+   "x": 162,
+   "z": 318,
+   "rayon": 32,
+   "n": 1
+  },
+  {
+   "espece": "belette",
+   "x": 162,
+   "z": 330,
+   "rayon": 32,
+   "n": 1
+  },
+  {
+   "espece": "raton",
+   "x": 270,
+   "z": 210,
+   "rayon": 32,
+   "n": 1
+  },
+  {
+   "espece": "rat",
+   "x": 462,
+   "z": 474,
+   "rayon": 32,
+   "n": 2
+  },
+  {
+   "espece": "rat",
+   "x": 282,
+   "z": 354,
+   "rayon": 32,
    "n": 2
   }
  ],

@@ -51,6 +51,7 @@ func _nouvelle_sim(sauvegarde := "") -> void:
 	res = FauxReseau.new()
 	add_child(res)
 	sim = Simulation.new(res, sauvegarde)
+	sim.prevot.cad.obligatoire = false        # on bâtit où l'on veut (les parcelles : test_parcelles)
 	sim.set_process(false)
 	add_child(sim)
 
@@ -132,8 +133,10 @@ func _deplacement() -> void:
 	while m.profondeur_eau(bord.x + 1, bord.y) < -0.1 and bord.x < riviere.x:
 		bord.x += 1
 	placer(j, bord - Vector2(2, 0))
+	j.charge = 999.0                # trop chargé pour nager (nager : test_chasse)
 	pas(j, Vector2(1, 0), false, 100)
-	ok("Eau profonde infranchissable", m.profondeur_eau(j.pos.x, j.pos.z) <= R.deplacement.profondeur_max + 0.05,
+	j.charge = 0.0
+	ok("Eau profonde infranchissable quand on est trop chargé", m.profondeur_eau(j.pos.x, j.pos.z) <= R.deplacement.profondeur_max + 0.05,
 		"profondeur atteinte %.2f m" % m.profondeur_eau(j.pos.x, j.pos.z))
 	# gué : on traverse, plus lentement
 	var gue: Dictionary = m.meta.gues[0]
