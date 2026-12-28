@@ -296,7 +296,7 @@ func _construire_interface() -> void:
 	_statut.modulate = Color("e8c070")
 	jouer.add_child(_statut)
 	var aide := Label.new()
-	aide.text = "ZQSD : marcher · Maj : courir · Espace : sauter · E : interagir · clic gauche : frapper ou bander l'arc · Tab : inventaire · F : artisanat · B : bâtir · P : mes parcelles · K : personnage, équipement et talents · M : carte · C : s'asseoir · G : émotes · la souris tourne la tête (Alt : la libérer) · Entrée : parler (/ch chuchoter, /c crier, /me action) · F3 : performances"
+	aide.text = "ZQSD : marcher · Maj : courir · Espace : sauter · E : interagir · clic gauche : frapper ou bander l'arc · Tab : inventaire · F : artisanat · B : bâtir · P : mes parcelles · K : personnage, équipement et talents · M : carte · C : s'asseoir · V : changer de vue · G : émotes · la souris tourne la tête (Alt : la libérer) · Entrée : parler (/ch chuchoter, /c crier, /me action) · F3 : performances"
 	aide.autowrap_mode = TextServer.AUTOWRAP_WORD
 	aide.modulate = Color(1, 1, 1, 0.5)
 	aide.add_theme_font_size_override("font_size", 12)

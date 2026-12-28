@@ -50,6 +50,15 @@ Par ordre d'effet dans le jeu : cheveux, visages, puis tunique, robe, pourpoint,
   `abri`, `reserve`, `cabane`, `atelier`, `hutte`, `etal`, `panneau`.
 - Je ferai le branchement (le jeu prendra ton modèle s'il existe, sinon la forme provisoire) au premier modèle livré.
 
+### Modèles achetés (Fab et autres)
+- **Jamais dans ce dépôt** : il est public, et la licence Fab interdit de redistribuer les fichiers seuls. Les dossiers `_fab/`
+  et `modeles_prives/` sont ignorés par Git.
+- « Disponible pour Unreal » est un format, pas une interdiction : avec la licence **Standard**, on peut exporter d'Unreal en FBX
+  et utiliser le modèle dans Godot. Avec la mention **UE-Only**, non.
+- « Allow use with AI : No » (`isAiForbidden` dans le fichier `metadata`) : Claude ne les ouvre pas et n'en regarde pas les images.
+- Un `.unitypackage` s'ouvre sans Unity : `python outils/ouvrir_unitypackage.py paquet.unitypackage dossier` (`--liste` pour
+  voir d'abord ce qu'il contient).
+
 ## 3. Icônes d'objets (sac, commerce)
 
 - PNG de **64 × 64 px**, fond transparent, avec le même nom que l'objet dans `donnees/objets.json`
