@@ -8,7 +8,7 @@ Tests : `tests/test_parcelles.gd`. Données : `donnees/p10_parcelles.json`, **g�
 - **On ne bâtit que sur sa parcelle** : achetée, louée, reçue, ou sur laquelle on a le droit de bâtir. Exceptions : un feu
   de camp, et un abri de fortune, sur un terrain qui n'est à personne ; cet abri s'effondre au bout de 3 jours réels, sauf si
   on le consolide (E, 3 bois).
-- **Trouver un terrain** : les panneaux « À vendre » sur place, le prévôt (Maître Anselme, près de la place), ou le
+- **Trouver un terrain** : les panneaux « À vendre » en ville (hors des murs, bornes et panneaux ne se voient qu'avec **P**), le prévôt (Maître Anselme, près de la place), ou le
   **registre** posé sur son lutrin à côté de lui, qu'on consulte mais qu'on ne peut pas prendre.
 - **P** montre les limites : vert à toi, bleu quand tu y as des droits, jaune à vendre, rouge à quelqu'un, gris à la ville.
   Les cartes (M) ont les mêmes couleurs.

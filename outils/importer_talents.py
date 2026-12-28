@@ -19,6 +19,9 @@ import openpyxl
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 BRANCHES = {"Artisanat": "artisanat", "Environnement": "environnement", "Scientifique": "scientifique",
             "Physique": "physique", "Art": "art"}
+# accents manquants dans le tableur
+ACCENTS = {"Maraichage": "Maraîchage", "Elevage": "Élevage", "Peche": "Pêche", "Education": "Éducation", "Emaillage": "Émaillage",
+           "Equitation": "Équitation", "Orfevrerie": "Orfèvrerie"}
 COUTS = {"Primaire": 3, "Secondaire": 2, "Tertiaire": 1, "Synergie": 0}
 
 
@@ -45,7 +48,7 @@ def main(chemin):
                 continue
             ident = slug(nom)
             cond = (row[3] or "").replace("\n", " ")
-            t = {"nom": nom_court(nom), "nom_complet": nom, "branche": branche, "type": type_.lower(),
+            t = {"nom": ACCENTS.get(nom_court(nom), nom_court(nom)), "nom_complet": ACCENTS.get(nom, nom), "branche": branche, "type": type_.lower(),
                  "cout": COUTS[type_], "definition": (row[4] or "").strip(), "batiment": (row[6] or "").strip(),
                  "outils": (row[7] or "").strip(), "prerequis": [], "synergie_de": []}
             if type_ == "Primaire":

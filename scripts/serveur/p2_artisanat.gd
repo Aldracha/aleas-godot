@@ -48,14 +48,29 @@ func poste_proche(pos: Vector3, type: String) -> bool:
 
 
 # ================================================================ qualité
+const PALIERS_QUALITE := [10.0, 30.0, 60.0, 90.0]
+
+
+static func _tirage(niveau: float) -> Array:
+	var tranche := 0
+	while tranche < PALIERS_QUALITE.size() and niveau >= PALIERS_QUALITE[tranche]:
+		tranche += 1
+	return Donnees.qualite.tirage[tranche]
+
+
+## Chances de chaque qualité (0 à 1) à ce niveau : ce que la fiche des talents affiche est la table du serveur.
+static func chances_qualite(niveau: float) -> Dictionary:
+	var t := _tirage(niveau)
+	var res := {}
+	for i in t.size():
+		res[Donnees.qualite.niveaux[i]] = float(t[i])
+	return res
+
+
 ## Tire la qualité d'un objet fabriqué selon le niveau du talent (table p2_qualite.tirage).
 func tirer_qualite(niveau: float) -> String:
 	var Q: Dictionary = Donnees.qualite
-	var bornes := [10.0, 30.0, 60.0, 90.0]
-	var tranche := 0
-	while tranche < bornes.size() and niveau >= bornes[tranche]:
-		tranche += 1
-	var t: Array = Q.tirage[tranche]
+	var t := _tirage(niveau)
 	var r := randf()
 	var cumul := 0.0
 	for i in t.size():

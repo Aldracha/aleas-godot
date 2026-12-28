@@ -238,8 +238,8 @@
    "groupe": "forge"
   },
   "orfevrerie": {
-   "nom": "Orfevrerie",
-   "nom_complet": "Orfevrerie",
+   "nom": "Orfèvrerie",
+   "nom_complet": "Orfèvrerie",
    "branche": "artisanat",
    "type": "secondaire",
    "cout": 2,
@@ -292,8 +292,8 @@
    "groupe": "taille_de_pierre"
   },
   "emaillage": {
-   "nom": "Emaillage",
-   "nom_complet": "Emaillage",
+   "nom": "Émaillage",
+   "nom_complet": "Émaillage",
    "branche": "artisanat",
    "type": "tertiaire",
    "cout": 1,
@@ -465,8 +465,8 @@
    "groupe": "cultures"
   },
   "maraichage": {
-   "nom": "Maraichage",
-   "nom_complet": "Maraichage",
+   "nom": "Maraîchage",
+   "nom_complet": "Maraîchage",
    "branche": "environnement",
    "type": "secondaire",
    "cout": 2,
@@ -504,8 +504,8 @@
    "groupe": "cultures"
   },
   "elevage": {
-   "nom": "Elevage",
-   "nom_complet": "Elevage",
+   "nom": "Élevage",
+   "nom_complet": "Élevage",
    "branche": "environnement",
    "type": "primaire",
    "cout": 3,
@@ -517,8 +517,8 @@
    "groupe": "elevage"
   },
   "peche": {
-   "nom": "Peche",
-   "nom_complet": "Peche",
+   "nom": "Pêche",
+   "nom_complet": "Pêche",
    "branche": "environnement",
    "type": "secondaire",
    "cout": 2,
@@ -600,8 +600,8 @@
    "groupe": "elevage"
   },
   "education": {
-   "nom": "Education",
-   "nom_complet": "Education",
+   "nom": "Éducation",
+   "nom_complet": "Éducation",
    "branche": "scientifique",
    "type": "primaire",
    "cout": 2,
@@ -846,8 +846,8 @@
    "groupe": "combat"
   },
   "equitation": {
-   "nom": "Equitation",
-   "nom_complet": "Equitation",
+   "nom": "Équitation",
+   "nom_complet": "Équitation",
    "branche": "physique",
    "type": "secondaire",
    "cout": 2,

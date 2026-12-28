@@ -1,11 +1,8 @@
 # Apparence des personnages (lot 4)
 
-À l'accueil, deux façons de se faire une tête :
-
-- **Composer mon personnage** : un corps en sous-vêtements et des calques empilés. Les vêtements portés se voient, les
-  cheveux grisonnent, la silhouette suit l'alimentation.
-- **Skin complète** : une image d'un seul bloc (celles du jeu, ou la tienne ; `docs/skins.md`). Rien ne la change.
-  *Provisoirement gardée : c'est à Cédric et Arthy de dire si elle reste.*
+À l'accueil, on compose son personnage : un corps en sous-vêtements (peint par Arthy, 256 px) et des calques empilés. Les
+vêtements portés se voient, les cheveux grisonnent, la silhouette suit l'alimentation. Les **skins complètes ont été
+retirées** le 28/12 (décision de Cédric et Arthy) : joueurs, PNJ, robots, brigands et gardes sont tous composés.
 
 ## Ce qu'on choisit à la création
 
@@ -22,14 +19,23 @@
 
 La taille ne change que l'apparence et la hauteur des yeux : ni la vitesse, ni la force, ni les portes.
 
+L'aperçu montre une **toise** graduée et une silhouette de 1,75 m, pour juger de la taille.
+
 Un personnage déjà enregistré dans une partie **garde son apparence** : ce que propose l'accueil ne sert qu'à la première
-arrivée. Un ancien personnage (skin complète) peut passer à une apparence composée en choisissant « Composer mon
-personnage » à sa prochaine connexion.
+arrivée. Un ancien personnage en skin complète reçoit une apparence composée à sa prochaine connexion.
+
+## Corps modelé ou en blocs
+
+Par défaut, les personnages ont de **vrais volumes** (`scripts/client/modele_corps.gd`) : torse, bras et jambes arrondis,
+cou, jupe ou bas de tunique qui suit la marche. Le modèle garde le **dépliage du gabarit** : les calques servent tels quels
+aux deux. L'interrupteur « Corps en volume », à l'accueil, revient aux blocs pour comparer. Au-delà de 25 m, une version
+allégée prend le relais.
 
 ## Ce qui évolue
 
-- **Vêtements portés** : tunique, tunique de Veilleur, gambison, braies, sabots, chaperon, ceinture ; sur le dos, besace,
-  sac de toile, sac de cuir, hotte.
+- **Vêtements portés** : tunique, tunique de Veilleur, gambison, robe, pourpoint, tablier, braies, sabots, bottes, chaperon,
+  coiffe, capuche, ceinture ; sur le dos, besace, sac de toile, sac de cuir, hotte. `donnees/p15_vetements.json` pour les
+  nouveaux ; les tissus ont des teintures (`teintures` dans `donnees/p14_apparence.json`).
 - **Morphologie** (temps connecté) : ventre plein en permanence (faim au-dessus de 80), on devient fort en une dizaine de
   jours de jeu (environ 3 h de partie) ; faim sous 25, on maigrit plus vite ; entre les deux, on revient lentement à la
   normale. Aucun effet sur les attributs pour l'instant.
@@ -43,15 +49,16 @@ Mode MJ (test) : `/mj miroir [nom]` rouvre toute l'apparence, une fois ; `/mj co
 
 ## Pour Arthy : les calques
 
-Dossier `personnages/calques/`, **même gabarit 64 × 64 que les skins** (`docs/art/gabarit-skin-64.png`), ou 128 / 256 px.
-Les 49 fichiers actuels sont provisoires, faits par le script `outils/generer_calques.py`. Pour en remplacer un, enregistrer
-le sien **sous le même nom** : le script ne l'écrasera pas.
+Dossier `personnages/calques/`, gabarit des skins Minecraft en **256 × 256 px** (64 et 128 marchent aussi). Tes deux corps
+(`personnages/sources/corps_m_arthy.png`, `corps_f_arthy.png`) sont dans le jeu : `outils/importer_corps.py` en fait les
+calques teintables `corps_m` et `corps_f`. Les 60 autres calques sont provisoires, faits par `outils/generer_calques.py`.
+Pour en remplacer un, enregistrer le sien **sous le même nom** : le script ne l'écrasera pas.
 
 | Fichiers | Couleur | Contenu |
 |---|---|---|
 | `corps_m`, `corps_f` | **en gris clair**, teinté par la couleur de peau | corps nu, ombres, nez, bouche |
 | `visage_1` à `4` | telle quelle, translucide | nuances posées sur la peau |
-| `yeux`, `iris` | blanc tel quel ; iris **en gris**, teinté | |
+| `yeux`, `iris`, `traits_f`, `regard_m`, `regard_f` | tels quels ; iris **en gris**, teinté | yeux, cils, nez et bouche |
 | `sourcils_1` à `4`, `cheveux_1` à `12`, `barbe_1` à `6` | **en gris**, teintés par la couleur des cheveux | les volumes vont sur les calques capuche et veste |
 | `calvitie_1` à `3` | n'importe laquelle | gomme : les cheveux disparaissent là où elle est opaque |
 | `marque_1` à `7` | telle quelle | cicatrices, tatouages |
@@ -69,16 +76,15 @@ Voir le résultat sans jouer :
 
 ## Technique
 
-- L'apparence est un **code de 25 signes** (`app_m1032…`) qui circule à la place du nom de la skin : les autres joueurs
+- L'apparence est un **code de 27 signes** (`app_m1032…`) qui circule à la place du nom de la skin : les autres joueurs
   recomposent l'image chez eux, rien de plus à envoyer. `scripts/commun/apparence.gd` : écrire, lire, valider, composer.
 - Le serveur ne croit que les traits choisis à la création ; vêtements, âge, corpulence et taille enregistrée viennent de
   lui (`scripts/serveur/p14_apparence.gd`). Un code malformé donne un corps ordinaire.
 - Client : `Personnage.changer_skin()` remplace l'image, la largeur des membres, la taille et le sac sans refaire le
   personnage ; `scripts/client/editeur_apparence.gd` sert à l'accueil, chez la barbière et à `/mj miroir`.
-- Réglages : `donnees/p14_apparence.json`. Tests : `tests/test_apparence` (67).
+- Réglages : `donnees/p14_apparence.json`. Tests : `tests/test_apparence` (69).
 
 ## Pas encore fait
 
-- Villageois, gardes et robots portent encore des skins complètes (les PNJ viendront plus tard).
 - Cheveux et barbe ne poussent pas tout seuls.
 - Le métier de barbier pour les joueurs.

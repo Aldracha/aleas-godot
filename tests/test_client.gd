@@ -65,7 +65,14 @@ func _ready() -> void:
 	var j: Dictionary = sim.joueurs[etat.id]
 	sim.prevot.cad.obligatoire = false        # ce test bâtit où il veut (les parcelles : à la fin, et test_parcelles)
 	etat.cadastre.obligatoire = false
-	ok("Au départ : première personne (imposée par le serveur)", jeu.vue_fp and jeu.vue_imposee())
+	ok("Au départ : première personne, et V reste permis en solo", jeu.vue_fp and not jeu.vue_imposee())
+	var role_avant := str(etat.role)
+	etat.role = "joueur"
+	ok("Un simple joueur du serveur, lui, reste à la première personne", jeu.vue_imposee())
+	etat.role = role_avant
+	hud.demande_vue.emit()
+	ok("Le bouton « Changer de vue » passe à la vue extérieure", not jeu.vue_fp)
+	hud.demande_vue.emit()
 	hud.basculer("sac")
 	await attendre(0.1)
 	ok("Un menu ouvert : la souris est libre", hud.ui_ouverte() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED)
@@ -96,8 +103,17 @@ func _ready() -> void:
 	ok("La bourse affiche le don du Veilleur", hud._bourse.text.contains("15 bronze"), hud._bourse.text)
 
 	print("\n== Panneaux")
+	sim.donner_a(j.inventaire, "Item_Res_Bois", 30)
+	await attendre(0.6)
 	await touche("sac")
-	ok("Tab ouvre le sac", hud.panneau_ouvert() and hud._mode == "sac")
+	ok("Tab ouvre l'inventaire", hud.panneau_ouvert() and hud.sac.visible)
+	ok("Il montre où c'est rangé, et ce qui déborde", _textes(hud.sac._contenants).contains("Mains et poches") and _textes(hud.sac._contenants).contains("À bout de bras"), _textes(hud.sac._contenants).left(160))
+	ok("…et ce qui pèse, par genre", hud.sac._barre.get_child_count() >= 1 and _textes(hud.sac._legende).contains("Matériaux"))
+	hud.sac.choix = {"o": "Item_Res_Bois"}
+	hud.sac.rafraichir()
+	await get_tree().process_frame
+	ok("La fiche d'un objet propose de le poser à terre", _bouton_dans(hud.sac._fiche, "Tout poser", "") != null)
+	j.inventaire.erase("Item_Res_Bois")
 	await touche("perso")
 	ok("K ouvre le personnage et les talents", hud.panneau_ouvert() and hud._mode == "perso")
 	ok("La fiche montre le personnage en 3D", hud._apercu.visible and hud._apercu.perso != null)
@@ -158,11 +174,21 @@ func _ready() -> void:
 
 	print("\n== Talents depuis le panneau K")
 	await touche("perso")
-	hud._branche = "artisanat"
-	hud._onglet_perso = "talents"
-	hud._remplir()
+	_bouton_dans(hud._panneau_liste, "Talents", "Testeuse").pressed.emit()
+	var At: ArbreTalents = hud.arbre_talents
+	ok("Le bouton Talents ouvre l'arbre des talents", At.visible and not hud._panneau.visible)
+	var vus := 0
+	for br in ArbreTalents.BRANCHES:
+		At.branche = br[0]
+		At.construire()
+		vus += At._noeuds.size()
+	ok("Les %d talents ont leur bulle" % vus, vus == Donnees.talents.size())
+	At.branche = "artisanat"
+	At.choix = "travail_du_bois"
+	At.construire()
 	await get_tree().process_frame
-	var bouton := _bouton_dans(hud._panneau_liste, "Débloquer", "Travail du bois")
+	ok("La fiche d'un talent dit la qualité à espérer", _textes(At._fiche).contains("Grossière") and _textes(At._fiche).contains("Prochain palier"), _textes(At._fiche).left(160))
+	var bouton := _bouton_dans(At._fiche, "Débloquer", "")
 	ok("Le bouton Débloquer existe pour Travail du bois", bouton != null)
 	if bouton:
 		bouton.pressed.emit()
@@ -260,14 +286,15 @@ func _ready() -> void:
 	var moi_s: Dictionary = sim.joueurs[etat.id]
 	sim.donner_a(moi_s.inventaire, "Item_Out_HachePierre", 1, "belle")
 	await attendre(0.7)
-	hud._onglet_perso = "fiche"
 	await touche("perso")
 	await attendre(0.2)
-	var equiper := _bouton_dans(hud._panneau_liste, "Équiper", "Hache de pierre")
+	var equiper := _bouton_dans(hud._panneau_liste, "Équiper", "")
 	ok("La fiche propose d'équiper la hache (belle)", equiper != null)
 	var textes := _textes(hud._panneau_liste)
 	ok("La fiche montre les 7 attributs (GDD v0.3)", textes.contains("Attributs — total") and textes.contains("Force ") and textes.contains("Intellect "), textes.left(200))
 	ok("…avec une barre de progression par attribut", hud._panneau_liste.find_children("*", "ProgressBar", true, false).size() >= 7)
+	var sc_f: ScrollContainer = hud._panneau_liste.get_parent()
+	ok("La fiche tient sans ascenseur", hud._panneau_liste.get_combined_minimum_size().y <= sc_f.size.y + 1.0, "%.0f pour %.0f" % [hud._panneau_liste.get_combined_minimum_size().y, sc_f.size.y])
 	ok("Le client connaît son facteur de vitesse (Agilité)", absf(etat.facteur_vitesse - sim.charge.vitesse(sim.joueurs[etat.id])) < 0.05 and etat.facteur_vitesse < 1.2, "%.3f (charge %.0f kg)" % [etat.facteur_vitesse, etat.charge])
 	if equiper:
 		equiper.pressed.emit()
@@ -337,8 +364,17 @@ func _ready() -> void:
 	await attendre(0.3)
 	await touche("batir")
 	await attendre(0.2)
-	var poser_plan := _bouton_dans(hud._panneau_liste, "Poser…", "Remise en clayonnage")
-	ok("B : la liste des plans propose « Poser… »", poser_plan != null)
+	var Ab: ArbreBatir = hud.arbre_batir
+	ok("B ouvre l'arbre à bâtir", Ab.visible and hud.panneau_ouvert())
+	Ab.famille = "tout"
+	Ab.construire()
+	var sans_onglet := Donnees.recettes.keys().filter(func(r): return typeof(Donnees.recettes[r]) == TYPE_DICTIONARY and Donnees.recettes[r].has("place") and not ArbreBatir.RANGER.has(r))
+	ok("Chaque construction a son onglet", sans_onglet.is_empty() and Ab._noeuds.has("st:etabli") and Ab._noeuds.has("st:barque"), str(sans_onglet))
+	Ab.choix = "st:plan:remise"
+	Ab.rafraichir()
+	await get_tree().process_frame
+	var poser_plan := _bouton_dans(Ab._fiche, "Poser le chantier…", "")
+	ok("B : la fiche d'un plan propose de le poser", poser_plan != null)
 	if poser_plan:
 		poser_plan.pressed.emit()
 	await attendre(0.3)
@@ -398,6 +434,7 @@ func _ready() -> void:
 			ok("…et le toit se réaffiche (on regarde par ses yeux)", jeu.visuel._structures[int(sc.id)].get_node("toit").visible)
 			jeu.basculer_vue(false)
 
+	await _sons()
 	await _parcelles()
 	await _barbiere()
 
@@ -433,7 +470,7 @@ func _ready() -> void:
 	ok("« Dessiner le plan » : l'éditeur se ferme, le plan est dans le sac", jeu.architecte == null and Inventaire.exemplaires(etat.inventaire, "Item_Plan").any(func(e): return e.plan.nom == "Hutte de test"))
 	await touche("batir")
 	await attendre(0.2)
-	ok("B : le plan dessiné se pose comme les autres", _bouton_dans(hud._panneau_liste, "Poser…", "Hutte de test") != null)
+	ok("B : le plan dessiné se pose comme les autres", hud.arbre_batir._recette_de.keys().any(func(o): return hud.arbre_batir._nom(o).contains("Hutte de test")))
 	hud.fermer_panneau()
 	# agrandir un bâtiment fini à soi : l'éditeur s'ouvre sur ses modules
 	var mien: Dictionary = {}
@@ -460,7 +497,7 @@ func _ready() -> void:
 func _bouton_dans(racine: Node, texte_bouton: String, texte_ligne: String) -> Button:
 	for n in racine.find_children("*", "Button", true, false):
 		var b := n as Button
-		if b.text != texte_bouton:
+		if not b.text.begins_with(texte_bouton) or b.is_queued_for_deletion():
 			continue
 		if texte_ligne == "":
 			return b
@@ -526,6 +563,54 @@ func _barbiere() -> void:
 	ok("Coiffée et payée", j.apparence.cheveux == 11 and int(j.bourse) == 34 and jeu.moi.skin == j.skin)
 
 
+func _sons() -> void:
+	print("\n== Sons : pas selon le sol, gestes, ambiance")
+	var S: Sons = jeu.sons
+	var manque := []
+	for g in Sons.GESTES:
+		if Sons.flux(Sons.GESTES[g][2]).is_empty():
+			manque.append(g)
+	for x in ["pas_herbe", "pas_terre", "pas_pierre", "pas_bois", "pas_neige", "pas_eau", "clic", "ouvrir", "fabrique", "talent", "refus", "pieces", "papier",
+			"coffre", "coup", "fleche", "arbre_tombe", "cloche", "oiseau", "chouette", "tonnerre", "vent", "pluie", "grillons", "feu", "riviere"]:
+		if Sons.flux(x).is_empty():
+			manque.append(x)
+	ok("Tous les sons ont leur fichier", manque.is_empty(), str(manque))
+	var c := Capitale.centre()
+	ok("Sur la place, on marche sur la pierre", S.surface(monde_3d(c.x, c.y)) == "pierre", S.surface(monde_3d(c.x, c.y)))
+	var e: Vector2 = etat.monde.points_eau()[0]
+	for k in 64:
+		var q := e + Vector2.from_angle(k * TAU / 16.0) * (1.0 + k / 16)
+		if etat.monde.profondeur_eau(q.x, q.y) > 0.2:
+			e = q
+			break
+	ok("Dans la rivière, dans l'eau", S.surface(monde_3d(e.x, e.y)) == "eau")
+	S.joues.clear()
+	var j: Dictionary = sim.joueurs[etat.id]
+	await teleporter(c + Vector2(3, 3))
+	Reseau.entree_dir = Vector2(1, 0)
+	for k in 90:
+		Reseau.entree_dir = Vector2(1, 0)
+		jeu.moi.etat = Personnage.ETAT_MARCHE
+		jeu.moi._animer(1.0 / 60.0)
+	ok("En marchant, on entend ses pas", int(S.joues.get("pas_pierre", 0)) >= 3, str(S.joues))
+	Reseau.entree_dir = Vector2.ZERO
+	j.etat = "repos"
+	var n := -1
+	var faits := 0
+	for k in 180:
+		var m := Sons.geste(jeu.moi, "hache", k / 60.0, n)
+		faits += 1 if m > n else 0
+		n = m
+	ok("Trois secondes de hache : trois coups", faits == 3 and int(S.joues.get("hache", 0)) == 3, "%d" % faits)
+	Sons.regler("Effets", 0.0, false)
+	ok("Le curseur du menu coupe les bruits", AudioServer.is_bus_mute(AudioServer.get_bus_index("Effets")))
+	Sons.regler("Effets", 0.8, false)
+
+
+func monde_3d(x: float, z: float) -> Vector3:
+	return etat.monde.position_3d(x, z)
+
+
 func _parcelles() -> void:
 	print("\n== Parcelles : panneau, registre, maison, arpentage")
 	var j: Dictionary = sim.joueurs[etat.id]
@@ -536,9 +621,13 @@ func _parcelles() -> void:
 	await teleporter(Cadastre.panneau(p) + Vector2(0.8, 0.8))
 	await attendre(0.5)
 	jeu._chercher_interaction()
+	ok("Hors des murs, aucun panneau ne dépasse", jeu._interaction.is_empty() or jeu._interaction[0] != "cadastre", str(jeu._interaction))
+	jeu.parcelles.limites = true
+	jeu._chercher_interaction()
 	ok("Devant le panneau : E propose la parcelle", not jeu._interaction.is_empty() and jeu._interaction[0] == "cadastre" and jeu._interaction[1][1] == p.id, str(jeu._interaction))
 	await touche("interagir")
 	await attendre(0.3)
+	jeu.parcelles.limites = false
 	ok("Le détail de la parcelle s'ouvre", hud.panneau_ouvert() and hud._mode == "parcelle")
 	_bouton_dans(hud._panneau_liste, "Acheter", "Acheter :").pressed.emit()
 	await get_tree().process_frame

@@ -1,7 +1,8 @@
 class_name ParcellesVisuel
 extends Node3D
-## Parcelles sur le terrain (lot 8) : bornes aux coins, panneaux des parcelles à vendre, enseignes des échoppes et,
-## avec la touche P, les limites au sol (vert : à toi ; bleu : tu y as des droits ; jaune : à vendre ; rouge : à
+## Parcelles sur le terrain (lot 8) : en ville, les panneaux des parcelles à vendre et les enseignes des échoppes ; hors
+## des murs, rien ne se voit (retour de Cédric : bornes et panneaux cassaient l'immersion). Avec la touche P : bornes,
+## panneaux et limites au sol (vert : à toi ; bleu : tu y as des droits ; jaune : à vendre ; rouge : à
 ## quelqu'un ; gris : à la ville). On ne crée que ce qui est autour du joueur.
 
 const COUL := {"moi": Color("58d060"), "droits": Color("58a8e8"), "vente": Color("f0d040"), "autre": Color("e05848"), "ville": Color("b8b8b8")}
@@ -72,10 +73,10 @@ func _refaire() -> void:
 	var traits := 0
 	var poses := []
 	for p in etat.cadastre.proches(_centre, portee):
-		if p.zone != "ville":
+		if p.zone != "ville" and limites:
 			for q in Cadastre.coins(p):
 				poses.append(Transform3D(Basis(), m.position_3d(q.x, q.y)))
-		if p.statut == "a_vendre":
+		if p.statut == "a_vendre" and (p.zone == "ville" or limites):
 			_panneau(p)
 		if limites:
 			var c: Color = COUL[genre(p, etat.cle)]
@@ -137,17 +138,27 @@ func _panneau(p: Dictionary) -> void:
 	mi.mesh = Formes.mesh("panneau_vente")
 	mi.material_override = Formes.materiau()
 	n.add_child(mi)
-	var l := Label3D.new()
-	l.text = "À VENDRE — %s\n%d m²\n%s\nou à louer, par saison :\n%s" % [p.id, int(Cadastre.surface(p)), Donnees.monnaie(int(p.prix)), Donnees.monnaie(Cadastre.loyer(p))]
-	l.font_size = 27
-	l.pixel_size = 0.0038
-	l.line_spacing = -3.0
-	l.outline_size = 0
-	l.modulate = Color("2a1d10")
-	l.position = Vector3(0, 1.24, 0.05)
-	l.visibility_range_end = 26.0
-	n.add_child(l)
+	var lignes := [["À VENDRE", 34, 1.47], ["%s · %d m²" % [p.id, int(Cadastre.surface(p))], 25, 1.345], [Donnees.monnaie(int(p.prix)), 25, 1.225],
+		["ou à louer, par saison", 19, 1.105], [Donnees.monnaie(Cadastre.loyer(p)), 25, 1.0]]
+	for li in lignes:
+		n.add_child(ecrire(li[0], li[1], Vector3(0, li[2], 0.05), 0.94, Color("2a1d10")))
 	add_child(n)
+
+
+## Une ligne de texte qui ne dépasse jamais de sa planche : trop longue, elle est écrite plus petit.
+static func ecrire(texte: String, taille: int, ou: Vector3, largeur: float, couleur: Color) -> Label3D:
+	var l := Label3D.new()
+	l.text = texte
+	l.font_size = taille * 2                 # deux fois plus fin, pour rester net de près
+	l.pixel_size = 0.0019
+	var larg := ThemeDB.fallback_font.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size).x * l.pixel_size
+	if larg > largeur:
+		l.pixel_size *= largeur / larg
+	l.outline_size = 0
+	l.modulate = couleur
+	l.position = ou
+	l.visibility_range_end = 26.0
+	return l
 
 
 func _enseignes(portee: float) -> void:
@@ -172,15 +183,9 @@ func _enseignes(portee: float) -> void:
 			mi.material_override = Formes.materiau()
 			n.add_child(mi)
 			for cote in [1.0, -1.0]:
-				var l := Label3D.new()
-				l.text = "ÉCHOPPE\n%s" % str(s.get("occupants", {}).get("0", {}).get("nom", s.par))
-				l.font_size = 30
-				l.pixel_size = 0.004
-				l.outline_size = 0
-				l.modulate = Color("f0dca0")
-				l.position = Vector3(0, -0.02, 0.05 * cote)
-				l.rotation.y = 0.0 if cote > 0 else PI
-				l.visibility_range_end = 30.0
-				n.add_child(l)
+				for li in [["ÉCHOPPE", 27, 0.08], [str(s.get("occupants", {}).get("0", {}).get("nom", s.par)), 27, -0.08]]:
+					var l := ecrire(li[0], li[1], Vector3(0, li[2], 0.05 * cote), 0.88, Color("f0dca0"))
+					l.rotation.y = 0.0 if cote > 0 else PI
+					n.add_child(l)
 			add_child(n)
 			break

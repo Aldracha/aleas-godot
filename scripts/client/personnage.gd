@@ -43,10 +43,12 @@ var tibia_d: Node3D
 var tibia_g: Node3D
 var haut := 0                  # haut du corps gardé en marchant : 1 bras croisés, 2 mains jointes
 var siege := false             # assis sur un meuble (et non par terre)
+var soi := false               # le personnage du joueur : ses propres pas sont plus discrets
 var dans_les_yeux := false     # vue à la première personne : la tête est cachée, l'outil tenu reste visible
 var _pose: Array = []
 var _etat_avant := -1
 var _t_geste := 0.0
+var _coups := -1               # chocs du geste en cours déjà entendus (Sons)
 var _geste_predit := Gestes.BASE
 var _accessoires: Node3D
 var etiquette: Label3D
@@ -212,6 +214,13 @@ func _modeler(sexe: String) -> void:
 	_cou.visible = modele
 	if modele:
 		_cou.mesh = ModeleCorps.cou(sexe)
+
+
+## Première personne : ni tête ni cou devant les yeux.
+func montrer_tete(oui: bool) -> void:
+	tete.visible = oui
+	if _cou:
+		_cou.layers = 1 if oui else 0
 
 
 func _habiller_bas(a: Dictionary, lx: float, lz: float) -> void:
@@ -433,6 +442,7 @@ func frapper(geste := "frappe") -> void:
 	_geste_predit = Gestes.BASE + maxi(0, Gestes.LISTE.find(geste))
 	if _etat_avant == _geste_predit and geste == "frappe":
 		_t_geste = 0.0
+		_coups = -1
 
 
 func tenir_si_humain(objet: String) -> void:
@@ -491,8 +501,12 @@ func _animer(delta: float) -> void:
 	if e != _etat_avant:
 		_etat_avant = e
 		_t_geste = 0.0
+		_coups = -1
 		_equiper_geste(Gestes.nom(e))
 	_t_geste += delta
+	if Gestes.est_geste(e) and is_visible_in_tree():
+		_coups = Sons.geste(self, Gestes.nom(e), _t_geste, _coups)
+	var pied := floori(_phase / PI + 0.5)
 	match e:
 		ETAT_MARCHE:
 			_phase += delta * 8.5
@@ -500,6 +514,8 @@ func _animer(delta: float) -> void:
 			_phase += delta * 12.5
 		ETAT_FUITE:
 			_phase += delta * 14.0
+	if floori(_phase / PI + 0.5) != pied and is_visible_in_tree():
+		Sons.pas(self, e != ETAT_MARCHE, soi)
 	var c := Poses.cible(e, haut, _phase, t, _t_geste, siege)
 	if e == ETAT_REPOS or e == ETAT_ASSIS:
 		c[Poses.TETE].y += sin(t / 1.7) * 0.15        # il regarde un peu autour de lui

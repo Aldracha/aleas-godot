@@ -6,8 +6,8 @@ Dans l'éditeur Godot : ouvrir une scène `tests/test_*.tscn` puis F6. Le résul
 
 | Test | Ce qu'il vérifie | Vérifications |
 |---|---|---|
-| `test_fonctionnalites` | **Chaque règle du serveur, une par une** (voir ci-dessous) | 114 |
-| `test_client` | **L'interface en jouant vraiment** : touches, invites, dialogues, panneaux, chat, talents, construction avec aperçu, réserve, commerce, villageois, équipement, poste du village, autel, émotes, panneau MJ, attributs dans la fiche, prière à une divinité, plans et chantier, échelle, toit masqué, vue à la première personne, éditeur de plans (dessin, objet Plan, agrandir), arbre de création (F), personnage en 3D sur la fiche, menu, parcelles (panneau, achat, limites, usages, arpentage), miroir et barbière | 98 |
+| `test_fonctionnalites` | **Chaque règle du serveur, une par une** (voir ci-dessous) | 115 |
+| `test_client` | **L'interface en jouant vraiment** : touches, invites, dialogues, panneaux, chat, talents, construction avec aperçu, réserve, commerce, villageois, équipement, poste du village, autel, émotes, panneau MJ, attributs dans la fiche, prière à une divinité, plans et chantier, échelle, toit masqué, vue à la première personne, éditeur de plans (dessin, objet Plan, agrandir), arbre de création (F), personnage en 3D sur la fiche, menu, parcelles (panneau, achat, limites, usages, arpentage), miroir et barbière, inventaire par contenant, arbres à bâtir et des talents, fiche sans ascenseur, changement de vue, sons | 116 |
 | `test_palier1` | Un scénario de partie complet : talents, construction, recrutement, une journée de villageois, commerce, vol, pénalités | 26 |
 | `test_relief` | Le relief calculé par le serveur colle au relief affiché | 1 |
 | `test_reseau.sh` | Serveur dédié et 8 clients WebSocket, dont un tricheur | bilans |
@@ -15,7 +15,7 @@ Dans l'éditeur Godot : ouvrir une scène `tests/test_*.tscn` puis F6. Le résul
 | `test_palier2` | Équipement, outils (force, usure, bris), qualité, postes et réparation, vêtements, champs, cultivateur, péremption, maîtres, meubles, commerce, migration des sauvegardes, émotes | 88 |
 | `test_palier3` | Mode MJ : rôles, commandes du MJ, commandes de test, passage par le chat | 40 |
 | `test_palier4` | Réputation par faction et oppositions, vol, commandes, commerce, arbres du village, prière, offrandes, bénédictions, voie et hérésie, dévotion par divinité, sauvegarde | 53 |
-| `test_attributs` | GDD v0.3 : création des 7 attributs, temps de jeu actif, progression par la pratique, anti-farm et plafond de 50, régression, effets, valeur effective, panthéon, prérequis de talents, `/mj attribut`, skins personnelles (vérification, envoi, refus, sauvegarde) | 96 |
+| `test_attributs` | GDD v0.3 : création des 7 attributs, temps de jeu actif, progression par la pratique, anti-farm et plafond de 50, régression, effets, valeur effective, panthéon, prérequis de talents, `/mj attribut` | 73 |
 | `test_construction` | Plans et modules, pose (règles partagées), étapes et matériaux, compétences, ouvriers PNJ maître absent, jour et nuit, murs et porte, étages (échelle, escalier), réseau, logement, meubles, abandon, sauvegarde, `/mj chantier`, chemins des villageois, règles des plans dessinés, table d'architecte et objet Plan, agrandissements, escaliers praticables | 126 |
 | `test_palier5` | Calendrier, saisons et repousse, météo, température et ses effets, âge (joueurs et villageois), sauvegarde | 50 |
 | `test_retours` | Lot 1 des retours du 28/12 : vue imposée, meubles à l'étage, lit, meubles fixés puis abîmés et réparés, feux de camp (combustion, bois, cendres, disperser), un seul feu par robot, attaque de brigands (MJ), autocomplétion, formes simples calculées en mémoire | 45 |
@@ -23,7 +23,7 @@ Dans l'éditeur Godot : ouvrir une scène `tests/test_*.tscn` puis F6. Le résul
 | `test_charge` | Lot 5 : poids porté, capacité (force, ceinture, sacs), ralentissement, ballots, brouette et charrette | 28 |
 | `test_chasse` | Lot 6 : arc et flèches, pièges appâtés, discrétion, pêche, nage et noyade, barque, saut, chutes et blessures | 63 |
 | `test_elevage` | Lot 7 : 14 espèces, achat, enclos, nourriture, produits, croissance, naissances, monture, attelage, bêtes de garde, sauvegarde | 72 |
-| `test_apparence` | Lot 4 : code d'apparence (écrire, lire, refuser), un calque pour chaque choix, image composée, création, vêtements portés visibles, corpulence, cheveux gris et calvitie, barbière, `/mj miroir`, taille du corps, sauvegarde | 67 |
+| `test_apparence` | Lot 4 : code d'apparence (écrire, lire, refuser), un calque pour chaque choix, image composée, création, vêtements portés visibles, corpulence, cheveux gris et calvitie, barbière, `/mj miroir`, taille du corps, PNJ composés, teintures, sauvegarde | 69 |
 | `test_animations` | Lot 2 : postures enchaînées (debout, assis, allongé et retour), émotes du haut du corps gardées en marchant, gestes de travail et leurs durées, regard, codage réseau, squelette (coudes, genoux, pieds hors du sol) | 35 |
 | `test_capitale` | Nuit de Noël : remparts et porte, escaliers et chemin de ronde, bâtiments de ville, gardes, faune (fuite, attaque, territoire), chasse et butin, brigands, lettres et boîtes aux lettres, cartes, nouveaux matériaux, sauvegarde, géométrie côté client | 94 |
 | `test_palier6` à `8` (branches) | Critères d'acceptation des paliers à venir, avec ce qui est déjà vérifiable | — |

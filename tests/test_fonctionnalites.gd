@@ -179,10 +179,16 @@ func _jauges() -> void:
 	titre("Jauges, repos, mort")
 	var j := joueur(1, "Jauges", point_plat_sec(Vector2(160, 300)))
 	j.jauges = {"vie": 100.0, "faim": 80.0, "soif": 80.0, "energie": 100.0, "endurance": 100.0}
+	j.etat = "marche"
 	for i in 1200:
 		sim._jauges(j, Regles.PAS)
 	ok("Faim : %.1f par minute" % R.jauges.faim_par_minute, absf((80.0 - j.jauges.faim) - R.jauges.faim_par_minute) < 0.05, "%.2f" % (80.0 - j.jauges.faim))
 	ok("Soif : %.1f par minute" % R.jauges.soif_par_minute, absf((80.0 - j.jauges.soif) - R.jauges.soif_par_minute) < 0.05, "%.2f" % (80.0 - j.jauges.soif))
+	j.etat = "repos"
+	j.jauges.soif = 100.0
+	for i in 1200:
+		sim._jauges(j, Regles.PAS)
+	ok("Une heure de discussion : %.0f points de soif, pas plus" % ((100.0 - j.jauges.soif) * 60.0), (100.0 - j.jauges.soif) * 60.0 < 25.0 and j.jauges.soif < 100.0)
 	j.jauges.energie = 20.0
 	for i in 600:
 		sim._jauges(j, Regles.PAS)

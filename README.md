@@ -19,7 +19,7 @@ C pour s'asseoir, G pour les émotes, vue à la première personne, la souris to
 `/saluer`, `/danser`…), F10 pour le mode MJ (`docs/mode-mj.md`), clic droit glissé ou A/R pour tourner la caméra,
 molette pour le zoom, F3 pour les performances. La fiche personnage (K) montre les 7 attributs (`docs/attributs.md`), l'équipement, l'âge,
 la température, les réputations et la foi. L'accueil sert aussi à créer son personnage : apparence (avec aperçu),
-âge, répartition des attributs. Skins personnelles : glisser un PNG sur l'accueil (`docs/skins.md`).
+âge, répartition des attributs. Sons de synthèse, réglables dans le menu (`docs/sons.md`).
 Construction : B > Plans > Poser…, puis E sur le chantier (`docs/construction.md`).
 Parcelles : P, ou la carte ; on ne bâtit que chez soi (`docs/parcelles.md`). Espace pour sauter, clic gauche pour frapper ou bander l'arc
 (`docs/chasse-et-eau.md`). Apparence composée, vêtements visibles, barbière (`docs/apparence.md`). Poids et sacs (`docs/charge.md`),
@@ -34,8 +34,8 @@ Sur téléphone : manette virtuelle à gauche, boutons à droite, glisser à dro
 |---|---|
 | `donnees/` | Règles, objets, ressources, recettes en JSON (à remplir depuis les tableurs) |
 | `monde/` | La vallée : relief, sol, ressources (générés par `outils/generer_vallee.py`) |
-| `personnages/skins/` | Skins 64 x 64 au format Minecraft (provisoires, à remplacer par celles d'Arthy) ; les skins perso vont dans le dossier `skins` à côté du jeu |
-| `personnages/calques/` | Calques des personnages composés (`docs/apparence.md`) |
+| `personnages/calques/` | Corps d'Arthy et calques des personnages composés, 256 px (`docs/apparence.md`) |
+| `sons/` | Sons fabriqués par `outils/generer_sons.py` (`docs/sons.md`) |
 | `scripts/commun/` | Code partagé client et serveur : données, monde, règles de déplacement, réseau, robots |
 | `scripts/serveur/` | Simulation qui fait autorité, vérification des jetons de compte Nakama |
 | `scripts/client/` | Affichage : relief Terrain3D, personnages, interface, caméra |
@@ -56,9 +56,10 @@ bash tests/test_reseau.sh 60                                         # test 2 : 
 bash tests/test_comptes.sh                                           # test 3 : comptes Nakama (Nakama requis)
 ```
 
-## Régénérer la vallée et les skins
+## Régénérer la vallée, les calques et les sons
 
 ```bash
 python3 outils/generer_vallee.py [graine]
-python3 outils/generer_skins.py
+python3 outils/generer_calques.py
+python3 outils/generer_sons.py
 ```

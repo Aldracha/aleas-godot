@@ -3,3 +3,6 @@
 *.import.bak
 outils/apercu_vallee.png
 __pycache__/
+# modèles achetés (Fab…) : jamais dans ce dépôt public
+_fab/
+modeles_prives/
