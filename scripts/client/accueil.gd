@@ -273,6 +273,7 @@ func _construire_interface() -> void:
 	note_skin.add_theme_font_size_override("font_size", 11)
 	choix_skin.add_child(note_skin)
 	_apercu = ApercuPerso.new(Vector2i(190, 330))
+	_apercu.de_face()          # il regarde qui le compose (glisser pour le tourner)
 	ligne_skin.add_child(_apercu)
 	_remplir_skins()
 	_mode_apparence(true)
