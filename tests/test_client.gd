@@ -434,6 +434,7 @@ func _ready() -> void:
 			ok("…et le toit se réaffiche (on regarde par ses yeux)", jeu.visuel._structures[int(sc.id)].get_node("toit").visible)
 			jeu.basculer_vue(false)
 
+	await _sons()
 	await _parcelles()
 	await _barbiere()
 
@@ -560,6 +561,54 @@ func _barbiere() -> void:
 	_bouton_dans(hud._panneau_liste, "Valider", "Prix").pressed.emit()
 	await attendre(0.4)
 	ok("Coiffée et payée", j.apparence.cheveux == 11 and int(j.bourse) == 34 and jeu.moi.skin == j.skin)
+
+
+func _sons() -> void:
+	print("\n== Sons : pas selon le sol, gestes, ambiance")
+	var S: Sons = jeu.sons
+	var manque := []
+	for g in Sons.GESTES:
+		if Sons.flux(Sons.GESTES[g][2]).is_empty():
+			manque.append(g)
+	for x in ["pas_herbe", "pas_terre", "pas_pierre", "pas_bois", "pas_neige", "pas_eau", "clic", "ouvrir", "fabrique", "talent", "refus", "pieces", "papier",
+			"coffre", "coup", "fleche", "arbre_tombe", "cloche", "oiseau", "chouette", "tonnerre", "vent", "pluie", "grillons", "feu", "riviere"]:
+		if Sons.flux(x).is_empty():
+			manque.append(x)
+	ok("Tous les sons ont leur fichier", manque.is_empty(), str(manque))
+	var c := Capitale.centre()
+	ok("Sur la place, on marche sur la pierre", S.surface(monde_3d(c.x, c.y)) == "pierre", S.surface(monde_3d(c.x, c.y)))
+	var e: Vector2 = etat.monde.points_eau()[0]
+	for k in 64:
+		var q := e + Vector2.from_angle(k * TAU / 16.0) * (1.0 + k / 16)
+		if etat.monde.profondeur_eau(q.x, q.y) > 0.2:
+			e = q
+			break
+	ok("Dans la rivière, dans l'eau", S.surface(monde_3d(e.x, e.y)) == "eau")
+	S.joues.clear()
+	var j: Dictionary = sim.joueurs[etat.id]
+	await teleporter(c + Vector2(3, 3))
+	Reseau.entree_dir = Vector2(1, 0)
+	for k in 90:
+		Reseau.entree_dir = Vector2(1, 0)
+		jeu.moi.etat = Personnage.ETAT_MARCHE
+		jeu.moi._animer(1.0 / 60.0)
+	ok("En marchant, on entend ses pas", int(S.joues.get("pas_pierre", 0)) >= 3, str(S.joues))
+	Reseau.entree_dir = Vector2.ZERO
+	j.etat = "repos"
+	var n := -1
+	var faits := 0
+	for k in 180:
+		var m := Sons.geste(jeu.moi, "hache", k / 60.0, n)
+		faits += 1 if m > n else 0
+		n = m
+	ok("Trois secondes de hache : trois coups", faits == 3 and int(S.joues.get("hache", 0)) == 3, "%d" % faits)
+	Sons.regler("Effets", 0.0, false)
+	ok("Le curseur du menu coupe les bruits", AudioServer.is_bus_mute(AudioServer.get_bus_index("Effets")))
+	Sons.regler("Effets", 0.8, false)
+
+
+func monde_3d(x: float, z: float) -> Vector3:
+	return etat.monde.position_3d(x, z)
 
 
 func _parcelles() -> void:

@@ -467,6 +467,11 @@ func retirer_structure(id: int) -> void:
 		_structures.erase(id)
 
 
+## Où brûlent les feux (pour les entendre).
+func lieux_feux() -> Array:
+	return _feux.filter(func(f): return is_instance_valid(f) and f.is_inside_tree()).map(func(f): return f.global_position)
+
+
 func _ajouter_feu(n: Node3D) -> void:
 	var l := OmniLight3D.new()
 	l.light_color = Color(1.0, 0.62, 0.3)

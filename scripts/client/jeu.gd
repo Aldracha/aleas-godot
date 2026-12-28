@@ -39,6 +39,7 @@ var _cons_ok := false
 var _meuble_uid := -1          # mode construction pour poser un meuble (palier 2) : _construction == "meuble"
 const NOMS_POSTES := {"etabli": "l'établi", "billot": "le billot", "metier_tisser": "le métier à tisser", "atelier": "l'atelier",
 	"table_architecte": "la table d'architecte"}
+var sons: Sons                      # tout ce qu'on entend
 var arpenteur: Arpenteur            # tracé des parcelles ouvert (chaîne d'arpenteur)
 var parcelles: ParcellesVisuel      # bornes, panneaux et limites (touche P)
 var architecte: Architecte          # éditeur de plans ouvert (table d'architecte, ou agrandir un bâtiment)
@@ -58,10 +59,14 @@ func _ready() -> void:
 	camera.far = 600.0
 	add_child(camera)
 	moi = Personnage.creer(_skin_de(etat.id), etat.pseudo)
+	moi.soi = true
 	add_child(moi)
+	sons = Sons.new(etat, visuel)
+	add_child(sons)
 	if etat.vue_imposee == "fp":
 		basculer_vue(true)
 	hud = Hud.new(etat)
+	sons.hud = hud
 	add_child(hud)
 	hud.interagir.connect(_interagir)
 	hud.quitter.connect(_quitter)
@@ -981,6 +986,7 @@ func _appliquer_climat() -> void:
 
 func _sur_evenement(ev: Dictionary) -> void:
 	hud.afficher_evenement(ev)
+	sons.evenement(ev)
 	match ev.t:
 		"ressource":
 			visuel.ressource_epuisee(int(ev.id), ev.epuisee)
@@ -1067,6 +1073,13 @@ func _commande_capture(cmd: String) -> void:
 			hud.basculer("batir")
 		"TALENTS":
 			hud.basculer("talents")
+		"AVANCE":
+			Input.action_press("avancer")
+		"STOP":
+			Input.action_release("avancer")
+		"HACHER", "PIOCHER", "SCIER", "MARTELER":
+			moi.frapper({"HACHER": "hache", "PIOCHER": "pioche", "SCIER": "scie", "MARTELER": "marteau"}[cmd])
+			moi._action_t = 3.2
 		"HABITATION":
 			hud.arbre_batir.famille = "habitation"
 			hud.arbre_batir.choix = "st:plan:maison_etage"

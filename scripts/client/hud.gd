@@ -832,6 +832,24 @@ func _remplir_menu() -> void:
 	_titre("Menu")
 	for t in TOUCHES:
 		_ligne("%s (%s)" % [str(t[1]).capitalize().left(1) + str(t[1]).substr(1), t[0]], [["Ouvrir", func(): basculer(t[2])]])
+	_titre("Son")
+	for b in [["Effets", "Bruits et interface"], ["Ambiance", "Vent, pluie, feux, rivière, bêtes de nuit"]]:
+		var h := HBoxContainer.new()
+		var l := Label.new()
+		l.text = b[1]
+		l.custom_minimum_size.x = 330
+		h.add_child(l)
+		var c := HSlider.new()
+		c.max_value = 1.0
+		c.step = 0.05
+		c.value = Sons.niveaux[b[0]]
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		c.value_changed.connect(func(v):
+			Sons.regler(b[0], v)
+			Sons.jouer("ramasse" if b[0] == "Effets" else "feuilles", null, -6.0))
+		h.add_child(c)
+		_panneau_liste.add_child(h)
 	_titre("Commandes")
 	for l in ["ZQSD : marcher · Maj : courir · Espace : sauter · C : s'asseoir ou se relever", "Clic : frapper ce qu'on a devant soi ; avec un arc, maintenir pour bander, relâcher pour tirer", "E : agir sur ce qu'on regarde · G : émotes · M : cartes · P : limites des parcelles",
 			"Entrée : parler (/ch chuchoter, /c crier, /me action, /hj hors jeu)", "Alt (maintenu) : libérer la souris · F3 : performances"]:

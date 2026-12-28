@@ -251,17 +251,21 @@ static func _rampe(st: SurfaceTool, r: Dictionary, monde: Monde) -> void:
 			Formes._prim(st, Formes._boite(Vector3(0.18, 0.9, 0.18)), Transform3D(Basis(), Vector3(q2.x, y2 + 0.45, q2.y)), PIERRE.darkened(0.15), 0.0)
 
 
+## Ce point est-il pavé ? (place centrale et rue vers la porte)
+static func pave(q: Vector2) -> bool:
+	var c := Capitale.centre()
+	var pe := Vector2(float(Donnees.capitale.porte.interieur[0]), float(Donnees.capitale.porte.interieur[1]))
+	return q.distance_to(c) < 15.0 or Geometry2D.get_closest_point_to_segment(q, c, pe).distance_to(q) < 2.6
+
+
 ## Place pavée au centre et rue vers la porte : quadrillage de pavés posé sur le relief.
 static func _place(st: SurfaceTool, monde: Monde) -> void:
 	var c := Capitale.centre()
-	var pe := Vector2(float(Donnees.capitale.porte.interieur[0]), float(Donnees.capitale.porte.interieur[1]))
 	var pas := 1.0
 	for i in range(-48, 49):
 		for j in range(-48, 49):
 			var q := c + Vector2(i, j) * pas
-			var dans_place := q.distance_to(c) < 15.0
-			var rue := Geometry2D.get_closest_point_to_segment(q, c, pe).distance_to(q) < 2.6
-			if not (dans_place or rue):
+			if not pave(q):
 				continue
 			var v := (hash(Vector2i(i, j)) % 100) / 100.0
 			var col := Color("77706a").darkened(v * 0.2)
