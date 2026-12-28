@@ -235,6 +235,9 @@ func _reprendre(p: Dictionary, cle: String) -> void:
 			continue
 		if s.type == "comptoir":
 			logis.vider_comptoir(s, cle)
+		if Elevage.est_enclos(s):
+			for b in sim.elevage.occupants(int(s.id)):
+				b.ferme.enclos = -1            # les bêtes restent à leur maître
 		s.proprio = Cadastre.VILLE if not Capitale.est_ville(s) else ""
 		s.par = "la Capitale"
 		s.ferme = {}

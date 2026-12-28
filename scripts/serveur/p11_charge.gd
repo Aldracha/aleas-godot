@@ -70,11 +70,12 @@ func maj(j: Dictionary) -> void:
 	var tr := vehicule(j)
 	if not tr.is_empty():
 		var V: Dictionary = Donnees.charges.vehicules[tr.type]
-		j.vitesse_charge *= lerpf(float(V.vitesse_vide), float(V.vitesse_pleine), clampf(poids(tr.contenu) / float(V.capacite), 0.0, 1.0))
+		var att := j.has("attele")          # une bête de trait soulage
+		j.vitesse_charge *= lerpf(maxf(float(V.vitesse_vide), 0.95 if att else 0.0), maxf(float(V.vitesse_pleine), 0.7 if att else 0.0), clampf(poids(tr.contenu) / float(V.capacite), 0.0, 1.0))
 
 
 func vitesse(j: Dictionary) -> float:
-	return Attributs.facteur(j, "agilite_vitesse", "agilite") * float(j.get("vitesse_charge", 1.0)) * sim.eau.facteur_boite(j)
+	return Attributs.facteur(j, "agilite_vitesse", "agilite") * float(j.get("vitesse_charge", 1.0)) * sim.eau.facteur_boite(j) * sim.elevage.facteur_vitesse(j)
 
 
 func peut_courir(j: Dictionary) -> bool:
@@ -164,7 +165,7 @@ func prendre(j: Dictionary, s: Dictionary) -> String:
 		return lacher_vehicule(j)
 	if Donnees.charges.vehicules[s.type].get("eau", false):
 		return sim.eau.embarquer(j, s)
-	if int(j.get("etage", 0)) != 0:
+	if int(j.get("etage", 0)) != 0 or j.has("monte"):
 		return "Redescends d'abord."
 	if int(s.get("tireur", 0)) != 0:
 		return "Quelqu'un la pousse déjà."
@@ -174,6 +175,11 @@ func prendre(j: Dictionary, s: Dictionary) -> String:
 		sim.modifier_karma(j, float(sim.R.karma.vol))
 		sim._message(j, "Tu emmènes %s de %s. Cela pourrait se savoir." % [Donnees.charges.vehicules[s.type].nom.to_lower(), s.par], "voix")
 		sim.prevot.prevenir(s.proprio, "On emmène ta %s !" % Donnees.charges.vehicules[s.type].nom.to_lower())
+	var trait_ := sim.elevage.bete_de_trait(j) if s.type in ["charrette", "carriole"] else {}
+	if Donnees.charges.vehicules[s.type].get("attelage", false) and trait_.is_empty():
+		return "Il faut une bête de trait (cheval, bœuf ou âne) qui te suive."
+	if not trait_.is_empty():
+		sim.elevage.atteler(j, trait_)
 	j.tire = int(s.id)
 	s.tireur = int(j.id)
 	sim.se_lever(j) if j.assis else null
@@ -186,6 +192,7 @@ func lacher_vehicule(j: Dictionary, pourquoi := "") -> String:
 	if j.has("barque"):
 		return sim.eau.debarquer(j)
 	var s := vehicule(j)
+	sim.elevage.deteler(j)
 	j.erase("tire")
 	if s.is_empty():
 		return ""

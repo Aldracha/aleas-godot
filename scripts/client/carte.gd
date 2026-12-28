@@ -137,6 +137,7 @@ func _draw() -> void:
 	var lieux := []
 	if vue == "ville" and not Donnees.parcelles.is_empty():
 		lieux.append(["Prévôt", Vector2(float(Donnees.parcelles.prevot.x), float(Donnees.parcelles.prevot.z))])
+		lieux.append(["Éleveuse", Vector2(float(Donnees.elevage.eleveuse.x), float(Donnees.elevage.eleveuse.z))])
 	if vue == "ville":
 		lieux.append(["Porte", Vector2(float(Donnees.capitale.porte.exterieur[0]), float(Donnees.capitale.porte.exterieur[1]))])
 		for r in Capitale.rampes():

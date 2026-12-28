@@ -18,7 +18,7 @@ static func D() -> Dictionary:
 func mode(j: Dictionary) -> int:
 	if j.has("barque"):
 		return 2
-	if j.get("pnj", false) or j.robot or j.has("tire"):
+	if j.get("pnj", false) or j.robot or j.has("tire") or j.has("monte"):
 		return 0
 	return 1 if float(j.get("charge", 0.0)) <= float(j.get("capacite", INF)) * float(D().nage.charge_max) else 0
 
@@ -74,6 +74,8 @@ func sauter(j: Dictionary, angle: float) -> String:
 		return debarquer(j, true)
 	if j.has("tire"):
 		return "Lâche d'abord les poignées."
+	if j.has("monte"):
+		return sim.elevage.descendre(j)
 	if j.assis or j.emote == "allonge" or dans_l_eau(j):
 		return ""
 	if float(j.jauges.endurance) < float(S.endurance):

@@ -10,7 +10,7 @@
   "reapparition_bandit_s": 600,
   "degats_mains_nues": 3,
   "pas_dans_la_ville": true,
-  "id_premier": 800
+  "id_premier": 100000
  },
  "especes": {
   "cerf": {

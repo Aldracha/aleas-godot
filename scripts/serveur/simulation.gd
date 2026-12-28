@@ -38,6 +38,7 @@ var courrier: Courrier        # lettres et boîtes aux lettres
 var charge: Charge            # poids d'inventaire, ballots, brouettes et charrettes (lot 5)
 var eau: Eau                  # nager, ramer, pêcher, sauter et tomber (lot 6)
 var chasse: Chasse            # arc, flèches et pièges (lot 6)
+var elevage: Elevage          # bêtes de ferme, enclos, montures et attelages (lot 7)
 var prevot: Prevot            # parcelles, ventes, impôts, registre, usages des bâtiments (lot 8)
 var batiments := Batiments.new()   # murs et planchers bâtis (collisions, hauteurs, étages)
 var calendrier_debut := 0.0   # palier 5 : date réelle (unix) de la création du monde = printemps de l'an 1
@@ -96,6 +97,7 @@ func _init(p_reseau: Node, p_chemin_sauvegarde := "") -> void:
 	charge = Charge.new(self)
 	eau = Eau.new(self)
 	chasse = Chasse.new(self)
+	elevage = Elevage.new(self)
 	prevot = Prevot.new(self)
 	_charger()
 	# capitale : enceinte (murs, chemin de ronde, porte) et bâtiments de la ville (jamais sauvegardés)
@@ -150,6 +152,7 @@ func tick() -> void:
 		prevot.chaque_seconde()
 		charge.chaque_seconde()
 		chasse.chaque_seconde()
+		elevage.chaque_seconde()
 		_climat_seconde()
 	if _tick % int(R.tick_serveur / R.instantanes_par_seconde) == 0:
 		_envoyer_instantanes()
@@ -283,6 +286,8 @@ func ajouter_joueur(id: int, pseudo: String, skin: String, robot := false, compt
 
 
 func retirer_joueur(id: int) -> void:
+	if joueurs.has(id) and joueurs[id].has("monte"):
+		elevage.descendre(joueurs[id])
 	if joueurs.has(id) and joueurs[id].has("tire"):
 		charge.lacher_vehicule(joueurs[id])
 	if not joueurs.has(id) or joueurs[id].get("pnj", false):
@@ -340,7 +345,7 @@ func _etat_initial(j: Dictionary) -> Dictionary:
 	return {"id": j.id, "pseudo": j.pseudo, "cle": j.cle, "temps": temps, "duree_jour": R.duree_jour,
 		"pos": j.pos, "epuisees": epuisees, "entamees": entamees, "structures": structures.values().map(_structure_publique),
 		"joueurs": autres, "jauges": j.jauges, "inventaire": j.inventaire, "veilleur": j.veilleur, "climat": climat_public(), "vue": vue_imposee,
-		"parcelles": prevot.cad.parcelles.values(), "parcelle_obligatoire": prevot.cad.obligatoire}
+		"parcelles": prevot.cad.parcelles.values(), "parcelle_obligatoire": prevot.cad.obligatoire, "liens": elevage.liens()}
 
 
 static func _structure_publique(s: Dictionary) -> Dictionary:
@@ -403,7 +408,7 @@ func _appliquer_entrees(j: Dictionary) -> void:
 				j.haut = ""
 				if temps < float(j.get("peur_t", -1.0)):
 					j.etat = "fuite"
-			if course:
+			if course and not j.has("monte"):
 				j.jauges.endurance = maxf(0.0, j.jauges.endurance - R.jauges.endurance_course_par_seconde * Regles.PAS)
 		if avant.distance_to(j.pos) < 0.001 and dir.length_squared() > 0.01:
 			j.etat = "repos"
@@ -434,6 +439,8 @@ func _appliquer_entrees(j: Dictionary) -> void:
 				j.etat = j.emote
 	if not j.get("pnj", false) and not j.robot:
 		eau.apres_pas(j)
+		if j.has("monte"):
+			elevage.apres_pas(j)
 
 
 func _jauges(j: Dictionary, dt: float) -> void:
@@ -494,6 +501,8 @@ func _mort(j: Dictionary) -> void:
 	j.entrees.clear()
 	j.erase("chute")
 	j.erase("boite_fin")
+	if j.has("monte"):
+		elevage.descendre(j)
 	if j.has("barque"):
 		eau.debarquer(j, true)
 		j.pos = monde.position_3d(p.x, p.y)
@@ -775,7 +784,7 @@ func _construire(j: Dictionary, id_recette: String, x: float, z: float, angle: f
 		s.contenu = {}
 	if rec.place == "champ":
 		agriculture.preparer(s)
-	if Charge.est_vehicule(s):
+	if Charge.est_vehicule(s) or Elevage.est_enclos(s):
 		s.contenu = {}
 	pratiquer(j, "construire")
 	structures[prochaine_structure] = s
@@ -854,6 +863,8 @@ func _agir_structure(j: Dictionary, type: String, s: Dictionary) -> String:
 				charge.dialogue(j, s)
 			elif Chasse.est_piege(s):
 				chasse.dialogue(j, s)
+			elif Elevage.est_enclos(s):
+				elevage.dialogue_enclos(j, s)
 			elif s.type == "abri":
 				var reste := (float(s.get("fin_reelle", 0.0)) - unix_now()) / 3600.0
 				_dialogue(j, "Abri de fortune", ["L'abri de %s.%s" % [s.get("par", "?"), " Sans entretien, il tiendra encore %d h (réelles)." % ceili(reste) if s.has("fin_reelle") else ""]],
@@ -987,6 +998,11 @@ func _action_ext(j: Dictionary, type: String, a: Array) -> void:
 					erreur = "C'est trop loin."
 				else:
 					prevot.dialogue(j)
+			elif qui == "eleveuse":
+				if not elevage.chez_l_eleveuse(j):
+					erreur = "C'est trop loin."
+				else:
+					elevage.parler(j)
 			elif artisanat.est_maitre(qui):
 				erreur = artisanat.parler(j, qui)
 			else:
@@ -1108,7 +1124,7 @@ func _action_ext(j: Dictionary, type: String, a: Array) -> void:
 			if a.is_empty() or typeof(a[0]) != TYPE_INT:
 				return
 			var s: Dictionary = structures.get(a[0], {})
-			if s.is_empty() or not (s.type in ["reserve", "coffre", "chantier", "batiment", "ballot"] or Charge.est_vehicule(s)):
+			if s.is_empty() or not (s.type in ["reserve", "coffre", "chantier", "batiment", "ballot"] or Charge.est_vehicule(s) or Elevage.est_enclos(s)):
 				erreur = "Ce n'est pas une réserve."
 			elif s.type == "coffre" and s.get("proprio", "") != j.cle and not Cadastre.droit(prevot.cad.en(Vector2(float(s.x), float(s.z))), j.cle, "coffres"):
 				erreur = "Le coffre est fermé à clé."
@@ -1213,7 +1229,7 @@ func _action_ext(j: Dictionary, type: String, a: Array) -> void:
 			else:
 				erreur = village.changer_metier(j, v, a[1])
 		_:
-			erreur = prevot.action(j, type, a) if type.begins_with("cad_") or type.begins_with("cpt_") else "Action inconnue."
+			erreur = elevage.action(j, type, a) if type.begins_with("elv_") else prevot.action(j, type, a) if type.begins_with("cad_") or type.begins_with("cpt_") else "Action inconnue."
 	if erreur != "":
 		_refus(j, erreur)
 	else:
@@ -1840,7 +1856,7 @@ func sauvegarder() -> void:
 		if r.repousse_a >= 0.0 or r.coups < _coups_max(r.type):
 			res[str(id)] = [r.coups, r.repousse_a]
 	var data := {"version": 3, "temps": temps, "ressources": res, "structures": structures.values().filter(func(s): return not Capitale.est_ville(s) and s.type != "fleche"),
-		"joueurs": _sauvegardes, "village": village.exporter(), "prochain_uid": prochain_uid, "courrier": courrier.exporter(), "cadastre": prevot.exporter(),
+		"joueurs": _sauvegardes, "village": village.exporter(), "prochain_uid": prochain_uid, "courrier": courrier.exporter(), "cadastre": prevot.exporter(), "elevage": elevage.exporter(),
 		"calendrier": {"debut": calendrier_debut, "decalage_jours": decalage_jours},
 		"meteo": {"actuelle": meteo.actuelle, "jusqu_a": meteo.jusqu_a, "forcee": meteo.forcee, "temperature_forcee": meteo.temperature_forcee},
 		"skins": _skins_a_garder()}
@@ -1915,6 +1931,7 @@ func _charger() -> void:
 	village.importer(data.get("village", {}))
 	courrier.importer(data.get("courrier", {}))
 	prevot.importer(data.get("cadastre", {}))
+	elevage.importer(data.get("elevage", []))
 	for s2 in structures.values():
 		for e in s2.get("courrier", []):
 			e.u = int(e.u)
@@ -1969,6 +1986,8 @@ func _penser_robot(j: Dictionary) -> void:
 func _penser_villageois(j: Dictionary) -> void:
 	if j.has("garde"):
 		_appliquer_decision(j, gardes.penser(j))
+	elif j.has("ferme"):
+		_appliquer_decision(j, elevage.penser(j))
 	elif j.has("bete") or j.has("bandit"):
 		_appliquer_decision(j, faune.penser(j))
 	else:

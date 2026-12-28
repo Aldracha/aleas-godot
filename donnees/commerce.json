@@ -243,6 +243,31 @@
   "Item_Ali_PoissonGrille": {
    "prix": 5,
    "achete": true
+  },
+  "Item_Ali_Lait": {
+   "prix": 3,
+   "achete": true
+  },
+  "Item_Ali_Oeuf": {
+   "prix": 2,
+   "achete": true
+  },
+  "Item_Ali_Fromage": {
+   "prix": 14,
+   "achete": true,
+   "vend": true
+  },
+  "Item_Ali_Omelette": {
+   "prix": 7,
+   "achete": true
+  },
+  "Item_Res_Laine": {
+   "prix": 4,
+   "achete": true
+  },
+  "Item_Res_Plume": {
+   "prix": 1,
+   "achete": true
   }
  }
 }

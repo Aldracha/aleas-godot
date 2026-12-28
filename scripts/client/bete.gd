@@ -307,7 +307,7 @@ func _tete(f: Dictionary) -> void:
 				ep *= 0.75
 			_branche(st, p, p + Vector3(sg * 0.06, 0.16, 0.05), ep, 0.004, Color("e0d0ac"))
 	if f.has("cornes"):
-		var K: Dictionary = {"vache": [Vector3(1.0, 0.25, 0.1), Vector3(0.45, 0.9, 0.3), 0.16], "chevre": [Vector3(0.2, 1.0, -0.3), Vector3(0.25, 0.5, -0.9), 0.14], "belier": [Vector3(0.7, 0.4, -0.6), Vector3(0.5, -0.8, -0.2), 0.12]}[str(f.cornes)]
+		var K: Array = {"vache": [Vector3(1.0, 0.25, 0.1), Vector3(0.45, 0.9, 0.3), 0.16], "chevre": [Vector3(0.2, 1.0, -0.3), Vector3(0.25, 0.5, -0.9), 0.14], "belier": [Vector3(0.7, 0.4, -0.6), Vector3(0.5, -0.8, -0.2), 0.12]}[str(f.cornes)]
 		for sg in [-1.0, 1.0]:
 			var p := Vector3(sg * wt * 0.6, ht * 0.8, -lt * 0.02)
 			var d1: Vector3 = (K[0] as Vector3).normalized()

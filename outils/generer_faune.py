@@ -153,7 +153,7 @@ donnees = {
              "marche. Les bêtes réapparaissent dans leur territoire après 'reapparition_s'.",
     "reglages": {"portee_attaque": 2.4, "cadence_joueur_s": 0.8, "cadence_bete_s": 1.4, "laisse": 34, "reapparition_s": 240,
                  "reapparition_monstre_s": 900, "reapparition_bandit_s": 600, "degats_mains_nues": 3, "pas_dans_la_ville": True,
-                 "id_premier": 800},
+                 "id_premier": 100000},
     "especes": ESPECES,
     "bandit": {"nom": "Brigand", "vie": 55, "degats": 8, "aggro": 14, "vitesse": 1.0, "skins": ["bandit", "bandit_2"],
                "butin": {"Item_Ali_Pain": 1, "Item_Res_Corde": 1}, "bourse": [3, 12],

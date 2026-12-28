@@ -284,6 +284,54 @@ static func mesh(type: String) -> Mesh:
 			_prim(st, _boule(0.3, 7, 4), Transform3D(Basis().scaled(Vector3(1.1, 0.75, 1.0)), Vector3(0, 0.2, 0)), Color("b09a72"), 0.12)
 			_prim(st, _boule(0.09, 5, 3), Transform3D(Basis(), Vector3(0, 0.45, 0)), Color("8a744e"), 0.1)
 			_prim(st, _cyl(0.07, 0.07, 0.04, 7), Transform3D(Basis(), Vector3(0, 0.39, 0)), Color("6b4f30"))
+		"enclos":
+			# barrière de perches (entrée au sud), mangeoire et tas de foin
+			var r := 3.9
+			for k in 16:
+				var a := TAU * (k + 0.5) / 16.0
+				var b := TAU * (k + 1.5) / 16.0
+				var pa := Vector3(cos(a) * r, 0, sin(a) * r)
+				var pb := Vector3(cos(b) * r, 0, sin(b) * r)
+				_prim(st, _cyl(0.05, 0.07, 1.25, 5), Transform3D(Basis(), pa + Vector3(0, 0.55, 0)), Color("5e4430"))
+				if k == 3:
+					continue                    # le portail, ouvert
+				for y in [0.45, 0.85]:
+					Bete._branche(st, pa + Vector3(0, y, 0), pb + Vector3(0, y + 0.03, 0), 0.04, 0.035, Color("8a6844"))
+			_prim(st, _boite(Vector3(1.5, 0.3, 0.55)), Transform3D(Basis(), Vector3(0, 0.45, -2.7)), Color("7d5836"))
+			_prim(st, _boite(Vector3(1.36, 0.1, 0.42)), Transform3D(Basis(), Vector3(0, 0.6, -2.7)), Color("c9b060"))
+			for x in [-0.6, 0.6]:
+				_prim(st, _boite(Vector3(0.1, 0.35, 0.5)), Transform3D(Basis(), Vector3(x, 0.17, -2.7)), Color("5e4430"))
+			_prim(st, _boule(0.7, 8, 4), Transform3D(Basis().scaled(Vector3(1.2, 0.8, 1.0)), Vector3(-2.2, 0.25, -1.8)), Color("cdb468"), 0.14)
+		"poulailler":
+			for x in [-0.8, 0.8]:
+				for z in [-0.55, 0.55]:
+					_prim(st, _cyl(0.05, 0.06, 0.6, 5), Transform3D(Basis(), Vector3(x, 0.3, z - 0.7)), Color("5e4430"))
+			_prim(st, _boite(Vector3(1.9, 0.9, 1.35)), Transform3D(Basis(), Vector3(0, 1.0, -0.7)), Color("9a7650"))
+			for sg in [-1.0, 1.0]:
+				_prim(st, _boite(Vector3(2.15, 0.08, 1.05)), Transform3D(Basis(Vector3.RIGHT, sg * 0.6), Vector3(0, 1.68, -0.7 + sg * 0.42)), Color("a8894e"))
+			_prim(st, _boite(Vector3(0.4, 0.5, 0.05)), Transform3D(Basis(), Vector3(-0.45, 0.85, 0.0)), Color("2e2219"))
+			_prim(st, _boite(Vector3(0.4, 0.04, 1.1)), Transform3D(Basis(Vector3.RIGHT, 0.55), Vector3(-0.45, 0.3, 0.45)), Color("8a6844"))
+			for k in 11:
+				var a := TAU * (k + 0.5) / 12.0 - PI / 2.0
+				var p := Vector3(cos(a) * 2.1, 0.3, sin(a) * 2.1 + 0.1)
+				_prim(st, _boite(Vector3(0.95, 0.5, 0.04)), Transform3D(Basis(Vector3.UP, -a + PI / 2.0), p), Color("8a6844"))
+			_prim(st, _boite(Vector3(0.7, 0.14, 0.24)), Transform3D(Basis(), Vector3(0.6, 0.08, 0.9)), Color("7d5836"))
+		"carriole":
+			for z in [-0.75, 0.85]:
+				for x in [-0.88, 0.88]:
+					_prim(st, _cyl(0.5, 0.5, 0.08, 14), Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(x, 0.5, z)), Color("6e4b2e"))
+					_prim(st, _cyl(0.41, 0.41, 0.085, 14), Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(x, 0.5, z)), Color("a8845a"))
+					for k in 4:
+						_prim(st, _boite(Vector3(0.09, 0.9, 0.05)), Transform3D(Basis(Vector3.RIGHT, k * PI / 4.0), Vector3(x, 0.5, z)), Color("6e4b2e"))
+				_prim(st, _cyl(0.05, 0.05, 1.8, 6), Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(0, 0.5, z)), Color("3a3a3e"))
+			_prim(st, _boite(Vector3(1.5, 0.08, 2.7)), Transform3D(Basis(), Vector3(0, 0.82, 0)), Color("956f44"))
+			for x in [-0.74, 0.74]:
+				for y in [1.0, 1.24]:
+					_prim(st, _boite(Vector3(0.05, 0.18, 2.7)), Transform3D(Basis(), Vector3(x, y, 0)), Color("a07a4c"))
+			_prim(st, _boite(Vector3(1.5, 0.45, 0.05)), Transform3D(Basis(), Vector3(0, 1.08, -1.33)), Color("8f6a40"))
+			_prim(st, _boite(Vector3(1.4, 0.07, 0.4)), Transform3D(Basis(), Vector3(0, 1.32, 1.15)), Color("8f6a40"))
+			for x in [-0.42, 0.42]:
+				Bete._branche(st, Vector3(x, 0.8, 1.35), Vector3(x * 1.1, 0.95, 3.4), 0.045, 0.035, Color("8a6440"))
 		"borne_pierre":
 			_prim(st, _boite(Vector3(0.26, 0.55, 0.26)), Transform3D(Basis(), Vector3(0, 0.2, 0)), Color("a8a49a"))
 			_prim(st, _boite(Vector3(0.2, 0.1, 0.2)), Transform3D(Basis(), Vector3(0, 0.5, 0)), Color("c4c0b4"))

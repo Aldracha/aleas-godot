@@ -49,6 +49,7 @@ var charge := 0.0                 # kg portés, capacité, course possible, véh
 var capacite := 15.0
 var peut_courir := true
 var tire := 0
+var liens := {}                   # joueur -> {monte, attele} : montures et attelages (lot 7)
 var mode := 1                     # déplacement : 0 à pied, 1 on nage aussi, 2 en barque (voir Regles.deplacer)
 var fige_jusqu := 0.0             # pendant une chute, on ne marche pas (horloge locale)
 var facteur_vitesse := 1.0        # Agilité : le serveur envoie le facteur, la prédiction utilise le même
@@ -108,6 +109,8 @@ func recevoir_bienvenue(d: Dictionary) -> void:
 	batiments.passant = cle
 	for p in d.get("parcelles", []):
 		cadastre.remplacer(p)
+	for l in d.get("liens", []):
+		liens[int(l.id)] = l
 	cadastre.obligatoire = bool(d.get("parcelle_obligatoire", false))
 	for j in d.joueurs:
 		_ajouter_autre(j)
@@ -281,6 +284,11 @@ func recevoir_evenement(ev: Dictionary) -> void:
 			batiments.retirer(int(ev.id))
 		"mode":
 			mode = int(ev.m)
+		"lien":
+			liens[int(ev.id)] = ev
+		"renomme":
+			if autres.has(int(ev.id)):
+				autres[int(ev.id)].nom = ev.nom
 		"chute":
 			if int(ev.id) == id:
 				fige_jusqu = horloge() + float(ev.duree)

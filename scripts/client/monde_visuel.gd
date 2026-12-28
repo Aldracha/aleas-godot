@@ -540,6 +540,13 @@ func _village() -> void:
 		prevot.rotation.y = atan2(v.x - pp.x, v.y - pp.y)
 		prevot.etiquette.modulate = Color("f0e0b0")
 		add_child(prevot)
+		var de: Dictionary = Donnees.elevage.eleveuse
+		var pe := Vector2(float(de.x), float(de.z))
+		var eleveuse := Personnage.creer(str(de.skin), str(de.nom))
+		eleveuse.position = monde.position_3d(pe.x, pe.y)
+		eleveuse.rotation.y = atan2(v.x - pe.x, v.y - pe.y)
+		eleveuse.etiquette.modulate = Color("f0e0b0")
+		add_child(eleveuse)
 		var pr := Vector2(float(Donnees.parcelles.registre.x), float(Donnees.parcelles.registre.z))
 		var lutrin := MeshInstance3D.new()
 		lutrin.mesh = Formes.mesh("lutrin_registre")

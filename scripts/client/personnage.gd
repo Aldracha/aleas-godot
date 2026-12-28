@@ -66,9 +66,16 @@ static func creer(skin: String, nom := "") -> Personnage:
 
 
 func _construire(skin: String, nom: String) -> void:
-	if skin.begins_with("bete_") and Donnees.faune.get("especes", {}).has(skin.substr(5)):
-		_construire_bete(Donnees.faune.especes[skin.substr(5)], nom)
-		return
+	if skin.begins_with("bete_"):
+		# « bete_vache », ou « bete_vache~50 » pour un petit (50 % de la taille)
+		var m := skin.substr(5).split("~")
+		var esp: Dictionary = Donnees.faune.get("especes", {}).get(m[0], Donnees.elevage.get("especes", {}).get(m[0], {}))
+		if not esp.is_empty():
+			_construire_bete(esp, nom)
+			if m.size() > 1:
+				_bete.scale = Vector3.ONE * float(m[1]) / 100.0
+				_haut_bete *= float(m[1]) / 100.0
+			return
 	var mat := _materiau(skin)
 	# pivots : hanches à 12 px, épaules à 22 px, cou à 24 px ; le personnage regarde vers +Z
 	jambe_d = _articule(self, "jambe_d", mat, Vector3(-2, 12, 0))

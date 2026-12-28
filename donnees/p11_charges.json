@@ -42,6 +42,15 @@
    "ou": "dessous",
    "distance": 0.0,
    "eau": true
+  },
+  "carriole": {
+   "nom": "Carriole",
+   "capacite": 500,
+   "vitesse_vide": 0.95,
+   "vitesse_pleine": 0.7,
+   "ou": "derriere",
+   "distance": 4.1,
+   "attelage": true
   }
  },
  "objets": {

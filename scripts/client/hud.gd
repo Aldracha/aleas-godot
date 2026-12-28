@@ -425,7 +425,8 @@ func afficher_evenement(ev: Dictionary) -> void:
 		"identite":
 			journal("[color=#a0d0a0]Tu connais désormais le nom de %s.[/color]" % _echapper(ev.nom))
 		"arrivee":
-			journal("[color=#808080]Quelqu'un arrive dans la vallée.[/color]")
+			if not ev.get("pnj", false) and not str(ev.get("skin", "")).begins_with("bete_") and not str(ev.get("skin", "")).begins_with("bandit"):
+				journal("[color=#808080]Quelqu'un arrive dans la vallée.[/color]")
 		"dialogue":
 			_dialogue_lignes = ev.lignes.duplicate()
 			_dialogue_options = ev.get("choix", [])
@@ -436,6 +437,11 @@ func afficher_evenement(ev: Dictionary) -> void:
 			_ouvrir("commerce")
 		"cadastre", "batiment", "comptoir", "parcelle", "parcelle_retiree", "structure":
 			cadastre.evenement(ev)
+		"eleveuse":
+			_ouvrir("eleveuse")
+		"bete_ui":
+			_panneau.set_meta("bete", ev)
+			_ouvrir("bete")
 		"reserve":
 			_reserve_id = int(ev.id)
 			_panneau.set_meta("reserve", ev)
@@ -681,6 +687,10 @@ func _remplir() -> void:
 			_remplir_menu()
 		"registre", "miennes", "prevot", "parcelle", "batiment", "comptoir":
 			cadastre.remplir(_mode)
+		"eleveuse":
+			_remplir_eleveuse()
+		"bete":
+			_remplir_bete()
 		"perso":
 			_remplir_perso()
 		"commerce":
@@ -804,6 +814,52 @@ func _remplir_batir() -> void:
 				fermer_panneau()
 				construire.emit("plan:" + pid)]])
 		l.tooltip_text = "Un ouvrier travaille %d h par jour de jeu (1 jour de jeu = 20 minutes)." % roundi(float(Donnees.construction.reglages.fin_journee) - float(Donnees.construction.reglages.debut_journee))
+
+
+## Lot 7 : les bêtes à vendre chez l'éleveuse.
+func _remplir_eleveuse() -> void:
+	_titre("Bêtes à vendre — tu as %s" % Donnees.monnaie(etat.bourse))
+	for e in Donnees.elevage.especes:
+		var D: Dictionary = Donnees.elevage.especes[e]
+		var infos := []
+		if D.has("produit"):
+			infos.append(Donnees.nom_objet(D.produit.objet).to_lower())
+		if D.has("monture"):
+			infos.append("se monte")
+		if D.has("trait"):
+			infos.append("tire une carriole")
+		if D.get("garde", false):
+			infos.append("donne l'alerte")
+		infos.append("%s place(s) d'enclos" % str(D.place).trim_suffix(".0").replace(".", ",") if float(D.place) > 0.0 else "vit sans enclos")
+		var b := []
+		if etat.bourse >= int(D.prix):
+			if D.get("sterile", false):
+				b.append(["Acheter", func(): Reseau.action_ext("elv_acheter", [e, "m"])])
+			else:
+				b.append(["Femelle", func(): Reseau.action_ext("elv_acheter", [e, "f"])])
+				b.append(["Mâle", func(): Reseau.action_ext("elv_acheter", [e, "m"])])
+		_ligne("%s — %s\n%s" % [D.nom, Donnees.monnaie(int(D.prix)), " · ".join(infos)], b)
+	_ligne("Une bête achetée te suit : mène-la jusqu'à ton enclos (B pour en bâtir un, sur ta parcelle), puis E.", []).modulate.a = 0.6
+
+
+## Renommer ou abattre une bête.
+func _remplir_bete() -> void:
+	var ev: Dictionary = _panneau.get_meta("bete", {})
+	if ev.quoi == "nommer":
+		_titre("Un nouveau nom pour %s" % ev.nom)
+		var l := LineEdit.new()
+		l.text = ev.nom
+		l.max_length = 16
+		_panneau_liste.add_child(l)
+		_ligne("", [["Donner ce nom", func():
+			Reseau.action_ext("elv_nommer", [int(ev.id), l.text])
+			fermer_panneau()]])
+		l.grab_focus.call_deferred()
+	else:
+		_titre("Abattre %s ?" % ev.nom)
+		_ligne("On récupère la viande, le cuir ou les plumes. Il faut un couteau. C'est définitif.", [["Abattre", func():
+			Reseau.action_ext("elv_abattre", [int(ev.id)])
+			fermer_panneau()], ["Non", fermer_panneau]])
 
 
 ## Menu (Échap) : les touches, se reposer, quitter.
