@@ -65,6 +65,7 @@ func _ready() -> void:
 	add_child(hud)
 	hud.interagir.connect(_interagir)
 	hud.quitter.connect(_quitter)
+	hud.demande_vue.connect(func(): basculer_vue(not vue_fp))
 	hud.construire.connect(_entrer_construction)
 	hud.poser_meuble.connect(_entrer_pose_meuble)
 	hud.arpenter.connect(ouvrir_arpenteur)
@@ -250,7 +251,7 @@ func basculer_vue(fp: bool) -> void:
 	vue_fp = fp
 	# on voit son propre corps (bras, outils, jambes) ; seule la tête est cachée
 	moi.dans_les_yeux = fp
-	moi.tete.visible = not fp
+	moi.montrer_tete(not fp)
 	moi.etiquette.visible = not fp
 	camera.near = 0.05 if fp else 0.05
 	camera.fov = 70.0 if fp else 50.0
@@ -282,7 +283,7 @@ func _poser_sur_lit(p: Personnage) -> void:
 
 ## Vue à la première personne imposée (par défaut) : seul le MJ (rôle « mj ») peut passer en 3e personne.
 func vue_imposee() -> bool:
-	return etat.vue_imposee == "fp" and etat.role != "mj"
+	return etat.vue_imposee == "fp" and etat.role == "joueur"
 
 
 ## Souris capturée en vue à la première personne, comme dans un FPS : la caméra suit la souris sans clic.
@@ -396,7 +397,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		hud.basculer("mj")
 	elif e.is_action_pressed("vue"):
 		if vue_imposee():
-			hud.toast("Vue à la première personne (la 3e personne est réservée au MJ).")
+			hud.toast("Vue à la première personne (la vue extérieure est réservée aux MJ).")
 		else:
 			basculer_vue(not vue_fp)
 	elif e.is_action_pressed("carte"):
@@ -545,7 +546,7 @@ func _clic(appuye: bool) -> void:
 	var dmin := float(Donnees.faune.reglages.portee_attaque) + 0.3
 	for oid in _autres:
 		var sk: String = str(etat.autres[oid].get("skin", ""))
-		if not (sk.begins_with("bete_") or sk.begins_with("bandit")) or _de_ferme(sk):
+		if not (sk.begins_with("bete_") or etat.autres[oid].get("bandit", false)) or _de_ferme(sk):
 			continue
 		var pb := etat.position_autre(oid)
 		if pb.is_empty():
@@ -694,6 +695,8 @@ func _chercher_interaction() -> void:
 	# panneau d'une parcelle à vendre ; borne de la sienne (ou d'une autre, pour savoir à qui elle est)
 	if etat.etage == 0:
 		for pa_c in etat.cadastre.proches(ici, 3.0):
+			if pa_c.zone != "ville" and not parcelles.limites:
+				continue                       # hors des murs, rien ne dépasse : les limites se montrent avec P
 			if pa_c.statut == "a_vendre":
 				var d_pa := ici.distance_to(Cadastre.panneau(pa_c))
 				if d_pa < float(Cadastre.reg("portee_panneau")):
@@ -711,7 +714,7 @@ func _chercher_interaction() -> void:
 			if not pf.is_empty() and pf[0].distance_to(p) < float(Donnees.elevage.reglages.portee) and not _liee(oid):
 				candidats.append([pf[0].distance_to(p) + 0.2, ["elv_examiner", oid, "[E] %s (%s)" % [etat.autres[oid].nom, Donnees.elevage.especes[sk.substr(5).split("~")[0]].nom.to_lower()]]])
 			continue
-		if sk.begins_with("bete_") or sk.begins_with("bandit"):
+		if sk.begins_with("bete_") or etat.autres[oid].get("bandit", false):
 			# faune, créatures, brigands : on attaque (arme en main de préférence)
 			var pb := etat.position_autre(oid)
 			if not pb.is_empty() and pb[0].distance_to(p) < float(Donnees.faune.get("reglages", {}).get("portee_attaque", 2.4)):
@@ -1062,6 +1065,22 @@ func _commande_capture(cmd: String) -> void:
 			hud.basculer("artisanat")
 		"BATIR":
 			hud.basculer("batir")
+		"TALENTS":
+			hud.basculer("talents")
+		"HABITATION":
+			hud.arbre_batir.famille = "habitation"
+			hud.arbre_batir.choix = "st:plan:maison_etage"
+			hud.arbre_batir.construire()
+		"GARNIR":
+			var moi_g: Dictionary = Reseau.simulation.joueurs[etat.id]
+			for x in [["Item_Res_Bois", 9], ["Item_Res_Pierre", 5], ["Item_Res_Fibre", 24], ["Item_Alim_Baies", 12], ["Item_Res_Toile", 4], ["Item_Out_HachePierre", 1], ["Item_Vet_Robe", 1], ["Item_Vet_Coiffe", 1], ["Item_Vet_Tablier", 1], ["Item_Vet_Bottes", 1], ["Item_Vet_Braies", 1], ["Item_Out_Ceinture", 1], ["Item_Out_SacCuir", 1]]:
+				if Donnees.objets.has(x[0]):
+					Reseau.simulation.donner_a(moi_g.inventaire, x[0], x[1], "bonne")
+			for u in Inventaire.exemplaires(moi_g.inventaire).duplicate():
+				if Donnees.objets[u.o].get("emplacement", "") in ["ceinture", "dos", "pieds", "jambes"]:
+					Reseau.simulation.equiper(moi_g, int(u.u))
+			for t in [["travail_du_bois", 34.0], ["abattage", 22.0], ["botanique", 14.0], ["ouvrage_textile", 7.0], ["chasse", 3.0]]:
+				moi_g.niveaux[t[0]] = t[1]
 		"BOURSE":
 			Reseau.simulation.joueurs[etat.id].bourse = 100000
 		"LIMITES":
@@ -1143,7 +1162,6 @@ func _commande_capture(cmd: String) -> void:
 			elif cmd.begins_with("EMOTE:"):
 				hud.faire_emote(cmd.substr(6))
 			elif cmd == "FICHE":
-				hud._onglet_perso = "fiche"
 				hud.basculer("perso")
 			elif cmd.begins_with("PLAN:"):
 				# capture d'écran uniquement (mode local) : PLAN:plan:dx:dz:r[:fini|%]

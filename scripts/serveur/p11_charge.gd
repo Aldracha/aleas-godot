@@ -54,6 +54,61 @@ static func portee(inventaire: Dictionary, equipement: Dictionary) -> float:
 	return maxf(0.0, t)
 
 
+## Où se range ce qu'on porte (affichage) : outils à la ceinture, puis les poches et le sac au dos ; ce qui n'entre plus
+## est tenu à bout de bras. Rend [{nom, capacite, kg, objets: [{o, n, kg, e?}], sans_poids?, places?, trop?}].
+static func ranger(inventaire: Dictionary, equipement: Dictionary, cap: float) -> Array:
+	var res := []
+	var uniques := Inventaire.exemplaires(inventaire).duplicate()
+	uniques.sort_custom(func(a, b): return poids_exemplaire(a) > poids_exemplaire(b))
+	if not equipement.get("ceinture", {}).is_empty():
+		var c := {"nom": Donnees.nom_objet(equipement.ceinture.o), "sans_poids": true, "places": int(R().outils_ceinture), "capacite": 0.0, "kg": 0.0, "objets": []}
+		for e in uniques.duplicate():
+			var d: Dictionary = Donnees.objets.get(e.o, {})
+			if c.objets.size() < c.places and (d.has("outil") or d.get("type", "") == "Arme"):
+				c.objets.append({"o": e.o, "n": 1, "kg": poids_exemplaire(e), "e": e})
+				uniques.erase(e)
+		res.append(c)
+	var dos: Dictionary = equipement.get("dos", {})
+	var bonus := 0.0
+	if not dos.is_empty():
+		bonus = float(Donnees.objets.get(dos.o, {}).get("capacite_bonus", 0)) * (0.85 + 0.15 * Inventaire.effet(dos.q, "force"))
+	var poches := {"nom": "Mains et poches", "capacite": maxf(0.0, cap - bonus), "kg": 0.0, "objets": []}
+	var ordre := [poches]
+	if not dos.is_empty():
+		ordre.append({"nom": Donnees.nom_objet(dos.o), "capacite": bonus, "kg": 0.0, "objets": []})
+	var trop := {"nom": "À bout de bras", "capacite": 0.0, "kg": 0.0, "objets": [], "trop": true}
+	var tout := uniques.map(func(e): return {"o": e.o, "n": 1, "u": poids_exemplaire(e), "e": e})
+	for o in Inventaire.objets(inventaire):
+		if not Inventaire.est_unique(o) and int(inventaire[o]) > 0:
+			tout.append({"o": o, "n": int(inventaire[o]), "u": float(Donnees.objets.get(o, {}).get("poids", 0.0))})
+	tout.sort_custom(func(a, b): return a.u * a.n > b.u * b.n)
+	for x in tout:
+		# le gros dans le sac, le petit dans les poches
+		var ou: Array = ordre.duplicate()
+		if float(x.u) * int(x.n) > 1.0:
+			ou.reverse()
+		var reste := int(x.n)
+		for c in ou:
+			var k: int = reste if float(x.u) <= 0.0 else mini(reste, int(floorf((float(c.capacite) - float(c.kg) + 0.001) / float(x.u))))
+			if k > 0:
+				_mettre(c, x, k)
+				reste -= k
+		if reste > 0:
+			_mettre(trop, x, reste)
+	res.append_array(ordre)
+	if not trop.objets.is_empty():
+		res.append(trop)
+	return res
+
+
+static func _mettre(c: Dictionary, x: Dictionary, n: int) -> void:
+	var l := {"o": x.o, "n": n, "kg": float(x.u) * n}
+	if x.has("e"):
+		l["e"] = x.e
+	c.objets.append(l)
+	c.kg = float(c.kg) + float(l.kg)
+
+
 static func facteur_vitesse(charge: float, cap: float) -> float:
 	var r := charge / maxf(cap, 0.1)
 	if r <= 1.0:

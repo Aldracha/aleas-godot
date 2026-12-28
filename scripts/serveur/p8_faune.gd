@@ -54,7 +54,7 @@ func _naitre(def: Dictionary) -> void:
 	sim.joueurs[id] = j
 	for autre in sim.joueurs.values():
 		if autre.id != id and not autre.robot and not autre.get("pnj", false):
-			sim.reseau.vers(autre.id, "s_evenement", [{"t": "arrivee", "id": id, "nom": j.pseudo, "skin": j.skin, "main": ""}])
+			sim.reseau.vers(autre.id, "s_evenement", [{"t": "arrivee", "id": id, "nom": j.pseudo, "skin": j.skin, "main": "", "bandit": def.get("bandit", false)}])
 
 
 ## Un point de terre ferme autour de c (sinon c).

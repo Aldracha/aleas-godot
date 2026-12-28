@@ -81,7 +81,7 @@ func toiser() -> void:
 	_toise = true
 	_auto = false
 	_angle = 0.3
-	_dist = 4.1
+	_dist = 4.5
 	if _repere:
 		_repere.queue_free()
 	_repere = Node3D.new()
@@ -146,9 +146,9 @@ func _process(delta: float) -> void:
 		_mesure.position.y = h + 0.08
 		var cm := roundi(h * 100.0)
 		_mesure.text = "%d,%02d m" % [cm / 100, cm % 100]
-		var pres := clampf(inverse_lerp(4.1, 1.5, _dist), 0.0, 1.0)          # en s'approchant, on vise le visage
+		var pres := clampf(inverse_lerp(4.5, 1.5, _dist), 0.0, 1.0)          # en s'approchant, on vise le visage
 		var y := lerpf(1.1, h * 0.88, pres)
-		_cam.look_at_from_position(Vector3(0, y + 0.12, _dist), Vector3(0, y, 0))
+		_cam.look_at_from_position(Vector3(-0.1 * (1.0 - pres), y + 0.12, _dist), Vector3(-0.1 * (1.0 - pres), y, 0))
 		return
 	_cam.position = Vector3(0, h * (_vise + 0.12), _dist * h / 1.85)
 	_cam.look_at_from_position(_cam.position, Vector3(0, h * _vise, 0))
@@ -161,7 +161,7 @@ func _gui_input(e: InputEvent) -> void:
 			_auto = false
 			accept_event()
 		elif e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and e.pressed:
-			_dist = clampf(_dist * (0.9 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.1), 1.3, 4.1 if _toise else 6.0)
+			_dist = clampf(_dist * (0.9 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.1), 1.3, 4.5 if _toise else 6.0)
 			accept_event()
 	elif e is InputEventMouseMotion and _glisse:
 		_angle += e.relative.x * 0.012

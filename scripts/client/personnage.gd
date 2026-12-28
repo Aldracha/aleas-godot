@@ -214,6 +214,13 @@ func _modeler(sexe: String) -> void:
 		_cou.mesh = ModeleCorps.cou(sexe)
 
 
+## Première personne : ni tête ni cou devant les yeux.
+func montrer_tete(oui: bool) -> void:
+	tete.visible = oui
+	if _cou:
+		_cou.layers = 1 if oui else 0
+
+
 func _habiller_bas(a: Dictionary, lx: float, lz: float) -> void:
 	var l := float(Donnees.apparence.jupes.get(str(a.get("tenue", {}).get("torse", "")), 0.0)) if modele else 0.0
 	if _jupe == null:

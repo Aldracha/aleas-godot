@@ -15,8 +15,11 @@
   "marge_bord": 6
  },
  "jauges": {
-  "faim_par_minute": 2.5,
-  "soif_par_minute": 4.0,
+  "_note_besoins": "Par minute réelle, en activité. De 100 à 0 : environ 3 h pour la faim, 2 h pour la soif. Au calme (immobile, assis, couché : une discussion), besoins_au_calme les ralentit ; en courant, besoins_en_course les accélère.",
+  "faim_par_minute": 0.55,
+  "soif_par_minute": 0.8,
+  "besoins_au_calme": 0.4,
+  "besoins_en_course": 1.6,
   "energie_par_action": 3.0,
   "energie_repos_par_seconde": 0.4,
   "multiplicateur_repos_assis": 3.0,

@@ -73,7 +73,7 @@ func _ready() -> void:
 	_fiche.add_theme_constant_override("separation", 6)
 	cadre.add_child(_fiche)
 	var aide := Label.new()
-	aide.text = "Vert : fabricable ici et maintenant · Clair : il manque quelque chose · Sombre : talent à débloquer · F ou Échap : fermer"
+	aide.text = "Vert : possible ici et maintenant · Clair : il manque quelque chose · Sombre : talent à débloquer · Échap : fermer"
 	aide.add_theme_font_size_override("font_size", 12)
 	aide.modulate = Color(1, 1, 1, 0.55)
 	v.add_child(aide)
@@ -90,7 +90,7 @@ static func recettes_artisanat() -> Dictionary:
 
 
 func _indexer() -> void:
-	var R := recettes_artisanat()
+	var R := _recettes()
 	for r in R:
 		for o in R[r].produit:
 			if not _recette_de.has(o):
@@ -104,7 +104,7 @@ func _indexer() -> void:
 func _ingredients(o: String) -> Array:
 	var l := []
 	for r in _recette_de.get(o, []):
-		for i in Donnees.recettes[r].ingredients:
+		for i in rec_de(r).ingredients:
 			if not i in l:
 				l.append(i)
 	return l
@@ -116,7 +116,7 @@ func _id_recette(o: String) -> String:
 	if _variante.has(o):
 		return l[int(_variante[o]) % l.size()]
 	for r in l:
-		if _faisable(Donnees.recettes[r]):
+		if _faisable(rec_de(r)):
 			return r
 	return l[0]
 
@@ -133,6 +133,66 @@ func _profondeur(o: String, chemin: Array) -> int:
 		m = maxi(m, _profondeur(i, chemin + [o]))
 	_prof[o] = m + 1
 	return m + 1
+
+
+# ---- ce que l'arbre à bâtir (ArbreBatir) redéfinit
+func _recettes() -> Dictionary:
+	return recettes_artisanat()
+
+
+func rec_de(r: String) -> Dictionary:
+	return Donnees.recettes[r]
+
+
+func _nom(o: String) -> String:
+	return Donnees.nom_objet(o)
+
+
+func _famille(o: String) -> String:
+	return famille_de(o)
+
+
+func _liste_familles() -> Array:
+	return FAMILLES
+
+
+func _nom_ecran() -> String:
+	return "Artisanat"
+
+
+## Haut de la fiche : description et chiffres de l'objet choisi.
+func _presenter(o: String) -> void:
+	var def: Dictionary = Donnees.objets.get(o, {})
+	if def.has("description"):
+		_ajouter(str(def.description), 13, Color(1, 1, 1, 0.7))
+	var infos := []
+	for k in [["degats", "dégâts %d"], ["chaleur", "chaleur +%d °C"], ["protection", "protection %d"], ["faim", "faim +%d"], ["capacite_bonus", "porte %d kg de plus"]]:
+		if def.has(k[0]):
+			infos.append(k[1] % int(def[k[0]]))
+	infos.append("%s kg" % str(snappedf(float(def.get("poids", 0.0)), 0.01)).replace(".", ","))
+	_ajouter(" · ".join(infos), 13, Color(1, 1, 1, 0.7))
+
+
+## Bas de la fiche : ce qu'on peut faire.
+func _agir(id: String, rec: Dictionary) -> void:
+	var n_prod := int(rec.produit[choix])
+	if n_prod > 1:
+		_ajouter("Donne %d à la fois." % n_prod, 13, Color(1, 1, 1, 0.7))
+	if rec.get("qualite", false):
+		var talent := str(rec.get("xp", rec.get("talent", "")))
+		var niveau := float(etat.niveaux.get(talent, 0.0))
+		_ajouter("Qualité, avec ton niveau %d en %s" % [int(niveau), Donnees.nom_talent(talent)], 13, Color("e8d090"))
+		_fiche.add_child(ArbreTalents.barre_qualite(niveau))
+	var h := HBoxContainer.new()
+	_fiche.add_child(h)
+	for q in [1, 5]:
+		var f := Button.new()
+		f.text = "Fabriquer" if q == 1 else "×5"
+		f.disabled = not _faisable(rec)
+		f.pressed.connect(func(): lancer(id, q))
+		h.add_child(f)
+	if not _file.is_empty():
+		_ajouter("Fabrication : encore %d…" % int(_file.reste), 13, Color("e8d090"))
 
 
 static func famille_de(o: String) -> String:
@@ -157,9 +217,9 @@ func objets_visibles() -> Array:
 	var pile := []
 	for o in _recette_de:
 		if poste != "":
-			if _recette_de[o].any(func(r): return str(Donnees.recettes[r].get("poste", Donnees.recettes[r].get("station", ""))) == poste):
+			if _recette_de[o].any(func(r): return str(rec_de(r).get("poste", rec_de(r).get("station", ""))) == poste):
 				pile.append(o)
-		elif famille == "tout" or famille_de(o) == famille:
+		elif famille == "tout" or _famille(o) == famille:
 			pile.append(o)
 	while not pile.is_empty():
 		var o: String = pile.pop_back()
@@ -195,8 +255,8 @@ func construire() -> void:
 		tous.pressed.connect(func(): ouvrir(""))
 		_onglets.add_child(tous)
 	else:
-		_titre.text = "Artisanat"
-		for f in FAMILLES:
+		_titre.text = _nom_ecran()
+		for f in _liste_familles():
 			var b := Button.new()
 			b.text = f[1]
 			b.toggle_mode = true
@@ -246,7 +306,7 @@ func _placer(visibles: Array) -> Dictionary:
 		cols[p].append(o)
 	var rang := {}
 	for p in cols:
-		cols[p].sort_custom(func(a, b): return Donnees.nom_objet(a) < Donnees.nom_objet(b))
+		cols[p].sort_custom(func(a, b): return _nom(a) < _nom(b))
 		for k in cols[p].size():
 			rang[cols[p][k]] = float(k) * 10.0 / maxf(1.0, cols[p].size())
 	var voisins := {}
@@ -287,7 +347,7 @@ func rafraichir() -> void:
 	for o in _noeuds:
 		var b: Button = _noeuds[o]
 		var n := _quantite(o)
-		b.text = "%s%s" % [Donnees.nom_objet(o), "  ×%d" % n if n > 0 else ""]
+		b.text = "%s%s" % [_nom(o), "  ×%d" % n if n > 0 else ""]
 		var fond := Color("3a352c")
 		if _recette_de.has(o):
 			fond = Color("3f6b3a") if _fabricable(o) else (Color("2a2825") if not _talent_ok(o) else Color("5a4d36"))
@@ -367,21 +427,13 @@ func _remplir_fiche() -> void:
 	if choix == "":
 		_ajouter("Choisis un objet dans l'arbre.", 14, Color(1, 1, 1, 0.6))
 		return
-	var def: Dictionary = Donnees.objets.get(choix, {})
-	_ajouter(Donnees.nom_objet(choix), 19, Color("f0e0b0"))
-	if def.has("description"):
-		_ajouter(str(def.description), 13, Color(1, 1, 1, 0.7))
-	var infos := []
-	for k in [["degats", "dégâts %d"], ["chaleur", "chaleur +%d °C"], ["protection", "protection %d"], ["faim", "faim +%d"], ["capacite_bonus", "porte %d kg de plus"]]:
-		if def.has(k[0]):
-			infos.append(k[1] % int(def[k[0]]))
-	infos.append("%s kg" % str(snappedf(float(def.get("poids", 0.0)), 0.01)).replace(".", ","))
-	_ajouter(" · ".join(infos), 13, Color(1, 1, 1, 0.7))
+	_ajouter(_nom(choix), 19, Color("f0e0b0"))
+	_presenter(choix)
 	if not _recette_de.has(choix):
 		_ajouter("Matière première : elle se récolte, s'achète ou se trouve.", 13, Color(1, 1, 1, 0.6))
 		return
 	var id := _id_recette(choix)
-	var rec: Dictionary = Donnees.recettes[id]
+	var rec: Dictionary = rec_de(id)
 	if _recette_de[choix].size() > 1:
 		var n_v: int = _recette_de[choix].find(id)
 		var bv := Button.new()
@@ -408,19 +460,7 @@ func _remplir_fiche() -> void:
 		_fiche.add_child(b)
 	for c in _conditions(rec):
 		_ajouter(("✓ " if c[1] else "✗ ") + c[0], 13, Color("a8e090") if c[1] else Color("f0a080"))
-	var n_prod := int(rec.produit[choix])
-	if n_prod > 1:
-		_ajouter("Donne %d à la fois." % n_prod, 13, Color(1, 1, 1, 0.7))
-	var h := HBoxContainer.new()
-	_fiche.add_child(h)
-	for q in [1, 5]:
-		var f := Button.new()
-		f.text = "Fabriquer" if q == 1 else "×5"
-		f.disabled = not _faisable(rec)
-		f.pressed.connect(func(): lancer(id, q))
-		h.add_child(f)
-	if not _file.is_empty():
-		_ajouter("Fabrication : encore %d…" % int(_file.reste), 13, Color("e8d090"))
+	_agir(id, rec)
 
 
 ## [texte, rempli] : poste, feu, outil, talent.
@@ -440,11 +480,11 @@ func _conditions(rec: Dictionary) -> Array:
 
 
 func _talent_ok(o: String) -> bool:
-	return _recette_de[o].any(func(r): return not Donnees.recettes[r].has("talent") or Donnees.recettes[r].talent in etat.talents)
+	return _recette_de[o].any(func(r): return not rec_de(r).has("talent") or rec_de(r).talent in etat.talents)
 
 
 func _fabricable(o: String) -> bool:
-	return _recette_de.has(o) and _recette_de[o].any(func(r): return _faisable(Donnees.recettes[r]))
+	return _recette_de.has(o) and _recette_de[o].any(func(r): return _faisable(rec_de(r)))
 
 
 func _faisable(rec: Dictionary) -> bool:

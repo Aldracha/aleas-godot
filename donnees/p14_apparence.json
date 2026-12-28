@@ -25,7 +25,7 @@
  ],
  "corpulence": {
   "_note": "De -100 (décharné) à 100 (obèse) ; mesurée sur le temps connecté. faim >= repu : on prend ; faim <= creux : on perd ; entre les deux : on revient doucement vers 0. Par jour de jeu (20 minutes). On change de morphologie au-delà de « seuil », on en revient sous « retour ».",
-  "depart": 60, "repu": 80, "creux": 25, "prise_par_jour": 6, "perte_par_jour": 10, "retour_par_jour": 1.5, "seuil": 50, "retour": 35
+  "depart": 60, "repu": 92, "creux": 25, "prise_par_jour": 6, "perte_par_jour": 10, "retour_par_jour": 1.5, "seuil": 50, "retour": 35
  },
  "age": {
   "_note": "Cheveux gris : [âge, part de gris]. Calvitie : âges des trois stades, seulement chez une partie des hommes (tirage fixe par personnage). ecart_ans : chacun blanchit plus ou moins tôt.",

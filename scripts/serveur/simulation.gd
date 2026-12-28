@@ -323,7 +323,7 @@ func _etat_initial(j: Dictionary) -> Dictionary:
 	var autres := []
 	for a in joueurs.values():
 		if a.id != j.id:
-			autres.append({"id": a.id, "nom": _nom_vu_par(j, a), "skin": a.skin, "pnj": a.get("pnj", false), "main": objet_en_main(a)})
+			autres.append({"id": a.id, "nom": _nom_vu_par(j, a), "skin": a.skin, "pnj": a.get("pnj", false), "bandit": a.has("bandit"), "main": objet_en_main(a)})
 	return {"id": j.id, "pseudo": j.pseudo, "cle": j.cle, "skin": j.skin, "temps": temps, "duree_jour": R.duree_jour,
 		"pos": j.pos, "epuisees": epuisees, "entamees": entamees, "structures": structures.values().map(_structure_publique),
 		"joueurs": autres, "jauges": j.jauges, "inventaire": j.inventaire, "veilleur": j.veilleur, "climat": climat_public(), "vue": vue_imposee,
@@ -431,6 +431,11 @@ func _jauges(j: Dictionary, dt: float) -> void:
 	var pnj: bool = j.get("pnj", false)
 	if not pnj:
 		var resistance := maxf(0.5, Attributs.facteur(j, "constitution_faim_soif", "constitution"))
+		# une longue discussion ne doit pas assoiffer : immobile, on consomme bien moins qu'en travaillant ou en courant
+		if j.etat in ["repos", "assis", "allonge", "agenouille", "a_genoux"] or j.assis:
+			resistance *= float(g.besoins_au_calme)
+		elif j.etat in ["course", "fuite", "nage"]:
+			resistance *= float(g.besoins_en_course)
 		J.faim = maxf(0.0, J.faim - g.faim_par_minute * dt / 60.0 * resistance)
 		J.soif = maxf(0.0, J.soif - g.soif_par_minute * dt / 60.0 * resistance)
 	if not j.etat in ["course", "fuite", "nage"]:
@@ -676,7 +681,7 @@ func _recolter(j: Dictionary, cible: int) -> bool:
 		if Vector2(r.x, r.z).distance_to(monde.point("village")) < float(R.village.rayon_protege) and not j.get("pnj", false):
 			if not j.avertissements.get("abattage", false):
 				j.avertissements.abattage = true
-				_message(j, "Un villageois t'interpelle : « Ces arbres-là, entre les bornes, sont au village. Pour cette fois, passe. La prochaine fois, ça se saura. »", "voix")
+				_message(j, "Un villageois t'interpelle : « Ces arbres-là, si près des remparts, sont au village. Pour cette fois, passe. La prochaine fois, ça se saura. »", "voix")
 			else:
 				factions.action(j, "abattage_village")
 				modifier_karma(j, float(R.karma.abattage_village))

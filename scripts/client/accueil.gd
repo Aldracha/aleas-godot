@@ -509,4 +509,6 @@ func _rejoindre() -> void:
 
 
 func _aller_au_jeu() -> void:
+	if OS.has_feature("web") and not DisplayServer.is_touchscreen_available():
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED      # tant que le clic sur « Jouer » compte : plus de second clic à faire
 	get_tree().change_scene_to_file("res://scenes/jeu.tscn")

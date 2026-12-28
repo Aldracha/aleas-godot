@@ -12,7 +12,6 @@ var carte: Carte                # carte (touche M)
 
 const COULEURS := {"vie": Color("c0453a"), "faim": Color("c58b3a"), "soif": Color("3a8cc5"), "energie": Color("8bbf4a"), "endurance": Color("e0e0d0")}
 const NOMS_JAUGES := {"vie": "Vie", "faim": "Faim", "soif": "Soif", "energie": "Énergie"}
-const NOMS_BRANCHES := {"artisanat": "Artisanat", "environnement": "Environnement", "scientifique": "Scientifique", "physique": "Physique", "art": "Art"}
 
 var etat: EtatClient
 var _barres := {}
@@ -37,13 +36,16 @@ var _panneau_liste: VBoxContainer
 var _apercu: ApercuPerso          # personnage en 3D, à gauche de la fiche (K)
 var _apercu_skin := ""
 var arbre: ArbreCreation         # artisanat en arbre (F)
+var arbre_batir: ArbreBatir      # bâtir, en arbre aussi (B)
+var arbre_talents: ArbreTalents  # talents, en arbre (K)
+var sac: PanneauSac              # inventaire par contenant (Tab)
+var _ecrans := {}                # mode -> grand écran (artisanat, batir, talents, sac)
 var cadastre: PanneauxCadastre   # registre, parcelles, bâtiments, comptoirs (lot 8)
 signal arpenter
+signal demande_vue                # vue extérieure ou par les yeux (bouton du mode MJ)
 var _mode := ""                 # "sac", "batir", "perso", "menu", "commerce", "reserve"
 var _commerce: Dictionary = {}
 var _reserve_id := -1
-var _branche := "environnement"
-var _onglet_perso := "fiche"     # "fiche" ou "talents"
 var _perf: Label
 var _emotes: PanelContainer
 var joystick: Joystick
@@ -250,10 +252,19 @@ func _panneaux(racine: Control) -> void:
 	_panneau_liste.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(_panneau_liste)
 	arbre = ArbreCreation.new(etat)
-	arbre.set_anchors_preset(Control.PRESET_CENTER)
-	arbre.position = Vector2(-530, -330)
-	arbre.visible = false
-	racine.add_child(arbre)
+	arbre_batir = ArbreBatir.new(etat)
+	arbre_batir.placer.connect(func(r):
+		fermer_panneau()
+		construire.emit(r))
+	arbre_talents = ArbreTalents.new(etat)
+	arbre_talents.vers_fiche.connect(func(): basculer("perso"))
+	sac = PanneauSac.new(self)
+	_ecrans = {"artisanat": arbre, "batir": arbre_batir, "talents": arbre_talents, "sac": sac}
+	for e in _ecrans.values():
+		e.set_anchors_preset(Control.PRESET_CENTER)
+		e.position = Vector2(-530, -330)
+		e.visible = false
+		racine.add_child(e)
 	cadastre = PanneauxCadastre.new(self)
 
 
@@ -364,9 +375,10 @@ func rafraichir_perso() -> void:
 	_invent.text = "   ·   ".join(parts) if not parts.is_empty() else "(sac vide — Tab : inventaire · F : artisanat · B : bâtir · K : personnage · Échap : menu)"
 	_bourse.text = "Bourse : %s\n%s" % [Donnees.monnaie(etat.bourse), texte_charge()]
 	_bourse.modulate = Color.WHITE if etat.charge <= etat.capacite else (Color("ffc080") if etat.peut_courir else Color("ff9070"))
-	if _panneau.visible and _mode in ["sac", "batir", "perso", "commerce", "reserve"]:
+	if _panneau.visible and _mode in ["perso", "commerce", "reserve"]:
 		_remplir()
-	arbre.rafraichir()
+	for e in _ecrans.values():
+		e.rafraichir()
 
 
 func texte_charge() -> String:
@@ -425,7 +437,7 @@ func afficher_evenement(ev: Dictionary) -> void:
 		"identite":
 			journal("[color=#a0d0a0]Tu connais désormais le nom de %s.[/color]" % _echapper(ev.nom))
 		"arrivee":
-			if not ev.get("pnj", false) and not str(ev.get("skin", "")).begins_with("bete_") and not str(ev.get("skin", "")).begins_with("bandit"):
+			if not ev.get("pnj", false) and not str(ev.get("skin", "")).begins_with("bete_") and not ev.get("bandit", false):
 				journal("[color=#808080]Quelqu'un arrive dans la vallée.[/color]")
 		"dialogue":
 			_dialogue_lignes = ev.lignes.duplicate()
@@ -461,7 +473,7 @@ static func _echapper(t: String) -> String:
 # ---------------------------------------------------------------- dialogues (avec choix)
 ## Une fenêtre du jeu est ouverte (la souris lui revient, la molette aussi).
 func ui_ouverte() -> bool:
-	return _panneau.visible or arbre.visible or _dialogue.visible or _emotes.visible or carte.visible or _chat_saisie.visible
+	return panneau_ouvert() or _dialogue.visible or _emotes.visible or carte.visible or _chat_saisie.visible
 
 
 func dialogue_ouvert() -> bool:
@@ -628,24 +640,26 @@ func bandeau(texte: String) -> void:
 
 
 func panneau_ouvert() -> bool:
-	return _panneau.visible or arbre.visible
+	return _panneau.visible or _ecrans.values().any(func(e): return e.visible)
 
 
 func fermer_panneau() -> void:
 	_panneau.visible = false
-	arbre.fermer()
+	for e in _ecrans.values():
+		e.fermer()
 	_mode = ""
 
 
 func basculer(mode: String) -> void:
-	if mode == "artisanat":
-		var ouvert := arbre.visible
+	if _ecrans.has(mode):
+		var ouvert: bool = _ecrans[mode].visible
 		fermer_panneau()
 		if not ouvert:
-			_mode = "artisanat"
-			arbre.ouvrir()
+			_mode = mode
+			_ecrans[mode].ouvrir()
 		return
-	arbre.fermer()
+	for e in _ecrans.values():
+		e.fermer()
 	if mode == "mj" and etat.role == "joueur":
 		toast("Le mode MJ est réservé aux maîtres du jeu.")
 		return
@@ -663,9 +677,10 @@ func _ouvrir(mode: String) -> void:
 
 ## La fiche (K) est plus large : le personnage en 3D est à gauche.
 func _cadrer() -> void:
-	var fiche := (_mode == "perso" and _onglet_perso == "fiche") or _mode == "barbier"
+	var fiche := _mode in ["perso", "barbier"]
 	_apercu.visible = fiche
-	var taille := Vector2(860, 540) if fiche else Vector2(620, 520)
+	_apercu.custom_minimum_size = Vector2(190, 330) if _mode == "perso" else Vector2(230, 330)
+	var taille := Vector2(1060, 600) if _mode == "perso" else Vector2(860, 540) if fiche else Vector2(620, 520)
 	if _panneau.size != taille:
 		_panneau.custom_minimum_size = taille
 		_panneau.size = taille
@@ -687,10 +702,6 @@ func _remplir() -> void:
 		c.queue_free()
 	_cadrer()
 	match _mode:
-		"sac":
-			_remplir_sac()
-		"batir":
-			_remplir_batir()
 		"menu":
 			_remplir_menu()
 		"registre", "miennes", "prevot", "parcelle", "batiment", "comptoir":
@@ -741,89 +752,6 @@ func _remplir_ecrire() -> void:
 		fermer_panneau())
 	_panneau_liste.add_child(b)
 	dest.grab_focus.call_deferred()
-
-
-func _remplir_sac() -> void:
-	_titre("Inventaire — %s" % Donnees.monnaie(etat.bourse))
-	var barre := ProgressBar.new()
-	barre.max_value = maxf(etat.capacite, 0.1)
-	barre.value = etat.charge
-	barre.show_percentage = false
-	barre.custom_minimum_size.y = 8
-	barre.modulate = Color("90c870") if etat.charge <= etat.capacite else Color("f08050")
-	_panneau_liste.add_child(barre)
-	var porte := []
-	for place in ["ceinture", "dos"]:
-		var ep: Dictionary = etat.equipement.get(place, {})
-		if not ep.is_empty():
-			porte.append(Donnees.nom_objet(ep.o).to_lower())
-	_ligne("%s · %s" % [texte_charge(), "tu portes : " + ", ".join(porte) if not porte.is_empty() else "les mains et les poches : une ceinture ou un sac permet de porter plus"], []).modulate = Color(1, 1, 1, 0.75)
-	var cles := Donnees.objets.keys()
-	if Inventaire.objets(etat.inventaire).is_empty():
-		_ligne("Rien pour l'instant.", [])
-	var proche := _joueur_proche()
-	for o in Inventaire.objets(etat.inventaire):
-		if Inventaire.est_unique(o):
-			continue
-		var def: Dictionary = Donnees.objets.get(o, {})
-		var idx := cles.find(o)
-		var boutons := []
-		if def.has("faim") or def.has("soif"):
-			boutons.append(["Consommer", func(): Reseau.action("manger", idx)])
-		if o == "Item_Parchemin":
-			boutons.append(["Écrire…", func(): _ouvrir("ecrire")])
-		if o == "Item_Registre_Prevot":
-			boutons.append(["Consulter", func(): Reseau.action_ext("cad_ouvrir", ["prevot", ""])])
-		if def.has("carte"):
-			boutons.append(["Ouvrir", func():
-				fermer_panneau()
-				carte.set_meta("yaw", 0.0)
-				carte.ouvrir(str(def.carte))
-				carte.visible = true])
-		if proche >= 0:
-			boutons.append(["Donner 1", func(): Reseau.action_ext("donner", [proche, idx, 1])])
-		var n_o := int(etat.inventaire[o])
-		boutons.append(["Poser 1", func(): Reseau.action_ext("lacher", [o, -1, 1])])
-		if n_o > 1:
-			boutons.append(["Tout", func(): Reseau.action_ext("lacher", [o, -1, n_o])])
-		_ligne("%s ×%d   (%s)" % [Donnees.nom_objet(o), n_o, _kg(float(def.get("poids", 0.0)) * n_o)], boutons)
-	# objets uniques : un par ligne, avec leur qualité et leur usure
-	for e in Inventaire.exemplaires(etat.inventaire):
-		_ligne_exemplaire(e, proche)
-	_ligne("Fabriquer : F · bâtir : B · équiper et se voir : K", []).modulate.a = 0.55
-
-
-## Bâtir (touche B) : postes et abris, puis les plans de bâtiments (chantiers).
-func _remplir_batir() -> void:
-	_titre("Installer")
-	var rk := Donnees.recettes.keys()
-	for r in rk:
-		var rec: Dictionary = Donnees.recettes[r]
-		if rec.has("place"):
-			_ligne_recette(r, rec, ["Placer…", func():
-				fermer_panneau()
-				construire.emit(r)])
-	_titre("Plans (chantier : on dépose les matériaux, puis on bâtit, avec ses ouvriers)")
-	for e in Inventaire.exemplaires(etat.inventaire, "Item_Plan"):
-		var ref := "u:%d" % int(e.u)
-		var b := Batiments.bilan(e.plan)
-		_ligne("%s — environ %d h de travail (plan dessiné, dans ton sac)" % [Inventaire.decrire(e), roundi(float(b.travail) * float(Donnees.construction.reglages.facteur_duree))],
-			[["Poser…", func():
-				fermer_panneau()
-				construire.emit("plan:" + ref)]])
-	for pid in Donnees.construction.plans:
-		var P: Dictionary = Donnees.construction.plans[pid]
-		if P.get("ville", false):
-			continue          # bâtiments de la capitale : pas dans la liste des joueurs
-		var mats := []
-		for o in P.materiaux:
-			mats.append("%d %s" % [int(P.materiaux[o]), Donnees.nom_objet(o).to_lower()])
-		var heures := float(P.travail) * float(Donnees.construction.reglages.facteur_duree)
-		var l := _ligne("%s — %s\n%d x %d m · %s · environ %d h de travail" % [P.nom, P.description, int(P.w) * 2, int(P.d) * 2, ", ".join(mats), roundi(heures)],
-			[["Poser…", func():
-				fermer_panneau()
-				construire.emit("plan:" + pid)]])
-		l.tooltip_text = "Un ouvrier travaille %d h par jour de jeu (1 jour de jeu = 20 minutes)." % roundi(float(Donnees.construction.reglages.fin_journee) - float(Donnees.construction.reglages.debut_journee))
 
 
 ## Lot 7 : les bêtes à vendre chez l'éleveuse.
@@ -913,35 +841,6 @@ func _remplir_menu() -> void:
 	_ligne("Quitter la vallée (retour à l'accueil)", [["Quitter", func(): quitter.emit()]])
 
 
-func _ligne_exemplaire(e: Dictionary, proche := -1) -> void:
-	var def: Dictionary = Donnees.objets.get(e.o, {})
-	var uid := int(e.u)
-	var boutons := []
-	if def.has("emplacement"):
-		boutons.append(["Équiper", func(): Reseau.action_ext("equiper", [uid])])
-	if e.o == "Item_Out_Chaine":
-		boutons.append(["Arpenter…", func():
-			fermer_panneau()
-			arpenter.emit()])
-	if e.has("lettre"):
-		boutons.append(["Lire", func():
-			fermer_panneau()
-			Reseau.action_ext("lire_lettre", [uid])])
-	if def.has("meuble"):
-		boutons.append(["Poser…", func():
-			fermer_panneau()
-			poser_meuble.emit(uid)])
-	if (float(e.get("m", 0)) > 0 and float(e.d) < float(e.m)) or e.get("abime", false):
-		boutons.append(["Réparer", func(): Reseau.action_ext("reparer", [uid])])
-	if proche >= 0:
-		var idx := Donnees.objets.keys().find(e.o)
-		boutons.append(["Donner", func(): Reseau.action_ext("donner", [proche, idx, 1])])
-	if _mode == "sac":
-		boutons.append(["Poser à terre", func(): Reseau.action_ext("lacher", ["", uid, 1])])
-	var l := _ligne(Inventaire.decrire(e), boutons)
-	l.modulate = _couleur_qualite(e.q)
-
-
 static func _couleur_qualite(q: String) -> Color:
 	return {"grossiere": Color("b8b0a0"), "correcte": Color.WHITE, "bonne": Color("b0e8a0"), "belle": Color("a0c8ff"), "exceptionnelle": Color("f0c860")}.get(q, Color.WHITE)
 
@@ -953,88 +852,126 @@ func ouvrir_poste(type: String) -> void:
 	arbre.ouvrir(type)
 
 
-func _ligne_recette(_id: String, rec: Dictionary, bouton: Array, pres := true) -> void:
-	var ok := pres
-	var ing := []
-	for o in rec.ingredients:
-		var a := int(etat.inventaire.get(o, 0))
-		ok = ok and a >= int(rec.ingredients[o])
-		ing.append("%s %d/%d" % [Donnees.nom_objet(o).to_lower(), a, int(rec.ingredients[o])])
-	var info := "%s — %s" % [rec.nom, ", ".join(ing)]
-	if rec.has("station"):
-		info += " (près d'un feu)"
-	if rec.has("outil"):
-		var a_outil: bool = Inventaire.exemplaires(etat.inventaire).any(func(e): return Donnees.objets[e.o].get("outil", "") == rec.outil) \
-			or Donnees.objets.get(etat.equipement.get("main", {}).get("o", ""), {}).get("outil", "") == rec.outil
-		ok = ok and a_outil
-		info += " · outil : %s%s" % [rec.outil, "" if a_outil else " (manquant)"]
-	if rec.get("qualite", false):
-		info += " · qualité selon ton niveau"
-	if rec.has("talent"):
-		var a_talent: bool = rec.talent in etat.talents
-		ok = ok and a_talent
-		info += " · talent : %s%s" % [Donnees.nom_talent(rec.talent), "" if a_talent else " (à débloquer)"]
-	_ligne(info, [bouton] if ok else [])
-
-
+## Fiche (K) sur trois colonnes, sans ascenseur : le personnage, ses attributs et son état, son équipement ; en bas, sa
+## réputation, sa foi et son foyer. Les talents ont leur propre écran (ArbreTalents).
 func _remplir_perso() -> void:
 	var haut := HBoxContainer.new()
-	for o in [["fiche", "Fiche et équipement"], ["talents", "Talents (%d pt)" % etat.points]]:
-		var bt := Button.new()
-		bt.text = o[1]
-		bt.toggle_mode = true
-		bt.button_pressed = _onglet_perso == o[0]
-		bt.pressed.connect(func():
-			_onglet_perso = o[0]
-			_remplir())
-		haut.add_child(bt)
+	var nom := Label.new()
+	nom.text = "%s, %d ans%s" % [etat.pseudo, etat.age, {"jeune": " (jeune : apprend un peu plus vite)", "ancien": " (ancien : un peu moins d'endurance)"}.get(etat.age_tranche, "")]
+	nom.add_theme_font_size_override("font_size", 20)
+	nom.modulate = Color("e8d090")
+	nom.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	haut.add_child(nom)
+	var bt := Button.new()
+	bt.text = "Talents (%d point%s) ›" % [etat.points, "s" if etat.points > 1 else ""]
+	bt.pressed.connect(func(): basculer("talents"))
+	haut.add_child(bt)
 	_panneau_liste.add_child(haut)
-	if _onglet_perso == "fiche":
-		_remplir_fiche()
-	else:
-		_remplir_talents()
-
-
-func _remplir_fiche() -> void:
-	var R: Dictionary = Donnees.regles
-	_titre(etat.pseudo)
-	_ligne("Âge : %d ans%s" % [etat.age, {"jeune": " (jeune : apprend un peu plus vite)", "ancien": " (ancien : un peu moins d'endurance)"}.get(etat.age_tranche, "")], [])
-	if etat.temperature.size() > 2:
-		_ligne("Température : %d °C dans l'air, %d °C ressentis%s" % [roundi(float(etat.temperature[0])), roundi(float(etat.temperature[1])),
-			{"froid": " — tu as froid", "froid_extreme": " — grand froid !", "chaud": " — tu as chaud"}.get(etat.temperature[2], "")], [])
+	var tout := _panneau_liste
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 18)
+	tout.add_child(cols)
+	_panneau_liste = _colonne(cols)
 	_section_attributs()
-	_ligne("Bourse : %s" % Donnees.monnaie(etat.bourse), [])
+	if etat.temperature.size() > 2:
+		_petit("Air %d °C, ressenti %d °C%s" % [roundi(float(etat.temperature[0])), roundi(float(etat.temperature[1])),
+			{"froid": " — tu as froid", "froid_extreme": " — grand froid !", "chaud": " — tu as chaud"}.get(etat.temperature[2], "")])
+	_petit("Bourse : %s · %s" % [Donnees.monnaie(etat.bourse), texte_charge()])
+	_panneau_liste = _colonne(cols)
+	_section_equipement()
+	_panneau_liste = tout
+	tout.add_child(HSeparator.new())
+	var bas := HBoxContainer.new()
+	bas.add_theme_constant_override("separation", 18)
+	tout.add_child(bas)
+	_panneau_liste = _colonne(bas)
 	_ligne_reputation()
-	_ligne("Karma : %s (%d)" % [Donnees.titre_seuil(R.karma.titres, etat.karma), int(etat.karma)], [])
-	_titre("Équipement")
-	var chaleur := 0.0
-	var protection := 0.0
-	for place in Donnees.equipement.emplacements:
-		var e: Dictionary = etat.equipement.get(place, {})
-		var nom_place: String = Donnees.equipement.emplacements[place]
-		if e.is_empty():
-			var l := _ligne("%s : —" % nom_place, [])
-			l.modulate = Color(1, 1, 1, 0.5)
-			continue
-		var def: Dictionary = Donnees.objets.get(e.o, {})
-		chaleur += float(def.get("chaleur", 0))
-		protection += float(def.get("protection", 0))
-		var boutons := [["Retirer", func(): Reseau.action_ext("desequiper", [place])]]
-		if float(e.get("m", 0)) > 0 and float(e.d) < float(e.m):
-			boutons.append(["Réparer", func(): Reseau.action_ext("reparer", [int(e.u)])])
-		var l := _ligne("%s : %s" % [nom_place, Inventaire.decrire(e)], boutons)
-		l.modulate = _couleur_qualite(e.q)
-	_ligne("Chaleur des vêtements : +%d °C · protection : %d" % [int(chaleur), int(protection)], [])
-	var equipables := Inventaire.exemplaires(etat.inventaire).filter(func(e): return Donnees.objets.get(e.o, {}).has("emplacement"))
-	if not equipables.is_empty():
-		_titre("Dans le sac, à équiper")
-		for e in equipables:
-			_ligne_exemplaire(e)
+	_panneau_liste = _colonne(bas)
+	_section_foi()
 	if not etat.villageois.is_empty():
 		_titre("Mon foyer")
 		for v in etat.villageois:
-			var metier: String = Donnees.village.metiers.get(v.metier, {}).get("nom", "sans métier")
-			_ligne("%s — %s, humeur %d/100" % [v.nom, metier, int(v.humeur)], [])
+			_petit("%s — %s, humeur %d/100" % [v.nom, Donnees.village.metiers.get(v.metier, {}).get("nom", "sans métier"), int(v.humeur)])
+	_panneau_liste = tout
+
+
+func _colonne(parent: Control) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.custom_minimum_size.x = 380
+	v.add_theme_constant_override("separation", 3)
+	parent.add_child(v)
+	return v
+
+
+func _petit(t: String, c := Color(1, 1, 1, 0.8)) -> Label:
+	var l := Label.new()
+	l.text = t
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD
+	l.add_theme_font_size_override("font_size", 13)
+	l.modulate = c
+	_panneau_liste.add_child(l)
+	return l
+
+
+## Une ligne par emplacement : ce qu'on porte, ou ce qu'on a sur soi qui irait là.
+func _section_equipement() -> void:
+	_titre("Équipement")
+	var chaleur := 0.0
+	var protection := 0.0
+	var equipables := Inventaire.exemplaires(etat.inventaire).filter(func(e): return Donnees.objets.get(e.o, {}).has("emplacement"))
+	for place in Donnees.equipement.emplacements:
+		var e: Dictionary = etat.equipement.get(place, {})
+		var h := HBoxContainer.new()
+		var nom := Label.new()
+		nom.text = Donnees.equipement.emplacements[place]
+		nom.custom_minimum_size.x = 74
+		nom.add_theme_font_size_override("font_size", 13)
+		nom.modulate = Color(1, 1, 1, 0.6)
+		h.add_child(nom)
+		var quoi := Label.new()
+		quoi.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		quoi.clip_text = true
+		quoi.add_theme_font_size_override("font_size", 13)
+		h.add_child(quoi)
+		if e.is_empty():
+			quoi.text = "—"
+			quoi.modulate = Color(1, 1, 1, 0.4)
+		else:
+			var def: Dictionary = Donnees.objets.get(e.o, {})
+			chaleur += float(def.get("chaleur", 0))
+			protection += float(def.get("protection", 0))
+			quoi.text = Inventaire.decrire(e)
+			quoi.tooltip_text = quoi.text
+			quoi.mouse_filter = Control.MOUSE_FILTER_PASS
+			quoi.modulate = _couleur_qualite(e.q)
+			if float(e.get("m", 0)) > 0 and float(e.d) < float(e.m):
+				_mini(h, "Réparer", func(): Reseau.action_ext("reparer", [int(e.u)]))
+			_mini(h, "Retirer", func(): Reseau.action_ext("desequiper", [place]))
+		var ici := equipables.filter(func(x): return str(Donnees.objets[x.o].emplacement) == place)
+		if ici.size() == 1:
+			var b := _mini(h, "Équiper : %s" % Donnees.nom_objet(ici[0].o).to_lower(), func(): Reseau.action_ext("equiper", [int(ici[0].u)]))
+			b.tooltip_text = Inventaire.decrire(ici[0])
+		elif ici.size() > 1:
+			var m := MenuButton.new()
+			m.text = "Équiper… (%d)" % ici.size()
+			m.flat = false
+			m.add_theme_font_size_override("font_size", 12)
+			for x in ici:
+				m.get_popup().add_item(Inventaire.decrire(x), int(x.u))
+			m.get_popup().id_pressed.connect(func(u): Reseau.action_ext("equiper", [u]))
+			h.add_child(m)
+		_panneau_liste.add_child(h)
+	_petit("Chaleur des vêtements : +%d °C · protection : %d" % [int(chaleur), int(protection)])
+
+
+func _mini(h: Control, t: String, f: Callable) -> Button:
+	var b := Button.new()
+	b.text = t
+	b.add_theme_font_size_override("font_size", 12)
+	b.pressed.connect(f)
+	h.add_child(b)
+	return b
 
 
 ## GDD §2.3.1 : les 7 attributs, avec le progrès vers le niveau suivant (ils montent par la pratique
@@ -1085,72 +1022,32 @@ func _section_attributs() -> void:
 		_panneau_liste.add_child(h)
 
 
-## Réputation : une ligne par faction (noms provisoires, en attendant le lore), puis la foi.
+## Réputation : une ligne par faction (noms provisoires, en attendant le lore), et le karma.
 func _ligne_reputation() -> void:
 	var R: Dictionary = Donnees.regles
-	_ligne("Réputation au village : %s (%d)" % [Donnees.titre_seuil(R.reputation.titres, etat.reputation), int(etat.reputation)], [])
+	_titre("Réputation")
+	_petit("Village : %s (%d) · karma : %s (%d)" % [Donnees.titre_seuil(R.reputation.titres, etat.reputation), int(etat.reputation), Donnees.titre_seuil(R.karma.titres, etat.karma), int(etat.karma)])
+	var autres := []
 	for f in Donnees.factions.factions:
-		if f == Factions.VILLAGE:
-			continue
-		var v := float(etat.reputations.get(f, Donnees.factions.factions[f].get("depart", 0)))
-		var l := _ligne("   %s : %s (%d)" % [Donnees.factions.factions[f].nom, Donnees.titre_seuil(Donnees.factions.titres, v), int(v)], [])
-		l.modulate = Color(1, 1, 1, 0.75)
+		if f != Factions.VILLAGE:
+			var v := float(etat.reputations.get(f, Donnees.factions.factions[f].get("depart", 0)))
+			autres.append("%s : %s (%d)" % [Donnees.factions.factions[f].nom, Donnees.titre_seuil(Donnees.factions.titres, v), int(v)])
+	_petit(" · ".join(autres), Color(1, 1, 1, 0.65))
+
+
+func _section_foi() -> void:
+	_titre("Foi")
 	var voie: String = str(etat.foi.get("voie", ""))
-	_ligne("Foi : %s" % ("aucune voie suivie (l'autel est au bord du village)" if voie == "" else "%s, ferveur %d" % [
-		Donnees.foi.divinites.get(voie, {}).get("nom", voie), int(etat.foi.get("ferveur", 0))]), [])
+	_petit("Aucune voie suivie (l'autel est au bord de la ville)." if voie == "" else "%s, ferveur %d" % [Donnees.foi.divinites.get(voie, {}).get("nom", voie), int(etat.foi.get("ferveur", 0))])
 	var dev: Dictionary = etat.foi.get("devotion", {})
 	if not dev.is_empty():
 		var morceaux := []
 		for d in dev:
 			morceaux.append("%s : %s" % [Donnees.foi.divinites.get(d, {}).get("court", d), dev[d]])
-		var l := _ligne("   Dévotion — " + " · ".join(morceaux), [])
-		l.modulate = Color(1, 1, 1, 0.75)
+		_petit("Dévotion — " + " · ".join(morceaux), Color(1, 1, 1, 0.65))
 	for b in etat.benedictions:
 		var def: Dictionary = Donnees.foi.benedictions.get(b, {})
-		var l := _ligne("   ✦ %s : %s (encore %d min)" % [def.get("nom", b), def.get("effet", ""), ceili(float(etat.benedictions[b]) / 60.0)], [])
-		l.modulate = Color("f0e0a0")
-
-
-func _remplir_talents() -> void:
-	var R: Dictionary = Donnees.regles
-	_titre("Talents — %d point%s à dépenser" % [etat.points, "s" if etat.points > 1 else ""])
-	_ligne("Primaire 3 points · secondaire 2 · tertiaire 1 · Éducation 2. Sans le talent, on progresse jusqu'à Apprenti (9). Un point de plus toutes les %d minutes de jeu." % int(R.talents.minutes_par_point), [])
-	var onglets := HBoxContainer.new()
-	for b in NOMS_BRANCHES:
-		var bt := Button.new()
-		bt.text = NOMS_BRANCHES[b]
-		bt.toggle_mode = true
-		bt.button_pressed = b == _branche
-		bt.pressed.connect(func():
-			_branche = b
-			_remplir())
-		onglets.add_child(bt)
-	_panneau_liste.add_child(onglets)
-	for id in Donnees.talents:
-		var t: Dictionary = Donnees.talents[id]
-		if t.branche != _branche:
-			continue
-		var niveau := float(etat.niveaux.get(id, 0.0))
-		var acquis: bool = id in etat.talents
-		var marge := "      " if t.type in ["secondaire", "tertiaire"] else ("   ✦ " if t.type == "synergie" else "")
-		var texte := "%s%s (%s, %d pt)" % [marge, t.nom, t.type, int(t.cout)]
-		if acquis or niveau > 0.0:
-			texte += " — %s %d" % [Progression.titre(niveau), int(niveau)]
-		var boutons := []
-		if acquis:
-			texte += "  ✔"
-		else:
-			var refus := Progression.refus_deblocage(etat.talents, etat.points, id, etat.attributs)
-			if refus == "":
-				boutons.append(["Débloquer", func(): Reseau.action_ext("debloquer", [id])])
-			else:
-				texte += "\n" + marge + "      [%s]" % refus
-		var l := _ligne(texte, boutons)
-		l.tooltip_text = t.definition
-		if acquis:
-			l.modulate = Color("c8f0b0")
-		elif boutons.is_empty():
-			l.modulate = Color(1, 1, 1, 0.55)
+		_petit("✦ %s : %s (encore %d min)" % [def.get("nom", b), def.get("effet", ""), ceili(float(etat.benedictions[b]) / 60.0)], Color("f0e0a0"))
 
 
 func _remplir_commerce() -> void:
@@ -1222,6 +1119,9 @@ func _remplir_mj() -> void:
 			["Bourse 500", "bourse moi 500"], ["Points +10", "points moi 10"]]])
 		groupes.append(["Me donner (test)", [["Bois ×50", "donner moi bois 50"], ["Pierre ×30", "donner moi pierre 30"], ["Hache (belle)", "donner moi hache de pierre 1 belle"],
 			["Seau", "donner moi seau"], ["Graines", "donner moi graines de seigle 6"], ["Toile ×10", "donner moi toile 10"], ["Lit", "donner moi lit de paille"]]])
+	_ligne("Vue extérieure ou par les yeux (touche V, molette pour s'éloigner)", [["Changer de vue", func():
+		fermer_panneau()
+		demande_vue.emit()]])
 	for g in groupes:
 		_titre(g[0])
 		var h := HFlowContainer.new()
