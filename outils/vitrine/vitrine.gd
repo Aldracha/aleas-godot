@@ -273,6 +273,23 @@ func volumes() -> void:
 	cam.look_at(Vector3(0, 0.62, 0))
 
 
+## Le modèle 3D installé (modeles.pck, ou ALEAS_MODELES=…) dans les poses du jeu : --jeu squelette
+func squelette() -> void:
+	attente = 1.2
+	Personnage.externe = true
+	var P := Personnage
+	var l := [[P.ETAT_REPOS, "", "m"], [P.ETAT_MARCHE, "", "f"], [P.ETAT_COURSE, "", "m"], [P.ETAT_ASSIS, "", "f"], [P.ETAT_AGENOUILLE, "", "m"], [P.ETAT_ALLONGE, "", "f"],
+		[Gestes.BASE + 2, "Item_Out_HachePierre", "m"], [Gestes.BASE + 5, "", "f"], [Gestes.BASE + 9, "", "m"], [P.ETAT_BRAS_CROISES, "", "f"], [P.ETAT_SALUE, "", "m"], [P.ETAT_INCLINE, "", "f"]]
+	for k in l.size():
+		_compo({"sexe": l[k][2]}, {"teintes": [k % 9, 0], "tenue": {"tete": "Item_Vet_Chaperon" if k == 0 else ""}}, "", Vector3((k % 6 - 2.5) * 1.5, 0.0, 0.5 - 2.6 * (k / 6)), 2.6 if k == 0 else 0.5)
+		var p := get_children().filter(func(x): return x is Personnage)[-1] as Personnage
+		p.etat = l[k][0]
+		p.tenir(l[k][1])
+	cam.fov = 28
+	cam.position = Vector3(0, 4.2, 12.4)
+	cam.look_at(Vector3(0, 0.9, -0.8))
+
+
 func gros_plan() -> void:
 	volumes()
 	cam.fov = 13

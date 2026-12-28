@@ -73,6 +73,8 @@ var _corps_modele := ""       # « m », « f », ou "" pour les pavés
 var _ecart_jambes := 2.0
 var _capuche: MeshInstance3D
 var _veste: MeshInstance3D
+static var externe := true        # modèle 3D acheté (ModelesPrives), s'il est installé
+var _sq: CorpsSquelette
 var _sac: Node3D              # besace, sac ou hotte, sur le dos (apparence composée)
 
 
@@ -188,6 +190,34 @@ func _proportions() -> void:
 		_sac = Accessoires.instance(dos)
 		_sac.position = Vector3(0, 0, -2.0 * lz) * PX
 		corps.add_child(_sac)
+	_poser_squelette(a)
+
+
+## Modèle 3D acheté, s'il est installé (modeles.pck) : il remplace les volumes du jeu, pas les animations ni les outils.
+func _poser_squelette(a: Dictionary) -> void:
+	var sexe: String = a.get("sexe", "m")
+	var voulu := externe and ModelesPrives.a_des_personnages()
+	if _sq and (not voulu or _sq.sexe != sexe):
+		_sq.queue_free()
+		_sq = null
+	if voulu and _sq == null:
+		_sq = CorpsSquelette.creer(sexe)
+		if _sq:
+			add_child(_sq)
+			_sq.montrer_tete(tete.visible)
+	for p in _pieces:
+		(p[0] as Node3D).visible = _sq == null and ((p[0] as Node3D).visible or not p[0] in [_capuche, _veste])
+	if _sq == null:
+		return
+	_cou.visible = false
+	_jupe.visible = false
+	var t: Dictionary = a.get("tenue", {})
+	_sq.piece("cape", str(t.get("tete", "")) != "" or str(t.get("torse", "")) == "Item_Vet_TuniqueVeilleur")
+	_sq.piece("sacoche", str(t.get("dos", "")) != "" or str(t.get("ceinture", "")) != "")
+	_sq.piece("dague", false)
+	_sq.piece("fiole", false)
+	var teintes: Array = Donnees.apparence.teintures
+	_sq.teindre(Color(str(teintes[int(a.get("teintes", [0, 0])[0]) % teintes.size()].c)).lerp(Color.WHITE, 0.35))
 
 
 ## Corps modelé : mêmes nœuds, mêmes textures, d'autres volumes.
@@ -219,6 +249,8 @@ func _modeler(sexe: String) -> void:
 ## Première personne : ni tête ni cou devant les yeux.
 func montrer_tete(oui: bool) -> void:
 	tete.visible = oui
+	if _sq:
+		_sq.montrer_tete(oui)
 	if _cou:
 		_cou.layers = 1 if oui else 0
 
@@ -557,6 +589,20 @@ func _appliquer_pose() -> void:
 	tibia_d.rotation = _pose[Poses.GD]
 	jambe_g.rotation = _pose[Poses.JG]
 	tibia_g.rotation = _pose[Poses.GG]
+	if _sq:
+		if _jupe:
+			_jupe.visible = false
+		if not _loin or Engine.get_process_frames() % 3 == get_instance_id() % 3:
+			_sq.appliquer(_pose, h)
+		# ce qu'on tient suit la main du modèle : on déplace les avant-bras (invisibles) du squelette du jeu
+		for x in [[avant_bras_d, "d"], [avant_bras_g, "g"]]:
+			var n: Node3D = x[0]
+			var tient: bool = n.get_child_count() > 3
+			if tient:
+				var m := _sq.main_(x[1])
+				m.origin -= m.basis * Vector3(0, -5, 0) * PX
+				n.transform = (corps.transform * (n.get_parent() as Node3D).transform).affine_inverse() * m
+		_sq.serrer(objet_tenu != "" or Gestes.est_geste(etat))
 
 
 ## Position des yeux dans le repère du personnage (vue à la première personne) : ils suivent la posture.

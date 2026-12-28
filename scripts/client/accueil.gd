@@ -30,6 +30,10 @@ func _ready() -> void:
 	if args.has("robot"):
 		_lancer_robot(args.get("adresse", "ws://127.0.0.1:%d" % Reseau.PORT), args.get("nom", "Robot"))
 		return
+	if args.has("preparer-modeles"):   # Preparer-modeles.bat : fabrique modeles.pck à partir des packs achetés
+		ModelesPrives.preparer(str(args["preparer-modeles"]), str(args.get("sortie", "")))
+		get_tree().quit()
+		return
 	_lire_reglages()
 	_construire_interface()
 	if args.has("skin"):
@@ -226,12 +230,28 @@ func _construire_interface() -> void:
 	_apercu = ApercuPerso.new(Vector2i(250, 372))
 	_apercu.toiser()
 	vue.add_child(_apercu)
-	var volume := CheckButton.new()
-	volume.text = "Corps en volume"
-	volume.tooltip_text = "Essai : décoche pour revoir les personnages en blocs. Change l'aspect de tout le monde, sur ton écran seulement."
-	volume.button_pressed = Personnage.modele
-	volume.toggled.connect(_changer_volume)
-	vue.add_child(volume)
+	var ligne_corps := HBoxContainer.new()
+	var et := Label.new()
+	et.text = "Corps"
+	et.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ligne_corps.add_child(et)
+	var choix := OptionButton.new()
+	choix.name = "ChoixCorps"
+	for x in CORPS:
+		if x[1] != "3d" or ModelesPrives.a_des_personnages():
+			choix.add_item(x[0])
+			choix.set_item_metadata(-1, x[1])
+			if x[1] == _corps_actuel():
+				choix.select(choix.item_count - 1)
+	choix.tooltip_text = "Change l'aspect de tout le monde, sur ton écran seulement."
+	choix.item_selected.connect(func(k): _changer_corps(choix.get_item_metadata(k)))
+	ligne_corps.add_child(choix)
+	vue.add_child(ligne_corps)
+	if ModelesPrives.a_des_personnages():
+		var note := _etiquette("Avec le modèle 3D, seuls le corps, la taille et la couleur des habits comptent pour l'instant.")
+		note.add_theme_font_size_override("font_size", 12)
+		note.custom_minimum_size.x = 240
+		vue.add_child(note)
 	_maj_apercu()
 
 	_age = SpinBox.new()
@@ -406,7 +426,8 @@ func _maj_apercu() -> void:
 		_apercu.montrer(Personnage.creer(_editeur.code(), ""))
 
 
-## Corps en volume ou en blocs : le choix est gardé sur ce PC.
+## Corps des personnages : modèle 3D acheté (s'il est installé), modelé, ou en blocs. Le choix est gardé sur ce PC.
+const CORPS := [["Modèle 3D", "3d"], ["Modelé", "volume"], ["En blocs", "blocs"]]
 const REGLAGES := "user://reglages.cfg"
 
 
@@ -414,13 +435,20 @@ func _lire_reglages() -> void:
 	var c := ConfigFile.new()
 	if c.load(REGLAGES) == OK:
 		Personnage.modele = bool(c.get_value("affichage", "volume", true))
+		Personnage.externe = bool(c.get_value("affichage", "modele_3d", true))
 
 
-func _changer_volume(oui: bool) -> void:
-	Personnage.modele = oui
+static func _corps_actuel() -> String:
+	return "3d" if Personnage.externe and ModelesPrives.a_des_personnages() else ("volume" if Personnage.modele else "blocs")
+
+
+func _changer_corps(quoi: String) -> void:
+	Personnage.externe = quoi == "3d"
+	Personnage.modele = quoi != "blocs"
 	var c := ConfigFile.new()
 	c.load(REGLAGES)
-	c.set_value("affichage", "volume", oui)
+	c.set_value("affichage", "volume", Personnage.modele)
+	c.set_value("affichage", "modele_3d", Personnage.externe)
 	c.save(REGLAGES)
 	_apercu.toiser()
 	_apercu.montrer(Personnage.creer(_editeur.code(), ""))
