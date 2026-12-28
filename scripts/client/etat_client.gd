@@ -60,6 +60,8 @@ var autres := {}                  # id -> {nom, skin, tampon: [[t, x, z, angle, 
 var epuisees := {}                # id de ressource -> true
 var entamees := {}                # id -> coups restants
 var structures := {}              # id -> dict
+var cadastre := Cadastre.new()    # parcelles (lot 8)
+var prevot := false               # ce joueur tient le registre (prévôt ou MJ)
 var temps_serveur := 0.0
 var _decalage_horloge := 0.0      # temps_serveur ≈ horloge locale + décalage
 var duree_jour := 1200.0
@@ -97,6 +99,10 @@ func recevoir_bienvenue(d: Dictionary) -> void:
 		structures[int(s.id)] = s
 	Capitale.installer(batiments)
 	batiments.reconstruire(structures)
+	batiments.passant = cle
+	for p in d.get("parcelles", []):
+		cadastre.remplacer(p)
+	cadastre.obligatoire = bool(d.get("parcelle_obligatoire", false))
 	for j in d.joueurs:
 		_ajouter_autre(j)
 	climat = d.get("climat", {})
@@ -231,6 +237,7 @@ func recevoir_perso(d: Dictionary) -> void:
 	foi = d.get("foi", {})
 	benedictions = d.get("benedictions", {})
 	role = str(d.get("role", "joueur"))
+	prevot = bool(d.get("prevot", false))
 	perso_change.emit()
 
 
@@ -259,6 +266,10 @@ func recevoir_evenement(ev: Dictionary) -> void:
 		"structure_retiree":
 			structures.erase(int(ev.id))
 			batiments.retirer(int(ev.id))
+		"parcelle":
+			cadastre.remplacer(ev.p)
+		"parcelle_retiree":
+			cadastre.retirer(str(ev.id))
 		"climat":
 			climat = ev.c
 			climat_change.emit()

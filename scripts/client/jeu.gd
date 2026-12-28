@@ -34,6 +34,8 @@ var _cons_ok := false
 var _meuble_uid := -1          # mode construction pour poser un meuble (palier 2) : _construction == "meuble"
 const NOMS_POSTES := {"etabli": "l'établi", "billot": "le billot", "metier_tisser": "le métier à tisser", "atelier": "l'atelier",
 	"table_architecte": "la table d'architecte"}
+var arpenteur: Arpenteur            # tracé des parcelles ouvert (chaîne d'arpenteur)
+var parcelles: ParcellesVisuel      # bornes, panneaux et limites (touche P)
 var architecte: Architecte          # éditeur de plans ouvert (table d'architecte, ou agrandir un bâtiment)
 
 
@@ -60,6 +62,9 @@ func _ready() -> void:
 	hud.quitter.connect(_quitter)
 	hud.construire.connect(_entrer_construction)
 	hud.poser_meuble.connect(_entrer_pose_meuble)
+	hud.arpenter.connect(ouvrir_arpenteur)
+	parcelles = ParcellesVisuel.new(etat)
+	add_child(parcelles)
 	for r in monde.ressources:
 		var c := Vector2i(int(r[2]) >> 3, int(r[3]) >> 3)
 		if not _grille.has(c):
@@ -118,7 +123,7 @@ func _definir_touches() -> void:
 		"courir": [KEY_SHIFT], "interagir": [KEY_E], "sac": [KEY_TAB, KEY_I], "assis": [KEY_C], "parler": [KEY_ENTER, KEY_KP_ENTER],
 		"tourner_g": [KEY_Q], "tourner_d": [KEY_R], "perf": [KEY_F3], "menu": [KEY_ESCAPE], "perso": [KEY_K],
 		"emotes": [KEY_G], "mj": [KEY_F10], "vue": [KEY_V], "carte": [KEY_SEMICOLON, KEY_M],
-		"artisanat": [KEY_F], "batir": [KEY_B],
+		"artisanat": [KEY_F], "batir": [KEY_B], "parcelles": [KEY_P],
 	}
 	for action in touches:
 		if InputMap.has_action(action):
@@ -181,7 +186,7 @@ func _process(delta: float) -> void:
 
 func _entrees(delta: float) -> void:
 	var dir := Vector2.ZERO
-	var bloque := hud.chat_ouvert() or hud.dialogue_ouvert() or architecte != null or hud.saisie_en_cours()
+	var bloque := hud.chat_ouvert() or hud.dialogue_ouvert() or _outil_ouvert() or hud.saisie_en_cours()
 	if not bloque:
 		dir = Vector2(Input.get_axis("gauche", "droite"), Input.get_axis("reculer", "avancer"))
 		if hud.joystick and hud.joystick.direction.length() > 0.1:
@@ -267,7 +272,7 @@ func vue_imposee() -> bool:
 func _gerer_souris() -> void:
 	if _capture_auto:
 		return
-	var capturer := vue_fp and not hud.ui_ouverte() and architecte == null and not Input.is_key_pressed(KEY_ALT) \
+	var capturer := vue_fp and not hud.ui_ouverte() and not _outil_ouvert() and not Input.is_key_pressed(KEY_ALT) \
 		and get_window().has_focus()
 	var voulu := Input.MOUSE_MODE_CAPTURED if capturer else Input.MOUSE_MODE_VISIBLE
 	if Input.mouse_mode != voulu:
@@ -297,7 +302,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if hud.saisie_en_cours() and e.is_action_pressed("menu"):
 		hud.fermer_panneau()
 		return
-	if hud.chat_ouvert() or architecte != null or hud.saisie_en_cours():
+	if hud.chat_ouvert() or _outil_ouvert() or hud.saisie_en_cours():
 		return
 	if e.is_action_pressed("parler"):
 		hud.ouvrir_chat()
@@ -315,6 +320,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		hud.basculer("artisanat")
 	elif e.is_action_pressed("batir"):
 		hud.basculer("batir")
+	elif e.is_action_pressed("parcelles"):
+		hud.toast("Limites des parcelles : vert à toi, jaune à vendre, rouge à quelqu'un, gris à la ville." if parcelles.basculer() else "Limites cachées.")
 	elif e.is_action_pressed("perso"):
 		hud.basculer("perso")
 	elif e.is_action_pressed("assis"):
@@ -387,6 +394,13 @@ func _chercher_interaction() -> void:
 		var d_pnj := ici.distance_to(monde.point(qui))
 		if d_pnj < A.portee_veilleur:
 			candidats.append([d_pnj, ["parler", qui, "[E] Parler à %s" % Donnees.village.pnj[qui].nom]])
+	if not Donnees.parcelles.is_empty():
+		var d_pv := ici.distance_to(Vector2(float(Donnees.parcelles.prevot.x), float(Donnees.parcelles.prevot.z)))
+		if d_pv < A.portee_veilleur:
+			candidats.append([d_pv, ["parler", "prevot", "[E] Parler au prévôt"]])
+		var d_reg := ici.distance_to(Vector2(float(Donnees.parcelles.registre.x), float(Donnees.parcelles.registre.z)))
+		if d_reg < 2.0:
+			candidats.append([d_reg, ["cadastre", ["registre", ""], "[E] Consulter le registre des terres"]])
 	for id in Donnees.maitres.maitres:
 		var m: Dictionary = Donnees.maitres.maitres[id]
 		if m.has("pos"):
@@ -411,6 +425,10 @@ func _chercher_interaction() -> void:
 			candidats.append([d_s + 0.5, ["ouvrir_reserve", int(s.id), "[E] Ouvrir %s" % ("ta réserve" if a_moi else "la réserve de " + str(s.get("par", "?")))]])
 		elif s.type == "feu_de_camp" and d_s < 2.0:
 			candidats.append([d_s + 0.4, ["examiner", int(s.id), "[E] Le feu de camp%s" % (" (éteint)" if s.get("eteint", false) else "")]])
+		elif s.type == "abri" and s.has("fin_reelle") and d_s < 2.4:
+			candidats.append([d_s + 1.0, ["examiner", int(s.id), "[E] Abri de fortune"]])
+		elif s.type == "comptoir" and d_s < 2.4 and int(s.get("etage", 0)) == etat.etage:
+			candidats.append([d_s - 0.3, ["examiner", int(s.id), "[E] %s" % ("Ton comptoir" if s.get("proprio", "") == etat.cle else "Acheter au comptoir de " + str(s.get("par", "?")))]])
 		elif s.type in NOMS_POSTES and d_s < A.portee_station + emprise:
 			candidats.append([d_s + 0.6, ["poste", s.type, "[E] Travailler à %s" % NOMS_POSTES[s.type]]])
 		elif s.type in ["champ", "lit", "coffre", "table", "tabouret", "boite_aux_lettres"] and int(s.get("etage", 0)) == etat.etage \
@@ -443,7 +461,8 @@ func _chercher_interaction() -> void:
 			if d_c < 1.8:
 				candidats.append([d_c + 1.2, ["examiner", int(s.id), "[E] Chantier : %s (%d %%)" % [s.nom, roundi(Chantiers.avancement(s) * 100.0)]]])
 			continue
-		if s.get("proprio", "") != etat.cle and not Capitale.est_ville(s):
+		var logement: bool = not s.get("a_louer", {}).is_empty() or s.get("occupants", {}).values().any(func(o): return o.get("cle", "") == etat.cle)
+		if s.get("proprio", "") != etat.cle and not Capitale.est_ville(s) and not logement:
 			continue
 		if Vector2(s.x, s.z).distance_to(ici) > 20.0:
 			continue
@@ -453,6 +472,19 @@ func _chercher_interaction() -> void:
 				if d_porte < 1.4:
 					candidats.append([d_porte + 0.8, ["examiner", int(s.id), "[E] %s" % s.nom]])
 					break
+	# panneau d'une parcelle à vendre ; borne de la sienne (ou d'une autre, pour savoir à qui elle est)
+	if etat.etage == 0:
+		for pa_c in etat.cadastre.proches(ici, 3.0):
+			if pa_c.statut == "a_vendre":
+				var d_pa := ici.distance_to(Cadastre.panneau(pa_c))
+				if d_pa < float(Cadastre.reg("portee_panneau")):
+					candidats.append([d_pa + 0.4, ["cadastre", ["parcelle", pa_c.id], "[E] Parcelle %s : à vendre %s" % [pa_c.id, Donnees.monnaie(int(pa_c.prix))]]])
+			elif pa_c.zone != "ville":
+				for q_c in Cadastre.coins(pa_c):
+					var d_bo := ici.distance_to(q_c)
+					if d_bo < float(Cadastre.reg("portee_borne")):
+						candidats.append([d_bo + 0.8, ["cadastre", ["parcelle", pa_c.id], "[E] Borne de la parcelle %s%s" % [pa_c.id, "" if pa_c.nom == "" else " (%s)" % pa_c.nom]]])
+						break
 	for oid in _autres:
 		var sk: String = str(etat.autres[oid].get("skin", ""))
 		if sk.begins_with("bete_") or sk.begins_with("bandit"):
@@ -498,6 +530,12 @@ func _chercher_interaction() -> void:
 	if _interaction.is_empty() and monde.eau_proche(p.x, p.z, A.portee_eau - 0.3):
 		_interaction = ["boire", 0, "[E] Boire"]
 	hud.invite(_interaction[2] if not _interaction.is_empty() else "")
+	if parcelles.limites:
+		var p_ici := etat.cadastre.en(ici)
+		hud.bandeau(ParcellesVisuel.resume(p_ici, etat.cle) if not p_ici.is_empty() else {"ville": "Rues de la Capitale", "abords": "Fossé des remparts (à tous)",
+			"faubourg": "Faubourgs : terrain commun", "campagne": "Campagne : terrain commun"}[Cadastre.zone_de(ici)])
+	else:
+		hud.bandeau("")
 
 
 func _interagir() -> void:
@@ -505,6 +543,9 @@ func _interagir() -> void:
 		return
 	if _interaction[0] == "parler":
 		Reseau.action_ext("parler", [_interaction[1]])
+		return
+	if _interaction[0] == "cadastre":
+		Reseau.action_ext("cad_ouvrir", _interaction[1].duplicate())
 		return
 	if _interaction[0] == "ouvrir_reserve":
 		Reseau.action_ext("ouvrir_reserve", [_interaction[1]])
@@ -537,6 +578,19 @@ func _interagir() -> void:
 			var rp := visuel.position_ressource(_interaction[1])
 			if rp != Vector3.INF:
 				etat.angle = atan2(rp.x - etat.pos.x, rp.z - etat.pos.z)
+
+
+func _outil_ouvert() -> bool:
+	return architecte != null or arpenteur != null
+
+
+func ouvrir_arpenteur() -> void:
+	if arpenteur != null:
+		return
+	arpenteur = Arpenteur.new()
+	add_child(arpenteur)
+	arpenteur.ouvrir(etat)
+	arpenteur.ferme.connect(func(): arpenteur = null)
 
 
 ## L'éditeur de plans : vide (table d'architecte) ou sur un de ses bâtiments (agrandir, modifier).
@@ -596,7 +650,11 @@ func _maj_construction() -> void:
 		var y_m := etat.batiments.hauteur(_cons_pos.x, _cons_pos.y, etat.etage)
 		fm.position = Vector3(_cons_pos.x, monde.hauteur(_cons_pos.x, _cons_pos.y) if is_nan(y_m) else y_m, _cons_pos.y)
 		fm.rotation.y = _cons_angle
-		var r := Regles.refus_meuble(monde, etat.structures.values(), etat.pos, etat.cle, _cons_pos.x, _cons_pos.y, str(Donnees.objets[e.o].meuble), etat.etage)
+		var r := Regles.refus_meuble(monde, etat.structures.values(), etat.pos, etat.cle, _cons_pos.x, _cons_pos.y, str(Donnees.objets[e.o].meuble), etat.etage, etat.cadastre)
+		if r == "" and Donnees.objets[e.o].meuble == "comptoir":
+			var b_c := etat.batiments.dedans(_cons_pos.x, _cons_pos.y)
+			if b_c.is_empty() or Cadastre.usage(b_c, etat.etage) != "echoppe":
+				r = "Un comptoir se pose dans une échoppe (choisis cet usage au menu de la porte)."
 		if r == "" and etat.etage > 0 and is_nan(y_m):
 			r = "Il n'y a pas de plancher ici."
 		if r == "" and e.get("abime", false):
@@ -613,6 +671,9 @@ func _maj_construction() -> void:
 	_cons_pos = Vector2(etat.pos.x, etat.pos.z) + avant * (float(rec.get("emprise", 1.5)) + 2.5)
 	var f := visuel.fantome(rec.place)
 	f.position = monde.position_3d(_cons_pos.x, _cons_pos.y)
+	var y_b := etat.batiments.hauteur(_cons_pos.x, _cons_pos.y, 0)
+	if not is_nan(y_b) and not etat.batiments.dedans(_cons_pos.x, _cons_pos.y).is_empty():
+		f.position.y = y_b                 # un poste de travail dans un bâtiment
 	f.rotation.y = _cons_angle
 	# l'ordre des messages : d'abord ce qui ne dépend pas de l'endroit (talent, matériaux), puis l'emplacement
 	var raison := ""
@@ -624,7 +685,7 @@ func _maj_construction() -> void:
 				raison = "Il te manque des matériaux (%s)." % Donnees.nom_objet(o).to_lower()
 				break
 	if raison == "":
-		raison = Regles.refus_pose(monde, etat.structures.values(), func(id): return not etat.epuisees.has(id), etat.pos, _construction, _cons_pos.x, _cons_pos.y)
+		raison = Regles.refus_pose(monde, etat.structures.values(), func(id): return not etat.epuisees.has(id), etat.pos, _construction, _cons_pos.x, _cons_pos.y, etat.cadastre, etat.cle)
 	_cons_ok = raison == ""
 	visuel.fantome_valide(_cons_ok)
 	hud.invite(("[E] Construire : %s   ·   A/R : tourner   ·   Échap : annuler" % rec.nom) if _cons_ok else raison)
@@ -648,7 +709,7 @@ func _maj_pose_plan(plan: String) -> void:
 	var f := visuel.fantome_plan(plan, P)
 	f.position = Vector3(_cons_pos.x, Batiments.base_y(monde, s), _cons_pos.y)
 	f.rotation.y = Batiments.theta(s)
-	var raison := Batiments.refus_plan(monde, etat.structures.values(), func(id): return not etat.epuisees.has(id), etat.pos, P, _cons_pos.x, _cons_pos.y, _cons_r)
+	var raison := Batiments.refus_plan(monde, etat.structures.values(), func(id): return not etat.epuisees.has(id), etat.pos, P, _cons_pos.x, _cons_pos.y, _cons_r, -1, etat.cadastre, etat.cle)
 	_cons_ok = raison == ""
 	visuel.fantome_valide(_cons_ok)
 	hud.invite(("[E] Poser le chantier : %s   ·   molette : tourner   ·   Échap : annuler" % P.nom) if _cons_ok else raison)
@@ -752,6 +813,12 @@ func _commande_capture(cmd: String) -> void:
 			hud.basculer("artisanat")
 		"BATIR":
 			hud.basculer("batir")
+		"BOURSE":
+			Reseau.simulation.joueurs[etat.id].bourse = 100000
+		"LIMITES":
+			parcelles.basculer()
+		"ARPENTER":
+			ouvrir_arpenteur()
 		"MENU":
 			hud.basculer("menu")
 		"FERMER":
@@ -780,6 +847,13 @@ func _commande_capture(cmd: String) -> void:
 				_valider_construction()
 			elif cmd.begins_with("MJ:"):
 				Reseau.chat("mj", "/mj " + cmd.substr(3))
+			elif cmd.begins_with("EXT:"):
+				# action étendue : EXT:type:arg:arg (nombres entiers et true/false reconnus)
+				var pe := cmd.substr(4).split(":")
+				var ae := []
+				for v in pe.slice(1):
+					ae.append(int(v) if v.is_valid_int() else (v == "true" if v in ["true", "false"] else str(v)))
+				Reseau.action_ext(pe[0], ae)
 			elif cmd.begins_with("EMOTE:"):
 				hud.faire_emote(cmd.substr(6))
 			elif cmd == "FICHE":

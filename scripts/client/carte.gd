@@ -132,8 +132,11 @@ func _draw() -> void:
 		draw_polyline(coins, Color("2a2018"), 1.0)
 		if vue == "ville" and s.get("plan", "") in ["ville_taverne", "ville_chapelle", "ville_corps_de_garde"]:
 			_etiquette(police, vers_ecran(Vector2(s.x, s.z)) + Vector2(0, -10), str(s.nom))
+	_cadastre()
 	# lieux
 	var lieux := []
+	if vue == "ville" and not Donnees.parcelles.is_empty():
+		lieux.append(["Prévôt", Vector2(float(Donnees.parcelles.prevot.x), float(Donnees.parcelles.prevot.z))])
 	if vue == "ville":
 		lieux.append(["Porte", Vector2(float(Donnees.capitale.porte.exterieur[0]), float(Donnees.capitale.porte.exterieur[1]))])
 		for r in Capitale.rampes():
@@ -165,6 +168,22 @@ func _draw() -> void:
 	var dix := 10.0 if vue == "ville" else 100.0
 	draw_line(Vector2(20, TAILLE - 20), Vector2(20 + dix * echelle, TAILLE - 20), Color("2a2018"), 3.0)
 	draw_string(police, Vector2(20, TAILLE - 26), "%d m" % int(dix), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("2a2018"))
+
+
+## Couche « cadastre » : les parcelles à soi, à vendre, aux autres (mêmes couleurs que la touche P).
+func _cadastre() -> void:
+	for p in etat.cadastre.parcelles.values():
+		if (p.zone == "ville") != (vue == "ville"):
+			continue
+		var g := ParcellesVisuel.genre(p, etat.cle)
+		if g == "ville":
+			continue
+		var c: Color = ParcellesVisuel.COUL[g]
+		for r in p.rects:
+			var a := vers_ecran(Vector2(float(r[0]), float(r[1])))
+			var rect := Rect2(a, vers_ecran(Vector2(float(r[2]), float(r[3]))) - a)
+			draw_rect(rect, Color(c, 0.3 if g != "vente" else 0.12))
+			draw_rect(rect, c.darkened(0.15), false, 1.5)
 
 
 func _etiquette(police: Font, p: Vector2, texte: String, taille := 13) -> void:

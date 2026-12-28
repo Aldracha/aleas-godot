@@ -431,6 +431,21 @@ func _village() -> void:
 		p.rotation.y = atan2(dir.x, dir.y)
 		p.etiquette.modulate = Color("f0e0b0")
 		add_child(p)
+	# lot 8 : le prévôt, et le registre des terres sur son lutrin
+	if not Donnees.parcelles.is_empty():
+		var dp: Dictionary = Donnees.parcelles.prevot
+		var pp := Vector2(float(dp.x), float(dp.z))
+		var prevot := Personnage.creer(str(dp.skin), str(dp.nom))
+		prevot.position = monde.position_3d(pp.x, pp.y)
+		prevot.rotation.y = atan2(v.x - pp.x, v.y - pp.y)
+		prevot.etiquette.modulate = Color("f0e0b0")
+		add_child(prevot)
+		var pr := Vector2(float(Donnees.parcelles.registre.x), float(Donnees.parcelles.registre.z))
+		var lutrin := MeshInstance3D.new()
+		lutrin.mesh = Formes.mesh("lutrin_registre")
+		lutrin.position = monde.position_3d(pr.x, pr.y)
+		lutrin.rotation.y = atan2(v.x - pr.x, v.y - pr.y)
+		add_child(lutrin)
 	# palier 2 : les maîtres, et leur poste de travail en accès libre
 	for id in Donnees.maitres.maitres:
 		var m: Dictionary = Donnees.maitres.maitres[id]

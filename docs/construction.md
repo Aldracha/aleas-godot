@@ -40,7 +40,7 @@ Un ouvrier travaille de 6 h à 18 h (heures de jeu), et un jour de jeu dure 20 m
 plus vite. Tout se règle dans `reglages` : `facteur_duree` (0,7 depuis le 28/12 ; il était à 4, jugé trop long en test), les horaires, la fatigue des joueurs.
 
 ## Comment ça se passe en jeu
-1. **Tab > Plans > Poser…** : le fantôme du bâtiment apparaît, vert ou rouge. La molette tourne d'un quart de tour,
+1. **B > Plans > Poser…** (sur sa parcelle, voir `parcelles.md`) : le fantôme du bâtiment apparaît, vert ou rouge. La molette tourne d'un quart de tour,
    E pose. Refus expliqués : village, pente (1,6 m de dénivelé au plus), humidité, arbre à abattre, autre construction.
 2. **E sur le chantier** : avancement, étape en cours, matériaux qui manquent ; « Déposer des matériaux ».
 3. **Étapes** : à chaque étage les sols, puis les murs, puis l'accès à l'étage ; on passe à l'étage suivant ;
@@ -80,7 +80,7 @@ plus vite. Tout se règle dans `reglages` : `facteur_duree` (0,7 depuis le 28/12
   - il faut au moins une porte au rez-de-chaussée.
 - **Talent** : sans **Architecture**, un plan reste simple (un niveau, 6 cases au plus). Architecture demande
   Intellect 4 (GDD v0.3).
-- **Coût** : 1 toile par plan. Le plan devient un **objet** du sac. Il se pose (Tab > Plans), se donne et s'échange ;
+- **Coût** : 1 toile par plan. Le plan devient un **objet** du sac. Il se pose (B > Plans), se donne et s'échange ;
   on peut le poser plusieurs fois.
 
 ## Phase B : agrandir ou modifier un bâtiment

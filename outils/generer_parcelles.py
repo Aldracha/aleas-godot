@@ -138,8 +138,8 @@ def main():
         "_note": "Fichier généré par outils/generer_parcelles.py : modifier le script, pas ce fichier. Prix en pièces de bronze ; loyer, impôt : part du prix, par saison ; taxe_m2 : par saison et par m² de plancher, selon l'usage.",
         "reglages": REGLAGES, "usages": USAGES,
         "ville": {"publics_plans": PUBLICS_PLANS, "maison_prevot": MAISON_PREVOT},
-        "prevot": {"nom": "Maître Anselme, le prévôt", "skin": "robot_2", "x": 187.4, "z": 243.6},
-        "registre": {"x": 187.2, "z": 241.6},
+        "prevot": {"nom": "Maître Anselme, le prévôt", "skin": "robot_2", "x": 186.4, "z": 238.8},
+        "registre": {"x": 186.6, "z": 236.7},
         "reserves": [{"nom": "gué", "x": round(x, 1), "z": round(z, 1), "r": 14} for x, z in GUES] + [{"nom": "porte de la capitale", "x": PORTE[0], "z": PORTE[1], "r": 12}]
         + [{"nom": "camp de brigands", "x": c["x"], "z": c["z"], "r": c["rayon"]} for c in faune["camps"]],
         "lots": lots,

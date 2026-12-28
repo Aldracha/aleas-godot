@@ -37,6 +37,8 @@ var _panneau_liste: VBoxContainer
 var _apercu: ApercuPerso          # personnage en 3D, à gauche de la fiche (K)
 var _apercu_skin := ""
 var arbre: ArbreCreation         # artisanat en arbre (F)
+var cadastre: PanneauxCadastre   # registre, parcelles, bâtiments, comptoirs (lot 8)
+signal arpenter
 var _mode := ""                 # "sac", "batir", "perso", "menu", "commerce", "reserve"
 var _commerce: Dictionary = {}
 var _reserve_id := -1
@@ -252,6 +254,7 @@ func _panneaux(racine: Control) -> void:
 	arbre.position = Vector2(-530, -330)
 	arbre.visible = false
 	racine.add_child(arbre)
+	cadastre = PanneauxCadastre.new(self)
 
 
 ## Roue d'émotes (touche G) : un clic = une émote ; la même émote une 2e fois l'arrête (genou, allongé, bras, danse).
@@ -416,6 +419,8 @@ func afficher_evenement(ev: Dictionary) -> void:
 		"commerce":
 			_commerce = ev
 			_ouvrir("commerce")
+		"cadastre", "batiment", "comptoir", "parcelle", "parcelle_retiree", "structure":
+			cadastre.evenement(ev)
 		"reserve":
 			_reserve_id = int(ev.id)
 			_panneau.set_meta("reserve", ev)
@@ -555,6 +560,24 @@ func carte_ouverte() -> bool:
 	return carte.visible
 
 
+## Bandeau en haut de l'écran : la parcelle où l'on est (touche P).
+var _bandeau: Label
+
+func bandeau(texte: String) -> void:
+	if _bandeau == null:
+		_bandeau = Label.new()
+		_bandeau.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		_bandeau.position = Vector2(-400, 16)
+		_bandeau.size = Vector2(800, 30)
+		_bandeau.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_bandeau.add_theme_font_size_override("font_size", 17)
+		_bandeau.add_theme_constant_override("outline_size", 6)
+		_bandeau.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
+		_panneau.get_parent().add_child(_bandeau)
+		_panneau.get_parent().move_child(_bandeau, 0)
+	_bandeau.text = texte
+
+
 func panneau_ouvert() -> bool:
 	return _panneau.visible or arbre.visible
 
@@ -616,6 +639,8 @@ func _remplir() -> void:
 			_remplir_batir()
 		"menu":
 			_remplir_menu()
+		"registre", "miennes", "prevot", "parcelle", "batiment", "comptoir":
+			cadastre.remplir(_mode)
 		"perso":
 			_remplir_perso()
 		"commerce":
@@ -674,6 +699,8 @@ func _remplir_sac() -> void:
 			boutons.append(["Consommer", func(): Reseau.action("manger", idx)])
 		if o == "Item_Parchemin":
 			boutons.append(["Écrire…", func(): _ouvrir("ecrire")])
+		if o == "Item_Registre_Prevot":
+			boutons.append(["Consulter", func(): Reseau.action_ext("cad_ouvrir", ["prevot", ""])])
 		if def.has("carte"):
 			boutons.append(["Ouvrir", func():
 				fermer_panneau()
@@ -730,7 +757,7 @@ func _remplir_menu() -> void:
 	for t in TOUCHES:
 		_ligne("%s (%s)" % [str(t[1]).capitalize().left(1) + str(t[1]).substr(1), t[0]], [["Ouvrir", func(): basculer(t[2])]])
 	_titre("Commandes")
-	for l in ["ZQSD : marcher · Maj : courir · C : s'asseoir ou se relever", "E : agir sur ce qu'on regarde · G : émotes · M : cartes",
+	for l in ["ZQSD : marcher · Maj : courir · C : s'asseoir ou se relever", "E : agir sur ce qu'on regarde · G : émotes · M : cartes · P : limites des parcelles",
 			"Entrée : parler (/ch chuchoter, /c crier, /me action, /hj hors jeu)", "Alt (maintenu) : libérer la souris · F3 : performances"]:
 		_ligne(l, [])
 	_titre("")
@@ -744,6 +771,10 @@ func _ligne_exemplaire(e: Dictionary, proche := -1) -> void:
 	var boutons := []
 	if def.has("emplacement"):
 		boutons.append(["Équiper", func(): Reseau.action_ext("equiper", [uid])])
+	if e.o == "Item_Out_Chaine":
+		boutons.append(["Arpenter…", func():
+			fermer_panneau()
+			arpenter.emit()])
 	if e.has("lettre"):
 		boutons.append(["Lire", func():
 			fermer_panneau()

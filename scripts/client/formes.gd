@@ -179,6 +179,41 @@ static func mesh(type: String) -> Mesh:
 		"borne":
 			_prim(st, _boite(Vector3(0.18, 0.9, 0.18)), Transform3D(Basis(), Vector3(0, 0.45, 0)), Color("8a7a5a"))
 			_prim(st, _boite(Vector3(0.24, 0.1, 0.24)), Transform3D(Basis(), Vector3(0, 0.92, 0)), Color("c8b880"))
+		"borne_pierre":
+			_prim(st, _boite(Vector3(0.26, 0.55, 0.26)), Transform3D(Basis(), Vector3(0, 0.2, 0)), Color("a8a49a"))
+			_prim(st, _boite(Vector3(0.2, 0.1, 0.2)), Transform3D(Basis(), Vector3(0, 0.5, 0)), Color("c4c0b4"))
+			_prim(st, _boite(Vector3(0.27, 0.07, 0.27)), Transform3D(Basis(), Vector3(0, 0.36, 0)), Color("a04a34"))
+		"panneau_vente":
+			_prim(st, _cyl(0.05, 0.07, 1.7, 5), Transform3D(Basis(), Vector3(0, 0.8, -0.03)), Color("5a4331"))
+			_prim(st, _boite(Vector3(1.05, 0.72, 0.05)), Transform3D(Basis(), Vector3(0, 1.24, 0.015)), Color("d8c49a"))
+			for y in [0.88, 1.6]:
+				_prim(st, _boite(Vector3(1.13, 0.05, 0.08)), Transform3D(Basis(), Vector3(0, y, 0.015)), Color("6e4b2e"))
+		"enseigne":
+			_prim(st, _boite(Vector3(1.35, 0.05, 0.05)), Transform3D(Basis(), Vector3(0, 0.36, 0)), Color("3a3a3e"))
+			for x in [-0.4, 0.4]:
+				_prim(st, _boite(Vector3(0.02, 0.12, 0.02)), Transform3D(Basis(), Vector3(x, 0.29, 0)), Color("3a3a3e"))
+			_prim(st, _boite(Vector3(1.05, 0.46, 0.06)), Transform3D(Basis(), Vector3(0, 0, 0)), Color("5a3a24"))
+			_prim(st, _boite(Vector3(0.97, 0.38, 0.075)), Transform3D(Basis(), Vector3(0, 0, 0)), Color("6e2f28"))
+		"lutrin_registre":
+			_prim(st, _boite(Vector3(0.55, 0.08, 0.45)), Transform3D(Basis(), Vector3(0, 0.04, 0)), Color("5a4331"))
+			_prim(st, _cyl(0.06, 0.09, 1.0, 6), Transform3D(Basis(), Vector3(0, 0.55, 0)), Color("6e4b2e"))
+			_prim(st, _boite(Vector3(0.75, 0.05, 0.55)), Transform3D(Basis(Vector3.RIGHT, 0.45), Vector3(0, 1.1, 0)), Color("7d5836"))
+			for x in [-0.17, 0.17]:
+				_prim(st, _boite(Vector3(0.33, 0.05, 0.44)), Transform3D(Basis(Vector3.RIGHT, 0.45) * Basis(Vector3.BACK, 0.08 * signf(x)), Vector3(x, 1.15, 0.01)), Color("efe6cc"))
+				for k in 5:
+					_prim(st, _boite(Vector3(0.24, 0.006, 0.012)), Transform3D(Basis(Vector3.RIGHT, 0.45), Vector3(x, 1.215 - k * 0.028, -0.10 + k * 0.058)), Color("4a3a2a"))
+			_prim(st, _boite(Vector3(0.03, 0.03, 0.62)), Transform3D(Basis(Vector3.RIGHT, 0.45), Vector3(0, 1.16, 0.05)), Color("8a2a2a"))
+			# la chaîne qui retient le registre : on ne l'emporte pas
+			for k in 6:
+				_prim(st, _boite(Vector3(0.03, 0.05, 0.015)), Transform3D(Basis(Vector3.UP, k * 1.2), Vector3(0.38, 1.0 - k * 0.13, 0.1 - k * 0.015)), Color("7a7a80"))
+		"comptoir":
+			_prim(st, _boite(Vector3(1.9, 0.9, 0.5)), Transform3D(Basis(), Vector3(0, 0.45, 0)), Color("7d5836"))
+			_prim(st, _boite(Vector3(2.0, 0.08, 0.7)), Transform3D(Basis(), Vector3(0, 0.94, 0)), Color("a07a4c"))
+			for x in [-0.63, 0.0, 0.63]:
+				_prim(st, _boite(Vector3(0.52, 0.6, 0.04)), Transform3D(Basis(), Vector3(x, 0.45, 0.26)), Color("6b4a2c"))
+			_prim(st, _boite(Vector3(0.3, 0.16, 0.22)), Transform3D(Basis(), Vector3(-0.7, 1.05, 0.0)), Color("5a4331"))
+			_prim(st, _cyl(0.1, 0.13, 0.18, 8), Transform3D(Basis(), Vector3(0.6, 1.07, 0.05)), Color("b0683c"))
+			_prim(st, _boule(0.12, 6, 4), Transform3D(Basis(), Vector3(0.25, 1.06, -0.05)), Color("c9a040"))
 		"autel":
 			_prim(st, _boite(Vector3(1.6, 0.9, 0.9)), Transform3D(Basis(), Vector3(0, 0.45, 0)), Color("9a968c"))
 			_prim(st, _boite(Vector3(1.8, 0.12, 1.05)), Transform3D(Basis(), Vector3(0, 0.95, 0)), Color("b0aca0"))
