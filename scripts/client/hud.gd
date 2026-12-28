@@ -383,6 +383,8 @@ func rafraichir_perso() -> void:
 
 func texte_charge() -> String:
 	var t := ("Charge : %s / %s kg" % [str(snappedf(etat.charge, 0.1)), str(snappedf(etat.capacite, 0.1))]).replace(".", ",")
+	if etat.facteur_vitesse <= 0.0 and etat.charge > etat.capacite:
+		return t + " — bien trop lourd : pose quelque chose pour avancer"
 	return t + ("" if etat.charge <= etat.capacite else (" — trop lourd, tu ralentis" if etat.peut_courir else " — tu ne peux plus courir"))
 
 

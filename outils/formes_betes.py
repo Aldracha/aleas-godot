@@ -33,6 +33,8 @@ FORMES = {
              dict(corps="5e544a", ventre="8d8377", tete="5a5046", pattes="a0857a", queue="a88a80", truffe="b88a80"), griffu=True, patte=0.012, oeil=0.28, croupe=1.15, poitrail=0.85),
     "raton": q(0.55, 0.33, 0.15, 0.27, [0.08, 20, 0.19, 0.15], [0.14, 0.16, 0.13], [0.08, 0.05, 0.045], ["rondes", 0.07, 0.06], ["annelee", 0.32, 0.055],
                dict(corps="7c766d", ventre="a39c90", tete="a8a196", museau="d9d3c7", pattes="4a443e", sabots="332e2a", queue="8d867b", bout="332d28", oreilles="8a847a"), masque="26211e", griffu=True, patte=0.045, croupe=1.12, bosse=0.3),
+    "herisson": q(0.24, 0.14, 0.03, 0.15, [0.025, 6, 0.09, 0.07], [0.07, 0.06, 0.05], [0.055, 0.024, 0.022], ["rondes", 0.024, 0.024], ["courte", 0.02, 0.01],
+                  dict(corps="5a4636", ventre="c9b08e", tete="b99b74", museau="c4a881", pattes="8a6f52", truffe="1d1714"), piquants=["6b5540", "e2d3b4"], griffu=True, patte=0.014, oeil=0.32, croupe=1.05, poitrail=1.0, port=4, descend=0.3),
     # ------------------------------------------------------------ créatures
     "tourbard": q(2.0, 1.4, 0.55, 1.05, [0.4, 4, 0.9, 0.6], [0.5, 0.5, 0.46], [0.3, 0.34, 0.24], ["rondes", 0.12, 0.12], ["courte", 0.5, 0.16],
                   dict(corps="3e5234", ventre="56483a", tete="35472d", museau="4a4032", pattes="33402a", sabots="241f18", raie="5c7a3e"), griffu=True, bosse=0.5, patte=0.2, pics="6f8a4a", yeux="ffb040", jarret=0.15, port=14, oeil=0.16),

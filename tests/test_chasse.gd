@@ -72,10 +72,25 @@ func pas(j: Dictionary, dir: Vector2, n: int, course := false) -> void:
 
 func _especes() -> void:
 	titre("Bestiaire")
-	for e in ["lievre", "belette", "blaireau", "rat", "raton", "cerf", "loup"]:
+	for e in ["lievre", "belette", "blaireau", "rat", "raton", "herisson", "cerf", "loup"]:
 		ok("Il y a : %s" % e, not bete(e).is_empty())
 	var sans: Array = Donnees.faune.especes.keys().filter(func(e): return not Donnees.faune.especes[e].forme.has("L"))
 	ok("Toutes les espèces ont leur forme", sans.is_empty(), str(sans))
+	# le hérisson ne se sauve pas : il se roule en boule tant qu'on est près
+	var c := clairiere()
+	var j := chasseur(c)
+	var h := bete("herisson")
+	h.pos = m.position_3d(c.x + 1.5, c.y)
+	h.bete.zone = c
+	while absf(Regles.heure(sim.temps, sim.R.duree_jour) - 23.0) > 0.5:      # la nuit
+		sim.temps += 5.0
+	h.bete.prochain = 0.0
+	var d: Dictionary = sim.faune.penser(h)
+	ok("Le hérisson se roule en boule quand on approche", h.bete.get("en_boule", false) and d.dir == Vector2.ZERO)
+	j.pos = m.position_3d(c.x + 20.0, c.y)
+	sim.temps += 5.0
+	sim.faune.penser(h)
+	ok("On s'éloigne : il se déroule", not h.bete.get("en_boule", false))
 
 
 func _arc() -> void:

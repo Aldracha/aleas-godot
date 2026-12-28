@@ -200,6 +200,10 @@ func _decider(v: Dictionary, b: Dictionary, t: float) -> Dictionary:
 			if v.has("bandit") and t > float(b.replique):
 				b.replique = t + 12.0
 				res.chat = ["crier", F.bandit.repliques[randi() % F.bandit.repliques.size()]]
+	b.erase("en_boule")
+	if E.get("boule", false) and not _proie(ici, float(E.get("fuite", 4)), true).is_empty():
+		b.en_boule = true
+		return res
 	if comp == "craintif":
 		var menace := _proie(ici, float(E.get("fuite", 12)), true)
 		if not menace.is_empty() or t < float(b.fuite_jusqua):
@@ -302,7 +306,7 @@ func _mordre(v: Dictionary, b: Dictionary, E: Dictionary, cible: Dictionary, t: 
 
 
 const ARTICLES := {"cerf": "Le cerf", "biche": "La biche", "lapin": "Le lapin", "renard": "Le renard", "sanglier": "Le sanglier",
-	"lievre": "Le lièvre", "belette": "La belette", "blaireau": "Le blaireau", "rat": "Le rat", "raton": "Le raton laveur", "loup": "Le loup", "ours": "L'ours", "tourbard": "Le Tourbard", "cendrecorne": "Le Cendrecorne", "brumeloup": "Le Brumeloup"}
+	"lievre": "Le lièvre", "belette": "La belette", "blaireau": "Le blaireau", "rat": "Le rat", "raton": "Le raton laveur", "herisson": "Le hérisson", "loup": "Le loup", "ours": "L'ours", "tourbard": "Le Tourbard", "cendrecorne": "Le Cendrecorne", "brumeloup": "Le Brumeloup"}
 
 
 static func _nom(v: Dictionary) -> String:

@@ -21,6 +21,7 @@ var hauteur := 1.0
 var _phase := 0.0
 var _amp := 0.0
 var _t := 0.0
+var _enroule := 0.0
 var _coup := 0.0
 var _broute := 0.0
 
@@ -128,6 +129,21 @@ func _quadrupede() -> void:
 			var u := (k % 5) / 4.0 - 0.5
 			var an := [-0.95, 0.0, 0.95][k / 5] as float
 			Formes._prim(st, Formes._boule(D * 0.62, 6, 4), Transform3D(Basis(Vector3.UP, k * 1.3), Vector3(sin(an) * W * 0.82, yc + cos(an) * D * 0.55, u * L * 0.86)), c_dos.lightened(0.03 * (k % 3)), 0.1)
+	if f.has("piquants"):
+		# hérisson : un manteau de piquants serrés, clairs au bout, couchés vers l'arrière
+		var fonce := Color(str(f.piquants[0]))
+		var clair := Color(str(f.piquants[1]))
+		for rang in 8:
+			for k in 9:
+				var u := lerpf(-0.46, 0.4, rang / 7.0)
+				var an := lerpf(-1.5, 1.5, (k + 0.5 * (rang % 2)) / 8.5)
+				var gonfle := sqrt(maxf(0.1, 1.0 - pow(u / 0.62, 2.0)))
+				var p0 := Vector3(sin(an) * W * gonfle, yc + cos(an) * D * gonfle, u * L)
+				var vers := Vector3(sin(an), cos(an) * 0.9, -0.55 + 0.35 * u).normalized()
+				var long := D * 0.62
+				var b := Basis(Quaternion(Vector3.UP, vers))
+				Formes._prim(st, Formes._cyl(D * 0.055, D * 0.12, long * 0.7, 4), Transform3D(b, p0 + vers * long * 0.3), fonce, 0.05)
+				Formes._prim(st, Formes._cyl(0.0, D * 0.055, long * 0.45, 4), Transform3D(b, p0 + vers * long * 0.85), clair, 0.05)
 	if f.has("pics"):
 		for k in 7:
 			Formes._prim(st, Formes._cyl(0.0, W * 0.16, D * 0.75, 4), Transform3D(Basis(Vector3.RIGHT, -0.25), Vector3(0, yc + D * (1.15 if k in [2, 3, 4] else 1.02), -L * 0.36 + k * L * 0.12)), Color(str(f.pics)), 0.0)
@@ -451,7 +467,7 @@ func _poisson() -> void:
 
 
 # ================================================================ animation
-## allure : 0 arrêt, 1 marche, 2 course, 3 nage ; `coup` : coup de tête (morsure, bec).
+## allure : 0 arrêt, 1 marche, 2 course, 3 nage, 4 en boule (hérisson) ; `coup` : coup de tête (morsure, bec).
 func animer(delta: float, allure: int, coup := false) -> void:
 	_t += delta
 	var type := str(forme.get("type", "quadrupede"))
@@ -460,6 +476,13 @@ func animer(delta: float, allure: int, coup := false) -> void:
 		corps.rotation.y = sin(_phase) * 0.12
 		queue.rotation.y = -sin(_phase - 0.8) * 0.55
 		return
+	if forme.has("piquants"):
+		_enroule = move_toward(_enroule, 1.0 if allure == 4 else 0.0, delta * 3.0)
+		corps.scale = Vector3(1.0, 1.0, 1.0).lerp(Vector3(1.12, 1.18, 0.74), _enroule)
+		cou.scale = Vector3.ONE * lerpf(1.0, 0.05, _enroule)
+		for p in pattes:
+			(p[0] as Node3D).visible = _enroule < 0.6
+		allure = 0 if allure == 4 else allure
 	var cadence := [0.0, 7.0, 13.0, 8.0][allure] as float
 	_phase += delta * cadence / sqrt(maxf(hauteur, 0.2))
 	_amp = move_toward(_amp, [0.0, 0.42, 0.8, 0.5][allure], delta * 3.0)

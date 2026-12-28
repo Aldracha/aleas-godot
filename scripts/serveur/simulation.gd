@@ -410,6 +410,8 @@ func _appliquer_entrees(j: Dictionary) -> void:
 			j.etat = "repos"
 		if j.etat == "action" and temps > maxf(float(j.get("geste_fin", 0.0)), j.derniere_action + 0.6):
 			j.etat = "repos"
+		if j.has("bete") and j.bete.get("en_boule", false):
+			j.etat = "fuite"                    # le hérisson ne fuit pas : il se roule en boule
 		if j.has("posture_suite") and temps >= float(j.posture_suite[1]):
 			var suite: String = j.posture_suite[0]
 			j.erase("posture_suite")
@@ -1334,6 +1336,8 @@ func _donner_a_joueur(j: Dictionary, cible: int, objet: String, qte: int) -> Str
 		return "Personne n'est assez près pour recevoir."
 	if objet == "" or int(j.inventaire.get(objet, 0)) < qte:
 		return "Tu n'en as pas assez."
+	if charge.refus_objets(autre, {objet: qte}) != "":
+		return "%s est déjà trop chargé pour en prendre autant." % _nom_vu_par(j, autre)
 	transferer(j.inventaire, autre.inventaire, objet, qte)
 	var cle := "%s>%s" % [j.cle, autre.cle]
 	if temps - float(_dons.get(cle, -1e9)) > 120.0:

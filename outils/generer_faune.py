@@ -75,6 +75,8 @@ ESPECES = {
             "butin": {}},
     "raton": {"nom": "Raton laveur", "comportement": "craintif", "vie": 15, "degats": 0, "vitesse": 0.75, "fuite": 9, "biome": "marais", "nuit": True,
               "butin": {"Item_Ali_ViandeCrue": 1, "Item_Res_Fourrure": 1}},
+    "herisson": {"nom": "Hérisson", "comportement": "craintif", "vie": 4, "degats": 0, "vitesse": 0.28, "fuite": 4, "biome": "prairie", "nuit": True,
+                 "butin": {}, "boule": True},
     # créatures (originales) : à baptiser et à ancrer dans le lore avec Arthy
     "tourbard": {"nom": "Tourbard", "comportement": "hostile", "vie": 120, "degats": 14, "vitesse": 0.85, "aggro": 12, "monstre": True, "biome": "marais",
                  "description": "Bête massive des tourbières, couverte de mousse, aux yeux d'ambre. Dort le jour sous la vase.",
@@ -115,7 +117,7 @@ PLAN = [  # (espèce, taille de la harde, nombre de territoires)
     ("cerf", 1, 3), ("biche", 3, 3), ("lapin", 3, 4), ("renard", 1, 3), ("sanglier", 2, 3), ("loup", 3, 2), ("ours", 1, 2),
     ("tourbard", 1, 2), ("cendrecorne", 1, 1), ("brumeloup", 2, 1),
 ]
-PETITES = [("lievre", 1, 4), ("blaireau", 1, 2), ("belette", 1, 2), ("raton", 1, 1), ("rat", 2, 2)]    # placées après les camps
+PETITES = [("lievre", 1, 4), ("blaireau", 1, 2), ("belette", 1, 2), ("raton", 1, 1), ("rat", 2, 2), ("herisson", 1, 4)]    # placées après les camps
 zones = []
 pris = []
 

@@ -732,6 +732,69 @@
     "bosse": 0.3
    }
   },
+  "herisson": {
+   "nom": "Hérisson",
+   "comportement": "craintif",
+   "vie": 4,
+   "degats": 0,
+   "vitesse": 0.28,
+   "fuite": 4,
+   "biome": "prairie",
+   "nuit": true,
+   "butin": {},
+   "boule": true,
+   "forme": {
+    "L": 0.24,
+    "H": 0.14,
+    "P": 0.03,
+    "larg": 0.15,
+    "cou": [
+     0.025,
+     6,
+     0.09,
+     0.07
+    ],
+    "tete": [
+     0.07,
+     0.06,
+     0.05
+    ],
+    "museau": [
+     0.055,
+     0.024,
+     0.022
+    ],
+    "oreilles": [
+     "rondes",
+     0.024,
+     0.024
+    ],
+    "queue": [
+     "courte",
+     0.02,
+     0.01
+    ],
+    "coul": {
+     "corps": "5a4636",
+     "ventre": "c9b08e",
+     "tete": "b99b74",
+     "museau": "c4a881",
+     "pattes": "8a6f52",
+     "truffe": "1d1714"
+    },
+    "piquants": [
+     "6b5540",
+     "e2d3b4"
+    ],
+    "griffu": true,
+    "patte": 0.014,
+    "oeil": 0.32,
+    "croupe": 1.05,
+    "poitrail": 1.0,
+    "port": 4,
+    "descend": 0.3
+   }
+  },
   "tourbard": {
    "nom": "Tourbard",
    "comportement": "hostile",
@@ -1194,6 +1257,34 @@
    "z": 354,
    "rayon": 32,
    "n": 2
+  },
+  {
+   "espece": "herisson",
+   "x": 366,
+   "z": 102,
+   "rayon": 32,
+   "n": 1
+  },
+  {
+   "espece": "herisson",
+   "x": 366,
+   "z": 414,
+   "rayon": 32,
+   "n": 1
+  },
+  {
+   "espece": "herisson",
+   "x": 474,
+   "z": 126,
+   "rayon": 32,
+   "n": 1
+  },
+  {
+   "espece": "herisson",
+   "x": 390,
+   "z": 342,
+   "rayon": 32,
+   "n": 1
   }
  ],
  "camps": [

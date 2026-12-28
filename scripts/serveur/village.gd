@@ -301,6 +301,9 @@ func acheter(j: Dictionary, objet: String, qte: int) -> String:
 	var total := prix_achat_pour(j, objet, qte)
 	if j.bourse < total:
 		return "Il te faut %s." % Donnees.monnaie(total)
+	var lourd := sim.charge.refus_objets(j, {objet: qte})
+	if lourd != "":
+		return lourd
 	j.bourse -= total
 	bourse_marchande += total
 	sim.donner_a(j.inventaire, objet, qte)

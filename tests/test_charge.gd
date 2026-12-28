@@ -74,8 +74,8 @@ func _vitesse() -> void:
 	titre("Trop chargé")
 	var a := porteur()
 	ok("Dans sa capacité : pleine vitesse", Charge.facteur_vitesse(15, 15) == 1.0)
-	ok("Au-delà : on ralentit peu à peu", Charge.facteur_vitesse(20, 15) < 1.0 and Charge.facteur_vitesse(28, 15) < Charge.facteur_vitesse(20, 15))
-	a.inventaire = {"Item_Res_Pierre": 16}
+	ok("Au-delà : on ralentit peu à peu", Charge.facteur_vitesse(20, 15) < 1.0 and Charge.facteur_vitesse(22, 15) < Charge.facteur_vitesse(18, 15))
+	a.inventaire = {"Item_Res_Pierre": 14}
 	sim.charge.maj(a)
 	ok("Très chargé : on ne court plus", not sim.charge.peut_courir(a), "%.0f / %.0f kg" % [a.charge, a.capacite])
 	var p0: Vector3 = a.pos
@@ -88,7 +88,19 @@ func _vitesse() -> void:
 			sim._appliquer_entrees(j)
 	ok("On va moins vite que quelqu'un de léger", p0.distance_to(a.pos) < p0.distance_to(libre.pos) * 0.75, "%.2f m / %.2f m" % [p0.distance_to(a.pos), p0.distance_to(libre.pos)])
 	a.inventaire = {"Item_Res_Pierre": 40}
-	ok("À trois fois sa capacité, on ne prend plus rien", sim.charge.refus_prendre(a, 5.0) != "")
+	ok("À une fois et demie sa capacité, on ne prend plus rien", sim.charge.refus_prendre(a, 5.0) != "")
+	sim.charge.maj(a)
+	var ici: Vector3 = a.pos
+	for k in 10:
+		a.credit = 6.0
+		sim._recevoir_entree(a, a.dernier_seq + 1 + a.entrees.size(), Vector2(1, 0), true)
+		sim._appliquer_entrees(a)
+	ok("Beaucoup trop lourd : on n'avance plus du tout", sim.charge.bloque(a) and ici.distance_to(a.pos) < 0.01)
+	a.bourse = 100000
+	ok("Le marchand ne vend pas ce qu'on ne peut pas porter", sim.village.acheter(a, "Item_Res_Bois", 5) != "" and a.bourse == 100000)
+	a.inventaire = {"Item_Res_Pierre": 5}
+	sim.charge.maj(a)
+	ok("On pose son fardeau : on repart", not sim.charge.bloque(a) and float(a.vitesse_charge) > 0.3)
 
 
 func _coffres() -> void:

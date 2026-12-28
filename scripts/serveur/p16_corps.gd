@@ -104,6 +104,9 @@ func depecer(j: Dictionary, id: int) -> String:
 				lame = sim.outil_en_main(j, type)
 	if lame.is_empty():
 		return "Il te faut une lame : un couteau, ou à défaut une hache."
+	var lourd := sim.charge.refus_objets(j, Donnees.faune.especes.get(str(s.espece), {}).get("butin", {}))
+	if lourd != "":
+		return lourd
 	sim.montrer_geste(j, "mains")
 	var niveau := float(j.niveaux.get("chasse", 0.0))
 	var gains := {}

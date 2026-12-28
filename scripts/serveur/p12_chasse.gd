@@ -173,6 +173,9 @@ func relever(j: Dictionary, id: int) -> String:
 	var s := _pres(j, id)
 	if s.is_empty() or not est_piege(s) or str(s.get("prise", "")) == "":
 		return "Il n'y a rien dans ce piège."
+	var lourd := sim.charge.refus_objets(j, Donnees.faune.especes[s.prise].butin)
+	if lourd != "":
+		return lourd
 	if s.proprio != j.cle:
 		sim.modifier_karma(j, float(sim.R.karma.vol))
 		sim._message(j, "Tu relèves le piège de %s. Cela pourrait se savoir." % s.par, "voix")

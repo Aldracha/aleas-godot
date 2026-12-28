@@ -458,7 +458,7 @@ func _animer_bete(delta: float) -> void:
 		ETAT_MARCHE:
 			allure = 1
 		ETAT_COURSE, ETAT_FUITE:
-			allure = 2
+			allure = 2 if etat == ETAT_COURSE or not _bete.forme.has("piquants") else 4
 		ETAT_NAGE:
 			allure = 3
 	_bete.animer(delta, allure, etat >= Gestes.BASE)

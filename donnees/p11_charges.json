@@ -1,13 +1,13 @@
 {
- "_note": "Lot 5 : poids d'inventaire et transport. Capacité = base + force + ceinture + sac (capacite_bonus des objets portés à la ceinture ou au dos). Au-delà, on ralentit ; rien n'est interdit avant 'max_fois' la capacité. Véhicules : capacite en kg ; vitesse à vide et chargé.",
+ "_note": "Lot 5 : poids d'inventaire et transport. Capacité = base + force + ceinture + sac (capacite_bonus des objets portés à la ceinture ou au dos). Au-delà, on ralentit ; à partir de 'max_fois' la capacité, on ne prend plus rien et on ne peut plus avancer : il faut poser quelque chose. Véhicules : capacite en kg ; vitesse à vide et chargé.",
  "reglages": {
   "base": 15,
   "par_point_force": 1.5,
   "outils_ceinture": 4,
-  "ralenti_a": 2.0,
-  "vitesse_mini": 0.4,
-  "course_jusqu_a": 1.4,
-  "max_fois": 3.0,
+  "ralenti_a": 1.5,
+  "vitesse_mini": 0.35,
+  "course_jusqu_a": 1.2,
+  "max_fois": 1.5,
   "endurance_surcharge": 1.5,
   "ballot_minutes": 30,
   "portee_poignees": 2.2

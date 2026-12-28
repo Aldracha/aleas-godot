@@ -113,6 +113,8 @@ static func facteur_vitesse(charge: float, cap: float) -> float:
 	var r := charge / maxf(cap, 0.1)
 	if r <= 1.0:
 		return 1.0
+	if r > float(R().max_fois) + 0.02:
+		return 0.0                      # beaucoup trop lourd : on ne bouge plus
 	return lerpf(1.0, float(R().vitesse_mini), clampf((r - 1.0) / (float(R().ralenti_a) - 1.0), 0.0, 1.0))
 
 
@@ -137,12 +139,25 @@ func peut_courir(j: Dictionary) -> bool:
 	return not j.has("tire") and sim.eau.facteur_boite(j) >= 1.0 and float(j.get("charge", 0.0)) <= float(j.get("capacite", INF)) * float(R().course_jusqu_a)
 
 
-## Peut-on encore prendre ce poids ? (trois fois sa capacité, au plus)
+## Tellement chargé qu'on ne peut plus avancer.
+func bloque(j: Dictionary) -> bool:
+	return float(j.get("charge", 0.0)) > float(j.get("capacite", INF)) * (float(R().max_fois) + 0.02)
+
+
+## Peut-on prendre tous ces objets d'un coup ? {objet: nombre}
+func refus_objets(j: Dictionary, objets: Dictionary) -> String:
+	var kg := 0.0
+	for o in objets:
+		kg += float(Donnees.objets.get(o, {}).get("poids", 0.0)) * int(objets[o])
+	return refus_prendre(j, kg)
+
+
+## Peut-on encore prendre ce poids ? (une fois et demie sa capacité, au plus)
 func refus_prendre(j: Dictionary, kg: float) -> String:
 	if j.get("pnj", false) or j.robot:
 		return ""
 	maj(j)
-	return "" if float(j.charge) + kg <= float(j.capacite) * float(R().max_fois) else "Tu ne peux rien porter de plus."
+	return "" if float(j.charge) + kg <= float(j.capacite) * float(R().max_fois) else "C'est trop lourd : pose d'abord quelque chose, ou prends une brouette."
 
 
 ## Contenance d'une réserve, d'un coffre ou d'un véhicule (kg ; 0 = sans limite).
