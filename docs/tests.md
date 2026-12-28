@@ -7,7 +7,7 @@ Dans l'éditeur Godot : ouvrir une scène `tests/test_*.tscn` puis F6. Le résul
 | Test | Ce qu'il vérifie | Vérifications |
 |---|---|---|
 | `test_fonctionnalites` | **Chaque règle du serveur, une par une** (voir ci-dessous) | 114 |
-| `test_client` | **L'interface en jouant vraiment** : touches, invites, dialogues, panneaux, chat, talents, construction avec aperçu, réserve, commerce, villageois, équipement, poste du village, autel, émotes, panneau MJ, attributs dans la fiche, prière à une divinité, plans et chantier, échelle, toit masqué, vue à la première personne, éditeur de plans (dessin, objet Plan, agrandir), arbre de création (F), personnage en 3D sur la fiche, menu, parcelles (panneau, achat, limites, usages, arpentage) | 91 |
+| `test_client` | **L'interface en jouant vraiment** : touches, invites, dialogues, panneaux, chat, talents, construction avec aperçu, réserve, commerce, villageois, équipement, poste du village, autel, émotes, panneau MJ, attributs dans la fiche, prière à une divinité, plans et chantier, échelle, toit masqué, vue à la première personne, éditeur de plans (dessin, objet Plan, agrandir), arbre de création (F), personnage en 3D sur la fiche, menu, parcelles (panneau, achat, limites, usages, arpentage), miroir et barbière | 98 |
 | `test_palier1` | Un scénario de partie complet : talents, construction, recrutement, une journée de villageois, commerce, vol, pénalités | 26 |
 | `test_relief` | Le relief calculé par le serveur colle au relief affiché | 1 |
 | `test_reseau.sh` | Serveur dédié et 8 clients WebSocket, dont un tricheur | bilans |

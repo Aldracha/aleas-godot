@@ -399,6 +399,7 @@ func _ready() -> void:
 			jeu.basculer_vue(false)
 
 	await _parcelles()
+	await _barbiere()
 
 	print("\n== Éditeur de plans : table d'architecte, agrandir")
 	var A: Dictionary = Donnees.construction.architecte
@@ -493,6 +494,38 @@ func _textes(n: Node) -> String:
 
 
 ## Lot 8 : panneau, limites (P), registre, achat, menu de la porte, arpentage.
+## Lot 4 : le miroir (/mj miroir), puis la barbière ; le personnage à l'écran suit.
+func _barbiere() -> void:
+	var j: Dictionary = sim.joueurs[etat.id]
+	hud.fermer_panneau()
+	sim.allure.miroir(j)
+	await attendre(0.3)
+	var ed: EditeurApparence = hud._panneau_liste.find_children("*", "EditeurApparence", true, false)[0] if hud._mode == "barbier" and not hud._panneau_liste.find_children("*", "EditeurApparence", true, false).is_empty() else null
+	ok("Miroir : toute l'apparence se règle", ed != null and ed._lignes.size() == EditeurApparence.TOUT.size() and hud._apercu.visible)
+	if ed == null:
+		return
+	ed._mettre("sexe", "f")
+	ed._mettre("taille", 150)
+	ed._mettre("cheveux", 5)
+	ok("L'aperçu suit chaque réglage", hud._apercu.perso.skin == ed.code() and absf(hud._apercu.perso.hauteur() - 1.5) < 0.01)
+	_bouton_dans(hud._panneau_liste, "Valider", "Gratuit").pressed.emit()
+	await attendre(0.4)
+	ok("Validé : mon personnage a changé", j.apparence.taille == 150 and jeu.moi.skin == j.skin and etat.skin == j.skin and absf(jeu.moi.hauteur() - 1.5) < 0.01, jeu.moi.skin)
+	var B: Dictionary = Donnees.apparence.barbier
+	await teleporter(Vector2(float(B.x) + 1.0, float(B.z) + 0.6))
+	ok("Invite devant la barbière", jeu._interaction.size() == 3 and str(jeu._interaction[1]) == "barbiere", str(jeu._interaction))
+	j.bourse = 40
+	Reseau.action_ext("app_ouvrir", [])
+	await attendre(0.4)
+	ed = hud._panneau_liste.find_children("*", "EditeurApparence", true, false)[0]
+	ok("Chez elle, seulement la coupe, la couleur et les sourcils", ed._lignes.size() == 4 and not ed._barbe.visible)
+	ed._mettre("cheveux", 11)
+	ok("Le prix s'affiche", _textes(hud._panneau_liste).contains("Prix : 6 bronze"))
+	_bouton_dans(hud._panneau_liste, "Valider", "Prix").pressed.emit()
+	await attendre(0.4)
+	ok("Coiffée et payée", j.apparence.cheveux == 11 and int(j.bourse) == 34 and jeu.moi.skin == j.skin)
+
+
 func _parcelles() -> void:
 	print("\n== Parcelles : panneau, registre, maison, arpentage")
 	var j: Dictionary = sim.joueurs[etat.id]
