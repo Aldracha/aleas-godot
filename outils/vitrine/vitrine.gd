@@ -164,3 +164,42 @@ func formes() -> void:
 	var rangs := ceili(liste.size() / float(par_rang))
 	cam.position = Vector3(0, 3.2 + rangs * 0.7, 7.4 + rangs * 1.3)
 	cam.look_at(Vector3(0, 0.6, -float(rangs - 1) * 1.6))
+
+
+## Les animaux : --jeu betes [--liste cerf,loup] (par défaut toutes les espèces sauvages et de ferme)
+func betes() -> void:
+	var a := OS.get_cmdline_user_args()
+	var F := {}
+	for src in [Donnees.faune.get("especes", {}), Donnees.get("elevage").get("especes", {}) if Donnees.get("elevage") != null else {}]:
+		for e in src:
+			F[e] = src[e].forme
+	var liste: Array = F.keys()
+	if a.find("--liste") >= 0:
+		liste = Array(a[a.find("--liste") + 1].split(","))
+	var allure := int(a[a.find("--allure") + 1]) if a.find("--allure") >= 0 else 0
+	var x := 0.0
+	var z := 0.0
+	var larg := 0.0
+	var rang := 0
+	for e in liste:
+		var b := Bete.creer(F[e])
+		var l := float(F[e].L)
+		var ech := 1.0 if l > 0.6 else 0.9 / l            # les petits sont agrandis pour être vus
+		b.scale = Vector3.ONE * ech
+		var place := maxf(1.7, l * ech * 1.5)
+		x += place * 0.5
+		b.position = Vector3(x, -0.3, z)
+		x += place * 0.5
+		b.rotation.y = 0.95
+		add_child(b)
+		b._t = 7.0
+		for k in 14:
+			b.animer(0.05, allure)
+		_texte("%s%s" % [e, "" if ech == 1.0 else " (x%.1f)" % ech], b.position + Vector3(0, b.hauteur * ech + 0.45, 0))
+		larg = maxf(larg, x)
+		if x > 11.0:
+			x = 0.0
+			z -= 3.4
+			rang += 1
+	cam.position = Vector3(larg * 0.5, 1.4 + rang * 3.4 + larg * 0.1, larg * 0.55 + 1.6 + rang * 2.2)
+	cam.look_at(Vector3(larg * 0.5, 0.4, z * 0.5))

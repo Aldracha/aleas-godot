@@ -268,7 +268,7 @@ func _ready() -> void:
 	var textes := _textes(hud._panneau_liste)
 	ok("La fiche montre les 7 attributs (GDD v0.3)", textes.contains("Attributs — total") and textes.contains("Force ") and textes.contains("Intellect "), textes.left(200))
 	ok("…avec une barre de progression par attribut", hud._panneau_liste.find_children("*", "ProgressBar", true, false).size() >= 7)
-	ok("Le client connaît son facteur de vitesse (Agilité)", etat.facteur_vitesse > 0.9 and etat.facteur_vitesse < 1.2, str(etat.facteur_vitesse))
+	ok("Le client connaît son facteur de vitesse (Agilité)", absf(etat.facteur_vitesse - sim.charge.vitesse(sim.joueurs[etat.id])) < 0.05 and etat.facteur_vitesse < 1.2, "%.3f (charge %.0f kg)" % [etat.facteur_vitesse, etat.charge])
 	if equiper:
 		equiper.pressed.emit()
 	await attendre(0.7)
