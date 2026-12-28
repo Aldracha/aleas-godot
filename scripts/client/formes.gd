@@ -179,6 +179,34 @@ static func mesh(type: String) -> Mesh:
 		"borne":
 			_prim(st, _boite(Vector3(0.18, 0.9, 0.18)), Transform3D(Basis(), Vector3(0, 0.45, 0)), Color("8a7a5a"))
 			_prim(st, _boite(Vector3(0.24, 0.1, 0.24)), Transform3D(Basis(), Vector3(0, 0.92, 0)), Color("c8b880"))
+		"brouette":
+			# roue devant (+Z), poignées derrière (−Z)
+			_prim(st, _cyl(0.24, 0.24, 0.07, 12), Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(0, 0.24, 0.62)), Color("6e4b2e"))
+			_prim(st, _cyl(0.06, 0.06, 0.12, 6), Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(0, 0.24, 0.62)), Color("3a3a3e"))
+			for x in [-0.27, 0.27]:
+				_prim(st, _boite(Vector3(0.06, 0.06, 1.75)), Transform3D(Basis(Vector3.RIGHT, 0.22), Vector3(x, 0.42, -0.18)), Color("8a6440"))
+				_prim(st, _boite(Vector3(0.05, 0.36, 0.05)), Transform3D(Basis(), Vector3(x, 0.18, -0.42)), Color("6e4b2e"))
+				_prim(st, _boite(Vector3(0.05, 0.32, 0.95)), Transform3D(Basis(Vector3.BACK, 0.25 * signf(x)), Vector3(x * 1.2, 0.66, 0.05)), Color("a07a4c"))
+			_prim(st, _boite(Vector3(0.6, 0.05, 0.9)), Transform3D(Basis(), Vector3(0, 0.5, 0.05)), Color("a07a4c"))
+			_prim(st, _boite(Vector3(0.68, 0.36, 0.05)), Transform3D(Basis(Vector3.RIGHT, 0.3), Vector3(0, 0.68, 0.55)), Color("956f44"))
+		"charrette":
+			# caisse sur deux grandes roues ; brancards vers +Z (on la tire)
+			for x in [-0.72, 0.72]:
+				_prim(st, _cyl(0.48, 0.48, 0.07, 14), Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(x, 0.48, -0.1)), Color("6e4b2e"))
+				_prim(st, _cyl(0.4, 0.4, 0.075, 14), Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(x, 0.48, -0.1)), Color("a8845a"))
+				for k in 4:
+					_prim(st, _boite(Vector3(0.08, 0.86, 0.05)), Transform3D(Basis(Vector3.RIGHT, k * PI / 4.0), Vector3(x, 0.48, -0.1)), Color("6e4b2e"))
+				_prim(st, _boite(Vector3(0.05, 0.42, 1.7)), Transform3D(Basis(), Vector3(x * 0.82, 0.86, -0.1)), Color("a07a4c"))
+				_prim(st, _boite(Vector3(0.06, 0.06, 1.5)), Transform3D(Basis(Vector3.RIGHT, -0.12), Vector3(x * 0.5, 0.78, 1.4)), Color("8a6440"))
+			_prim(st, _boite(Vector3(1.15, 0.06, 1.7)), Transform3D(Basis(), Vector3(0, 0.66, -0.1)), Color("956f44"))
+			for z in [-0.95, 0.75]:
+				_prim(st, _boite(Vector3(1.18, 0.36, 0.05)), Transform3D(Basis(), Vector3(0, 0.84, z)), Color("8f6a40"))
+			_prim(st, _cyl(0.05, 0.05, 1.5, 6), Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(0, 0.48, -0.1)), Color("3a3a3e"))
+			_prim(st, _boite(Vector3(0.8, 0.05, 0.05)), Transform3D(Basis(), Vector3(0, 0.88, 2.1)), Color("8a6440"))
+		"ballot":
+			_prim(st, _boule(0.3, 7, 4), Transform3D(Basis().scaled(Vector3(1.1, 0.75, 1.0)), Vector3(0, 0.2, 0)), Color("b09a72"), 0.12)
+			_prim(st, _boule(0.09, 5, 3), Transform3D(Basis(), Vector3(0, 0.45, 0)), Color("8a744e"), 0.1)
+			_prim(st, _cyl(0.07, 0.07, 0.04, 7), Transform3D(Basis(), Vector3(0, 0.39, 0)), Color("6b4f30"))
 		"borne_pierre":
 			_prim(st, _boite(Vector3(0.26, 0.55, 0.26)), Transform3D(Basis(), Vector3(0, 0.2, 0)), Color("a8a49a"))
 			_prim(st, _boite(Vector3(0.2, 0.1, 0.2)), Transform3D(Basis(), Vector3(0, 0.5, 0)), Color("c4c0b4"))

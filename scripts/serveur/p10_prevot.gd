@@ -123,7 +123,7 @@ func batiment_ville(p: Dictionary) -> Dictionary:
 
 
 func structures_sur(p: Dictionary) -> Array:
-	return sim.structures.values().filter(func(s): return cad.en(Vector2(float(s.x), float(s.z))).get("id", "") == p.id)
+	return sim.structures.values().filter(func(s): return not Charge.est_vehicule(s) and s.type != "ballot" and cad.en(Vector2(float(s.x), float(s.z))).get("id", "") == p.id)
 
 
 func impot(p: Dictionary) -> int:
@@ -426,7 +426,7 @@ func droits_acquis() -> void:
 	var n := 0
 	for s in sim.structures.values():
 		var cle: String = s.get("proprio", "")
-		if cle in ["", Cadastre.VILLE] or Capitale.est_ville(s) or s.type in ["feu_de_camp", "abri"] or s.has("ex") or cle.begins_with("robot"):
+		if cle in ["", Cadastre.VILLE] or Capitale.est_ville(s) or s.type in ["feu_de_camp", "abri", "ballot"] or Charge.est_vehicule(s) or s.has("ex") or cle.begins_with("robot"):
 			continue
 		var e := Cadastre.emprise(s)
 		if _couvert(cle, e):

@@ -28,6 +28,7 @@ func verifier(nom: String, ok: bool, detail := "") -> void:
 func _ready() -> void:
 	add_child(res)
 	sim = Simulation.new(res, "")
+	sim.prevot.cad.obligatoire = false        # on bâtit où l'on veut (les parcelles : test_parcelles)
 	add_child(sim)
 	sim.set_process(false)
 	var m: Monde = Donnees.monde

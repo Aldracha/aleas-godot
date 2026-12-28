@@ -35,6 +35,7 @@ var chantiers: Chantiers      # construction phase A : chantiers, ouvriers, éta
 var gardes: Gardes            # capitale : gardes de la porte, du chemin de ronde et des rues
 var faune: Faune              # animaux, créatures, bandits
 var courrier: Courrier        # lettres et boîtes aux lettres
+var charge: Charge            # poids d'inventaire, ballots, brouettes et charrettes (lot 5)
 var prevot: Prevot            # parcelles, ventes, impôts, registre, usages des bâtiments (lot 8)
 var batiments := Batiments.new()   # murs et planchers bâtis (collisions, hauteurs, étages)
 var calendrier_debut := 0.0   # palier 5 : date réelle (unix) de la création du monde = printemps de l'an 1
@@ -90,6 +91,7 @@ func _init(p_reseau: Node, p_chemin_sauvegarde := "") -> void:
 	gardes = Gardes.new(self)
 	faune = Faune.new(self)
 	courrier = Courrier.new(self)
+	charge = Charge.new(self)
 	prevot = Prevot.new(self)
 	_charger()
 	# capitale : enceinte (murs, chemin de ronde, porte) et bâtiments de la ville (jamais sauvegardés)
@@ -141,6 +143,7 @@ func tick() -> void:
 		_feux()
 		courrier.chaque_seconde()
 		prevot.chaque_seconde()
+		charge.chaque_seconde()
 		_climat_seconde()
 	if _tick % int(R.tick_serveur / R.instantanes_par_seconde) == 0:
 		_envoyer_instantanes()
@@ -274,6 +277,8 @@ func ajouter_joueur(id: int, pseudo: String, skin: String, robot := false, compt
 
 
 func retirer_joueur(id: int) -> void:
+	if joueurs.has(id) and joueurs[id].has("tire"):
+		charge.lacher_vehicule(joueurs[id])
 	if not joueurs.has(id) or joueurs[id].get("pnj", false):
 		return
 	var j: Dictionary = joueurs[id]
@@ -365,11 +370,11 @@ func _appliquer_entrees(j: Dictionary) -> void:
 		var e: Array = j.entrees.pop_front()
 		j.credit -= 1.0
 		var dir: Vector2 = e[1]
-		var course: bool = e[2] and j.jauges.endurance > 0.0
+		var course: bool = e[2] and j.jauges.endurance > 0.0 and charge.peut_courir(j)
 		var avant: Vector3 = j.pos
 		var avant2 := Vector2(j.pos.x, j.pos.z)
 		batiments.passant = "*" if j.get("pnj", false) or j.robot else str(j.cle)
-		j.pos = Regles.deplacer(monde, R, j.pos, dir, course, float(j.vitesse_x) if j.has("vitesse_x") else Attributs.facteur(j, "agilite_vitesse", "agilite"),
+		j.pos = Regles.deplacer(monde, R, j.pos, dir, course, float(j.vitesse_x) if j.has("vitesse_x") else charge.vitesse(j),
 			batiments, int(j.get("etage", 0)))
 		j.etage = batiments.etage_apres(avant2, Vector2(j.pos.x, j.pos.z), int(j.get("etage", 0)))
 		j.dernier_seq = e[0]
@@ -613,6 +618,10 @@ func _recolter(j: Dictionary, cible: int) -> bool:
 	if r.repousse_a >= 0.0:
 		_refus(j, "Il ne reste plus rien ici.")
 		return false
+	var refus_kg := charge.refus_prendre(j, 1.0)
+	if refus_kg != "":
+		_refus(j, refus_kg + " Pose quelque chose (Tab, « Poser »).")
+		return false
 	if Vector2(j.pos.x, j.pos.z).distance_to(Vector2(r.x, r.z)) > A.portee_recolte + 0.8:
 		_refus(j, "C'est trop loin.")
 		return false
@@ -750,6 +759,8 @@ func _construire(j: Dictionary, id_recette: String, x: float, z: float, angle: f
 		s.contenu = {}
 	if rec.place == "champ":
 		agriculture.preparer(s)
+	if Charge.est_vehicule(s):
+		s.contenu = {}
 	pratiquer(j, "construire")
 	structures[prochaine_structure] = s
 	prochaine_structure += 1
@@ -823,6 +834,8 @@ func _agir_structure(j: Dictionary, type: String, s: Dictionary) -> String:
 				feu_dialogue(j, s)
 			elif s.type == "comptoir":
 				prevot.logis.ouvrir_comptoir(j, s)
+			elif Charge.est_vehicule(s):
+				charge.dialogue(j, s)
 			elif s.type == "abri":
 				var reste := (float(s.get("fin_reelle", 0.0)) - unix_now()) / 3600.0
 				_dialogue(j, "Abri de fortune", ["L'abri de %s.%s" % [s.get("par", "?"), " Sans entretien, il tiendra encore %d h (réelles)." % ceili(reste) if s.has("fin_reelle") else ""]],
@@ -1077,9 +1090,9 @@ func _action_ext(j: Dictionary, type: String, a: Array) -> void:
 			if a.is_empty() or typeof(a[0]) != TYPE_INT:
 				return
 			var s: Dictionary = structures.get(a[0], {})
-			if s.is_empty() or not s.type in ["reserve", "coffre", "chantier", "batiment"]:
+			if s.is_empty() or not (s.type in ["reserve", "coffre", "chantier", "batiment", "ballot"] or Charge.est_vehicule(s)):
 				erreur = "Ce n'est pas une réserve."
-			elif s.type == "coffre" and s.get("proprio", "") != j.cle:
+			elif s.type == "coffre" and s.get("proprio", "") != j.cle and not Cadastre.droit(prevot.cad.en(Vector2(float(s.x), float(s.z))), j.cle, "coffres"):
 				erreur = "Le coffre est fermé à clé."
 			elif s.type == "batiment" and (s.get("proprio", "") != j.cle or type == "deposer"):
 				erreur = "Le bâtiment est fini : seul son propriétaire reprend ce qui reste."
@@ -1087,11 +1100,19 @@ func _action_ext(j: Dictionary, type: String, a: Array) -> void:
 					else Vector2(j.pos.x, j.pos.z).distance_to(Vector2(s.x, s.z)) > A.portee_station + 0.5):
 				erreur = "La réserve est trop loin."
 			elif type == "ouvrir_reserve":
-				reseau.vers(j.id, "s_evenement", [{"t": "reserve", "id": s.id, "contenu": s.contenu, "proprio": s.par, "a_moi": s.proprio == j.cle}])
+				reseau.vers(j.id, "s_evenement", [{"t": "reserve", "id": s.id, "contenu": s.contenu, "proprio": s.par, "a_moi": s.proprio == j.cle or s.proprio == "", "max": charge.contenance(s)}])
 			else:
 				if not _args(a, [TYPE_INT, TYPE_INT, TYPE_INT]):
 					return
 				erreur = _transferer_reserve(j, s, type == "deposer", _objet_par_index(a[1]), clampi(a[2], 1, 999))
+		"lacher":
+			if not _args(a, [TYPE_STRING, TYPE_INT, TYPE_INT]):
+				return
+			erreur = charge.lacher(j, a[0], a[1], clampi(a[2], 1, 9999))
+		"vehicule":
+			if not _args(a, [TYPE_INT]):
+				return
+			erreur = charge.lacher_vehicule(j) if j.has("tire") else charge.prendre(j, structures.get(a[0], {}))
 		"poser_plan":
 			if a.size() != 4 or typeof(a[0]) != TYPE_STRING or not typeof(a[1]) in [TYPE_FLOAT, TYPE_INT] \
 					or not typeof(a[2]) in [TYPE_FLOAT, TYPE_INT] or typeof(a[3]) != TYPE_INT:
@@ -1179,8 +1200,15 @@ func _transferer_reserve(j: Dictionary, s: Dictionary, deposer: bool, objet: Str
 	qte = mini(qte, int(source.get(objet, 0)))
 	if qte <= 0 or objet == Inventaire.CLE:
 		return "Il n'y en a pas."
+	# ce qui tient : on prend ou on dépose ce qui rentre, plutôt que de tout refuser
+	var kg := float(Donnees.objets.get(objet, {}).get("poids", 0.0))
+	while qte > 1 and (charge.refus_deposer(s, objet, qte) if deposer else charge.refus_prendre(j, kg * qte)) != "":
+		qte -= maxi(1, qte / 8)
+	var refus_kg := charge.refus_deposer(s, objet, qte) if deposer else charge.refus_prendre(j, kg * qte)
+	if refus_kg != "":
+		return refus_kg
 	transferer(source, dest, objet, qte)
-	if not deposer and s.proprio != j.cle and not Cadastre.droit(prevot.cad.en(Vector2(float(s.x), float(s.z))), j.cle, "coffres"):
+	if not deposer and s.proprio != j.cle and s.proprio != "" and not Cadastre.droit(prevot.cad.en(Vector2(float(s.x), float(s.z))), j.cle, "coffres"):
 		# se servir chez les autres : c'est possible… et ça se sait
 		modifier_karma(j, float(R.karma.vol))
 		factions.action(j, "vol")
@@ -1190,7 +1218,7 @@ func _transferer_reserve(j: Dictionary, s: Dictionary, deposer: bool, objet: Str
 		_message(j, "Tu te sers dans la réserve de %s. Ta conscience pèse un peu plus lourd." % s.par, "voix")
 		journal.emit("vol : %s chez %s (%d %s)" % [j.pseudo, s.par, qte, objet])
 	signaler_reserve(s)
-	reseau.vers(j.id, "s_evenement", [{"t": "reserve", "id": s.id, "contenu": s.contenu, "proprio": s.par, "a_moi": s.proprio == j.cle}])
+	reseau.vers(j.id, "s_evenement", [{"t": "reserve", "id": s.id, "contenu": s.contenu, "proprio": s.par, "a_moi": s.proprio == j.cle or s.proprio == "", "max": charge.contenance(s)}])
 	return ""
 
 
@@ -1737,7 +1765,8 @@ func _envoyer_perso(j: Dictionary) -> void:
 		"equipement": j.equipement, "quetes": j.quetes,
 		"temperature": j.get("temperature", []), "age": int(vie.age(j)), "age_tranche": vie.tranche(j),
 		"facteur_endurance": facteur_endurance(j), "attributs": Attributs.vue(j),
-		"facteur_vitesse": Attributs.facteur(j, "agilite_vitesse", "agilite"),
+		"facteur_vitesse": charge.vitesse(j), "charge": snappedf(float(j.get("charge", 0.0)), 0.1), "capacite": snappedf(float(j.get("capacite", 15.0)), 0.1),
+		"peut_courir": charge.peut_courir(j), "tire": int(j.get("tire", 0)),
 		"reputations": factions.toutes(j), "foi": foi.publique(j), "benedictions": foi.restantes(j), "role": admin.role(j), "prevot": prevot.est_prevot(j)}
 	var cle := str(etat)
 	if cle != j._perso_envoye:
@@ -1822,6 +1851,7 @@ func _charger() -> void:
 		s.id = int(s.id)
 		if not s.has("proprio"):
 			s.proprio = str(s.get("par", "")).to_lower()
+		s.erase("tireur")
 		if s.type in ["reserve", "coffre"] and not s.has("contenu"):
 			s.contenu = {}
 		if s.has("contenu"):

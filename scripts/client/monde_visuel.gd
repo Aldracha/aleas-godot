@@ -235,6 +235,12 @@ func ajouter_structure(s: Dictionary) -> void:
 		_ajouter_batiment(s)
 		return
 	if _structures.has(id):
+		if s.has("tireur") or Donnees.charges.vehicules.has(s.type):
+			_structures[id].set_meta("tireur", int(s.get("tireur", 0)))
+			if not s.has("tireur"):
+				_structures[id].position = Vector3(float(s.x), monde.hauteur(float(s.x), float(s.z)), float(s.z))
+				_structures[id].rotation = Vector3(0, float(s.angle), 0)
+			return
 		var existant: MeshInstance3D = _structures[id].get_child(0)
 		existant.mesh = Formes.mesh(type_visuel(s))
 		if s.type == "feu_de_camp":
@@ -250,6 +256,8 @@ func ajouter_structure(s: Dictionary) -> void:
 	n.rotation.y = float(s.angle)
 	n.set_meta("bat", int(s.get("bat", -1)))
 	n.set_meta("etage", int(s.get("etage", 0)))
+	if s.has("tireur"):
+		n.set_meta("tireur", int(s.tireur))
 	if s.type == "feu_de_camp":
 		_ajouter_feu(n)
 		for c in n.get_children():
@@ -257,6 +265,25 @@ func ajouter_structure(s: Dictionary) -> void:
 				c.visible = not s.get("eteint", false)
 	add_child(n)
 	_structures[id] = n
+
+
+## Brouettes et charrettes tenues par quelqu'un : elles suivent son corps, avec un peu de retard dans les virages.
+func suivre_vehicules(qui: Callable, structures: Dictionary, delta: float) -> void:
+	for id in structures:
+		var s: Dictionary = structures[id]
+		if not s.has("tireur") or not _structures.has(int(id)):
+			continue
+		var p: Node3D = qui.call(int(s.tireur))
+		if p == null:
+			continue
+		var V: Dictionary = Donnees.charges.vehicules[s.type]
+		var n: Node3D = _structures[int(id)]
+		n.rotation.y = lerp_angle(n.rotation.y, p.rotation.y, 1.0 - exp(-delta * 7.0))
+		var sens := 1.0 if V.ou == "devant" else -1.0
+		var q := p.position + Vector3(sin(n.rotation.y), 0, cos(n.rotation.y)) * float(V.distance) * sens
+		var h := monde.hauteur(q.x, q.z)
+		q.y = h if absf(h - p.position.y) < 1.5 else p.position.y
+		n.position = q
 
 
 # ================================================================ construction : chantiers et bâtiments

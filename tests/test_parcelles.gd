@@ -3,6 +3,7 @@ extends BaseTest
 ## Lancer : godot --headless res://tests/test_parcelles.tscn
 
 const CHEMIN := "user://test_parcelles.json"
+const CHEZ_PREVOT := Vector2(188, 239.5)
 var pv: Prevot
 var cad: Cadastre
 
@@ -26,7 +27,7 @@ func neuve(sauvegarde := "") -> void:
 	sim.unix_force = sim.calendrier_debut + 86400.0
 
 
-func riche(id: int, nom: String, ou := Vector2(187, 245)) -> Dictionary:
+func riche(id: int, nom: String, ou := CHEZ_PREVOT) -> Dictionary:
 	var j := joueur(id, nom, ou)
 	j.bourse = 100000
 	return j
@@ -119,20 +120,20 @@ func _acheter() -> void:
 	ok("Tout le monde voit le changement", res.evenements(1, "parcelle").any(func(e): return e.p.id == p.id))
 	act(a, "cad_acheter", [p.id])
 	ok("On n'achète pas deux fois", refus(a) != "")
-	var b := joueur(2, "Bruno", Vector2(187, 245))
+	var b := joueur(2, "Bruno", CHEZ_PREVOT)
 	b.bourse = 5
 	var q := vide()
 	act(b, "cad_acheter", [q.id])
 	ok("Sans l'argent, non", q.proprio == "" and refus(b).contains("Il te faut"), refus(b))
 	b.bourse = 100000
-	placer(b, Vector2(187, 245) + Vector2(30, 0))
+	placer(b, CHEZ_PREVOT + Vector2(30, 0))
 	act(b, "cad_acheter", [q.id])
 	ok("Loin du prévôt et du terrain, non", q.proprio == "", refus(b))
 	placer(b, Cadastre.panneau(q))
 	act(b, "cad_acheter", [q.id])
 	ok("Au panneau de la parcelle, oui", q.proprio == b.cle, refus(b))
 	var pub: Dictionary = cad.parcelles.values().filter(func(x): return x.statut == "publique")[0]
-	placer(a, Vector2(187, 245))
+	placer(a, CHEZ_PREVOT)
 	act(a, "cad_acheter", [pub.id])
 	ok("Un bâtiment public ne se vend pas", pub.proprio == "")
 
@@ -254,7 +255,7 @@ func _saisie() -> void:
 func _entre_joueurs() -> void:
 	titre("Vente entre joueurs")
 	var a := riche(1, "Aude")
-	var b := riche(2, "Bruno", Vector2(188, 246))
+	var b := riche(2, "Bruno", CHEZ_PREVOT + Vector2(1, 1))
 	var p := vide()
 	act(a, "cad_acheter", [p.id])
 	act(a, "cad_vendre", [p.id, "Bruno", 1000])

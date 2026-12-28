@@ -84,6 +84,14 @@ static func refus_pose(monde: Monde, structures: Array, ressource_presente: Call
 	var V: Dictionary = Donnees.regles.village
 	if Vector2(pos_joueur.x, pos_joueur.z).distance_to(Vector2(x, z)) > float(V.distance_pose_max):
 		return "Trop loin de toi."
+	if Donnees.charges.get("vehicules", {}).has(rec.place):
+		# une brouette ou une charrette se monte partout où elle tient, en ville aussi
+		if monde.profondeur_eau(x, z) > -0.1:
+			return "Le sol est trop humide ici."
+		for s in structures:
+			if (Batiments.distance(s, x, z) if Batiments.est_batiment(s) else Vector2(x, z).distance_to(Vector2(float(s.x), float(s.z))) - 0.8) < r:
+				return "Il y a déjà quelque chose ici."
+		return ""
 	# un poste de travail se pose aussi dans un de ses bâtiments (au rez-de-chaussée), en ville comme ailleurs
 	if rec.place in POSTES_INTERIEUR and cle != "":
 		for s in structures:

@@ -45,6 +45,10 @@ var temperature: Array = []       # [air, ressentie, sensation] pour son personn
 var age := 25
 var age_tranche := ""
 var facteur_endurance := 1.0
+var charge := 0.0                 # kg portés, capacité, course possible, véhicule tenu (lot 5)
+var capacite := 15.0
+var peut_courir := true
+var tire := 0
 var facteur_vitesse := 1.0        # Agilité : le serveur envoie le facteur, la prédiction utilise le même
 var attributs: Dictionary = {}
 var reputations := {}             # palier 4 : faction -> valeur
@@ -114,7 +118,7 @@ func pas_local(dir: Vector2, course: bool) -> Array:
 	seq += 1
 	if dir.length() > 1.0:
 		dir = dir.normalized()
-	var course_eff: bool = course and jauges.endurance > 0.0
+	var course_eff: bool = course and jauges.endurance > 0.0 and peut_courir
 	pos_precedente = pos
 	pos = Regles.deplacer(monde, R, pos, dir, course_eff, facteur_vitesse, batiments, etage)
 	etage = batiments.etage_apres(Vector2(pos_precedente.x, pos_precedente.z), Vector2(pos.x, pos.z), etage)
@@ -148,7 +152,7 @@ func recevoir_instantane(data: PackedFloat32Array) -> void:
 	var e_rejeu := etage_serveur
 	var endu := float(data[6])
 	for e in en_attente:
-		var course_eff: bool = e[2] and endu > 0.0
+		var course_eff: bool = e[2] and endu > 0.0 and peut_courir
 		var p_av := p
 		p = Regles.deplacer(monde, R, p, e[1], course_eff, facteur_vitesse, batiments, e_rejeu)
 		e_rejeu = batiments.etage_apres(Vector2(p_av.x, p_av.z), Vector2(p.x, p.z), e_rejeu)
@@ -232,6 +236,10 @@ func recevoir_perso(d: Dictionary) -> void:
 	age_tranche = str(d.get("age_tranche", ""))
 	facteur_endurance = float(d.get("facteur_endurance", 1.0))
 	facteur_vitesse = float(d.get("facteur_vitesse", 1.0))
+	charge = float(d.get("charge", 0.0))
+	capacite = float(d.get("capacite", 15.0))
+	peut_courir = bool(d.get("peut_courir", true))
+	tire = int(d.get("tire", 0))
 	attributs = d.get("attributs", attributs)
 	reputations = d.get("reputations", {})
 	foi = d.get("foi", {})

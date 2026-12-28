@@ -351,7 +351,7 @@ func _remplir_fiche() -> void:
 	if def.has("description"):
 		_ajouter(str(def.description), 13, Color(1, 1, 1, 0.7))
 	var infos := []
-	for k in [["degats", "dégâts %d"], ["chaleur", "chaleur +%d °C"], ["protection", "protection %d"], ["faim", "faim +%d"], ["contenance_poids", "porte %d kg"]]:
+	for k in [["degats", "dégâts %d"], ["chaleur", "chaleur +%d °C"], ["protection", "protection %d"], ["faim", "faim +%d"], ["capacite_bonus", "porte %d kg de plus"]]:
 		if def.has(k[0]):
 			infos.append(k[1] % int(def[k[0]]))
 	infos.append("%s kg" % str(snappedf(float(def.get("poids", 0.0)), 0.01)).replace(".", ","))

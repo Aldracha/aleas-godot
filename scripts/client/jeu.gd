@@ -138,6 +138,7 @@ func _definir_touches() -> void:
 # ================================================================ boucle
 func _process(delta: float) -> void:
 	_entrees(delta)
+	visuel.suivre_vehicules(func(id): return moi if id == etat.id else _autres.get(id), etat.structures, delta)
 	# mon personnage : position interpolée entre deux pas de simulation (20 par seconde)
 	var alpha := clampf(Reseau._acc_entree / Regles.PAS, 0.0, 1.0)
 	var p := etat.pos_precedente.lerp(etat.pos, alpha)
@@ -427,6 +428,10 @@ func _chercher_interaction() -> void:
 			candidats.append([d_s + 0.4, ["examiner", int(s.id), "[E] Le feu de camp%s" % (" (éteint)" if s.get("eteint", false) else "")]])
 		elif s.type == "abri" and s.has("fin_reelle") and d_s < 2.4:
 			candidats.append([d_s + 1.0, ["examiner", int(s.id), "[E] Abri de fortune"]])
+		elif s.type == "ballot" and d_s < 1.8 and int(s.get("etage", 0)) == etat.etage:
+			candidats.append([d_s, ["ouvrir_reserve", int(s.id), "[E] Ballot posé à terre"]])
+		elif Donnees.charges.vehicules.has(s.type) and not s.has("tireur") and etat.tire == 0 and d_s < 2.2:
+			candidats.append([d_s + 0.2, ["examiner", int(s.id), "[E] %s%s" % [Donnees.charges.vehicules[s.type].nom, "" if s.get("proprio", "") == etat.cle else " de " + str(s.get("par", "?"))]]])
 		elif s.type == "comptoir" and d_s < 2.4 and int(s.get("etage", 0)) == etat.etage:
 			candidats.append([d_s - 0.3, ["examiner", int(s.id), "[E] %s" % ("Ton comptoir" if s.get("proprio", "") == etat.cle else "Acheter au comptoir de " + str(s.get("par", "?")))]])
 		elif s.type in NOMS_POSTES and d_s < A.portee_station + emprise:
@@ -498,6 +503,9 @@ func _chercher_interaction() -> void:
 			if not pa.is_empty() and pa[0].distance_to(p) < 3.0:
 				var nom: String = etat.autres[oid].nom
 				candidats.append([pa[0].distance_to(p), ["se_presenter", oid, "[E] Parler à %s" % ("cette personne" if nom == "Inconnu(e)" else nom)]])
+	if etat.tire != 0 and candidats.is_empty():
+		var sv: Dictionary = etat.structures.get(etat.tire, {})
+		candidats.append([0.0, ["vehicule", etat.tire, "[E] Lâcher %s" % str(Donnees.charges.vehicules.get(sv.get("type", ""), {}).get("nom", "")).to_lower()]])
 	if not candidats.is_empty():
 		candidats.sort_custom(func(x, y): return x[0] < y[0])
 		_interaction = candidats[0][1]
@@ -543,6 +551,9 @@ func _interagir() -> void:
 		return
 	if _interaction[0] == "parler":
 		Reseau.action_ext("parler", [_interaction[1]])
+		return
+	if _interaction[0] == "vehicule":
+		Reseau.action_ext("vehicule", [int(_interaction[1])])
 		return
 	if _interaction[0] == "cadastre":
 		Reseau.action_ext("cad_ouvrir", _interaction[1].duplicate())

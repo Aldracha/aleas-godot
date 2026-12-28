@@ -28,8 +28,10 @@ func dialogue(j: Dictionary, s: Dictionary) -> void:
 	var a_moi: bool = s.get("proprio", "") == j.cle
 	var lignes := []
 	var choix := []
-	var qui: String = "à toi" if a_moi else ("à la ville" if s.get("proprio", "") in ["", Cadastre.VILLE] else "à %s" % s.par)
+	var qui: String = "à toi" if a_moi else ("un bâtiment de la capitale" if s.get("proprio", "") in ["", Cadastre.VILLE] else "à %s" % s.par)
 	lignes.append("%s, %s%s." % [s.nom, qui, "" if p.is_empty() else " (parcelle %s)" % p.id])
+	if Capitale.est_ville(s):
+		lignes.append(str(Donnees.construction.plans.get(s.plan, {}).get("description", "")))
 	var detail := []
 	for n in int(s.get("etages", 1)):
 		var m2 := int(Cadastre.surface_etage(s, n))

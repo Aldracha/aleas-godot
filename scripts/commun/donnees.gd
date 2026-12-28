@@ -26,6 +26,7 @@ var faune: Dictionary            # animaux, créatures, bandits (p8_faune.json)
 var courrier: Dictionary         # lettres et boîtes aux lettres
 var cartes: Dictionary           # cartes de la ville et de la région
 var parcelles: Dictionary        # cadastre : zones, prix, usages, lots prédécoupés, prévôt (outils/generer_parcelles.py)
+var charges: Dictionary          # poids, sacs, brouettes et charrettes (lot 5)
 var monde: Monde
 
 
@@ -59,7 +60,7 @@ func _init() -> void:
 	objets.merge(construction.get("objets", {}))
 	capitale = lire("res://donnees/capitale.json")
 	for opt in [["faune", "res://donnees/p8_faune.json"], ["courrier", "res://donnees/p9_courrier.json"], ["cartes", "res://donnees/p9_cartes.json"],
-			["parcelles", "res://donnees/p10_parcelles.json"]]:
+			["parcelles", "res://donnees/p10_parcelles.json"], ["charges", "res://donnees/p11_charges.json"]]:
 		if FileAccess.file_exists(opt[1]):
 			set(opt[0], lire(opt[1]))
 			objets.merge(get(opt[0]).get("objets", {}))

@@ -362,10 +362,20 @@ func rafraichir_perso() -> void:
 	for o in Inventaire.objets(etat.inventaire):
 		parts.append("%s ×%d" % [Donnees.nom_objet(o), etat.inventaire[o]])
 	_invent.text = "   ·   ".join(parts) if not parts.is_empty() else "(sac vide — Tab : inventaire · F : artisanat · B : bâtir · K : personnage · Échap : menu)"
-	_bourse.text = "Bourse : %s" % Donnees.monnaie(etat.bourse)
+	_bourse.text = "Bourse : %s\n%s" % [Donnees.monnaie(etat.bourse), texte_charge()]
+	_bourse.modulate = Color.WHITE if etat.charge <= etat.capacite else (Color("ffc080") if etat.peut_courir else Color("ff9070"))
 	if _panneau.visible and _mode in ["sac", "batir", "perso", "commerce", "reserve"]:
 		_remplir()
 	arbre.rafraichir()
+
+
+func texte_charge() -> String:
+	var t := ("Charge : %s / %s kg" % [str(snappedf(etat.charge, 0.1)), str(snappedf(etat.capacite, 0.1))]).replace(".", ",")
+	return t + ("" if etat.charge <= etat.capacite else (" — trop lourd, tu ralentis" if etat.peut_courir else " — tu ne peux plus courir"))
+
+
+static func _kg(v: float) -> String:
+	return (str(snappedf(v, 0.01)) + " kg").replace(".", ",")
 
 
 func toast(texte: String) -> void:
@@ -684,7 +694,20 @@ func _remplir_ecrire() -> void:
 
 
 func _remplir_sac() -> void:
-	_titre("Sac — %s" % Donnees.monnaie(etat.bourse))
+	_titre("Inventaire — %s" % Donnees.monnaie(etat.bourse))
+	var barre := ProgressBar.new()
+	barre.max_value = maxf(etat.capacite, 0.1)
+	barre.value = etat.charge
+	barre.show_percentage = false
+	barre.custom_minimum_size.y = 8
+	barre.modulate = Color("90c870") if etat.charge <= etat.capacite else Color("f08050")
+	_panneau_liste.add_child(barre)
+	var porte := []
+	for place in ["ceinture", "dos"]:
+		var ep: Dictionary = etat.equipement.get(place, {})
+		if not ep.is_empty():
+			porte.append(Donnees.nom_objet(ep.o).to_lower())
+	_ligne("%s · %s" % [texte_charge(), "tu portes : " + ", ".join(porte) if not porte.is_empty() else "les mains et les poches : une ceinture ou un sac permet de porter plus"], []).modulate = Color(1, 1, 1, 0.75)
 	var cles := Donnees.objets.keys()
 	if Inventaire.objets(etat.inventaire).is_empty():
 		_ligne("Rien pour l'instant.", [])
@@ -709,7 +732,11 @@ func _remplir_sac() -> void:
 				carte.visible = true])
 		if proche >= 0:
 			boutons.append(["Donner 1", func(): Reseau.action_ext("donner", [proche, idx, 1])])
-		_ligne("%s ×%d" % [Donnees.nom_objet(o), etat.inventaire[o]], boutons)
+		var n_o := int(etat.inventaire[o])
+		boutons.append(["Poser 1", func(): Reseau.action_ext("lacher", [o, -1, 1])])
+		if n_o > 1:
+			boutons.append(["Tout", func(): Reseau.action_ext("lacher", [o, -1, n_o])])
+		_ligne("%s ×%d   (%s)" % [Donnees.nom_objet(o), n_o, _kg(float(def.get("poids", 0.0)) * n_o)], boutons)
 	# objets uniques : un par ligne, avec leur qualité et leur usure
 	for e in Inventaire.exemplaires(etat.inventaire):
 		_ligne_exemplaire(e, proche)
@@ -788,6 +815,8 @@ func _ligne_exemplaire(e: Dictionary, proche := -1) -> void:
 	if proche >= 0:
 		var idx := Donnees.objets.keys().find(e.o)
 		boutons.append(["Donner", func(): Reseau.action_ext("donner", [proche, idx, 1])])
+	if _mode == "sac":
+		boutons.append(["Poser à terre", func(): Reseau.action_ext("lacher", ["", uid, 1])])
 	var l := _ligne(Inventaire.decrire(e), boutons)
 	l.modulate = _couleur_qualite(e.q)
 
@@ -1026,7 +1055,12 @@ func _remplir_reserve() -> void:
 	var ev: Dictionary = _panneau.get_meta("reserve", {})
 	var contenu: Dictionary = etat.reserves.get(_reserve_id, {})
 	var a_moi: bool = ev.get("a_moi", false)
-	_titre("%s de %s%s" % ["Coffre" if etat.structures.get(_reserve_id, {}).get("type", "") == "coffre" else "Réserve", ev.get("proprio", "?"), "" if a_moi else " — se servir ici, c'est voler"])
+	if etat.structures.get(_reserve_id, {}).get("type", "") == "ballot":
+		_titre("Ballot posé à terre")
+	else:
+		_titre("%s de %s%s" % [str(Donnees.charges.vehicules.get(etat.structures.get(_reserve_id, {}).get("type", ""), {}).get("nom", "")) if Donnees.charges.vehicules.has(etat.structures.get(_reserve_id, {}).get("type", "")) else "Coffre" if etat.structures.get(_reserve_id, {}).get("type", "") == "coffre" else "Réserve", ev.get("proprio", "?"), "" if a_moi else " — se servir ici, c'est voler"])
+	if float(ev.get("max", 0.0)) > 0.0:
+		_ligne("%s sur %d kg · toi : %s" % [_kg(Charge.poids(contenu)), int(ev.max), texte_charge().to_lower()], []).modulate = Color(1, 1, 1, 0.75)
 	var cles := Donnees.objets.keys()
 	if Inventaire.objets(contenu).is_empty():
 		_ligne("Vide.", [])

@@ -51,6 +51,7 @@ func _nouvelle_sim(sauvegarde := "") -> void:
 	res = FauxReseau.new()
 	add_child(res)
 	sim = Simulation.new(res, sauvegarde)
+	sim.prevot.cad.obligatoire = false        # on bâtit où l'on veut (les parcelles : test_parcelles)
 	sim.set_process(false)
 	add_child(sim)
 

@@ -186,6 +186,28 @@
   "Item_Arm_Gourdin": {
    "prix": 6,
    "achete": true
+  },
+  "Item_Out_Ceinture": {
+   "prix": 22,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Out_Besace": {
+   "prix": 16,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Out_SacToile": {
+   "prix": 32,
+   "achete": true
+  },
+  "Item_Out_SacCuir": {
+   "prix": 40,
+   "achete": true
+  },
+  "Item_Out_Hotte": {
+   "prix": 30,
+   "achete": true
   }
  }
 }

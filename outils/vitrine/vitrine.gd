@@ -148,3 +148,19 @@ func details() -> void:
 		_perso("voyageuse" if k % 2 else "voyageur", l[k][1], l[k][0], Vector3((k % 4 - 1.5) * 1.7, -0.3, -float(k / 4) * 2.6), 0.9, l[k][2])
 	cam.position = Vector3(0, 3.0, 5.4)
 	cam.look_at(Vector3(0, 0.6, -1.2))
+
+
+## Des modèles de Formes, par leur nom : --jeu formes --liste brouette,charrette,coffre
+func formes() -> void:
+	var a := OS.get_cmdline_user_args()
+	var liste: Array = ["brouette", "charrette", "ballot", "comptoir", "lutrin_registre", "panneau_vente", "borne_pierre", "enseigne"]
+	if a.find("--liste") >= 0:
+		liste = Array(a[a.find("--liste") + 1].split(","))
+	var par_rang := 4 if liste.size() <= 8 else 6
+	for i in liste.size():
+		var p := Vector3((i % par_rang - (par_rang - 1) * 0.5) * 2.7, -0.3, -float(i / par_rang) * 3.2)
+		_poser(Formes.mesh(liste[i]), Transform3D(Basis(Vector3.UP, 0.7), p))
+		_texte(liste[i], p + Vector3(0, 2.1, 0))
+	var rangs := ceili(liste.size() / float(par_rang))
+	cam.position = Vector3(0, 3.2 + rangs * 0.7, 7.4 + rangs * 1.3)
+	cam.look_at(Vector3(0, 0.6, -float(rangs - 1) * 1.6))
