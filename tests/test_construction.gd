@@ -374,7 +374,7 @@ func _reseau_etage() -> void:
 	var trouve := false
 	while i + EtatClient.TAILLE_AUTRE <= data.size():
 		if ((int(data[i]) << 16) | int(data[i + 1])) == 1:
-			trouve = int(data[i + 5]) / 16 == 1 and int(data[i + 5]) % 16 == Simulation.ETATS[a.etat]
+			trouve = (int(data[i + 5]) / 64) % 16 == 1 and int(data[i + 5]) % 64 == Gestes.code(a) % 64
 		i += EtatClient.TAILLE_AUTRE
 	ok("État + 16 x étage dans l'instantané", trouve)
 

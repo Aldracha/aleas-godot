@@ -425,7 +425,7 @@ func _travailler(v: Dictionary, res: Dictionary, pm: Vector2, ici: Vector2) -> D
 			sim.donner_a(reserve.contenu, "Item_Ali_BaiesGrillees", 1)
 			sim.signaler_reserve(reserve)
 			Progression.gagner(v.niveaux, [m.talent], m.talent)
-			v.etat = "action"
+			sim.montrer_geste(v, "cuisine")
 			v.derniere_action = sim.temps
 		return res
 	# récolteurs : remplir le sac, puis vider dans la réserve
@@ -494,8 +494,9 @@ func _batir(v: Dictionary, res: Dictionary, pm: Vector2, ici: Vector2, m: Dictio
 		return _aller(v, res, lieu, ici, 1.0)
 	if sim.temps >= float(d.get("prochain_coup", 0.0)):
 		d.prochain_coup = sim.temps + 1.0
+		sim.montrer_geste(v, Gestes.de_module(str(s.modules[k].t)))
 		sim.chantiers.seconde_ouvrier(v, s, k, m)
-		v.etat = "action"
+		v.angle = atan2(lieu.x - ici.x, lieu.y - ici.y)
 		v.derniere_action = sim.temps
 		if Batiments.bati(s.modules[k]):
 			d.chantier = []
@@ -531,7 +532,7 @@ func _cultiver(v: Dictionary, res: Dictionary, pm: Vector2, ici: Vector2, reserv
 		if sim.temps < float(d.get("prochaine_action", 0.0)):
 			return res
 		d.prochaine_action = sim.temps + _cadence(v)
-		v.etat = "action"
+		sim.montrer_geste(v, {"recolter": "recolte", "semer": "seme", "arroser": "arrose"}.get(tache, "creuse"))
 		v.derniere_action = sim.temps
 		match tache:
 			"recolter":

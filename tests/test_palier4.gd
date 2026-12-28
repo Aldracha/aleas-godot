@@ -98,7 +98,7 @@ func _priere() -> void:
 	ok("Divinité absente de l'autel : refus", sim.foi.prier(j, "autel_village", "inconnue") != "")
 	ok("…donne un peu de karma et l'estime de l'ordre", j.karma > karma0 and sim.factions.reputation(j, "ordre_veilleurs") == 1.0)
 	ok("…une bénédiction (sérénité)", sim.foi.active(j, "serenite"))
-	ok("…et l'on s'agenouille (émote)", j.emote == "agenouille")
+	ok("…et l'on s'agenouille, mains jointes", j.emote == "a_genoux" and j.haut == "mains_jointes")
 	ok("Une seule prière par jour", sim.foi.prier(j, "autel_village", "paros").contains("déjà"))
 	matin_suivant()
 	ok("Le lendemain, à nouveau", sim.foi.prier(j, "autel_village", "llinden") == "")

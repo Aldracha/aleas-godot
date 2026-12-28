@@ -46,7 +46,7 @@ var joystick: Joystick
 ## Émotes : libellé, commande de chat, clé côté serveur (Simulation.EMOTES)
 const EMOTES := [["Saluer", "/saluer", "saluer"], ["S'incliner", "/incliner", "incliner"], ["Genou à terre", "/agenouiller", "agenouiller"],
 	["S'allonger", "/allonger", "allonger"], ["Bras croisés", "/bras", "bras_croises"], ["Montrer du doigt", "/montrer", "montrer"],
-	["Danser", "/danser", "danser"]]
+	["Danser", "/danser", "danser"], ["À genoux", "/genoux", "a_genoux"], ["Mains jointes", "/mains", "mains_jointes"]]
 
 
 func _init(p_etat: EtatClient) -> void:

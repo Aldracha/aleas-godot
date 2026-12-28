@@ -6,6 +6,8 @@ extends Node3D
 var sortie := "/tmp/vitrine.png"
 var jeu := "murs"
 var cam: Camera3D
+var attente := 0.0
+var _persos: Array = []
 
 
 func _ready() -> void:
@@ -42,6 +44,9 @@ func _ready() -> void:
 	cam.fov = 45
 	add_child(cam)
 	call(jeu)
+	for k in int(attente / 0.05):          # laisse les transitions se faire
+		for p in _persos:
+			p._process(0.05)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -98,3 +103,48 @@ func sols() -> void:
 		_poser(FormesBatiments.mesh({"t": pig[k], "h": [0.0, 1.0, 0.0]}), Transform3D(Basis(), Vector3((k - 2.5) * 2.3, 0, -9)))
 	cam.position = Vector3(0, 7, 9)
 	cam.look_at(Vector3(0, 0, -4))
+
+
+func _perso(skin: String, etat: int, nom: String, p: Vector3, angle: float, haut := 0, objet := "") -> Personnage:
+	var q := Personnage.creer(skin, "")
+	q.etat = etat
+	q.haut = haut
+	q.position = p
+	q.rotation.y = angle
+	add_child(q)
+	q.tenir(objet)
+	_persos.append(q)
+	_texte(nom, p + Vector3(0, 2.25, 0))
+	return q
+
+
+func poses() -> void:
+	attente = 1.4
+	var l := [["repos", 0, 0], ["marche", 1, 0], ["course", 2, 0], ["fuite", 13, 0], ["assis", 4, 0], ["allongé", 8, 0],
+		["salue", 5, 0], ["s'incline", 6, 0], ["genou à terre", 7, 0], ["à genoux", 12, 2], ["danse", 11, 0], ["montre", 10, 0],
+		["bras croisés", 0, 1], ["croisés + marche", 1, 1], ["mains jointes", 0, 2], ["nage", 14, 0], ["saut", 15, 0], ["à cheval", 16, 0]]
+	for k in l.size():
+		_perso("voyageuse" if k % 2 else "voyageur", l[k][1], l[k][0], Vector3((k % 6 - 2.5) * 1.75, -0.3, -float(k / 6) * 3.0), 0.55, l[k][2])
+	cam.position = Vector3(0, 5.2, 8.6)
+	cam.look_at(Vector3(0, 0.4, -2.6))
+
+
+func gestes() -> void:
+	attente = 1.25
+	var k := 0
+	for g in Gestes.LISTE:
+		var objet: String = {"hache": "Item_Out_HachePierre", "pioche": "Item_Out_PiochePierre"}.get(g, "")
+		_perso("voyageuse" if k % 2 else "voyageur", Gestes.BASE + k, g, Vector3((k % 7 - 3) * 1.9, -0.3, -float(k / 7) * 3.2), 0.75, 0, objet)
+		k += 1
+	cam.position = Vector3(0, 5.6, 9.4)
+	cam.look_at(Vector3(0, 0.3, -3.0))
+
+
+func details() -> void:
+	attente = 1.4
+	var l := [["genou à terre", 7, 0], ["à genoux, mains jointes", 12, 2], ["bras croisés", 0, 1], ["salue", 5, 0], ["s'incline", 6, 0],
+		["creuse", Gestes.BASE + 15, 0], ["arc", Gestes.BASE + 16, 0], ["assis", 4, 0]]
+	for k in l.size():
+		_perso("voyageuse" if k % 2 else "voyageur", l[k][1], l[k][0], Vector3((k % 4 - 1.5) * 1.7, -0.3, -float(k / 4) * 2.6), 0.9, l[k][2])
+	cam.position = Vector3(0, 3.0, 5.4)
+	cam.look_at(Vector3(0, 0.6, -1.2))

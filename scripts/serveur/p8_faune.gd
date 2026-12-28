@@ -271,10 +271,11 @@ func _mordre(v: Dictionary, b: Dictionary, E: Dictionary, cible: Dictionary, t: 
 	var deg := float(E.get("degats", 0))
 	if deg <= 0.0:
 		return
-	v.etat = "action"
+	sim.montrer_geste(v, "frappe")
+	cible.peur_t = t + 8.0
 	deg /= maxf(0.5, Attributs.facteur(cible, "constitution_endurance", "constitution")) if cible.has("attributs") else 1.0
 	if cible.get("pnj", false):
-		cible.etat = "action"
+		sim.montrer_geste(cible, "frappe")
 		cible.jauges.vie = maxf(40.0, float(cible.jauges.vie) - deg)      # un garde ne tombe pas sous les coups d'un brigand
 		return
 	cible.jauges.vie = maxf(0.0, float(cible.jauges.vie) - deg)
@@ -301,7 +302,7 @@ func frapper(garde: Dictionary, v: Dictionary) -> void:
 	if t < float(garde.get("_coup_suivant", 0.0)) or not v.has("bandit"):
 		return
 	garde._coup_suivant = t + 1.1
-	garde.etat = "action"
+	sim.montrer_geste(garde, "frappe")
 	garde.angle = atan2(v.pos.x - garde.pos.x, v.pos.z - garde.pos.z)
 	v.bandit.vie = float(v.bandit.vie) - 14.0
 	v.bandit.cible = int(garde.id)
@@ -336,7 +337,7 @@ func attaquer(j: Dictionary, id: int) -> String:
 	deg = roundf(deg * randf_range(0.85, 1.15))
 	if not arme.is_empty():
 		sim.user(j, arme)
-	j.etat = "action"
+	sim.montrer_geste(j, "frappe")
 	j.angle = atan2(v.pos.x - j.pos.x, v.pos.z - j.pos.z)
 	var b: Dictionary = v.bete if v.has("bete") else v.bandit
 	b.vie = float(b.vie) - deg

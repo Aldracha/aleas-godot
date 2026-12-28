@@ -6,14 +6,16 @@ extends Node
 
 signal journal(texte: String)
 
-const ETATS := {"repos": 0, "marche": 1, "course": 2, "action": 3, "assis": 4,
-	"salue": 5, "incline": 6, "agenouille": 7, "allonge": 8, "bras_croises": 9, "montre": 10, "danse": 11}
+## États animés et gestes de travail : scripts/commun/gestes.gd (Gestes).
+const HANCHES_AU_LIT := 0.3       # m : place des hanches sur un lit de 2 m, vers les pieds
+const DUREE_RELEVER := 0.9        # s : on passe par la position assise avant de s'allonger, et avant de se relever
 ## Émotes : [état animé, durée en secondes (0 = jusqu'au prochain pas), texte RP affiché aux voisins]
 const EMOTES := {
 	"saluer": ["salue", 2.5, "salue."], "incliner": ["incline", 2.2, "s'incline."],
 	"agenouiller": ["agenouille", 0.0, "pose un genou à terre."], "allonger": ["allonge", 0.0, "s'allonge."],
 	"bras_croises": ["bras_croises", 0.0, "croise les bras."], "montrer": ["montre", 3.0, "montre quelque chose du doigt."],
-	"danser": ["danse", 0.0, "se met à danser."],
+	"danser": ["danse", 0.0, "se met à danser."], "a_genoux": ["a_genoux", 0.0, "s'agenouille."],
+	"mains_jointes": ["mains_jointes", 0.0, "joint les mains."],
 }
 const NOMS_ROBOTS := ["Aubin", "Bérengère", "Clotaire", "Douce", "Enguerrand", "Firmine", "Gautier", "Hersende",
 	"Isembard", "Jehanne", "Landry", "Mahaut", "Odon", "Pétronille", "Raoul", "Sibylle"]
@@ -368,20 +370,38 @@ func _appliquer_entrees(j: Dictionary) -> void:
 			j.derniere_activite = temps
 			if j.has("chantier"):
 				chantiers.arreter(j, "Tu poses tes outils.")
-			j.angle = atan2(dir.x, dir.y)
+			if temps - float(j.get("regard_t", -10.0)) > 1.5:
+				j.angle = atan2(dir.x, dir.y)      # (à la première personne, le corps suit le regard : regarder())
 			j.assis = false
 			j.emote = ""
 			j.au_lit = false
+			j.erase("posture_suite")
 			j.etat = "course" if course else "marche"
+			if course:
+				j.haut = ""
+				if temps < float(j.get("peur_t", -1.0)):
+					j.etat = "fuite"
 			if course:
 				j.jauges.endurance = maxf(0.0, j.jauges.endurance - R.jauges.endurance_course_par_seconde * Regles.PAS)
 		if avant.distance_to(j.pos) < 0.001 and dir.length_squared() > 0.01:
 			j.etat = "repos"
 	if not bouge and j.entrees.is_empty():
-		if j.etat in ["marche", "course"]:
+		if j.etat in ["marche", "course", "fuite"]:
 			j.etat = "repos"
-		if j.etat == "action" and temps - j.derniere_action > 0.6:
+		if j.etat == "action" and temps > maxf(float(j.get("geste_fin", 0.0)), j.derniere_action + 0.6):
 			j.etat = "repos"
+		if j.has("posture_suite") and temps >= float(j.posture_suite[1]):
+			var suite: String = j.posture_suite[0]
+			j.erase("posture_suite")
+			if suite == "allonge":
+				j.assis = false
+				j.emote = "allonge"
+				j.emote_fin = 0.0
+			else:
+				j.assis = false
+				j.emote = ""
+				j.au_lit = false
+				j.etat = "repos"
 		if j.assis:
 			j.etat = "assis"
 		elif j.emote != "":
@@ -400,7 +420,7 @@ func _jauges(j: Dictionary, dt: float) -> void:
 		var resistance := maxf(0.5, Attributs.facteur(j, "constitution_faim_soif", "constitution"))
 		J.faim = maxf(0.0, J.faim - g.faim_par_minute * dt / 60.0 * resistance)
 		J.soif = maxf(0.0, J.soif - g.soif_par_minute * dt / 60.0 * resistance)
-	if j.etat != "course":
+	if not j.etat in ["course", "fuite"]:
 		J.endurance = minf(100.0, J.endurance + g.endurance_recuperation_par_seconde * dt * (1.0 if pnj else facteur_endurance(j)))
 	var repos: float = g.energie_repos_par_seconde
 	if j.assis:
@@ -420,7 +440,7 @@ func _jauges(j: Dictionary, dt: float) -> void:
 	var sens: String = "" if pnj else str(j.get("temperature", [0, 0, ""])[2])
 	if sens in ["froid", "froid_extreme"] and not j.get("au_lit", false):
 		repos = 0.0       # palier 5 : on ne récupère pas en grelottant (un feu, un toit, des vêtements, ou un lit)
-	if j.etat in ["repos", "assis", "allonge", "agenouille", "bras_croises"] or pnj:
+	if j.etat in ["repos", "assis", "allonge", "agenouille", "a_genoux"] or pnj:
 		J.energie = minf(100.0, J.energie + repos * dt * (3.0 if pnj else 1.0))
 	if pnj:
 		return
@@ -460,6 +480,8 @@ func _mort(j: Dictionary) -> void:
 func _action(j: Dictionary, type: String, cible: int) -> void:
 	var A: Dictionary = R.actions
 	j.derniere_activite = temps
+	if type == "se_lever":
+		return se_lever(j)
 	if temps - j.derniere_action < A.delai_entre_actions:
 		return _refus(j, "")      # trop rapide : ignoré sans message
 	match type:
@@ -470,7 +492,7 @@ func _action(j: Dictionary, type: String, cible: int) -> void:
 			if not monde.eau_proche(j.pos.x, j.pos.z, A.portee_eau):
 				return _refus(j, "Il n'y a pas d'eau à portée.")
 			j.jauges.soif = minf(100.0, j.jauges.soif + R.jauges.boire_gain)
-			_debut_action(j, j.pos.x, j.pos.z)
+			_debut_action(j, j.pos.x, j.pos.z, "boire")
 			var seau := outil_disponible(j, "seau")
 			if not seau.is_empty() and int(seau.get("eau", 0)) < int(Donnees.objets[seau.o].get("contenance", 4)):
 				seau.eau = int(Donnees.objets[seau.o].get("contenance", 4))
@@ -486,24 +508,54 @@ func _action(j: Dictionary, type: String, cible: int) -> void:
 			retirer_de(j.inventaire, objet, 1)
 			j.jauges.faim = minf(100.0, j.jauges.faim + float(def_o.get("faim", 0)))
 			j.jauges.soif = minf(100.0, j.jauges.soif + float(def_o.get("soif", 0)))
-			_debut_action(j, j.pos.x, j.pos.z)
+			_debut_action(j, j.pos.x, j.pos.z, "manger")
 		"fabriquer":
 			_fabriquer(j, _recette_par_index(cible))
 		"s_asseoir":
-			j.assis = not j.assis
+			if j.emote == "allonge":
+				j.assis = true         # allongé : on se redresse, assis
+			else:
+				j.assis = not j.assis
 			j.emote = ""
+			j.erase("posture_suite")
 			j.etat = "assis" if j.assis else "repos"
 		"emote":
 			var cles_e := EMOTES.keys()
 			if cible < 0 or cible >= cles_e.size():
 				return _refus(j, "")
 			var em: Array = EMOTES[cles_e[cible]]
+			if Gestes.HAUTS.has(em[0]):
+				# haut du corps seulement (bras croisés, mains jointes) : se garde en marchant et assis
+				var arrete: bool = str(j.get("haut", "")) == em[0]
+				j.haut = "" if arrete else em[0]
+				if j.emote != "" and j.emote != "a_genoux" and j.emote != "agenouille":
+					j.emote = ""
+					j.etat = "repos"
+				if not arrete:
+					_chat(j, "emote", em[2])
+				j.derniere_action = temps
+				return
+			if em[0] == "allonge" and j.emote != "allonge" and not j.get("au_lit", false):
+				# on ne s'allonge qu'à partir de la position assise : debout, on s'assied d'abord
+				var deja_assis: bool = j.assis
+				j.assis = true
+				j.emote = ""
+				j.haut = ""
+				j.etat = "assis"
+				j.posture_suite = ["allonge", temps + (0.05 if deja_assis else DUREE_RELEVER)]
+				_chat(j, "emote", em[2])
+				j.derniere_action = temps
+				return
+			if em[0] == "allonge" and j.emote == "allonge":
+				return se_lever(j)
 			if j.emote == em[0] and float(em[1]) == 0.0:
 				j.emote = ""          # même émote une 2e fois : on arrête (comme s'asseoir / se lever)
 				j.etat = "repos"
 			else:
 				j.assis = false
 				j.au_lit = false
+				j.haut = ""
+				j.erase("posture_suite")
 				j.emote = em[0]
 				j.emote_fin = temps + float(em[1]) if float(em[1]) > 0.0 else 0.0
 				j.etat = em[0]
@@ -572,7 +624,7 @@ func _recolter(j: Dictionary, cible: int) -> bool:
 	var niveau: float = float(j.niveaux.get(talent, 0.0))
 	r.coups -= force * Progression.efficacite(niveau)
 	j.jauges.energie -= R.jauges.energie_par_action
-	_debut_action(j, r.x, r.z)
+	_debut_action(j, r.x, r.z, Gestes.de_ressource(str(def.get("outil", ""))))
 	_diffuser(j.pos, 60.0, {"t": "coup", "id": cible, "par": j.id, "reste": maxi(ceili(r.coups), 0)})
 	if not outil.is_empty():
 		user(j, outil)
@@ -644,7 +696,7 @@ func _fabriquer(j: Dictionary, id_recette: String) -> void:
 	_gagner(j, rec.get("xp", ""))
 	_message(j, "Tu as fabriqué : %s%s." % [rec.nom.to_lower(), "" if q == "" else " (%s)" % Donnees.nom_qualite(q).to_lower()], "info")
 	pratiquer(j, "fabriquer_qualite" if q != "" else "fabriquer")
-	_debut_action(j, j.pos.x, j.pos.z)
+	_debut_action(j, j.pos.x, j.pos.z, Gestes.de_recette(rec))
 
 
 func _a_ingredients(j: Dictionary, rec: Dictionary) -> bool:
@@ -686,7 +738,7 @@ func _construire(j: Dictionary, id_recette: String, x: float, z: float, angle: f
 	prochaine_structure += 1
 	_diffuser_tous({"t": "structure", "s": _structure_publique(s)})
 	_gagner(j, rec.get("xp", ""))
-	_debut_action(j, x, z)
+	_debut_action(j, x, z, "creuse" if rec.place == "champ" else "marteau")
 	journal.emit("%s construit : %s" % [j.pseudo, rec.place])
 	_message(j, "Construction terminée : %s." % rec.nom.to_lower(), "info")
 
@@ -784,18 +836,19 @@ func _agir_structure(j: Dictionary, type: String, s: Dictionary) -> String:
 		"se_coucher":
 			if s.type != "lit":
 				return "Ce n'est pas un lit."
-			# allongé DANS le lit : les pieds au bout du lit, la tête sur l'oreiller (le corps s'allonge vers l'arrière)
+			# allongé DANS le lit : les hanches un peu après le milieu, la tête sur l'oreiller, les pieds au bout
 			var al := float(s.get("angle", 0.0))
 			var yl := float(s.get("y", monde.hauteur(s.x, s.z)))
-			j.pos = Vector3(float(s.x) + sin(al) * 0.85, yl, float(s.z) + cos(al) * 0.85)
+			j.pos = Vector3(float(s.x) + sin(al) * HANCHES_AU_LIT, yl, float(s.z) + cos(al) * HANCHES_AU_LIT)
 			j.angle = al
 			j.etage = int(s.get("etage", 0))
 			j.entrees.clear()
 			reseau.vers(j.id, "s_teleporte", [j.pos, j.dernier_seq, int(j.get("etage", 0))])
-			j.assis = false
-			j.emote = "allonge"
-			j.emote_fin = 0.0
-			j.etat = "allonge"
+			j.assis = true               # on s'assied sur le lit, puis on s'allonge
+			j.emote = ""
+			j.haut = ""
+			j.etat = "assis"
+			j.posture_suite = ["allonge", temps + DUREE_RELEVER]
 			j.au_lit = true
 			_message(j, "Tu t'allonges. Tu récupères bien mieux ainsi. (Un pas pour te lever.)", "info")
 		"s_asseoir_meuble":
@@ -1125,8 +1178,45 @@ func _donner_a_joueur(j: Dictionary, cible: int, objet: String, qte: int) -> Str
 
 
 # ================================================================ outils communs
-func _debut_action(j: Dictionary, x: float, z: float) -> void:
+## Se relever : allongé -> assis -> debout ; assis -> debout.
+func se_lever(j: Dictionary) -> void:
+	if j.emote == "allonge" or (j.has("posture_suite") and j.posture_suite[0] == "allonge"):
+		if j.has("posture_suite") and j.posture_suite[0] == "debout":
+			return
+		j.emote = ""
+		j.assis = true
+		j.etat = "assis"
+		j.posture_suite = ["debout", temps + DUREE_RELEVER]
+	elif j.has("posture_suite"):
+		return
+	else:
+		j.assis = false
+		j.au_lit = false
+		j.emote = ""
+		j.etat = "repos"
+
+
+## Regard d'un joueur à la première personne : son corps se tourne vers là où il regarde (sans marcher).
+func regarder(id: int, angle: float) -> void:
+	var j: Dictionary = joueurs.get(id, {})
+	if j.is_empty() or not is_finite(angle) or j.assis or j.emote == "allonge" or j.has("posture_suite"):
+		return
+	j.angle = wrapf(angle, -PI, PI)
+	j.regard_t = temps
+
+
+## Montre un geste de travail (l'état « action » dure le temps du geste, ou jusqu'au prochain pas).
+func montrer_geste(j: Dictionary, geste: String) -> void:
 	j.etat = "action"
+	j.geste = geste
+	j.geste_fin = temps + Gestes.duree(geste)
+
+
+func _debut_action(j: Dictionary, x: float, z: float, geste := "frappe") -> void:
+	montrer_geste(j, geste)
+	j.haut = ""
+	j.emote = ""
+	j.erase("posture_suite")
 	j.assis = false
 	if Vector2(x - j.pos.x, z - j.pos.z).length() > 0.1:
 		j.angle = atan2(x - j.pos.x, z - j.pos.z)
@@ -1591,11 +1681,11 @@ func _envoyer_instantanes() -> void:
 		# Un float32 ne garde que 24 bits exacts : les identifiants réseau (jusqu'à 32 bits) et le numéro
 		# d'entrée acquitté sont donc coupés en deux moitiés de 16 bits, chacune exacte.
 		var ack: int = maxi(o.dernier_seq, 0)
-		var data := PackedFloat32Array([temps, ack >> 16, ack & 0xFFFF, o.pos.x, o.pos.y, o.pos.z, o.jauges.endurance, ETATS[o.etat] + 16 * int(o.get("etage", 0))])
+		var data := PackedFloat32Array([temps, ack >> 16, ack & 0xFFFF, o.pos.x, o.pos.y, o.pos.z, o.jauges.endurance, Gestes.code(o)])
 		for p in joueurs.values():
 			if p.id != o.id and o.pos.distance_squared_to(p.pos) < vis2:
-				# état + 16 x étage (construction) : le client place les autres au bon plancher
-				data.append_array([p.id >> 16, p.id & 0xFFFF, p.pos.x, p.pos.z, p.angle, ETATS[p.etat] + 16 * int(p.get("etage", 0))])
+				# état (ou geste) + 64 x étage + 1024 x haut du corps : voir Gestes.code
+				data.append_array([p.id >> 16, p.id & 0xFFFF, p.pos.x, p.pos.z, p.angle, Gestes.code(p)])
 		stats.octets_instantanes += data.size() * 4
 		reseau.vers(o.id, "s_instantane", [data])
 

@@ -14,6 +14,10 @@ var _autres := {}              # id -> Personnage
 var _cam_yaw := 0.6
 var _cam_dist := 15.0
 var _cam_cible := Vector3.ZERO
+var _dernier_lever := 0
+var _regard_envoye := 100.0
+var _regard_t := 0
+var _oeil := Vector3(0, 1.62, 0)  # yeux dans le repère du personnage (adouci)
 var _rotation_souris := false
 var _capture_auto := false        # captures d'écran automatiques (--capture) : on ne touche pas à la souris
 var _acc_masque := 0.0
@@ -132,12 +136,14 @@ func _process(delta: float) -> void:
 	var alpha := clampf(Reseau._acc_entree / Regles.PAS, 0.0, 1.0)
 	var p := etat.pos_precedente.lerp(etat.pos, alpha)
 	moi.position = p
-	moi.rotation.y = lerp_angle(moi.rotation.y, etat.angle, 1.0 - exp(-delta * 14.0))
+	_regard(delta)
 	var bouge := Reseau.entree_dir.length() > 0.05 and etat.pos.distance_to(etat.pos_precedente) > 0.001
-	moi.etat = Personnage.ETAT_ASSIS if etat.assis else (
-		(Personnage.ETAT_COURSE if Reseau.entree_course and etat.jauges.endurance > 0 else Personnage.ETAT_MARCHE) if bouge else Personnage.ETAT_REPOS)
-	if not bouge and Reseau.entree_dir.length() < 0.05 and etat.etat >= Personnage.ETAT_SALUE:
-		moi.etat = etat.etat          # émote en cours (l'état vient du serveur)
+	if bouge:
+		moi.etat = Personnage.ETAT_COURSE if Reseau.entree_course and etat.jauges.endurance > 0 else Personnage.ETAT_MARCHE
+	else:
+		# posture, émote ou geste : l'état vient du serveur
+		moi.etat = Personnage.ETAT_REPOS if etat.etat in [Personnage.ETAT_MARCHE, Personnage.ETAT_COURSE, Personnage.ETAT_FUITE] else etat.etat
+	moi.haut = etat.haut
 	moi.tenir(str(etat.equipement.get("main", {}).get("o", "")))
 	_poser_sur_lit(moi)
 	# les autres
@@ -149,6 +155,7 @@ func _process(delta: float) -> void:
 			perso.position = pa[0]
 			perso.rotation.y = lerp_angle(perso.rotation.y, pa[1], 1.0 - exp(-delta * 10.0))
 			perso.etat = int(pa[2])
+			perso.haut = int(etat.autres[oid].get("haut", 0))
 			perso.etiquette.text = etat.autres[oid].nom
 			_poser_sur_lit(perso)
 	_gerer_souris()
@@ -187,8 +194,30 @@ func _entrees(delta: float) -> void:
 	var avant := Vector2(-sin(_cam_yaw), -cos(_cam_yaw))
 	var droite := Vector2(cos(_cam_yaw), -sin(_cam_yaw))
 	Reseau.entree_dir = (avant * dir.y + droite * dir.x).limit_length(1.0)
+	if etat.etat in [Personnage.ETAT_ASSIS, Personnage.ETAT_ALLONGE]:
+		# assis ou allongé : un pas demande d'abord de se relever (allongé -> assis -> debout), puis on marche
+		if Reseau.entree_dir.length() > 0.05 and Time.get_ticks_msec() - _dernier_lever > 400:
+			_dernier_lever = Time.get_ticks_msec()
+			Reseau.action("se_lever", 0)
+		Reseau.entree_dir = Vector2.ZERO
 	if not hud.joystick:
 		Reseau.entree_course = Input.is_action_pressed("courir") and not bloque
+
+
+## À la première personne, le corps se tourne vers là où l'on regarde (et les autres le voient) ; sinon, vers sa marche.
+func _regard(delta: float) -> void:
+	var posture := etat.etat in [Personnage.ETAT_ASSIS, Personnage.ETAT_ALLONGE]
+	if vue_fp and not posture:
+		var a := wrapf(_cam_yaw + PI, -PI, PI)
+		etat.angle = a
+		moi.rotation.y = a
+		var depuis := Time.get_ticks_msec() - _regard_t
+		if (absf(angle_difference(a, _regard_envoye)) > 0.06 and depuis > 90) or (Reseau.entree_dir.length() > 0.05 and depuis > 900):
+			_regard_envoye = a
+			_regard_t = Time.get_ticks_msec()
+			Reseau.regarder(a)
+	else:
+		moi.rotation.y = lerp_angle(moi.rotation.y, etat.angle, 1.0 - exp(-delta * 14.0))
 
 
 ## Vue à la première personne : on voit par les yeux du personnage (rien derrière soi, pas par-dessus les murs).
@@ -196,7 +225,10 @@ func basculer_vue(fp: bool) -> void:
 	if vue_imposee():
 		fp = true
 	vue_fp = fp
-	moi.visible = not fp
+	# on voit son propre corps (bras, outils, jambes) ; seule la tête est cachée
+	moi.dans_les_yeux = fp
+	moi.tete.visible = not fp
+	moi.etiquette.visible = not fp
 	camera.near = 0.05 if fp else 0.05
 	camera.fov = 70.0 if fp else 50.0
 	if fp:
@@ -205,17 +237,21 @@ func basculer_vue(fp: bool) -> void:
 		_cam_dist = 9.0
 
 
-## Allongé sur un lit : le corps est posé sur le matelas, dans l'axe du lit (le serveur met les pieds au bout du lit).
+## Allongé sur un lit : le corps est posé sur le matelas, dans l'axe du lit (le serveur place les hanches : Simulation.HANCHES_AU_LIT).
 func _poser_sur_lit(p: Personnage) -> void:
-	if p.etat != Personnage.ETAT_ALLONGE:
+	p.siege = false
+	if not p.etat in [Personnage.ETAT_ALLONGE, Personnage.ETAT_ASSIS]:
 		return
 	for s in etat.structures.values():
+		if s.type == "tabouret" and p.etat == Personnage.ETAT_ASSIS and Vector2(float(s.x), float(s.z)).distance_to(Vector2(p.position.x, p.position.z)) < 0.4:
+			p.siege = true          # assis sur un tabouret, pas par terre
+			return
 		if s.type != "lit":
 			continue
 		var a := float(s.get("angle", 0.0))
-		var pieds := Vector2(float(s.x) + sin(a) * 0.85, float(s.z) + cos(a) * 0.85)
-		if pieds.distance_to(Vector2(p.position.x, p.position.z)) < 0.5:
-			p.position.y = float(s.get("y", monde.hauteur(s.x, s.z))) + 0.55
+		var hanches := Vector2(float(s.x) + sin(a) * Simulation.HANCHES_AU_LIT, float(s.z) + cos(a) * Simulation.HANCHES_AU_LIT)
+		if hanches.distance_to(Vector2(p.position.x, p.position.z)) < 0.5:
+			p.position.y = float(s.get("y", monde.hauteur(s.x, s.z))) + 0.44
 			p.rotation.y = a
 			return
 
@@ -239,10 +275,9 @@ func _gerer_souris() -> void:
 
 func _camera(delta: float) -> void:
 	if vue_fp:
-		# les yeux suivent la posture : plus bas assis, à la tête quand on est allongé
-		var debout := Vector3(0, 1.62 - 0.68 * moi._assis_f, 0)
-		var vers_tete := Vector3(-sin(moi.rotation.y), 0, -cos(moi.rotation.y)) * 1.55 + Vector3(0, 0.3, 0)
-		var oeil := moi.position + debout.lerp(vers_tete, moi._allonge_f)
+		# les yeux suivent la posture : plus bas assis ou à genoux, à la tête quand on est allongé
+		_oeil = _oeil.lerp(moi.yeux(), 1.0 - exp(-delta * 10.0))
+		var oeil := moi.position + _oeil.rotated(Vector3.UP, moi.rotation.y)
 		_cam_cible = oeil
 		camera.position = oeil
 		var devant := Vector3(-sin(_cam_yaw) * cos(_cam_tangage), sin(_cam_tangage), -cos(_cam_yaw) * cos(_cam_tangage))
@@ -488,7 +523,11 @@ func _interagir() -> void:
 	if _interaction[0] == "attaquer":
 		moi.frapper()
 	if _interaction[0] in ["recolter", "boire"]:
-		moi.frapper()
+		var geste := "boire"
+		if _interaction[0] == "recolter":
+			var r_g: Array = monde.ressource(int(_interaction[1]))
+			geste = Gestes.de_ressource(str(Donnees.types_ressources.get(r_g[1], {}).get("outil", ""))) if not r_g.is_empty() else "cueille"
+		moi.frapper(geste)
 		if _interaction[0] == "recolter":
 			var rp := visuel.position_ressource(_interaction[1])
 			if rp != Vector3.INF:
@@ -641,8 +680,6 @@ func _sur_evenement(ev: Dictionary) -> void:
 			var rr: Array = monde.ressource(int(ev.id))
 			var type: String = rr[1] if not rr.is_empty() else ""
 			visuel.eclats(rp, Color("a07850") if type in ["pin", "chene"] else (Color("909090") if type == "rocher" else Color("b3203f")))
-			if _autres.has(int(ev.par)):
-				_autres[int(ev.par)].frapper()
 		"structure":
 			visuel.ajouter_structure(ev.s)
 		"architecte":

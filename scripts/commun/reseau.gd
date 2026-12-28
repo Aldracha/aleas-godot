@@ -202,6 +202,17 @@ func c_entree(seq: int, dir: Vector2, course: bool) -> void:
 		simulation.commande(_expediteur(), "entree", [seq, dir, course])
 
 
+## Première personne : là où l'on regarde (le corps se tourne même à l'arrêt).
+@rpc("any_peer", "unreliable_ordered")
+func c_regard(angle: float) -> void:
+	if est_serveur() and simulation:
+		simulation.regarder(_expediteur(), angle)
+
+
+func regarder(angle: float) -> void:
+	_vers_serveur("c_regard", [angle])
+
+
 @rpc("any_peer", "reliable")
 func c_action(type: String, cible: int) -> void:
 	if est_serveur():
