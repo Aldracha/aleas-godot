@@ -11,7 +11,7 @@ extends RefCounted
 const DIRS := [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)]
 const ANGLE_C := [0.0, -PI / 2.0, PI, PI / 2.0]      # rotation d'un module « case » orienté vers c (repère du plan)
 
-var passant := "*"            # clé de celui qui se déplace (portes fermées à clé) ; « * » : passe partout (PNJ)
+var passant := "*"            # clé de celui qui se déplace ; « * » : ouvre toutes les portes (PNJ) ; « ! » : aucune (bêtes, brigands)
 var _liste := {}          # id -> {s, theta, segments: {n: [[a, b]]}, sols: {n: {Vector2i: true}}, rayon}
 ## Rampes : escaliers qu'on monte en marchant (escaliers des bâtiments, des tours, des remparts). Un rectangle
 ## {centre, axe (vers le haut), long, larg, y0, y1, e0 (étage du bas), e1 (étage du haut), id}. Sur la rampe on est
@@ -503,7 +503,7 @@ func maj(s: Dictionary) -> void:
 				segs[n].append([a.lerp(z, 0.75), z])
 				if not portes_b.has(n):
 					portes_b[n] = []
-				portes_b[n].append([a.lerp(z, 0.25), a.lerp(z, 0.75)])
+				portes_b[n].append([a.lerp(z, 0.25), a.lerp(z, 0.75), Portes.nom_porte(m)])
 			else:
 				segs[n].append([a, z])
 		elif dm.get("famille", "") in ["sol", "acces"]:
@@ -618,10 +618,11 @@ func bloque(depuis: Vector3, vers: Vector2, etage: int) -> bool:
 			var dv := vers.distance_to(Geometry2D.get_closest_point_to_segment(vers, seg[0], seg[1]))
 			if dv < rj and dv < p.distance_to(Geometry2D.get_closest_point_to_segment(p, seg[0], seg[1])):
 				return true
-		if not s.get("ferme", {}).is_empty() and not Cadastre.peut_entrer(s, etage, passant) and distance(s, p.x, p.y) > 0.01:
-			# porte fermée à clé : on n'entre pas (mais on peut toujours sortir)
+		if passant != "*":
+			# une porte fermée arrête tout le monde, dedans comme dehors ; les gens du pays (« * ») l'ouvrent en passant
 			for pt in b.portes.get(etage, []):
-				if Geometry2D.segment_intersects_segment(p, vers, pt[0], pt[1]) != null or vers.distance_to(Geometry2D.get_closest_point_to_segment(vers, pt[0], pt[1])) < rj:
+				if not s.get("portes", {}).get(pt[2], {}).get("o", false) and (Geometry2D.segment_intersects_segment(p, vers, pt[0], pt[1]) != null \
+						or (vers.distance_to(Geometry2D.get_closest_point_to_segment(vers, pt[0], pt[1])) < rj * 0.8 and vers.distance_to(Geometry2D.get_closest_point_to_segment(vers, pt[0], pt[1])) < p.distance_to(Geometry2D.get_closest_point_to_segment(p, pt[0], pt[1])))):
 					return true
 	if etage > 0 and is_nan(hauteur(vers.x, vers.y, etage)):
 		return true            # à l'étage, on ne marche que sur les planchers (rampes et chemins de ronde compris)

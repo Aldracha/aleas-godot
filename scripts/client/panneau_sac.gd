@@ -218,7 +218,7 @@ func _tuile(x: Dictionary) -> Button:
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.add_theme_font_size_override("font_size", 13)
 	var nom: String = Donnees.nom_objet(x.o)
-	if x.has("e") and x.e.has("plan"):
+	if x.has("e") and (x.e.has("plan") or x.e.has("num")):
 		nom = Inventaire.decrire(x.e)
 	b.text = "%s\n%s%s" % [nom, "×%d · " % int(x.n) if int(x.n) > 1 else "", _kg(x.kg)]
 	b.tooltip_text = Inventaire.decrire(x.e) if x.has("e") else nom
@@ -277,6 +277,8 @@ func _remplir_fiche() -> void:
 			_bouton("Arpenter…", func():
 				hud.fermer_panneau()
 				hud.arpenter.emit())
+		if o == Portes.CLE:
+			_bouton("Tailler un double (établi, 1 bois)", func(): Reseau.action_ext("cle_double", [uid]))
 		if e.has("lettre"):
 			_bouton("Lire", func():
 				hud.fermer_panneau()
@@ -288,7 +290,7 @@ func _remplir_fiche() -> void:
 		if (float(e.get("m", 0)) > 0 and float(e.d) < float(e.m)) or e.get("abime", false):
 			_bouton("Réparer", func(): Reseau.action_ext("reparer", [uid]))
 		if proche >= 0:
-			_bouton("Donner", func(): Reseau.action_ext("donner", [proche, idx, 1]))
+			_bouton("Donner", func(): Reseau.action_ext("donner_ex", [proche, uid]))
 		_bouton("Poser à terre", func(): Reseau.action_ext("lacher", ["", uid, 1]))
 		return
 	if def.has("faim") or def.has("soif"):

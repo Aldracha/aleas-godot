@@ -161,31 +161,39 @@ static func ecrire(texte: String, taille: int, ou: Vector3, largeur: float, coul
 	return l
 
 
+## Enseigne d'un bâtiment : celle qu'on a composée ; à défaut, une échoppe affiche au moins le nom de son tenancier.
+static func enseigne_de(s: Dictionary) -> Dictionary:
+	if s.has("enseigne"):
+		return s.enseigne
+	if Cadastre.usage(s, 0) == "echoppe":
+		return {"texte": str(s.get("occupants", {}).get("0", {}).get("nom", s.get("par", ""))), "style": "planche", "motif": "", "couleur": "garance"}
+	return {}
+
+
 func _enseignes(portee: float) -> void:
 	for b in etat.batiments.tous():
 		var s: Dictionary = b.s
-		if s.get("type", "") != "batiment" or Cadastre.usage(s, 0) != "echoppe" or _centre.distance_to(Vector2(float(s.x), float(s.z))) > portee:
+		if s.get("type", "") != "batiment" or _centre.distance_to(Vector2(float(s.x), float(s.z))) > portee:
+			continue
+		var E := enseigne_de(s)
+		if E.is_empty():
 			continue
 		for mo in s.modules:
-			if int(mo.n) != 0 or not str(mo.t).ends_with("_porte"):
+			if not Portes.est_porte(mo) or int(mo.n) != 0:
 				continue
 			var pm := Batiments.position_module(s, mo)
-			var axe := (pm - Vector2(float(s.x), float(s.z)))
-			var t: Array = b.portes.get(0, [[Vector2.ZERO, Vector2.RIGHT]])[0]
+			var t: Array = b.portes.get(0, [[Vector2.ZERO, Vector2.RIGHT, ""]])[0]
 			var nrm := Vector2(-(t[1] - t[0]).y, (t[1] - t[0]).x).normalized()
-			if nrm.dot(axe) < 0.0:
+			if nrm.dot(pm - Vector2(float(s.x), float(s.z))) < 0.0:
 				nrm = -nrm
-			var n := Node3D.new()
-			n.position = Vector3(pm.x + nrm.x * 0.75, float(s.base_y) + 2.45, pm.y + nrm.y * 0.75)
-			n.rotation.y = atan2(nrm.x, nrm.y) + PI / 2.0
-			var mi := MeshInstance3D.new()
-			mi.mesh = Formes.mesh("enseigne")
-			mi.material_override = Formes.materiau()
-			n.add_child(mi)
-			for cote in [1.0, -1.0]:
-				for li in [["ÉCHOPPE", 27, 0.08], [str(s.get("occupants", {}).get("0", {}).get("nom", s.par)), 27, -0.08]]:
-					var l := ecrire(li[0], li[1], Vector3(0, li[2], 0.05 * cote), 0.88, Color("f0dca0"))
-					l.rotation.y = 0.0 if cote > 0 else PI
-					n.add_child(l)
+			var n := Enseignes.creer(E)
+			if str(E.style) == "fronton":
+				n.position = Vector3(pm.x + nrm.x * 0.32, float(s.base_y) + 2.66, pm.y + nrm.y * 0.32)
+				n.rotation.y = atan2(nrm.x, nrm.y)
+			else:
+				# en potence, perpendiculaire au mur, un peu à côté de la porte
+				var cote := Vector2(-nrm.y, nrm.x) * 0.8
+				n.position = Vector3(pm.x + nrm.x * 0.85 + cote.x, float(s.base_y) + 2.5, pm.y + nrm.y * 0.85 + cote.y)
+				n.rotation.y = atan2(nrm.x, nrm.y) - PI / 2.0
 			add_child(n)
 			break

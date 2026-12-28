@@ -211,6 +211,8 @@ func _attribuer(p: Dictionary, cle: String, nom: String, statut: String) -> void
 			if s == ville and int(s.get("lits", 0)) == 0:
 				s.lits = Chantiers._lits_estimes(Donnees.construction.plans[s.plan])
 			sim.maj_structure(s)
+			if s == ville:
+				sim.portes.neuves(s, cle)      # serrure neuve, deux clés
 	cad._sale = true
 	diffuser(p)
 
@@ -242,6 +244,8 @@ func _reprendre(p: Dictionary, cle: String) -> void:
 		s.par = "la Capitale"
 		s.ferme = {}
 		s.entrants = []
+		s.portes = {}                      # la ville change les serrures
+		s.erase("enseigne")
 		if s.type == "batiment" and not Capitale.est_ville(s):
 			valeur += Cadastre.valeur_plan(s)
 		sim.maj_structure(s)
@@ -343,6 +347,8 @@ func droits(j: Dictionary, id: String, nom: String, liste: Dictionary) -> String
 			l.erase(cle)
 			if d.has("habiter"):
 				l.append(cle)
+				if not p.droits.get(cle, {}).get("habiter", false):
+					sim.portes.donner_cles(s, cle, 1)
 			s.entrants = l
 			sim.maj_structure(s)
 	if d.size() == 1:
@@ -882,7 +888,7 @@ func exporter() -> Dictionary:
 		var s := batiment_ville(p)
 		if not s.is_empty() and s.get("proprio", "") != "":
 			p.etat_bat = {}
-			for k in ["proprio", "par", "lits", "usages", "occupants", "ferme", "entrants"]:
+			for k in ["proprio", "par", "lits", "usages", "occupants", "ferme", "entrants", "portes", "enseigne"]:
 				if s.has(k):
 					p.etat_bat[k] = s[k]
 		lots[id] = p

@@ -169,6 +169,7 @@ func _process(delta: float) -> void:
 	moi.haut = etat.haut
 	_vol(etat.id, moi, delta)
 	visuel.avancer_fleches(delta)
+	visuel.animer_portes(delta, _passants())
 	visuel.animer_bouchon()
 	_viser(delta)
 	moi.tenir(str(etat.equipement.get("main", {}).get("o", "")) + ("/" + Lumieres.TORCHE if etat.equipement.get("main_g", {}).get("allume", false) else ""))
@@ -528,10 +529,45 @@ func _a_un_arc() -> bool:
 
 
 ## Clic gauche : bander puis tirer avec un arc ; sinon frapper ce qu'on a devant soi.
+## Les PNJ poussent les portes en passant (les joueurs, eux, les ouvrent d'un clic).
+func _passants() -> Array:
+	var r := []
+	for oid in _autres:
+		var a: Dictionary = etat.autres.get(oid, {})
+		if a.get("pnj", false) and not a.get("bandit", false) and not str(a.get("skin", "")).begins_with("bete_") and _autres[oid].visible:
+			r.append(_autres[oid].position)
+	return r
+
+
+## La porte devant soi : [id du bâtiment, rang du module, distance], ou [].
+func _porte_visee() -> Array:
+	var ici := Vector2(etat.pos.x, etat.pos.z)
+	var devant := Vector2(-sin(_cam_yaw), -cos(_cam_yaw)) if vue_fp else Vector2(sin(etat.angle), cos(etat.angle))
+	var res := []
+	var mieux := float(Donnees.portes_.reglages.portee) - 0.3
+	for b in etat.batiments._proche(ici).b:
+		var sb: Dictionary = b.s
+		for k in sb.modules.size():
+			var m: Dictionary = sb.modules[k]
+			if not Portes.est_porte(m) or int(m.n) != etat.etage:
+				continue
+			var q := Batiments.position_module(sb, m)
+			var d := ici.distance_to(q)
+			if d < mieux and (d < 0.5 or (q - ici).normalized().dot(devant) > 0.45):
+				mieux = d
+				res = [int(sb.id), k, d]
+	return res
+
+
 func _clic(appuye: bool) -> void:
 	if hud.ui_ouverte() or etat.mode == 2:
 		_bande = -1.0
 		return
+	if appuye and _bande < 0.0:
+		var pv := _porte_visee()
+		if not pv.is_empty():
+			Reseau.action_ext("porte", [pv[0], pv[1]])
+			return
 	if _a_un_arc():
 		if appuye:
 			if int(etat.inventaire.get("Item_Mun_Fleche", 0)) <= 0:
@@ -696,7 +732,8 @@ func _chercher_interaction() -> void:
 				candidats.append([d_c + 1.2, ["examiner", int(s.id), "[E] Chantier : %s (%d %%)" % [s.nom, roundi(Chantiers.avancement(s) * 100.0)]]])
 			continue
 		var logement: bool = not s.get("a_louer", {}).is_empty() or s.get("occupants", {}).values().any(func(o): return o.get("cle", "") == etat.cle)
-		if s.get("proprio", "") != etat.cle and not Capitale.est_ville(s) and not logement:
+		var cles_ici: bool = Portes.numeros(s).any(func(num): return Portes.a_la_cle(etat.inventaire, num))
+		if s.get("proprio", "") != etat.cle and not Capitale.est_ville(s) and not logement and not cles_ici:
 			continue
 		if Vector2(s.x, s.z).distance_to(ici) > 20.0:
 			continue
@@ -749,6 +786,15 @@ func _chercher_interaction() -> void:
 	if not candidats.is_empty():
 		candidats.sort_custom(func(x, y): return x[0] < y[0])
 		_interaction = candidats[0][1]
+	var pv_c := _porte_visee()
+	var texte_porte := ""
+	if not pv_c.is_empty():
+		var sp: Dictionary = etat.structures[pv_c[0]]
+		var ep := Portes.etat(sp, sp.modules[pv_c[1]])
+		texte_porte = "fermer la porte" if ep.get("o", false) else ("porte fermée à clé" if ep.get("v", false) and not Portes.a_la_cle(etat.inventaire, int(ep.get("s", 0))) else "ouvrir la porte")
+		if _interaction.is_empty():
+			_interaction = ["porte", [pv_c[0], pv_c[1]], "[E ou clic] %s" % texte_porte.capitalize().left(1) + texte_porte.substr(1)]
+			texte_porte = ""
 	if _interaction.is_empty():
 		var meilleur := float(A.portee_recolte)
 		var c := Vector2i(int(p.x) >> 3, int(p.z) >> 3)
@@ -780,7 +826,7 @@ func _chercher_interaction() -> void:
 		_interaction = ["pecher", 0, "[E] Pêcher"]
 	if _interaction.is_empty() and monde.eau_proche(p.x, p.z, A.portee_eau - 0.3):
 		_interaction = ["boire", 0, "[E] Boire"]
-	hud.invite(_interaction[2] if not _interaction.is_empty() else "")
+	hud.invite((_interaction[2] + ("   ·   Clic : " + texte_porte if texte_porte != "" else "")) if not _interaction.is_empty() else "")
 	if parcelles.limites:
 		var p_ici := etat.cadastre.en(ici)
 		hud.bandeau(ParcellesVisuel.resume(p_ici, etat.cle) if not p_ici.is_empty() else {"ville": "Rues de la Capitale", "abords": "Fossé des remparts (à tous)",
@@ -794,6 +840,9 @@ func _interagir() -> void:
 		return
 	if _interaction[0] == "parler":
 		Reseau.action_ext("parler", [_interaction[1]])
+		return
+	if _interaction[0] == "porte":
+		Reseau.action_ext("porte", _interaction[1])
 		return
 	if _interaction[0] in ["pecher", "ramasser_fleche", "elv_examiner", "elv_descendre"]:
 		Reseau.action_ext(_interaction[0], [int(_interaction[1])] if _interaction[0] in ["ramasser_fleche", "elv_examiner"] else [])
@@ -1006,6 +1055,8 @@ func _sur_evenement(ev: Dictionary) -> void:
 			visuel.eclats(rp, Color("a07850") if type in ["pin", "chene"] else (Color("909090") if type == "rocher" else Color("b3203f")))
 		"structure":
 			visuel.ajouter_structure(ev.s)
+			if str(ev.s.get("type", "")) == "batiment":
+				parcelles._sale = true          # l'enseigne a pu changer
 		"architecte":
 			if etat.structures.has(int(ev.id)):
 				ouvrir_architecte(etat.structures[int(ev.id)])
@@ -1198,6 +1249,14 @@ func _commande_capture(cmd: String) -> void:
 				hud.faire_emote(cmd.substr(6))
 			elif cmd == "FICHE":
 				hud.basculer("perso")
+			elif cmd.begins_with("ENSEIGNE:"):      # ENSEIGNE:style:motif:couleur:texte, sur le dernier bâtiment posé ; porte ouverte
+				var x: PackedStringArray = cmd.split(":")
+				var sb: Dictionary = Reseau.simulation.structures[Reseau.simulation.prochaine_structure - 1]
+				sb.enseigne = {"style": x[1], "motif": x[2], "couleur": x[3], "texte": x[4]}
+				for mo in sb.modules:
+					if Portes.est_porte(mo):
+						sb.portes = {Portes.nom_porte(mo): {"o": x[1] == "ecu", "s": 7}}
+				Reseau.simulation.maj_structure(sb)
 			elif cmd.begins_with("PLAN:"):
 				# capture d'écran uniquement (mode local) : PLAN:plan:dx:dz:r[:fini|%]
 				var a: PackedStringArray = cmd.split(":")

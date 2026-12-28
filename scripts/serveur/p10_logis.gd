@@ -62,8 +62,7 @@ func dialogue(j: Dictionary, s: Dictionary) -> void:
 		for n in s.get("occupants", {}):
 			if s.occupants[n].get("cle", "") == j.cle:
 				choix.append({"texte": "Mon logement (%s)…" % ("rez-de-chaussée" if n == "0" else "étage %s" % n), "type": "cad_batiment", "args": [int(s.id)]})
-		if not Cadastre.peut_entrer(s, 0, j.cle):
-			lignes.append("La porte est fermée à clé.")
+	choix = sim.portes.choix(j, s) + choix
 	if a_moi and not p.is_empty():
 		choix.append({"texte": "Ma parcelle (%s)" % p.id, "type": "cad_ouvrir", "args": ["parcelle", p.id]})
 	sim._dialogue(j, str(s.nom), lignes, choix)
@@ -92,20 +91,22 @@ func usage(j: Dictionary, id: int, n: int, u: String) -> String:
 
 func fermer(j: Dictionary, id: int, n: int, oui: bool) -> String:
 	var s := _batiment(j, id)
+	if n == 0:
+		return "La porte de la rue a sa serrure : E, à la porte."
 	if s.is_empty() or Cadastre.maitre_etage(s, n) != j.cle:
-		return "Tu n'as pas la clé."
+		return "Ce n'est pas ton étage."
 	if not s.has("ferme"):
 		s.ferme = {}
 	s.ferme[str(n)] = oui
 	sim.maj_structure(s)
-	sim._message(j, "Tu %s la porte." % ("fermes à clé" if oui else "laisses ouverte"), "info")
+	sim._message(j, "Tu %s ton étage." % ("fermes" if oui else "laisses ouvert"), "info")
 	return ""
 
 
 func entrant(j: Dictionary, id: int, nom: String, oui: bool) -> String:
 	var s := _batiment(j, id)
 	if s.is_empty() or s.get("proprio", "") != j.cle:
-		return "Seul le propriétaire donne les clés."
+		return "Seul le propriétaire en décide."
 	var cle: String = sim.courrier.cle_de(nom)
 	if cle == "":
 		return "Personne ne connaît « %s »." % nom
@@ -113,11 +114,11 @@ func entrant(j: Dictionary, id: int, nom: String, oui: bool) -> String:
 	l.erase(cle)
 	if oui:
 		if l.size() >= 12:
-			return "Douze clés au plus."
+			return "Douze personnes au plus."
 		l.append(cle)
 	s.entrants = l
 	sim.maj_structure(s)
-	sim._message(j, "%s %s une clé." % [prevot.nom_de(cle), "a maintenant" if oui else "n'a plus"], "info")
+	sim._message(j, "%s %s monter aux étages fermés." % [prevot.nom_de(cle), "peut maintenant" if oui else "ne peut plus"], "info")
 	return ""
 
 
@@ -154,6 +155,7 @@ func louer(j: Dictionary, id: int, n: int) -> String:
 		s.occupants = {}
 	s.occupants[str(n)] = {"cle": j.cle, "nom": j.pseudo, "loyer": l, "retard": 0}
 	sim.maj_structure(s)
+	sim.portes.donner_cles(s, j.cle, 1)
 	sim._message(j, "Te voilà chez toi : %s de « %s », %s par saison." % ["le rez-de-chaussée" if n == 0 else "l'étage %d" % n, s.nom, Donnees.monnaie(l)], "info")
 	prevot.prevenir(s.proprio, "%s loue %s de « %s »." % [j.pseudo, "le rez-de-chaussée" if n == 0 else "l'étage %d" % n, s.nom])
 	return ""

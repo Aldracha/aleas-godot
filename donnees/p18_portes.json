@@ -1,0 +1,16 @@
+{
+ "_note": "Lot 2 du 29/12 : portes qui s'ouvrent, serrures, clés, enseignes. Une serrure et ses clés portent le même numéro. ville_referme_s : une porte de la ville laissée ouverte se referme.",
+ "reglages": {"portee": 2.7, "ville_referme_s": 90, "enseigne_max": 26, "enseigne_cout": ["Item_Res_Planche", 1]},
+ "objets": {
+  "Item_Serrure": {"nom": "Serrure de bois", "type": "Serrure", "stack": 1, "poids": 0.6, "description": "Se pose sur une porte (E, à la porte). Livrée avec deux clés."},
+  "Item_Cle": {"nom": "Clé", "type": "Serrure", "stack": 1, "poids": 0.05, "description": "Ouvre la serrure qui porte son numéro, et celle-là seulement. Un double se taille à l'établi."}
+ },
+ "recettes": {
+  "serrure": {"nom": "Serrure et deux clés", "ingredients": {"Item_Res_Planche": 2, "Item_Res_Corde": 1}, "produit": {"Item_Serrure": 1}, "poste": "etabli", "xp": "menuiserie"}
+ },
+ "enseignes": {
+  "styles": {"planche": "Planche peinte", "ecu": "Écu", "medaillon": "Médaillon de fer", "fronton": "Fronton au-dessus de la porte"},
+  "motifs": {"": "Aucun", "pain": "Pain", "chope": "Chope", "botte": "Botte", "enclume": "Enclume", "marteau": "Marteau", "ciseaux": "Ciseaux", "poisson": "Poisson", "epee": "Épée", "livre": "Livre", "fiole": "Fiole", "bobine": "Bobine"},
+  "couleurs": {"garance": "7c2f2a", "guede": "2f4a6e", "sapin": "35543a", "brou": "4a3323", "gaude": "a87b28", "charbon": "2c2a2a"}
+ }
+}

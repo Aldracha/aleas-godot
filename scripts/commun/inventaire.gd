@@ -8,7 +8,7 @@ extends RefCounted
 ## sans se soucier des exemplaires.
 
 const CLE := "_ex"
-const TYPES_UNIQUES := ["Outil", "Vêtement", "Armure", "Meuble", "Plan", "Arme", "Lettre"]
+const TYPES_UNIQUES := ["Outil", "Vêtement", "Armure", "Meuble", "Plan", "Arme", "Lettre", "Serrure"]
 
 
 static func est_unique(objet: String) -> bool:
@@ -60,6 +60,8 @@ static func decrire(e: Dictionary) -> String:
 	if e.has("lettre"):
 		var L: Dictionary = e.lettre
 		return "Lettre de %s pour %s%s" % [str(L.get("de", "?")), str(L.get("a", "?")), " (cachetée)" if L.get("scellee", false) else ""]
+	if e.has("num"):
+		return "%s n° %d%s" % [Donnees.nom_objet(e.o), int(e.num), " (%s)" % e.de if e.has("de") else ""]
 	if e.has("plan"):
 		return "Plan : %s (%d x %d m, de %s)" % [str(e.plan.get("nom", "")), int(e.plan.get("w", 0)) * 2, int(e.plan.get("d", 0)) * 2, str(e.plan.get("auteur", "?"))]
 	var t := "%s (%s" % [Donnees.nom_objet(e.o), Donnees.nom_qualite(e.q).to_lower()]

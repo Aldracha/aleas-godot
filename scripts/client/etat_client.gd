@@ -281,6 +281,12 @@ func recevoir_evenement(ev: Dictionary) -> void:
 			structures[int(ev.s.id)] = ev.s
 			if Batiments.est_batiment(ev.s):
 				batiments.maj(ev.s)
+		"porte":
+			if structures.has(int(ev.id)):
+				var sp: Dictionary = structures[int(ev.id)]
+				if not sp.has("portes"):
+					sp.portes = {}
+				sp.portes[str(ev.c)] = ev.e
 		"structure_retiree":
 			structures.erase(int(ev.id))
 			batiments.retirer(int(ev.id))

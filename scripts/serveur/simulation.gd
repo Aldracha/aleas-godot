@@ -40,6 +40,7 @@ var eau: Eau                  # nager, ramer, pêcher, sauter et tomber (lot 6)
 var chasse: Chasse            # arc, flèches et pièges (lot 6)
 var elevage: Elevage          # bêtes de ferme, enclos, montures et attelages (lot 7)
 var corps: Depouilles         # corps à dépecer, fouiller, enterrer (29/12)
+var portes: Portes            # portes, serrures, clés, enseignes (29/12)
 var lumieres: Lumieres        # torches, lanternes, foyers (29/12)
 var allure: Allure            # apparence composée : tenue portée, corpulence, âge, barbière (lot 4)
 var prevot: Prevot            # parcelles, ventes, impôts, registre, usages des bâtiments (lot 8)
@@ -102,6 +103,7 @@ func _init(p_reseau: Node, p_chemin_sauvegarde := "") -> void:
 	allure = Allure.new(self)
 	corps = Depouilles.new(self)
 	lumieres = Lumieres.new(self)
+	portes = Portes.new(self)
 	prevot = Prevot.new(self)
 	_charger()
 	# capitale : enceinte (murs, chemin de ronde, porte) et bâtiments de la ville (jamais sauvegardés)
@@ -109,6 +111,8 @@ func _init(p_reseau: Node, p_chemin_sauvegarde := "") -> void:
 	for s in Capitale.batiments_ville(monde):
 		structures[int(s.id)] = s
 	prevot.demarrer()
+	for s in structures.values():
+		portes.convertir(s)
 	batiments.reconstruire(structures)
 
 
@@ -159,6 +163,7 @@ func tick() -> void:
 		elevage.chaque_seconde()
 		corps.chaque_seconde()
 		lumieres.chaque_seconde()
+		portes.chaque_seconde()
 		_climat_seconde()
 	if _tick % int(R.tick_serveur / R.instantanes_par_seconde) == 0:
 		_envoyer_instantanes()
@@ -375,7 +380,7 @@ func _appliquer_entrees(j: Dictionary) -> void:
 		var course: bool = e[2] and j.jauges.endurance > 0.0 and charge.peut_courir(j)
 		var avant: Vector3 = j.pos
 		var avant2 := Vector2(j.pos.x, j.pos.z)
-		batiments.passant = "*" if j.get("pnj", false) or j.robot else str(j.cle)
+		batiments.passant = "!" if j.has("bete") or j.has("bandit") else ("*" if j.get("pnj", false) or j.robot else str(j.cle))
 		j.pos = Regles.deplacer(monde, R, j.pos, dir, course, float(j.vitesse_x) if j.has("vitesse_x") else charge.vitesse(j),
 			batiments, int(j.get("etage", 0)), eau.mode(j))
 		j.etage = 0 if j.has("barque") else batiments.etage_apres(avant2, Vector2(j.pos.x, j.pos.z), int(j.get("etage", 0)))
@@ -1060,6 +1065,26 @@ func _action_ext(j: Dictionary, type: String, a: Array) -> void:
 			erreur = courrier.lire(j, a[0])
 		"torche":
 			erreur = lumieres.basculer(j)
+		"porte", "porte_serrure":
+			if not _args(a, [TYPE_INT, TYPE_INT]):
+				return
+			erreur = portes.basculer(j, a[0], a[1]) if type == "porte" else portes.poser_serrure(j, a[0], a[1])
+		"porte_verrou":
+			if not _args(a, [TYPE_INT, TYPE_INT, TYPE_BOOL]):
+				return
+			erreur = portes.verrouiller(j, a[0], a[1], a[2])
+		"cle_double":
+			if not _args(a, [TYPE_INT]):
+				return
+			erreur = portes.doubler(j, a[0])
+		"enseigne":
+			if not _args(a, [TYPE_INT, TYPE_STRING, TYPE_STRING, TYPE_STRING, TYPE_STRING]):
+				return
+			erreur = portes.enseigne(j, a[0], a[1], a[2], a[3], a[4])
+		"donner_ex":
+			if not _args(a, [TYPE_INT, TYPE_INT]):
+				return
+			erreur = _donner_exemplaire(j, a[0], a[1])
 		"corps_depecer", "corps_fouiller", "corps_enterrer", "corps_trainer", "lum_recharger", "lum_demonter":
 			if not _args(a, [TYPE_INT]):
 				return
@@ -1319,6 +1344,21 @@ func _donner_a_joueur(j: Dictionary, cible: int, objet: String, qte: int) -> Str
 	return ""
 
 
+## Donner cet exemplaire-là (une clé, une lettre, l'outil qu'on a choisi).
+func _donner_exemplaire(j: Dictionary, cible: int, uid: int) -> String:
+	var autre: Dictionary = joueurs.get(cible, {})
+	if autre.is_empty() or autre.get("pnj", false) or j.pos.distance_to(autre.pos) > 3.5:
+		return "Personne n'est assez près pour recevoir."
+	var e := Inventaire.trouver(j.inventaire, uid)
+	if e.is_empty():
+		return "Tu n'as pas cet objet sur toi."
+	retirer_exemplaire(j.inventaire, uid)
+	ajouter_exemplaire(autre.inventaire, e)
+	_message(autre, "%s te donne : %s." % [_nom_vu_par(autre, j), Inventaire.decrire(e).to_lower()], "info")
+	_message(j, "Tu donnes : %s." % Inventaire.decrire(e).to_lower(), "info")
+	return ""
+
+
 # ================================================================ outils communs
 ## Se relever : allongé -> assis -> debout ; assis -> debout.
 func se_lever(j: Dictionary) -> void:
@@ -1380,6 +1420,8 @@ func donner_a(d: Dictionary, objet: String, n: int, q := "correcte", fabricant :
 		for i in n:
 			ajouter_exemplaire(d, Inventaire.nouvel(prochain_uid, objet, q, fabricant))
 			prochain_uid += 1
+		if objet == Portes.SERRURE:
+			portes.graver(d)
 		return
 	d[objet] = int(d.get(objet, 0)) + n
 

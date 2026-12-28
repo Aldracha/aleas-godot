@@ -161,9 +161,9 @@ static func _mur(st: SurfaceTool, t: String) -> void:
 		for s in [-1.0, 1.0]:
 			Formes._prim(st, Formes._boite(Vector3(0.4, 0.95, 0.04)), _tr(s * 0.62, 1.5, ep / 2.0 + 0.04), COULEURS.volet)
 	elif t.ends_with("_porte"):
-		# battant entrouvert (la porte laisse passer)
-		var b := Basis(Vector3.UP, deg_to_rad(70))
-		Formes._prim(st, Formes._boite(Vector3(0.95, 2.15, 0.06)), Transform3D(b, Vector3(-0.5, 1.08, 0) + b * Vector3(0.475, 0, 0)), COULEURS.porte)
+		for x in [-0.53, 0.53]:             # l'huisserie
+			Formes._prim(st, Formes._boite(Vector3(0.08, 2.2, ep + 0.05)), _tr(x, 1.1, 0), COULEURS.poteau)
+		Formes._prim(st, Formes._boite(Vector3(1.14, 0.09, ep + 0.05)), _tr(0, 2.22, 0), COULEURS.poteau)
 
 
 ## Motif d'une matière sur un morceau de mur plein (taille t, centre c) : joints de briques ou de pierre, rainures des rondins.
@@ -296,12 +296,14 @@ static func transformation(s: Dictionary, m: Dictionary) -> Transform3D:
 
 
 ## Assemble des modules en un seul modèle (un appel de dessin), dans le repère du bâtiment.
-static func assembler(s: Dictionary, modules: Array) -> Mesh:
+static func assembler(s: Dictionary, modules: Array, battants := true) -> Mesh:
 	if modules.is_empty():
 		return null
 	var st := SurfaceTool.new()
 	for m in modules:
 		st.append_from(en_memoire(m), 0, transformation(s, m))
+		if battants and str(m.t).ends_with("_porte"):      # aperçus et chantiers : la porte, fermée
+			st.append_from(_battant_en_memoire(), 0, transformation(s, m) * _tr(-0.48, 0, 0))
 	return st.commit()
 
 
@@ -314,3 +316,41 @@ static func fondation(s: Dictionary, profondeur: float) -> Mesh:
 	Formes._prim(st, Formes._boite(taille), _tr(0, -0.3 - profondeur / 2.0 + 0.01, 0), COULEURS.fondation, 0.0)
 	st.generate_normals()
 	return st.commit()
+
+
+## Battant de porte : planches, pentures de fer et anneau. L'origine est au gond : il tourne autour de son bord gauche.
+static func battant() -> Mesh:
+	if not _cache.has("battant"):
+		_battant_en_memoire()
+	return _cache["battant"]
+
+
+static func _battant_en_memoire() -> FormeMemoire:
+	if not _memoire.has("battant"):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for k in 5:
+			Formes._prim(st, Formes._boite(Vector3(0.186, 2.14, 0.05)), _tr(0.098 + k * 0.191, 1.08, 0), (COULEURS.porte as Color).lightened(0.05 * ((k * 3) % 4)))
+		for y in [0.42, 1.74]:
+			for z in [-0.03, 0.03]:
+				Formes._prim(st, Formes._boite(Vector3(0.82, 0.07, 0.014)), _tr(0.42, y, z), Color("2c2a2a"))
+		for z in [-0.045, 0.045]:
+			Formes._prim(st, Formes._cyl(0.05, 0.05, 0.02, 8), Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0.84, 1.06, z)), Color("3a3836"))
+			Formes._prim(st, Formes._boite(Vector3(0.09, 0.02, 0.02)), _tr(0.84, 1.0, z * 1.2), Color("4a4744"))
+		st.generate_normals()
+		_memoire["battant"] = FormeMemoire.new(st.commit_to_arrays())
+		_cache["battant"] = st.commit()
+	return _memoire["battant"]
+
+
+## Plaque de serrure, posée sur le battant quand la porte en a une.
+static func serrure() -> Mesh:
+	if not _cache.has("serrure"):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for z in [-0.034, 0.034]:
+			Formes._prim(st, Formes._boite(Vector3(0.15, 0.2, 0.02)), _tr(0.83, 0.82, z), Color("6e5a34"))
+			Formes._prim(st, Formes._boite(Vector3(0.018, 0.06, 0.026)), _tr(0.83, 0.81, z), Color("17130f"))
+		st.generate_normals()
+		_cache["serrure"] = st.commit()
+	return _cache["serrure"]

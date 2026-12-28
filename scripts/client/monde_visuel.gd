@@ -17,7 +17,7 @@ var _souches: MultiMeshInstance3D
 var _baies: MultiMeshInstance3D
 var _index := {}              # id de ressource -> [type, index d'instance, Transform3D]
 var _structures := {}         # id -> Node3D
-var _structures_lum := {}          # id -> Flamme (torches sur pied, lanternes, foyers)
+var _portes: Array = []             # battants : [{s, m, gond, p, y}]
 var _flammes_ville: Array = []
 var _nuit_ville := -1
 var ombres := true
@@ -443,7 +443,7 @@ func _ajouter_batiment(s: Dictionary) -> void:
 	for cle in groupes:
 		var mi := MeshInstance3D.new()
 		mi.name = cle
-		mi.mesh = FormesBatiments.assembler(s, groupes[cle])
+		mi.mesh = FormesBatiments.assembler(s, groupes[cle], cle.begins_with("g_") or cle.begins_with("c_"))
 		if cle.begins_with("g_"):
 			mi.material_override = _mat_prevu
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -452,6 +452,9 @@ func _ajouter_batiment(s: Dictionary) -> void:
 		else:
 			mi.material_override = Formes.materiau()
 		n.add_child(mi)
+	for m in s.modules:
+		if Portes.est_porte(m):
+			_battant(s, m, n)
 	if s.type == "chantier":
 		var l := Label3D.new()
 		l.name = "etiquette"
@@ -465,6 +468,65 @@ func _ajouter_batiment(s: Dictionary) -> void:
 	_structures[id] = n
 	if _masque == id:
 		_masque = -1
+
+
+## Un battant : un gond qui tourne. Rangé dans le groupe de son étage, pour être masqué avec lui.
+func _battant(s: Dictionary, m: Dictionary, n: Node3D) -> void:
+	var gond := Node3D.new()
+	gond.name = "porte_" + Portes.nom_porte(m)
+	gond.transform = FormesBatiments.transformation(s, m) * Transform3D(Basis(), Vector3(-0.48, 0, 0))
+	gond.set_meta("repos", gond.transform.basis)
+	var mi := MeshInstance3D.new()
+	mi.mesh = FormesBatiments.battant()
+	mi.material_override = Formes.materiau()
+	gond.add_child(mi)
+	var groupe := n.get_node_or_null("e%d" % int(m.n))
+	(groupe if groupe else n).add_child(gond)
+	var ouverte: bool = Portes.etat(s, m).get("o", false)
+	gond.set_meta("angle", 1.0 if ouverte else 0.0)
+	_poser_battant(gond, 1.0 if ouverte else 0.0)
+	_portes.append({"s": s, "m": m, "gond": gond, "p": Batiments.position_module(s, m), "y": float(s.base_y) + 3.0 * int(m.n)})
+
+
+static func _poser_battant(gond: Node3D, a: float) -> void:
+	gond.basis = (gond.get_meta("repos") as Basis) * Basis(Vector3.UP, -a * 1.75)
+
+
+## Les battants bougent : ouverts ou fermés par quelqu'un (événement « porte »), ou poussés par un habitant qui passe.
+func animer_portes(delta: float, passants: Array) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var o := Vector2(cam.global_position.x, cam.global_position.z)
+	_portes = _portes.filter(func(d): return is_instance_valid(d.gond))
+	for d in _portes:
+		if o.distance_squared_to(d.p) > 1600.0:
+			continue
+		var e := Portes.etat(d.s, d.m)
+		var gond: Node3D = d.gond
+		var voulu := 1.0 if e.get("o", false) else 0.0
+		if voulu == 0.0:
+			for q: Vector3 in passants:
+				if absf(q.y - d.y) < 1.5 and Vector2(q.x, q.z).distance_squared_to(d.p) < 1.3:
+					voulu = 1.0
+		var a: float = gond.get_meta("angle")
+		if gond.get_meta("voulu", voulu) != voulu:
+			Sons.jouer("porte_ouvre" if voulu > 0.5 else "porte_ferme", Vector3(d.p.x, d.y + 1.0, d.p.y), -6.0)
+		gond.set_meta("voulu", voulu)
+		if absf(a - voulu) > 0.002:
+			a = move_toward(a, voulu, delta * 2.6)
+			gond.set_meta("angle", a)
+			_poser_battant(gond, smoothstep(0.0, 1.0, a))
+		var plaque := gond.get_node_or_null("serrure")
+		if (int(e.get("s", 0)) > 0) != (plaque != null):
+			if plaque:
+				plaque.queue_free()
+			else:
+				var pl := MeshInstance3D.new()
+				pl.name = "serrure"
+				pl.mesh = FormesBatiments.serrure()
+				pl.material_override = Formes.materiau()
+				gond.add_child(pl)
 
 
 static func _mat_transparent(c: Color) -> StandardMaterial3D:

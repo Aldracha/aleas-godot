@@ -294,8 +294,8 @@ static func emprise(s: Dictionary) -> Array:
 	return [float(s.x) - e.x, float(s.z) - e.y, float(s.x) + e.x, float(s.z) + e.y]
 
 
-# ================================================================ entrer (portes fermées à clé)
-## Qui peut entrer à l'étage n de ce bâtiment ? Les occupants d'un étage passent par le rez-de-chaussée.
+# ================================================================ monter aux étages
+## Qui peut monter à l'étage n, si son maître l'a fermé ? (Les portes de la rue ont de vraies serrures : Portes.)
 static func peut_entrer(s: Dictionary, n: int, cle: String) -> bool:
 	if not s.get("ferme", {}).get(str(n), false):
 		return true

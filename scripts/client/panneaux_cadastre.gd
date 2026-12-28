@@ -286,9 +286,14 @@ func _batiment(s: Dictionary) -> void:
 			_rangee(h)
 		var cu: Dictionary = U[Cadastre.usage(s, n)]
 		hud._ligne("%s %s Taxe : %s par saison." % [cu.nom + ".", cu.effet, Donnees.monnaie(maxi(1, roundi(m2 * float(cu.taxe_m2))))], []).modulate = Color(1, 1, 1, 0.8)
-		if chez_moi:
+		if n == 0 and (a_moi or chez_moi):
+			_reglage_enseigne(bat, s)
+		if n == 0:
+			var num := Portes.numeros(s)
+			hud._ligne("Portes de la rue : %s. Fermer à clé, poser ou changer une serrure : E, à la porte." % ("aucune serrure" if num.is_empty() else "serrure n° " + ", ".join(num.map(func(x): return str(x)))), []).modulate = Color(1, 1, 1, 0.8)
+		elif chez_moi:
 			var ferme: bool = s.get("ferme", {}).get(str(n), false)
-			hud._ligne("Porte fermée à clé." if ferme else "Porte ouverte à tous.", [["Ouvrir à tous" if ferme else "Fermer à clé", func(): Reseau.action_ext("cad_fermer", [bat, n, not ferme])]])
+			hud._ligne("Étage fermé." if ferme else "Étage ouvert à tous.", [["Ouvrir à tous" if ferme else "Fermer", func(): Reseau.action_ext("cad_fermer", [bat, n, not ferme])]])
 		if a_moi and occ.is_empty():
 			if s.get("a_louer", {}).has(str(n)):
 				hud._ligne("À louer : %s par saison." % Donnees.monnaie(int(s.a_louer[str(n)])), [["Retirer l'annonce", func(): Reseau.action_ext("cad_proposer_etage", [bat, n, 0])]])
@@ -302,14 +307,76 @@ func _batiment(s: Dictionary) -> void:
 		elif not occ.is_empty():
 			hud._ligne("Le bail prend fin à la fin de la saison." if occ.get("fin", false) else ("Ton bail court." if chez_moi and not a_moi else "Bail en cours."),
 				[] if occ.get("fin", false) else [_sur("bail%d" % n, "Partir" if occ.cle == etat.cle else "Donner congé", func(): Reseau.action_ext("cad_liberer_etage", [bat, n]))])
-	if a_moi:
-		hud._titre("Clés (%d)" % s.get("entrants", []).size())
+	if a_moi and int(s.get("etages", 1)) > 1:
+		hud._titre("Qui peut monter aux étages fermés (%d)" % s.get("entrants", []).size())
 		var nom := _champ("Nom du personnage", 200)
-		_rangee([nom, _bouton("Donner une clé", func():
+		_rangee([nom, _bouton("Autoriser", func():
 			Reseau.action_ext("cad_entrant", [bat, nom.text, true])
-			nom.release_focus()), _bouton("La reprendre", func():
+			nom.release_focus()), _bouton("Retirer", func():
 			Reseau.action_ext("cad_entrant", [bat, nom.text, false])
 			nom.release_focus())])
+
+
+## Composer son enseigne : nom, style, motif, couleur, avec l'aperçu à côté.
+func _reglage_enseigne(bat: int, s: Dictionary) -> void:
+	var D: Dictionary = Donnees.portes_.enseignes
+	var E: Dictionary = {"texte": "", "style": "planche", "motif": "", "couleur": "garance"}
+	E.merge(ParcellesVisuel.enseigne_de(s), true)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 12)
+	hud._panneau_liste.add_child(h)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(v)
+	var vue := SubViewportContainer.new()
+	vue.custom_minimum_size = Vector2(190, 130)
+	vue.stretch = true
+	h.add_child(vue)
+	var sv := SubViewport.new()
+	sv.own_world_3d = true
+	sv.transparent_bg = true
+	sv.size = Vector2i(190, 130)
+	vue.add_child(sv)
+	var cam := Camera3D.new()
+	cam.position = Vector3(0, -0.02, 2.35)
+	cam.fov = 38
+	sv.add_child(cam)
+	var lum := DirectionalLight3D.new()
+	lum.rotation = Vector3(-0.6, 0.5, 0)
+	sv.add_child(lum)
+	var env := Environment.new()
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color.WHITE
+	env.ambient_light_energy = 0.5
+	cam.environment = env
+	var pivot := Node3D.new()
+	sv.add_child(pivot)
+	var montrer := func() -> void:
+		for c in pivot.get_children():
+			c.queue_free()
+		pivot.add_child(Enseignes.creer(E))
+	var nom := _champ("Nom sur l'enseigne", 230, str(E.texte))
+	nom.max_length = int(Donnees.portes_.reglages.enseigne_max)
+	nom.text_changed.connect(func(t):
+		E.texte = t
+		montrer.call())
+	v.add_child(nom)
+	for r in [["style", D.styles], ["motif", D.motifs], ["couleur", {"garance": "Garance", "guede": "Guède", "sapin": "Sapin", "brou": "Brou de noix", "gaude": "Gaude", "charbon": "Charbon"}]]:
+		var o := OptionButton.new()
+		for cle in r[1]:
+			o.add_item("%s : %s" % [str(r[0]).capitalize(), r[1][cle]])
+			o.set_item_metadata(-1, cle)
+			if str(E[r[0]]) == cle:
+				o.select(o.item_count - 1)
+		o.item_selected.connect(func(k):
+			E[r[0]] = o.get_item_metadata(k)
+			montrer.call())
+		v.add_child(o)
+	var cout: Array = Donnees.portes_.reglages.enseigne_cout
+	v.add_child(_bouton("Accrocher l'enseigne%s" % ("" if s.has("enseigne") else " (%d %s)" % [int(cout[1]), Donnees.nom_objet(cout[0]).to_lower()]), func():
+		nom.release_focus()
+		Reseau.action_ext("enseigne", [bat, str(E.texte), str(E.style), str(E.motif), str(E.couleur)])))
+	montrer.call()
 
 
 # ================================================================ comptoir

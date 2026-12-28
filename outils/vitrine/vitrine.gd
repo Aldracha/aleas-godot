@@ -273,6 +273,23 @@ func volumes() -> void:
 	cam.look_at(Vector3(0, 0.62, 0))
 
 
+## Styles, motifs et couleurs d'enseignes : --jeu enseignes
+func enseignes() -> void:
+	attente = 0.4
+	var noms := ["Au Bon Pain", "Au Cerf Blanc", "Chez Aude", "Forge", "Charpentier", "L'Aiguille Fine", "Poissonnerie", "Armes", "Écrivain public", "Potions", "Fil et Laine", "Arthy"]
+	var motifs: Array = Donnees.portes_.enseignes.motifs.keys().filter(func(x): return x != "") + [""]
+	var styles: Array = Donnees.portes_.enseignes.styles.keys()
+	var couleurs: Array = Donnees.portes_.enseignes.couleurs.keys()
+	for k in 12:
+		var style: String = styles[k / 3] if k < 12 else "planche"
+		var n := Enseignes.creer({"texte": noms[k] if k != 8 else "Écrivain public", "style": style, "motif": motifs[k], "couleur": couleurs[k % 6]})
+		n.position = Vector3((k % 4 - 1.5) * 2.3, 2.6 - 1.35 * (k / 4), 0)
+		add_child(n)
+	cam.fov = 26
+	cam.position = Vector3(0, 1.35, 9.6)
+	cam.look_at(Vector3(0, 1.25, 0))
+
+
 ## Le modèle 3D installé (modeles.pck, ou ALEAS_MODELES=…) dans les poses du jeu : --jeu squelette
 func squelette() -> void:
 	attente = 1.2

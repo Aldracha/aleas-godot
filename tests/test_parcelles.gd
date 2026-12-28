@@ -409,22 +409,17 @@ func _cles() -> void:
 	var dehors := pp + nrm * 0.5
 	var dedans := pp - nrm * 0.5
 	var y := float(s.base_y)
+	# les portes de la rue ont de vraies serrures (tests/test_portes.gd) ; ici, ce que l'achat d'une maison donne
+	var k: int = s.modules.find(porte)
+	ok("Maison achetée : serrure neuve, deux clés", Portes.numeros(s).size() == 1 and Inventaire.exemplaires(a.inventaire, "Item_Cle").size() == 2, str(Portes.numeros(s)))
+	placer(a, dehors)
+	act(a, "porte_verrou", [int(s.id), k, true])
 	sim.batiments.passant = b.cle
-	ok("Porte ouverte : on entre", not sim.batiments.bloque(Vector3(dehors.x, y, dehors.y), dedans, 0))
-	act(a, "cad_fermer", [int(s.id), 0, true])
 	ok("Fermée à clé : un autre n'entre pas", sim.batiments.bloque(Vector3(dehors.x, y, dehors.y), dedans, 0), refus(a))
-	ok("…mais il peut sortir", not sim.batiments.bloque(Vector3(dedans.x, y, dedans.y), dehors, 0))
-	sim.batiments.passant = a.cle
-	ok("Le propriétaire entre", not sim.batiments.bloque(Vector3(dehors.x, y, dehors.y), dedans, 0))
 	sim.batiments.passant = "*"
-	ok("Les PNJ passent", not sim.batiments.bloque(Vector3(dehors.x, y, dehors.y), dedans, 0))
-	act(a, "cad_entrant", [int(s.id), "Bruno", true])
-	sim.batiments.passant = b.cle
-	ok("Avec une clé, l'ami entre", not sim.batiments.bloque(Vector3(dehors.x, y, dehors.y), dedans, 0), refus(a))
-	act(a, "cad_entrant", [int(s.id), "Bruno", false])
-	ok("On la lui reprend", sim.batiments.bloque(Vector3(dehors.x, y, dehors.y), dedans, 0))
-	act(b, "cad_fermer", [int(s.id), 0, false])
-	ok("Un autre ne déverrouille pas", bool(s.ferme["0"]))
+	ok("Les gens du pays passent", not sim.batiments.bloque(Vector3(dehors.x, y, dehors.y), dedans, 0))
+	pv._reprendre(cad.parcelles[p.id], a.cle)
+	ok("La ville reprend la maison : ses clés n'ouvrent plus rien", Portes.numeros(s).is_empty())
 
 
 func _etages() -> void:
@@ -444,8 +439,7 @@ func _etages() -> void:
 	ok("Chacun chez soi : l'occupant décide de sa porte", Cadastre.maitre_etage(s, 1) == b.cle and Cadastre.maitre_etage(s, 0) == a.cle)
 	act(b, "cad_fermer", [int(s.id), 1, true])
 	ok("Il ferme son étage à clé", not Cadastre.peut_entrer(s, 1, "quelquun") and Cadastre.peut_entrer(s, 1, b.cle))
-	act(a, "cad_fermer", [int(s.id), 0, true])
-	ok("Rez-de-chaussée fermé : le locataire traverse quand même", Cadastre.peut_entrer(s, 0, b.cle))
+	ok("Le locataire a la clé de la porte de la rue", Portes.a_la_cle(b.inventaire, Portes.numeros(s)[0]))
 	ba = int(a.bourse)
 	var bb := int(b.bourse)
 	saison()
@@ -650,7 +644,8 @@ func _sauvegarde() -> void:
 	var s := pv.batiment_ville(mv)
 	placer(a, Vector2(float(s.x), float(s.z)))
 	act(a, "cad_usage", [int(s.id), 0, "echoppe"])
-	act(a, "cad_fermer", [int(s.id), 0, true])
+	sim.donner_a(a.inventaire, "Item_Res_Planche", 1)
+	act(a, "enseigne", [int(s.id), "Au Bon Pain", "ecu", "pain", "guede"])
 	pv.nommer("Aude")
 	pv.effaces = []
 	pv._effacer(vide().id)
@@ -661,7 +656,7 @@ func _sauvegarde() -> void:
 	neuve(CHEMIN)
 	ok("Les parcelles", cad.parcelles[p.id].proprio == a.cle and cad.parcelles[p.id].statut == "vendue")
 	var s2 := pv.batiment_ville(cad.parcelles[mv.id])
-	ok("Les maisons de la ville : propriétaire, usage, serrure", s2.proprio == a.cle and Cadastre.usage(s2, 0) == "echoppe" and bool(s2.ferme["0"]), str(s2.get("usages")))
+	ok("Les maisons de la ville : propriétaire, usage, serrure", s2.proprio == a.cle and Cadastre.usage(s2, 0) == "echoppe" and Portes.numeros(s2) == Portes.numeros(s) and str(s2.get("enseigne", {}).get("texte", "")) == "Au Bon Pain", str([Portes.numeros(s2), s2.get("enseigne")]))
 	ok("Le prévôt, la caisse, les dettes, le registre", pv.prevot_cle == a.cle and pv.caisse == caisse and int(pv.comptes[p.id].du) == 12 and pv.journal.size() > 2)
 	ok("Un lot effacé ne revient pas", not cad.parcelles.has(lot_efface))
 	ok("Les autres lots suivent les données", cad.parcelles.size() == Donnees.capitale.batiments.size() + Donnees.parcelles.lots.size() - 1)

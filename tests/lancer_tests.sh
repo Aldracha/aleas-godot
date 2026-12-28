@@ -21,6 +21,7 @@ lancer "Palier 5 (saisons, météo, température, âge)" "timeout 300 godot --he
 lancer "Animations, postures, gestes (lot 2)" "timeout 300 godot --headless res://tests/test_animations.tscn" "^ANIMATIONS"
 lancer "Apparence, tenue, âge, barbière (lot 4)" "timeout 300 godot --headless res://tests/test_apparence.tscn" "^APPARENCE"
 lancer "Dépouilles, cimetière, torches (29/12)" "timeout 300 godot --headless res://tests/test_corps.tscn" "^CORPS"
+lancer "Portes, serrures, clés, enseignes (29/12)" "timeout 300 godot --headless res://tests/test_portes.tscn" "^PORTES"
 lancer "Modèles 3D à squelette (mannequin)" "timeout 300 godot --headless res://tests/test_modeles.tscn" "^MODELES"
 lancer "Élevage, montures, attelages (lot 7)" "timeout 300 godot --headless res://tests/test_elevage.tscn" "^ELEVAGE"
 lancer "Chasse, pêche, eau, chutes (lot 6)" "timeout 300 godot --headless res://tests/test_chasse.tscn" "^CHASSE"

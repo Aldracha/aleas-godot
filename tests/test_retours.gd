@@ -228,7 +228,7 @@ func _formes() -> void:
 	for mo in P.modules:
 		st.append_from(FormesBatiments.mesh(mo), 0, FormesBatiments.transformation(s, mo))
 	var avant: Array = st.commit().surface_get_arrays(0)
-	var apres: Array = FormesBatiments.assembler(s, P.modules).surface_get_arrays(0)
+	var apres: Array = FormesBatiments.assembler(s, P.modules, false).surface_get_arrays(0)
 	var V: PackedVector3Array = apres[Mesh.ARRAY_VERTEX]
 	var ecart := [0.0, 0.0, 0.0]
 	for k in avant[Mesh.ARRAY_VERTEX].size():
