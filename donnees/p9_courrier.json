@@ -1,0 +1,56 @@
+{
+ "_note": "Lettres et boîtes aux lettres (nuit de Noël). On écrit sur un parchemin (sac : « Écrire »), on cachète, on dépose la lettre dans sa boîte aux lettres ; le relais la porte à la boîte du destinataire après 'delai_relais_s' secondes (ou en poste restante chez l'intendant s'il n'a pas de boîte). Les lettres sont des objets uniques : on peut aussi les donner en main propre.",
+ "reglages": {
+  "delai_relais_s": 60,
+  "longueur_max": 900,
+  "distance_boite_max": 7.0,
+  "lettres_par_boite": 30
+ },
+ "objets": {
+  "Item_Parchemin": {
+   "nom": "Parchemin",
+   "type": "Ressource",
+   "stack": 20,
+   "poids": 0.05,
+   "description": "Pour écrire une lettre (sac : « Écrire »)."
+  },
+  "Item_Lettre": {
+   "nom": "Lettre",
+   "type": "Lettre",
+   "stack": 1,
+   "poids": 0.05
+  },
+  "Item_Dec_BoiteLettres": {
+   "nom": "Boîte aux lettres",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 4,
+   "meuble": "boite_aux_lettres",
+   "description": "Se pose devant sa maison (à quelques pas d'un de ses bâtiments, dehors)."
+  }
+ },
+ "recettes": {
+  "parchemin": {
+   "nom": "Parchemin",
+   "ingredients": {
+    "Item_Res_Cuir": 1
+   },
+   "produit": {
+    "Item_Parchemin": 3
+   },
+   "xp": "tannage"
+  },
+  "boite_aux_lettres": {
+   "nom": "Boîte aux lettres",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Res_Planche": 3,
+    "Item_Res_Poutre": 1
+   },
+   "produit": {
+    "Item_Dec_BoiteLettres": 1
+   },
+   "xp": "menuiserie"
+  }
+ }
+}

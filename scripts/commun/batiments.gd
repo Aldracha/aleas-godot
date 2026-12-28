@@ -12,6 +12,28 @@ const DIRS := [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)]
 const ANGLE_C := [0.0, -PI / 2.0, PI, PI / 2.0]      # rotation d'un module « case » orienté vers c (repère du plan)
 
 var _liste := {}          # id -> {s, theta, segments: {n: [[a, b]]}, sols: {n: {Vector2i: true}}, rayon}
+## Rampes : escaliers qu'on monte en marchant (escaliers des bâtiments, des tours, des remparts). Un rectangle
+## {centre, axe (vers le haut), long, larg, y0, y1, e0 (étage du bas), e1 (étage du haut), id}. Sur la rampe on est
+## à l'étage du bas ; on en sort par le haut à l'étage du haut, par le bas à l'étage du bas ; pas par les côtés.
+var rampes: Array = []
+## Surfaces : sols qui ne sont pas des cases de bâtiment (chemin de ronde des remparts) :
+## {poly: PackedVector2Array, etage, hauteur: Callable(x, z) -> float, id}.
+var surfaces: Array = []
+## Murs fixes du monde (remparts, tours) : {n: [[a, b]]}, comme ceux des bâtiments.
+var murs_fixes := {}
+## Enceinte de la capitale (polygone) et ses portes [[intérieur, extérieur]] : les chemins des PNJ passent par une porte.
+var enceinte := PackedVector2Array()
+var portes: Array = []
+## Couronne où sont les murs fixes (centre x, z et rayon max ; rayon min à part) : on ne les teste que là.
+var anneau := Vector3.ZERO
+var anneau_min := 0.0
+
+
+func _pres_des_fixes(p: Vector2) -> bool:
+	if anneau.z <= 0.0:
+		return not murs_fixes.is_empty()
+	var d := p.distance_to(Vector2(anneau.x, anneau.y))
+	return d < anneau.z and d > anneau_min
 
 
 static func R() -> Dictionary:
@@ -149,6 +171,8 @@ static func refus_plan(monde: Monde, structures: Array, ressource_presente: Call
 		return "Trop loin de toi."
 	if Vector2(x, z).distance_to(monde.point("village")) < float(V.rayon_construction_interdite) + ray:
 		return "Le village appartient à tous : construis en dehors."
+	if not Donnees.capitale.is_empty() and Vector2(x, z).distance_to(Capitale.centre()) < float(Donnees.capitale.rayon) + 10.0 + ray:
+		return "Trop près des remparts de la capitale : laisse un fossé libre (10 m)."
 	var t := releve_terrain(monde, s)
 	if not t[2]:
 		return "Le sol est trop humide ici."
@@ -283,6 +307,11 @@ static func erreurs_plan(P: Dictionary) -> Array:
 				if m.t == "echelle" and sols.get(arrivee, "") != "trappe":
 					err.append("Une échelle monte par une trappe : mets un plancher à trappe au-dessus.")
 					break
+				if m.t == "escalier":
+					var dv0: Vector2 = DIRS[int(m.c)]
+					if not sols.has(cle.call(i - int(dv0.x), j - int(dv0.y), n)):
+						err.append("Un escalier doit avoir un sol devant sa première marche (côté opposé à la montée).")
+						break
 				if m.t == "escalier" and sols.has(cle.call(i, j, n + 1)):
 					err.append("Au-dessus d'un escalier, il faut laisser le vide (pas de plancher).")
 					break
@@ -368,24 +397,86 @@ static func plan_propre(P: Dictionary) -> Dictionary:
 
 
 # ================================================================ index : murs bâtis, planchers bâtis
+# Grille d'accélération (cases de 8 m) : bâtiments, rampes et surfaces proches de chaque case. Refaite à la demande
+# quand quelque chose a changé (invalider()). Sans elle, chaque pas de chaque PNJ parcourrait tous les bâtiments.
+const CASE_GRILLE := 8.0
+var _grille := {}
+var _sale := true
+const _VIDE := {"b": [], "r": [], "s": []}
+
+
+func invalider() -> void:
+	_sale = true
+
+
+func _case_g(p: Vector2) -> Vector2i:
+	return Vector2i(floori(p.x / CASE_GRILLE), floori(p.y / CASE_GRILLE))
+
+
+func _inscrire(cle: String, e: Variant, lo: Vector2, hi: Vector2) -> void:
+	var a := _case_g(lo)
+	var b := _case_g(hi)
+	for i in range(a.x, b.x + 1):
+		for j in range(a.y, b.y + 1):
+			var k := Vector2i(i, j)
+			if not _grille.has(k):
+				_grille[k] = {"b": [], "r": [], "s": []}
+			_grille[k][cle].append(e)
+
+
+func _refaire_grille() -> void:
+	_grille.clear()
+	_sale = false
+	for b in _liste.values():
+		var c := Vector2(float(b.s.x), float(b.s.z))
+		var m := float(b.rayon) + 2.5
+		_inscrire("b", b, c - Vector2(m, m), c + Vector2(m, m))
+	for r in rampes:
+		var m2 := float(r.long) * 0.5 + 2.5
+		_inscrire("r", r, Vector2(r.centre) - Vector2(m2, m2), Vector2(r.centre) + Vector2(m2, m2))
+	for sf in surfaces:
+		var lo := Vector2(INF, INF)
+		var hi := -lo
+		for q in sf.poly:
+			lo = Vector2(minf(lo.x, q.x), minf(lo.y, q.y))
+			hi = Vector2(maxf(hi.x, q.x), maxf(hi.y, q.y))
+		_inscrire("s", sf, lo - Vector2(2, 2), hi + Vector2(2, 2))
+
+
+func _proche(p: Vector2) -> Dictionary:
+	if _sale:
+		_refaire_grille()
+	return _grille.get(_case_g(p), _VIDE)
+
+
 func reconstruire(structures: Dictionary) -> void:
+	_sale = true
 	_liste.clear()
 	for s in structures.values():
 		maj(s)
 
 
 func maj(s: Dictionary) -> void:
+	_sale = true
 	var id := int(s.id)
 	if not est_batiment(s):
 		_liste.erase(id)
 		return
 	var segs := {}
 	var sols := {}
+	rampes = rampes.filter(func(r): return r.id != id)
 	for m in s.modules:
 		if not bati(m):
 			continue
 		var dm := def(m.t)
 		var n := int(m.n)
+		if m.t == "escalier":
+			var cc := centre_case(s, int(m.i), int(m.j))
+			var dv: Vector2 = DIRS[int(m.get("c", 0))]
+			var ax3 := Basis(Vector3.UP, theta(s)) * Vector3(dv.x, 0, dv.y)
+			var et: float = float(R().etage)
+			rampes.append({"centre": cc, "axe": Vector2(ax3.x, ax3.z).normalized(), "long": float(R().case), "larg": 1.5,
+				"y0": float(s.base_y) + n * et, "y1": float(s.base_y) + (n + 1) * et, "e0": n, "e1": n + 1, "id": id})
 		if dm.get("place", "") == "bord" and dm.get("bloque", false):
 			var b := bord_plan(int(m.i), int(m.j), int(m.c))
 			var a := vers_monde(s, b[0].x, b[0].y)
@@ -406,16 +497,70 @@ func maj(s: Dictionary) -> void:
 
 
 func retirer(id: int) -> void:
+	_sale = true
 	_liste.erase(id)
+	rampes = rampes.filter(func(r): return r.id != id)
 
 
 func tous() -> Array:
 	return _liste.values()
 
 
+# ================================================================ rampes et surfaces
+## Position sur une rampe : [u, v] (u le long de l'axe, de -long/2 en bas à +long/2 en haut ; v en travers).
+static func sur_rampe(r: Dictionary, p: Vector2) -> Vector2:
+	var d: Vector2 = p - r.centre
+	return Vector2(d.dot(r.axe), d.dot(Vector2(-r.axe.y, r.axe.x)))
+
+
+static func dans_rampe(r: Dictionary, p: Vector2) -> bool:
+	var uv := sur_rampe(r, p)
+	return absf(uv.x) <= float(r.long) * 0.5 and absf(uv.y) <= float(r.larg) * 0.5
+
+
+## L'étage après un pas de `depuis` à `vers` (rampes : on monte ou on descend en marchant), ou -1 si le pas est
+## interdit (entrer ou sortir d'une rampe par le côté, ou par le haut quand on est en bas).
+func etage_pour(depuis: Vector2, vers: Vector2, etage: int) -> int:
+	for r in _proche(depuis).r:
+		var e0 := int(r.e0)
+		var e1 := int(r.e1)
+		if etage != e0 and etage != e1:
+			continue
+		var in_d := dans_rampe(r, depuis)
+		var in_v := dans_rampe(r, vers)
+		if in_d == in_v:
+			continue
+		var demi := float(r.long) * 0.5
+		if etage == e0 and in_d:
+			var u := sur_rampe(r, vers).x
+			if u > demi:
+				return e1          # on sort en haut
+			if u < -demi:
+				return e0          # on sort en bas
+			return -1              # pas par le côté
+		if etage == e0 and in_v:
+			return e0 if sur_rampe(r, depuis).x < -demi else -1     # on entre par le bas
+		if etage == e1 and in_v:
+			return e0 if sur_rampe(r, depuis).x > demi else -1      # on descend par le haut
+	return etage
+
+
+func etage_apres(depuis: Vector2, vers: Vector2, etage: int) -> int:
+	var e := etage_pour(depuis, vers, etage)
+	return etage if e < 0 else e
+
+
 ## Hauteur où l'on marche en (x, z) à l'étage donné, ou NAN s'il n'y a pas de plancher bâti là.
 func hauteur(x: float, z: float, etage: int) -> float:
-	for b in _liste.values():
+	var p := Vector2(x, z)
+	var pr := _proche(p)
+	for r in pr.r:
+		if int(r.e0) == etage and dans_rampe(r, p):
+			return lerpf(float(r.y0), float(r.y1), clampf(sur_rampe(r, p).x / float(r.long) + 0.5, 0.0, 1.0))
+	for sf in pr.s:
+		if int(sf.etage) == etage and Geometry2D.is_point_in_polygon(p, sf.poly):
+			return float(sf.hauteur.call(x, z))
+	for b in pr.b:
 		var s: Dictionary = b.s
 		if absf(x - float(s.x)) > b.rayon or absf(z - float(s.z)) > b.rayon:
 			continue
@@ -429,7 +574,19 @@ func hauteur(x: float, z: float, etage: int) -> float:
 func bloque(depuis: Vector3, vers: Vector2, etage: int) -> bool:
 	var p := Vector2(depuis.x, depuis.z)
 	var rj: float = float(R().rayon_joueur)
-	for b in _liste.values():
+	var e2 := etage_pour(p, vers, etage)
+	if e2 < 0:
+		return true
+	if e2 == etage and _pres_des_fixes(p):
+		for seg in murs_fixes.get(etage, []):
+			if Geometry2D.segment_intersects_segment(p, vers, seg[0], seg[1]) != null:
+				return true
+			var dvf := vers.distance_to(Geometry2D.get_closest_point_to_segment(vers, seg[0], seg[1]))
+			if dvf < rj and dvf < p.distance_to(Geometry2D.get_closest_point_to_segment(p, seg[0], seg[1])):
+				return true
+	if e2 != etage:
+		return false               # on change d'étage par une rampe : le haut (ou le bas) est un sol
+	for b in _proche(p).b:
 		var s: Dictionary = b.s
 		if p.distance_to(Vector2(float(s.x), float(s.z))) > b.rayon + 2.0:
 			continue
@@ -440,7 +597,7 @@ func bloque(depuis: Vector3, vers: Vector2, etage: int) -> bool:
 			if dv < rj and dv < p.distance_to(Geometry2D.get_closest_point_to_segment(p, seg[0], seg[1])):
 				return true
 	if etage > 0 and is_nan(hauteur(vers.x, vers.y, etage)):
-		return true            # à l'étage, on ne marche que sur les planchers
+		return true            # à l'étage, on ne marche que sur les planchers (rampes et chemins de ronde compris)
 	return false
 
 
@@ -450,6 +607,19 @@ func segment_libre(a: Vector2, b: Vector2, etage := 0) -> bool:
 	var rj: float = float(R().rayon_joueur) + 0.05
 	var mil := (a + b) * 0.5
 	var demi := a.distance_to(b) * 0.5
+	if not enceinte.is_empty() and etage == 0 and Geometry2D.is_point_in_polygon(a, enceinte) != Geometry2D.is_point_in_polygon(b, enceinte):
+		# l'enceinte sépare a et b : libre seulement par la porte (a et b de part et d'autre, dans l'axe)
+		var libre_porte := false
+		for pt in portes:
+			if a.distance_to(pt[0]) + b.distance_to(pt[1]) < 3.0 or a.distance_to(pt[1]) + b.distance_to(pt[0]) < 3.0:
+				libre_porte = true
+		if not libre_porte:
+			return false
+	if anneau.z > 0.0 and mil.distance_to(Vector2(anneau.x, anneau.y)) < anneau.z + demi:
+		for seg in murs_fixes.get(etage, []):
+			var pf := Geometry2D.get_closest_points_between_segments(a, b, seg[0], seg[1])
+			if pf[0].distance_to(pf[1]) < rj:
+				return false
 	for bat in _liste.values():
 		var s: Dictionary = bat.s
 		if mil.distance_to(Vector2(float(s.x), float(s.z))) > demi + bat.rayon + 1.0:
@@ -466,6 +636,23 @@ func segment_libre(a: Vector2, b: Vector2, etage := 0) -> bool:
 func chemin(a: Vector2, b: Vector2, etage := 0) -> Array:
 	if segment_libre(a, b, etage):
 		return [b]
+	if not enceinte.is_empty() and etage == 0 and Geometry2D.is_point_in_polygon(a, enceinte) != Geometry2D.is_point_in_polygon(b, enceinte):
+		# de part et d'autre de l'enceinte : jusqu'à la porte la plus courte, on la franchit, puis la suite
+		var meilleure: Array = []
+		var cout := INF
+		for pt in portes:
+			var ad: Vector2 = pt[0] if Geometry2D.is_point_in_polygon(a, enceinte) else pt[1]
+			var bd: Vector2 = pt[1] if Geometry2D.is_point_in_polygon(a, enceinte) else pt[0]
+			var cc := a.distance_to(ad) + b.distance_to(bd)
+			if cc < cout:
+				cout = cc
+				meilleure = [ad, bd]
+		if meilleure.is_empty():
+			return []
+		var avant := chemin(a, meilleure[0], etage) if a.distance_to(meilleure[0]) > 0.5 else []
+		if avant.is_empty() and a.distance_to(meilleure[0]) > 0.5:
+			return []
+		return avant + [meilleure[1]] + (chemin(meilleure[1], b, etage) if b.distance_to(meilleure[1]) > 0.5 else [b])
 	var c := 0.25          # cases de 25 cm : une porte de 1 m laisse passer au moins une rangée de cases libres
 	var but := b
 	if a.distance_to(b) > 60.0:
@@ -479,12 +666,17 @@ func chemin(a: Vector2, b: Vector2, etage := 0) -> Array:
 	g.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	g.update()
 	var marge: float = float(R().rayon_joueur)
+	var a_bloquer: Array = []
+	for seg in murs_fixes.get(etage, []):
+		a_bloquer.append(seg)
 	for bat in _liste.values():
 		var s: Dictionary = bat.s
 		var centre := Vector2(float(s.x), float(s.z))
 		if centre.x + bat.rayon < mini.x or centre.x - bat.rayon > maxi.x or centre.y + bat.rayon < mini.y or centre.y - bat.rayon > maxi.y:
 			continue
-		for seg in bat.segments.get(etage, []):
+		a_bloquer.append_array(bat.segments.get(etage, []))
+	if true:
+		for seg in a_bloquer:
 			var lo := Vector2(minf(seg[0].x, seg[1].x), minf(seg[0].y, seg[1].y)) - Vector2(marge, marge)
 			var hi := Vector2(maxf(seg[0].x, seg[1].x), maxf(seg[0].y, seg[1].y)) + Vector2(marge, marge)
 			for ix in range(maxi(0, floori((lo.x - mini.x) / c)), mini(taille.x, ceili((hi.x - mini.x) / c) + 1)):
@@ -524,7 +716,7 @@ func chemin(a: Vector2, b: Vector2, etage := 0) -> Array:
 
 ## Bâtiment (structure) qui contient ce point, ou {}.
 func dedans(x: float, z: float) -> Dictionary:
-	for b in _liste.values():
+	for b in _proche(Vector2(x, z)).b:
 		if case_de(b.s, x, z).x >= 0:
 			return b.s
 	return {}

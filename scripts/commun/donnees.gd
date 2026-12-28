@@ -21,6 +21,10 @@ var vie: Dictionary              # palier 5 : âge
 var factions: Dictionary         # palier 4 : factions et réputation
 var foi: Dictionary              # palier 4 : foi (structure, contenu à venir du lore)
 var construction: Dictionary     # construction phase A : modules, plans, réglages des chantiers
+var capitale: Dictionary         # capitale fortifiée : enceinte, tours, porte, bâtiments, gardes (outils/generer_capitale.py)
+var faune: Dictionary            # animaux, créatures, bandits (p8_faune.json)
+var courrier: Dictionary         # lettres et boîtes aux lettres
+var cartes: Dictionary           # cartes de la ville et de la région
 var monde: Monde
 
 
@@ -52,7 +56,18 @@ func _init() -> void:
 	foi = lire("res://donnees/p4_foi.json")
 	construction = lire("res://donnees/construction.json")
 	objets.merge(construction.get("objets", {}))
+	capitale = lire("res://donnees/capitale.json")
+	for opt in [["faune", "res://donnees/p8_faune.json"], ["courrier", "res://donnees/p9_courrier.json"], ["cartes", "res://donnees/p9_cartes.json"]]:
+		if FileAccess.file_exists(opt[1]):
+			set(opt[0], lire(opt[1]))
+			objets.merge(get(opt[0]).get("objets", {}))
+			recettes.merge(get(opt[0]).get("recettes", {}))
 	monde = Monde.charger("res://monde/vallee")
+
+
+func _ready() -> void:
+	# les arbres et rochers qui gênent la capitale sont retirés, à l'identique sur le serveur et le client
+	Capitale.filtrer_ressources(monde)
 
 
 static func lire(chemin: String) -> Dictionary:

@@ -10,6 +10,7 @@ var hauteurs: PackedFloat32Array
 var meta: Dictionary
 var ressources: Array    # [id, type, x, z, rotation, echelle]
 var _points_eau: Array[Vector2] = []
+var _par_id := {}         # id -> ressource (les ids ne sont pas les indices : la capitale en retire)
 
 
 static func charger(base: String) -> Monde:
@@ -36,6 +37,15 @@ func hauteur(x: float, z: float) -> float:
 	var h0 := lerpf(hauteurs[i], hauteurs[i + 1], tx)
 	var h1 := lerpf(hauteurs[i + taille], hauteurs[i + taille + 1], tx)
 	return lerpf(h0, h1, tz)
+
+
+## La ressource d'identifiant id ([id, type, x, z, rotation, echelle]), ou [] si elle n'existe pas.
+func ressource(id: int) -> Array:
+	if _par_id.size() != ressources.size():
+		_par_id.clear()
+		for r in ressources:
+			_par_id[int(r[0])] = r
+	return _par_id.get(id, [])
 
 
 func profondeur_eau(x: float, z: float) -> float:

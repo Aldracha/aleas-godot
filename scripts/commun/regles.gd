@@ -34,7 +34,8 @@ static func deplacer(monde: Monde, r: Dictionary, pos: Vector3, dir: Vector2, co
 			cible = cz
 		else:
 			return _poser(monde, pos.x, pos.z, bat, etage)
-	return _poser(monde, cible.x, cible.y, bat, etage)
+	var e2 := bat.etage_apres(Vector2(pos.x, pos.z), cible, etage) if bat else etage
+	return _poser(monde, cible.x, cible.y, bat, e2)
 
 
 ## Position 3D en (x, z) : sur un plancher bâti s'il y en a un à cet étage, sinon sur le terrain.
@@ -50,8 +51,9 @@ static func _bloque(monde: Monde, d: Dictionary, pos: Vector3, cible: Vector2, b
 	if bat:
 		if bat.bloque(pos, cible, etage):
 			return true
-		if etage > 0 or not is_nan(bat.hauteur(cible.x, cible.y, etage)):
-			return false        # sur un plancher : ni eau ni pente (une marche de seuil passe)
+		var e2 := bat.etage_apres(Vector2(pos.x, pos.z), cible, etage)
+		if e2 > 0 or not is_nan(bat.hauteur(cible.x, cible.y, e2)):
+			return false        # sur un plancher ou une rampe : ni eau ni pente (une marche de seuil passe)
 	if monde.profondeur_eau(cible.x, cible.y) > float(d.profondeur_max):
 		return true
 	var dist := Vector2(pos.x, pos.z).distance_to(cible)
@@ -84,6 +86,8 @@ static func refus_pose(monde: Monde, structures: Array, ressource_presente: Call
 		return "Trop loin de toi."
 	if Vector2(x, z).distance_to(monde.point("village")) < float(V.rayon_construction_interdite) + r:
 		return "Le village appartient à tous : construis en dehors."
+	if not Donnees.capitale.is_empty() and Vector2(x, z).distance_to(Capitale.centre()) < float(Donnees.capitale.rayon) + 4.0 + r:
+		return "Trop près des remparts de la capitale."
 	var hmin := INF
 	var hmax := -INF
 	for i in 9:
@@ -115,9 +119,26 @@ const BATIMENTS_HABITES := ["cabane", "abri", "atelier"]
 
 ## Peut-on poser un meuble ici ? (palier 2) Il se pose dans (ou tout contre) un de SES bâtiments : cabane, abri, atelier.
 ## Partagé par le client (aperçu) et le serveur (qui tranche).
-static func refus_meuble(_monde: Monde, structures: Array, pos_joueur: Vector3, cle: String, x: float, z: float) -> String:
+static func refus_meuble(_monde: Monde, structures: Array, pos_joueur: Vector3, cle: String, x: float, z: float, type := "") -> String:
 	if Vector2(pos_joueur.x, pos_joueur.z).distance_to(Vector2(x, z)) > float(Donnees.regles.village.distance_pose_max):
 		return "Trop loin de toi."
+	if type == "boite_aux_lettres":
+		# devant sa maison : dehors, à quelques pas d'un de ses bâtiments
+		var pres := false
+		for s in structures:
+			if s.get("proprio", "") != cle:
+				continue
+			if s.get("type", "") == "batiment":
+				var d_b := Batiments.distance(s, x, z)
+				if d_b <= 0.01:
+					return "Une boîte aux lettres se pose dehors, devant ta porte."
+				if d_b <= float(Donnees.courrier.reglages.distance_boite_max):
+					pres = true
+			elif s.get("type", "") in BATIMENTS_HABITES and Vector2(x, z).distance_to(Vector2(float(s.x), float(s.z))) <= float(Donnees.courrier.reglages.distance_boite_max) + 2.0:
+				pres = true
+			if s.get("type", "") == "boite_aux_lettres":
+				return "Tu as déjà une boîte aux lettres."
+		return "" if pres else "Une boîte aux lettres se pose devant une de tes maisons (à quelques pas)."
 	var dedans := false
 	for s in structures:
 		var d := Vector2(x, z).distance_to(Vector2(float(s.x), float(s.z)))

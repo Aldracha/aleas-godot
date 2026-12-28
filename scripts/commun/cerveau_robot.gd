@@ -148,6 +148,7 @@ static func _premier_aliment(inv: Dictionary) -> int:
 
 ## Si la ligne droite traverse de l'eau trop profonde, on passe par le gué le plus commode.
 static func _etape(ici: Vector2, cible: Vector2) -> Vector2:
+	cible = Capitale.etape_porte(ici, cible)      # l'enceinte de la capitale : par la porte
 	var m := Donnees.monde
 	var prof_max: float = Donnees.regles.deplacement.profondeur_max
 	var n := int(ici.distance_to(cible) / 1.5)

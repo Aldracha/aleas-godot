@@ -18,6 +18,7 @@ lancer "Palier 4 (factions, foi)" "timeout 300 godot --headless res://tests/test
 lancer "Attributs, panthéon, skins (GDD v0.3)" "timeout 300 godot --headless res://tests/test_attributs.tscn" "^ATTRIBUTS"
 lancer "Construction (plans, chantiers, étages)" "timeout 300 godot --headless res://tests/test_construction.tscn" "^CONSTRUCTION"
 lancer "Palier 5 (saisons, météo, température, âge)" "timeout 300 godot --headless res://tests/test_palier5.tscn" "^PALIER5"
+lancer "Capitale, gardes, faune, lettres, cartes (nuit de Noël)" "timeout 300 godot --headless res://tests/test_capitale.tscn" "^CAPITALE"
 lancer "Interface (partie jouée)"      "timeout 300 godot --headless res://tests/test_client.tscn" "^CLIENT"
 if [ "$1" != "--rapide" ]; then
   lancer "Réseau : serveur + 8 clients"  "timeout 200 bash tests/test_reseau.sh 45 && ! grep -q 'échec' /tmp/aleas-test-reseau/robot-*.log && grep -q '\"joueurs_visibles\":[1-7]' /tmp/aleas-test-reseau/robot-Aubin.log" "bilan"

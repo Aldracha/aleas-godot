@@ -124,4 +124,60 @@ personnage("robot_2", (170, 120, 90), (20, 20, 20), (70, 90, 120), (80, 80, 90),
 personnage("robot_3", (230, 190, 160), (60, 40, 30), (150, 110, 140), (90, 70, 80), (70, 50, 40), longs=True, graine=6)       # tisserande
 personnage("veilleur", (190, 190, 200), (200, 200, 210), (40, 40, 60), (35, 35, 50), (25, 25, 35), capuche=(30, 30, 48),
            barbe=(210, 210, 220), graine=7)
+
+
+def soldat(nom, peau, cheveux, tabard, graine, longs=False, barbe=None):
+    """Garde de la capitale : cotte de mailles, tabard aux couleurs de la ville, casque (calque de la capuche)."""
+    maille = (150, 152, 158)
+    personnage(nom, peau, cheveux, maille, (80, 80, 86), (50, 42, 36), ceinture=(60, 40, 25), barbe=barbe, longs=longs, graine=graine)
+    from PIL import Image as _I
+    img = _I.open(SORTIE / f"{nom}.png")
+    p = Peintre(graine + 100)
+    p.img, p.px = img, img.load()
+    # maille : un pixel sur deux plus sombre
+    for b in ("corps", "bras_d", "bras_g"):
+        for f in ("droite", "face", "gauche", "dos"):
+            x, y, w, h = faces(*BOITES[b])[f]
+            for i in range(x, x + w):
+                for j in range(y, y + (h if b == "corps" else 9)):
+                    if (i + j) % 2 == 0:
+                        p.px[i, j] = teinte(maille, 0.78)
+    # tabard sur la face et le dos, avec une tour blanche au milieu
+    for f in ("face", "dos"):
+        x, y, w, h = faces(*BOITES["corps"])[f]
+        p.rect(x + 1, y, w - 2, h, tabard, 0.05)
+        for (dx, dy) in ((3, 3), (4, 3), (2, 4), (3, 4), (4, 4), (5, 4), (3, 5), (4, 5), (3, 6), (4, 6), (2, 7), (5, 7), (3, 7), (4, 7)):
+            p.px[x + dx, y + dy] = (235, 230, 215, 255)
+    x, y, w, h = faces(*BOITES["corps"])["face"]
+    p.rect(x + 1, y + 8, w - 2, 1, (60, 40, 25))
+    # casque d'acier (calque) : calotte et nasal, visage libre
+    casque = (120, 124, 132)
+    for f, (x, y, w, h) in faces(*BOITES["capuche"]).items():
+        if f in ("dessus",):
+            p.rect(x, y, w, h, casque, 0.06)
+        elif f == "dessous":
+            continue
+        else:
+            p.rect(x, y, w, 3, casque, 0.06)
+            if f == "dos":
+                p.rect(x, y + 3, w, 3, teinte(casque, 0.9), 0.06)
+    x, y, w, h = faces(*BOITES["capuche"])["face"]
+    p.rect(x + 3, y + 3, 2, 2, teinte(casque, 0.85))
+    img.save(SORTIE / f"{nom}.png")
+
+
+soldat("garde", (220, 175, 145), (70, 50, 35), (150, 35, 40), 11, barbe=(70, 50, 35))
+soldat("garde_f", (235, 195, 168), (120, 70, 40), (150, 35, 40), 12, longs=True)
+personnage("bandit", (205, 160, 125), (30, 25, 20), (70, 58, 45), (55, 50, 42), (35, 28, 22), ceinture=(30, 22, 15),
+           capuche=(48, 42, 36), barbe=(30, 25, 20), graine=13)
+personnage("bandit_2", (225, 185, 155), (90, 40, 25), (85, 70, 50), (60, 55, 48), (40, 32, 25), ceinture=(30, 22, 15),
+           capuche=(70, 30, 28), longs=True, graine=14)
+for b in ("bandit", "bandit_2"):
+    img = Image.open(SORTIE / f"{b}.png")
+    px = img.load()
+    x, y, w, h = faces(*BOITES["tete"])["face"]
+    for i in range(x, x + w):
+        for j in (y + 5, y + 6, y + 7):
+            px[i, j] = (35, 32, 30, 255)          # foulard sur le bas du visage
+    img.save(SORTIE / f"{b}.png")
 print("skins :", sorted(f.name for f in SORTIE.glob("*.png")))

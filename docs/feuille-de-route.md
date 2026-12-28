@@ -23,6 +23,7 @@ chaque plan liste les « points d'accroche » à modifier.
 | **fait le 21/12** | `attributs-et-skins` | GDD v0.3 : 7 attributs (`docs/attributs.md`), panthéon, 10 points de talent ; skins personnelles en multijoueur (`docs/skins.md`) | 5 |
 | **fait le 21/12** | `construction` | Phase A : modules (murs, fenêtres, portes, chaume, tuiles, sols, escalier, échelle), plans tout faits, chantiers, ouvriers PNJ hors connexion, murs et étages (`docs/construction.md`). Aussi : dévotion par divinité, vue à la première personne (V) | attributs |
 | **fait le 21/12** | `construction-b-c` | B : agrandir ou modifier ses bâtiments ; C : table d'architecte, éditeur de plans, objet Plan ; chemin des villageois autour des murs | construction |
+| **branche annexe, 25/12** | `annexe-noel` | Escaliers qu'on monte en marchant, nouveaux murs (colombage, brique, pierre de taille, rondins), toit de bardeaux, sols pavés et dallés ; **capitale fortifiée** (`docs/capitale.md`) et gardes ; **faune, créatures, brigands, chasse et combat simple** (`docs/faune.md`, une grande partie du palier 6) ; **lettres, boîtes aux lettres, cartes** (`docs/courrier.md`, une partie du palier 7). À tester avant de fusionner dans `main` | construction-b-c |
 | fusionnée le 21/12 | `piste-art` | Guide pour Arthy : gabarit de skin annoté, formats Blender et Godot, conventions, liste des besoins | — |
 
 ## Pourquoi cet ordre (et ce que je change par rapport au GDD)

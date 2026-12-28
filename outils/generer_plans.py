@@ -48,6 +48,31 @@ MODULES = {
     "mur_pierre_porte": {"nom": "Mur de pierre avec porte", "famille": "mur", "place": "bord", "rang": 1, "bloque": True,
                          "ouverture": "porte",
                          "materiaux": {"Item_Res_Pierre": 10, "Item_Res_Poutre": 2}, "travail": 20, "talent": "taille_de_pierre"},
+    # ---- nouveaux matériaux (nuit de Noël) : colombage, brique, pierre de taille, rondins
+    **{f"mur_{mat}{suf}": {"nom": f"Mur {nom}{' avec ' + o if o else ''}", "famille": "mur", "place": "bord", "rang": 1, "bloque": True,
+                           **({"ouverture": ouv} if ouv else {}),
+                           "materiaux": mats, "travail": trav + (2 if ouv else 0), "talent": tal}
+       for (mat, nom, mats, trav, tal) in [
+           ("colombage", "à colombage", {"Item_Res_Poutre": 3, "Item_Res_Pierre": 4, "Item_Res_Fibre": 3}, 14, "travail_du_bois"),
+           ("brique", "de briques", {"Item_Res_Brique": 24, "Item_Res_Poutre": 1}, 16, "taille_de_pierre"),
+           ("pierre_taille", "de pierre de taille", {"Item_Res_Pierre": 18, "Item_Res_Poutre": 1}, 22, "taille_de_pierre"),
+           ("rondins", "de rondins", {"Item_Res_Bois": 10}, 10, ""),
+       ]
+       for (suf, o, ouv) in [("", "", ""), ("_fenetre", "fenêtre", "fenetre"), ("_porte", "porte", "porte")]},
+    "pignon_colombage": {"nom": "Pignon à colombage", "famille": "pignon", "place": "bord", "rang": 4,
+                         "materiaux": {"Item_Res_Poutre": 2, "Item_Res_Pierre": 2, "Item_Res_Fibre": 2}, "travail": 8, "talent": "travail_du_bois"},
+    "pignon_brique": {"nom": "Pignon de briques", "famille": "pignon", "place": "bord", "rang": 4,
+                      "materiaux": {"Item_Res_Brique": 12}, "travail": 8, "talent": "taille_de_pierre"},
+    "pignon_pierre": {"nom": "Pignon de pierre", "famille": "pignon", "place": "bord", "rang": 4,
+                      "materiaux": {"Item_Res_Pierre": 8}, "travail": 10, "talent": "taille_de_pierre"},
+    "pignon_rondins": {"nom": "Pignon de rondins", "famille": "pignon", "place": "bord", "rang": 4,
+                       "materiaux": {"Item_Res_Bois": 5}, "travail": 5, "talent": ""},
+    "toit_bardeaux": {"nom": "Toit de bardeaux", "famille": "toit", "place": "case", "rang": 5,
+                      "materiaux": {"Item_Res_Poutre": 1, "Item_Res_Planche": 3}, "travail": 9, "talent": "travail_du_bois"},
+    "sol_dalles": {"nom": "Dallage de pierre", "famille": "sol", "place": "case", "rang": 0,
+                   "materiaux": {"Item_Res_Pierre": 6}, "travail": 8, "talent": "taille_de_pierre"},
+    "sol_paves": {"nom": "Sol pavé", "famille": "sol", "place": "case", "rang": 0,
+                  "materiaux": {"Item_Res_Pierre": 4}, "travail": 6, "talent": ""},
     # ---- accès à l'étage (rang 2 : une fois les murs montés, avant le plancher du dessus)
     "escalier": {"nom": "Escalier", "famille": "acces", "place": "case", "rang": 2,
                  "materiaux": {"Item_Res_Planche": 6, "Item_Res_Poutre": 2}, "travail": 16, "talent": "menuiserie"},
@@ -118,11 +143,11 @@ def plan_cabane():
 
 def plan_maison():
     w, d = 3, 3
-    m = [{"t": "sol_terre", "i": i, "j": j, "n": 0} for i in range(w) for j in range(d) if (i, j) != (0, 2)]
-    m.append({"t": "escalier", "i": 0, "j": 2, "n": 0, "c": 0})        # monte vers le nord : on arrive en (0, 1)
+    m = [{"t": "sol_terre", "i": i, "j": j, "n": 0} for i in range(w) for j in range(d) if (i, j) != (0, 1)]
+    m.append({"t": "escalier", "i": 0, "j": 1, "n": 0, "c": 0})        # première marche côté (0, 2), on arrive en (0, 0)
     m += murs_perimetre(w, d, 0, "mur_pierre", {(1, 2, 2): "mur_pierre_porte", (2, 1, 1): "mur_pierre_fenetre",
                                                 (1, 0, 0): "mur_pierre_fenetre"})
-    m += [{"t": "plancher", "i": i, "j": j, "n": 1} for i in range(w) for j in range(d) if (i, j) != (0, 2)]
+    m += [{"t": "plancher", "i": i, "j": j, "n": 1} for i in range(w) for j in range(d) if (i, j) != (0, 1)]
     m += murs_perimetre(w, d, 1, "mur_bois", {(1, 0, 0): "mur_bois_fenetre", (1, 2, 2): "mur_bois_fenetre",
                                               (2, 1, 1): "mur_bois_fenetre", (0, 1, 3): "mur_bois_fenetre"})
     m += toit_deux_pans(w, d, 1, "toit_tuile", "pignon_bois", 1.0)
@@ -143,6 +168,58 @@ def plan_grenier():
             "w": w, "d": d, "etages": 2, "lits": 1, "modules": m}
 
 
+# ---- bâtiments de la capitale (posés par le serveur ; « ville » : ne figurent pas dans la liste des joueurs)
+def maison_ville(nom, desc, w, d, rdc, haut, toit, pignon, fenetres_rdc, fenetres_haut, sol="sol_dalles", pente=1.0):
+    """Maison de ville à deux niveaux : escalier en (0, 1) vers le nord, porte au sud au milieu."""
+    m = [{"t": sol, "i": i, "j": j, "n": 0} for i in range(w) for j in range(d) if (i, j) != (0, 1)]
+    m.append({"t": "escalier", "i": 0, "j": 1, "n": 0, "c": 0})
+    sp = {(w // 2, d - 1, 2): f"mur_{rdc}_porte"}
+    sp.update({k: f"mur_{rdc}_fenetre" for k in fenetres_rdc})
+    m += murs_perimetre(w, d, 0, f"mur_{rdc}", sp)
+    m += [{"t": "plancher", "i": i, "j": j, "n": 1} for i in range(w) for j in range(d) if (i, j) != (0, 1)]
+    m += murs_perimetre(w, d, 1, f"mur_{haut}", {k: f"mur_{haut}_fenetre" for k in fenetres_haut})
+    m += toit_deux_pans(w, d, 1, toit, pignon, pente)
+    return {"nom": nom, "description": desc, "w": w, "d": d, "etages": 2, "lits": 0, "ville": True, "modules": m}
+
+
+def plain_pied_ville(nom, desc, w, d, mur, toit, pignon, porte, fenetres, sol="sol_dalles", pente=1.3):
+    m = [{"t": sol, "i": i, "j": j, "n": 0} for i in range(w) for j in range(d)]
+    sp = {porte: f"mur_{mur}_porte"}
+    sp.update({k: f"mur_{mur}_fenetre" for k in fenetres})
+    m += murs_perimetre(w, d, 0, f"mur_{mur}", sp)
+    m += toit_deux_pans(w, d, 0, toit, pignon, pente)
+    return {"nom": nom, "description": desc, "w": w, "d": d, "etages": 1, "lits": 0, "ville": True, "modules": m}
+
+
+def plans_ville():
+    return {
+        "ville_maison_colombage": maison_ville(
+            "Maison à colombage", "Maison de ville : rez-de-chaussée de pierre, étage à colombage, toit de tuiles.", 3, 3,
+            "pierre", "colombage", "toit_tuile", "pignon_colombage", [(2, 1, 1)], [(1, 0, 0), (1, 2, 2), (2, 1, 1)]),
+        "ville_maison_brique": maison_ville(
+            "Maison de briques", "Maison de ville en briques, toit de tuiles.", 3, 3,
+            "brique", "brique", "toit_tuile", "pignon_brique", [(0, 2, 2), (2, 2, 2)], [(0, 2, 2), (2, 2, 2), (1, 0, 0)]),
+        "ville_maison_bourgeoise": maison_ville(
+            "Maison bourgeoise", "Grande maison de pierre de taille, étage à colombage, toit de bardeaux.", 4, 3,
+            "pierre_taille", "colombage", "toit_bardeaux", "pignon_colombage", [(0, 2, 2), (3, 2, 2)],
+            [(0, 2, 2), (1, 2, 2), (3, 2, 2), (2, 0, 0)], pente=1.1),
+        "ville_taverne": maison_ville(
+            "Taverne", "La taverne de la capitale : grande salle en pierre, chambres à l'étage.", 4, 3,
+            "pierre", "colombage", "toit_tuile", "pignon_colombage", [(0, 2, 2), (3, 2, 2), (3, 1, 1)],
+            [(0, 2, 2), (1, 2, 2), (3, 2, 2), (3, 1, 1), (2, 0, 0)], sol="plancher"),
+        "ville_chapelle": plain_pied_ville(
+            "Chapelle", "Chapelle de pierre de taille.", 4, 2, "pierre_taille", "toit_tuile", "pignon_pierre", (0, 1, 3),
+            [(1, 0, 0), (2, 0, 0), (1, 1, 2), (2, 1, 2)], pente=1.6),
+        "ville_corps_de_garde": plain_pied_ville(
+            "Corps de garde", "Poste des gardes de la ville.", 3, 2, "pierre", "toit_bardeaux", "pignon_pierre", (1, 1, 2),
+            [(0, 0, 0), (2, 0, 0)]),
+        "ville_echoppe": plain_pied_ville(
+            "Échoppe", "Petite boutique de bois.", 2, 2, "bois", "toit_bardeaux", "pignon_bois", (0, 1, 2), [(1, 1, 2)], sol="plancher"),
+        "ville_grange": plain_pied_ville(
+            "Grange", "Grange de rondins.", 3, 2, "rondins", "toit_chaume", "pignon_rondins", (1, 1, 2), [], sol="sol_terre"),
+    }
+
+
 def main():
     donnees = {
         "_note": "Construction, phase A (21/12). Fichier généré par outils/generer_plans.py : modifier le script, pas ce fichier. "
@@ -161,6 +238,7 @@ def main():
         },
         "objets": {
             "Item_Res_Tuile": {"nom": "Tuile", "type": "Ressource", "stack": 60, "poids": 1.0},
+            "Item_Res_Brique": {"nom": "Brique", "type": "Ressource", "stack": 100, "poids": 1.2},
             "Item_Plan": {"nom": "Plan", "type": "Plan", "stack": 1, "poids": 0.1,
                           "description": "Plan dessiné à la table d'architecte : se pose comme chantier, se donne, se vend."},
         },
@@ -176,6 +254,7 @@ def main():
             "cabane_chaume": plan_cabane(),
             "grenier_echelle": plan_grenier(),
             "maison_etage": plan_maison(),
+            **plans_ville(),
         },
     }
     # bilan des matériaux et du travail de chaque plan (pour l'affichage et la doc)

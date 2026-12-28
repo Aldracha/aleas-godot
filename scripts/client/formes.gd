@@ -120,6 +120,13 @@ static func mesh(type: String) -> Mesh:
 			_prim(st, _boite(Vector3(1.0, 0.3, 2.0)), Transform3D(Basis(), Vector3(0, 0.15, 0)), Color("7a5a3c"))
 			_prim(st, _boite(Vector3(0.9, 0.15, 1.85)), Transform3D(Basis(), Vector3(0, 0.37, 0)), Color("c8b070"))
 			_prim(st, _boite(Vector3(0.6, 0.12, 0.35)), Transform3D(Basis(), Vector3(0, 0.5, -0.7)), Color("e0d8c0"))
+		"boite_aux_lettres":
+			_prim(st, _boite(Vector3(0.12, 1.1, 0.12)), Transform3D(Basis(), Vector3(0, 0.55, 0)), Color("5a3d26"))
+			_prim(st, _boite(Vector3(0.5, 0.36, 0.34)), Transform3D(Basis(), Vector3(0, 1.25, 0)), Color("7a5636"))
+			_prim(st, _boite(Vector3(0.58, 0.05, 0.42)), Transform3D(Basis(Vector3.RIGHT, 0.0), Vector3(0, 1.45, 0)), Color("4a3b36"))
+			_prim(st, _boite(Vector3(0.3, 0.03, 0.02)), Transform3D(Basis(), Vector3(0, 1.3, 0.175)), Color("1f1a15"))
+			_prim(st, _boite(Vector3(0.03, 0.22, 0.03)), Transform3D(Basis(), Vector3(0.27, 1.38, 0.05)), Color("5a5a5a"))
+			_prim(st, _boite(Vector3(0.02, 0.09, 0.14)), Transform3D(Basis(), Vector3(0.28, 1.45, 0.11)), Color("b02a26"))
 		"coffre":
 			_prim(st, _boite(Vector3(1.0, 0.55, 0.6)), Transform3D(Basis(), Vector3(0, 0.28, 0)), Color("7a5a3c"))
 			_prim(st, _boite(Vector3(1.04, 0.14, 0.64)), Transform3D(Basis(), Vector3(0, 0.6, 0)), Color("8a6440"))
@@ -148,6 +155,16 @@ static func mesh(type: String) -> Mesh:
 			_prim(st, _boite(Vector3(0.02, 0.12, 0.55)), Transform3D(Basis(), Vector3(0, 0.12, 0.3)), Color("a8a8a8"))
 		"outil_seau":
 			_prim(st, _cyl(0.17, 0.14, 0.3, 8), Transform3D(Basis(), Vector3(0, 0.02, 0.08)), Color("8a6440"))
+		"outil_gourdin":
+			_prim(st, _cyl(0.06, 0.035, 0.7, 6), Transform3D(Basis(), Vector3(0, 0.35, 0)), Color("6e4b2e"))
+			_prim(st, _boule(0.08, 6, 3), Transform3D(Basis(), Vector3(0, 0.68, 0)), Color("5e3f27"), 0.2)
+		"outil_lance":
+			_prim(st, _cyl(0.025, 0.025, 1.7, 6), Transform3D(Basis(), Vector3(0, 0.55, 0)), Color("7a5636"))
+			_prim(st, _cyl(0.0, 0.05, 0.25, 4), Transform3D(Basis(), Vector3(0, 1.5, 0)), Color("e8dfcc"))
+		"outil_epee":
+			_prim(st, _boite(Vector3(0.04, 0.16, 0.04)), Transform3D(Basis(), Vector3(0, 0.08, 0)), Color("4a3424"))
+			_prim(st, _boite(Vector3(0.05, 0.04, 0.24)), Transform3D(Basis(), Vector3(0, 0.18, 0)), Color("8a7a50"))
+			_prim(st, _boite(Vector3(0.025, 0.7, 0.07)), Transform3D(Basis(), Vector3(0, 0.55, 0)), Color("c8cdd2"))
 		"outil_couteau":
 			_prim(st, _boite(Vector3(0.04, 0.12, 0.04)), Transform3D(Basis(), Vector3(0, 0.06, 0)), Color("6b4f38"))
 			_prim(st, _boite(Vector3(0.02, 0.2, 0.05)), Transform3D(Basis(), Vector3(0, 0.22, 0)), Color("b0b0b0"))

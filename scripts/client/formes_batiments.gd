@@ -11,20 +11,23 @@ const COULEURS := {
 	"clayonnage": Color("9a7b52"), "bois": Color("8a6440"), "poteau": Color("5e4430"), "pierre": Color("8f8b82"),
 	"pierre_sombre": Color("6f6b64"), "terre": Color("7d5f3e"), "plancher": Color("a47c50"), "chaume": Color("a88745"),
 	"tuile": Color("a4502f"), "volet": Color("4f6b4a"), "porte": Color("5a3d26"), "fondation": Color("7b766c"),
+	"colombage": Color("e2d6bb"), "pan_bois": Color("4a3424"), "brique": Color("9c4a32"), "joint": Color("cfc3a8"),
+	"pierre_taille": Color("b9b09d"), "rondins": Color("7a5636"), "bardeaux": Color("6d4a32"), "dalle": Color("9a968c"),
+	"pave": Color("817c72"),
 }
 
 static var _cache := {}
 
 
 static func matiere(t: String) -> String:
-	for m in ["clayonnage", "pierre", "bois"]:
+	for m in ["clayonnage", "colombage", "brique", "pierre_taille", "rondins", "pierre", "bois"]:
 		if t.contains(m):
 			return m
 	return "bois"
 
 
 static func epaisseur(t: String) -> float:
-	return {"clayonnage": 0.16, "bois": 0.2, "pierre": 0.4}[matiere(t)]
+	return {"clayonnage": 0.16, "bois": 0.2, "pierre": 0.4, "colombage": 0.22, "brique": 0.3, "pierre_taille": 0.45, "rondins": 0.32}[matiere(t)]
 
 
 ## Le modèle d'un module (mis en cache : un toit ou un pignon dépend aussi de ses hauteurs).
@@ -47,6 +50,21 @@ static func mesh(m: Dictionary) -> Mesh:
 		match t:
 			"sol_terre":
 				Formes._prim(st, Formes._boite(Vector3(2.0, 0.3, 2.0)), _tr(0, -0.15, 0), COULEURS.terre, 0.0)
+			"sol_dalles":
+				Formes._prim(st, Formes._boite(Vector3(2.0, 0.28, 2.0)), _tr(0, -0.15, 0), COULEURS.joint.darkened(0.3), 0.0)
+				for a in 3:
+					for b in 3:
+						Formes._prim(st, Formes._boite(Vector3(0.62, 0.06, 0.62)), _tr(-0.66 + 0.66 * a, -0.02, -0.66 + 0.66 * b),
+							COULEURS.dalle.darkened(0.06 * ((a + b * 2) % 3)))
+			"sol_paves":
+				Formes._prim(st, Formes._boite(Vector3(2.0, 0.28, 2.0)), _tr(0, -0.15, 0), COULEURS.terre.darkened(0.2), 0.0)
+				for a in 6:
+					for b in 6:
+						var dx := 0.15 if b % 2 == 0 else 0.0
+						if a == 5 and dx > 0.0:
+							continue
+						Formes._prim(st, Formes._boite(Vector3(0.28, 0.07, 0.28)), _tr(-0.83 + 0.33 * a + dx, -0.02, -0.83 + 0.33 * b),
+							COULEURS.pave.darkened(0.05 * ((a * 7 + b * 3) % 4)), 0.02)
 			"plancher":
 				for k in 4:
 					Formes._prim(st, Formes._boite(Vector3(2.0, 0.12, 0.5)), _tr(0, -0.06, -0.75 + 0.5 * k),
@@ -94,6 +112,7 @@ static func _mur(st: SurfaceTool, t: String) -> void:
 		pieces = [[Vector3(L, 3.0, ep), Vector3(0, 1.5, 0)]]
 	for p in pieces:
 		Formes._prim(st, Formes._boite(p[0]), Transform3D(Basis(), p[1]), c, 0.0)
+		_decor_piece(st, mat, p[0], p[1], ep)
 	match mat:
 		"pierre":
 			# quelques pierres plus sombres, et une chaîne d'angle
@@ -105,6 +124,24 @@ static func _mur(st: SurfaceTool, t: String) -> void:
 				if t.ends_with("_porte") and absf(x) < 0.65 and y < 2.3:
 					continue
 				Formes._prim(st, Formes._boite(Vector3(0.3, 0.2, ep + 0.02)), _tr(x, y, 0), COULEURS.pierre_sombre)
+		"colombage":
+			# pans de bois : poteaux, sablière, lisse, et croix de Saint-André dans les panneaux pleins
+			for x in [-1.0, 1.0]:
+				Formes._prim(st, Formes._boite(Vector3(0.18, 3.0, ep + 0.04)), _tr(x, 1.5, 0), COULEURS.pan_bois)
+			for y in [0.08, 1.5, 2.92]:
+				Formes._prim(st, Formes._boite(Vector3(L, 0.14, ep + 0.04)), _tr(0, y, 0), COULEURS.pan_bois)
+			if not t.ends_with("_fenetre") and not t.ends_with("_porte"):
+				for s in [-1.0, 1.0]:
+					for haut in [0.79, 2.21]:
+						Formes._prim(st, Formes._boite(Vector3(1.6, 0.12, ep + 0.03)), Transform3D(Basis(Vector3.BACK, s * 0.72), Vector3(0, haut, 0)), COULEURS.pan_bois)
+			else:
+				for x in [-0.55, 0.55]:
+					Formes._prim(st, Formes._boite(Vector3(0.14, 3.0, ep + 0.03)), _tr(x, 1.5, 0), COULEURS.pan_bois)
+		"rondins":
+			# bouts de rondins croisés aux angles
+			for x in [-1.0 - ep * 0.3, 1.0 + ep * 0.3]:
+				for k in 9:
+					Formes._prim(st, Formes._cyl(0.16, 0.16, ep + 0.25, 6), Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(x, 0.17 + 0.33 * k, 0)), COULEURS.rondins.lightened(0.1))
 		"bois", "clayonnage":
 			for x in [-1.0, 1.0]:
 				Formes._prim(st, Formes._boite(Vector3(0.2, 3.0, ep + 0.06)), _tr(x, 1.5, 0), COULEURS.poteau)
@@ -117,6 +154,41 @@ static func _mur(st: SurfaceTool, t: String) -> void:
 		# battant entrouvert (la porte laisse passer)
 		var b := Basis(Vector3.UP, deg_to_rad(70))
 		Formes._prim(st, Formes._boite(Vector3(0.95, 2.15, 0.06)), Transform3D(b, Vector3(-0.5, 1.08, 0) + b * Vector3(0.475, 0, 0)), COULEURS.porte)
+
+
+## Motif d'une matière sur un morceau de mur plein (taille t, centre c) : joints de briques ou de pierre, rainures des rondins.
+static func _decor_piece(st: SurfaceTool, mat: String, t: Vector3, c: Vector3, ep: float) -> void:
+	var y0 := c.y - t.y / 2.0
+	var y1 := c.y + t.y / 2.0
+	var x0 := c.x - t.x / 2.0
+	match mat:
+		"brique":
+			var h := 0.25
+			var n := int(t.y / h)
+			for k in range(1, n):
+				Formes._prim(st, Formes._boite(Vector3(t.x, 0.025, ep + 0.012)), _tr(c.x, y0 + k * h, 0), COULEURS.joint)
+			for k in n:
+				var dec := 0.0 if k % 2 == 0 else 0.25
+				var x := x0 + dec + 0.5
+				while x < x0 + t.x - 0.02:
+					Formes._prim(st, Formes._boite(Vector3(0.025, h - 0.02, ep + 0.012)), _tr(x, y0 + (k + 0.5) * h, 0), COULEURS.joint)
+					x += 0.5
+		"pierre_taille":
+			var hp := 0.5
+			var np := int(round(t.y / hp))
+			for k in range(1, np):
+				Formes._prim(st, Formes._boite(Vector3(t.x, 0.035, ep + 0.015)), _tr(c.x, y0 + k * hp, 0), COULEURS.pierre_taille.darkened(0.25))
+			for k in np:
+				var x2 := x0 + (0.4 if k % 2 == 0 else 0.8)
+				while x2 < x0 + t.x - 0.05:
+					Formes._prim(st, Formes._boite(Vector3(0.035, hp - 0.03, ep + 0.015)), _tr(x2, y0 + (k + 0.5) * hp, 0), COULEURS.pierre_taille.darkened(0.25))
+					x2 += 0.8
+		"rondins":
+			var hr := 0.33
+			var y := y0 + hr
+			while y < y1 - 0.05:
+				Formes._prim(st, Formes._boite(Vector3(t.x, 0.05, ep + 0.04)), _tr(c.x, y, 0), COULEURS.rondins.darkened(0.3))
+				y += hr
 
 
 ## Pignon : mur triangulaire (ou en trapèze) au-dessus du haut du mur, hauteurs h0, h1, h2 en x = -1, 0, +1.
@@ -137,8 +209,8 @@ static func _pignon(st: SurfaceTool, t: String, h0: float, h1: float, h2: float)
 			_quad(st, face, c.darkened(0.05 if z < 0 else 0.0))
 		# dessus (le long de la pente)
 		_quad(st, [Vector3(ah.x, ah.y, -e), Vector3(bh.x, bh.y, -e), Vector3(bh.x, bh.y, e), Vector3(ah.x, ah.y, e)], c.darkened(0.1))
-	if matiere(t) != "pierre":
-		Formes._prim(st, Formes._boite(Vector3(0.16, maxf(h1, 0.05), 0.24)), _tr(0, h1 / 2.0, 0), COULEURS.poteau)
+	if not matiere(t) in ["pierre", "brique", "pierre_taille"]:
+		Formes._prim(st, Formes._boite(Vector3(0.16, maxf(h1, 0.05), 0.24)), _tr(0, h1 / 2.0, 0), COULEURS.pan_bois if matiere(t) == "colombage" else COULEURS.poteau)
 
 
 static func _quad(st: SurfaceTool, p: Array, c: Color) -> void:
@@ -150,8 +222,8 @@ static func _quad(st: SurfaceTool, p: Array, c: Color) -> void:
 ## Pan de toit sur une case : du bord bas (z = +1, hauteur h0) au milieu (h1) puis au bord haut (z = -1, h2).
 static func _toit(st: SurfaceTool, t: String, h0: float, h1: float, h2: float) -> void:
 	var chaume := t == "toit_chaume"
-	var ep := 0.32 if chaume else 0.12
-	var c: Color = COULEURS.chaume if chaume else COULEURS.tuile
+	var ep := 0.32 if chaume else (0.14 if t == "toit_bardeaux" else 0.12)
+	var c: Color = COULEURS.chaume if chaume else (COULEURS.bardeaux if t == "toit_bardeaux" else COULEURS.tuile)
 	var segs := [[1.0, h0, 0.0, h1], [0.0, h1, -1.0, h2]]
 	for k in 2:
 		var s: Array = segs[k]

@@ -1,0 +1,40 @@
+{
+ "_note": "Cartes (nuit de Noël) : objets qui permettent d'ouvrir la carte (touche M). La carte de la ville montre la capitale et ses bâtiments ; celle de la région, toute la vallée (relief, rivière, gués, capitale, tes bâtiments). Vendues par la marchande.",
+ "objets": {
+  "Item_Carte_Ville": {
+   "nom": "Carte de la capitale",
+   "type": "Ressource",
+   "stack": 1,
+   "poids": 0.1,
+   "carte": "ville"
+  },
+  "Item_Carte_Region": {
+   "nom": "Carte de la vallée",
+   "type": "Ressource",
+   "stack": 1,
+   "poids": 0.2,
+   "carte": "region"
+  }
+ },
+ "ville": {
+  "taille": 120,
+  "lieux": [
+   {
+    "nom": "Porte",
+    "plan": "porte"
+   },
+   {
+    "nom": "Escaliers des remparts",
+    "plan": "rampes"
+   }
+  ]
+ },
+ "region": {
+  "lieux": [
+   {
+    "nom": "Gué",
+    "meta": "gues"
+   }
+  ]
+ }
+}

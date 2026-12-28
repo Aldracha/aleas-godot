@@ -30,7 +30,8 @@ static func resoudre(j: Dictionary, ref: String) -> Dictionary:
 	if ref.begins_with("u:"):
 		var e := Inventaire.trouver(j.inventaire, int(ref.substr(2)))
 		return e.get("plan", {}) if e.get("o", "") == "Item_Plan" else {}
-	return D().plans.get(ref, {})
+	var P: Dictionary = D().plans.get(ref, {})
+	return {} if P.get("ville", false) else P
 
 
 func poser(j: Dictionary, plan: String, x: float, z: float, r: int) -> String:
@@ -441,6 +442,9 @@ func ouvrier_au_travail(h: float) -> bool:
 
 # ================================================================ dialogues, abandon, accès aux étages
 func dialogue(j: Dictionary, s: Dictionary) -> void:
+	if Capitale.est_ville(s):
+		sim._dialogue(j, s.nom, ["%s — un bâtiment de la capitale." % s.nom, str(D().plans.get(s.plan, {}).get("description", ""))], [])
+		return
 	var a_moi: bool = s.get("proprio", "") == j.cle
 	var lignes := []
 	var choix := []

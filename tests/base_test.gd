@@ -93,6 +93,8 @@ func point_plat_sec(pres: Vector2) -> Vector2:
 	for r in range(0, 80, 2):
 		for k in 12:
 			var p := pres + Vector2.from_angle(TAU * k / 12.0) * r
+			if p.distance_to(Capitale.centre()) < float(Donnees.capitale.rayon) + 12.0:
+				continue          # pas contre les remparts de la capitale
 			if m.profondeur_eau(p.x, p.y) < -1.0 and absf(m.hauteur(p.x + 3, p.y) - m.hauteur(p.x, p.y)) < 0.2 \
 					and absf(m.hauteur(p.x, p.y + 3) - m.hauteur(p.x, p.y)) < 0.2:
 				return p

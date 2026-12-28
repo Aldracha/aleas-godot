@@ -5,7 +5,7 @@ DUREE=${1:-60}
 cd "$(dirname "$0")/.."
 LOG=/tmp/aleas-test-reseau; rm -rf $LOG; mkdir -p $LOG
 rm -f ~/.local/share/godot/app_userdata/Aléas/monde_serveur.json
-godot --headless -- --serveur --duree $((DUREE + 8)) > $LOG/serveur.log 2>&1 &
+godot --headless -- --serveur --duree $((DUREE + 16)) > $LOG/serveur.log 2>&1 &
 sleep 3
 NOMS=(Aubin Bérengère Clotaire Douce Enguerrand Firmine Gautier)
 for n in "${NOMS[@]}"; do

@@ -37,6 +37,8 @@ var _assis_f := 0.0
 var _allonge_f := 0.0
 var _outil: MeshInstance3D
 var objet_tenu := ""
+var bete := false             # animal ou créature (skin « bete_<espèce> ») : modèle à quatre pattes
+var _haut_bete := 1.0
 
 
 static func creer(skin: String, nom := "") -> Personnage:
@@ -46,6 +48,9 @@ static func creer(skin: String, nom := "") -> Personnage:
 
 
 func _construire(skin: String, nom: String) -> void:
+	if skin.begins_with("bete_") and Donnees.faune.get("especes", {}).has(skin.substr(5)):
+		_construire_bete(Donnees.faune.especes[skin.substr(5)], nom)
+		return
 	var mat := _materiau(skin)
 	# pivots : hanches à 12 px, épaules à 22 px, cou à 24 px ; le personnage regarde vers +Z
 	jambe_d = _membre("jambe_d", mat, Vector3(-2, 12, 0), Vector3(0, -6, 0))
@@ -192,6 +197,155 @@ static func _materiau(skin: String) -> Material:
 
 
 # ---------------------------------------------------------------- animation
+# ---------------------------------------------------------------- bêtes (faune et créatures, nuit de Noël)
+## Modèle procédural à quatre pattes, d'après la « forme » de l'espèce (donnees/p8_faune.json). Les pattes arrière
+## sont jambe_d/jambe_g, les pattes avant bras_d/bras_g : l'animation de marche les balance en diagonale.
+func _construire_bete(E: Dictionary, nom: String) -> void:
+	bete = true
+	var f: Dictionary = E.forme
+	var L := float(f.long)
+	var H := float(f.haut)
+	_haut_bete = H
+	var trapu: bool = f.get("trapu", false)
+	var c_corps := Color(str(f.corps))
+	var c_ventre := Color(str(f.ventre))
+	var c_tete := Color(str(f.tete))
+	var patte := H * (0.45 if trapu else 0.56)
+	var hc := H - patte + 0.05            # hauteur du tronc
+	var W := L * (0.42 if trapu else 0.3)
+	var mat := Formes.materiau()
+	corps = Node3D.new()
+	add_child(corps)
+	var st := _st()
+	Formes._prim(st, Formes._boite(Vector3(W, hc, L * 0.78)), Transform3D(Basis(), Vector3(0, patte + hc * 0.5, 0)), c_corps, 0.0)
+	Formes._prim(st, Formes._boite(Vector3(W * 0.86, hc * 0.3, L * 0.6)), Transform3D(Basis(), Vector3(0, patte + hc * 0.12, 0)), c_ventre, 0.0)
+	if trapu:
+		Formes._prim(st, Formes._boite(Vector3(W * 1.05, hc * 1.12, L * 0.3)), Transform3D(Basis(), Vector3(0, patte + hc * 0.56, L * 0.2)), c_corps.darkened(0.06), 0.0)
+	var q := float(f.get("queue", 0.1))
+	if q > 0.0:
+		Formes._prim(st, Formes._boite(Vector3(W * 0.22, W * 0.22, q)), Transform3D(Basis(Vector3.RIGHT, 0.5 if q > 0.3 else -0.6), Vector3(0, patte + hc * 0.75, -L * 0.39 - q * 0.4)), c_corps.darkened(0.1), 0.0)
+	if f.has("pics"):
+		for k in 6:
+			var z := -L * 0.3 + k * L * 0.12
+			Formes._prim(st, Formes._cyl(0.0, W * 0.12, hc * 0.45, 4), Transform3D(Basis(), Vector3(0, patte + hc + hc * 0.2, z)), Color(str(f.pics)), 0.0)
+	_poser_mesh(corps, st, mat)
+	# tête (au bout du cou)
+	tete = Node3D.new()
+	var cou := float(f.get("cou", 0.2))
+	tete.position = Vector3(0, patte + hc * 0.75 + cou * H * 0.5, L * 0.39)
+	corps.add_child(tete)
+	var ht := H * (0.28 if not trapu else 0.32)
+	var st2 := _st()
+	if cou > 0.2:
+		Formes._prim(st2, Formes._boite(Vector3(W * 0.5, cou * H, W * 0.5)), Transform3D(Basis(Vector3.RIGHT, 0.45), Vector3(0, -cou * H * 0.35, -0.05)), c_corps, 0.0)
+	Formes._prim(st2, Formes._boite(Vector3(ht * 0.9, ht, ht * 1.1)), Transform3D(Basis(), Vector3(0, cou * H * 0.15, ht * 0.35)), c_tete, 0.0)
+	if f.get("museau", false) or not f.get("oreilles", false):
+		Formes._prim(st2, Formes._boite(Vector3(ht * 0.5, ht * 0.5, ht * 0.6)), Transform3D(Basis(), Vector3(0, cou * H * 0.15 - ht * 0.18, ht * 1.1)), c_tete.lightened(0.08), 0.0)
+		Formes._prim(st2, Formes._boite(Vector3(ht * 0.2, ht * 0.14, ht * 0.06)), Transform3D(Basis(), Vector3(0, cou * H * 0.15 - ht * 0.08, ht * 1.42)), Color("1d1714"), 0.0)
+	if f.get("oreilles", false):
+		for sg in [-1.0, 1.0]:
+			Formes._prim(st2, Formes._boite(Vector3(ht * 0.18, ht * 1.1, ht * 0.1)), Transform3D(Basis(Vector3.BACK, sg * 0.15), Vector3(sg * ht * 0.22, cou * H * 0.15 + ht * 0.95, ht * 0.15)), c_tete, 0.0)
+	if f.get("oreilles_pointues", false) or f.get("oreilles_rondes", false):
+		for sg in [-1.0, 1.0]:
+			var oreille: PrimitiveMesh = Formes._cyl(0.0, ht * 0.16, ht * 0.4, 4) if f.get("oreilles_pointues", false) else Formes._boule(ht * 0.15, 6, 3)
+			Formes._prim(st2, oreille, Transform3D(Basis(), Vector3(sg * ht * 0.3, cou * H * 0.15 + ht * 0.62, ht * 0.15)), c_tete.darkened(0.1), 0.0)
+	if f.get("bois", false):
+		for sg in [-1.0, 1.0]:
+			var base := Vector3(sg * ht * 0.25, cou * H * 0.15 + ht * 0.5, ht * 0.2)
+			Formes._prim(st2, Formes._cyl(0.025, 0.04, 0.7, 5), Transform3D(Basis(Vector3.BACK, sg * 0.45), base + Vector3(sg * 0.15, 0.3, 0)), Color("d8c8a4"), 0.0)
+			for k in 3:
+				Formes._prim(st2, Formes._cyl(0.015, 0.03, 0.3, 4), Transform3D(Basis(Vector3.RIGHT, 0.7) * Basis(Vector3.BACK, sg * 0.2), base + Vector3(sg * (0.1 + 0.1 * k), 0.2 + 0.17 * k, 0.1)), Color("d8c8a4"), 0.0)
+	if f.get("defenses", false):
+		for sg in [-1.0, 1.0]:
+			Formes._prim(st2, Formes._cyl(0.0, 0.035, 0.22, 4), Transform3D(Basis(Vector3.RIGHT, -0.5), Vector3(sg * ht * 0.3, cou * H * 0.15 - ht * 0.15, ht * 1.15)), Color("efe6d2"), 0.0)
+	if f.has("corne"):
+		Formes._prim(st2, Formes._cyl(0.0, ht * 0.16, ht * 1.4, 6), Transform3D(Basis(Vector3.RIGHT, 0.7), Vector3(0, cou * H * 0.15 + ht * 0.75, ht * 0.75)), Color(str(f.corne)), 0.0)
+	_poser_mesh(tete, st2, mat)
+	if f.has("yeux"):
+		var my := StandardMaterial3D.new()
+		my.albedo_color = Color(str(f.yeux))
+		my.emission_enabled = true
+		my.emission = Color(str(f.yeux))
+		my.emission_energy_multiplier = 2.5
+		for sg in [-1.0, 1.0]:
+			var oeil := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(ht * 0.16, ht * 0.12, ht * 0.05)
+			oeil.mesh = bm
+			oeil.material_override = my
+			oeil.position = Vector3(sg * ht * 0.24, cou * H * 0.15 + ht * 0.15, ht * 0.91)
+			tete.add_child(oeil)
+	# pattes : arrière (jambe_d, jambe_g), avant (bras_d, bras_g)
+	var lp := W * (0.3 if trapu else 0.22)
+	var pts := {"jambe_d": Vector3(-W * 0.32, patte, -L * 0.29), "jambe_g": Vector3(W * 0.32, patte, -L * 0.29),
+		"bras_d": Vector3(-W * 0.32, patte, L * 0.29), "bras_g": Vector3(W * 0.32, patte, L * 0.29)}
+	for n in pts:
+		var nd := Node3D.new()
+		nd.position = pts[n]
+		corps.add_child(nd)
+		var st3 := _st()
+		Formes._prim(st3, Formes._boite(Vector3(lp, patte, lp)), Transform3D(Basis(), Vector3(0, -patte * 0.5, 0)), c_corps.darkened(0.12), 0.0)
+		Formes._prim(st3, Formes._boite(Vector3(lp * 1.05, patte * 0.14, lp * 1.1)), Transform3D(Basis(), Vector3(0, -patte * 0.93, 0.01)), Color("2a221c"), 0.0)
+		_poser_mesh(nd, st3, mat)
+		set(n, nd)
+	etiquette = Label3D.new()
+	etiquette.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	etiquette.position = Vector3(0, H + 0.55, 0)
+	etiquette.pixel_size = 0.011
+	etiquette.font_size = 32
+	etiquette.outline_size = 10
+	etiquette.text = nom
+	etiquette.modulate = Color("ffd0c0") if E.get("comportement", "") == "hostile" else Color.WHITE
+	etiquette.visibility_range_end = 30.0
+	add_child(etiquette)
+	bulle = Label3D.new()
+	bulle.visible = false
+	add_child(bulle)
+
+
+static func _st() -> SurfaceTool:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	return st
+
+
+static func _poser_mesh(parent: Node3D, st: SurfaceTool, mat: Material) -> void:
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	parent.add_child(mi)
+
+
+func _animer_bete(delta: float) -> void:
+	var vitesse := 0.0
+	match etat:
+		ETAT_MARCHE:
+			vitesse = 7.0
+		ETAT_COURSE:
+			vitesse = 13.0
+	vitesse /= sqrt(maxf(_haut_bete, 0.25))
+	_phase += delta * vitesse
+	var amp := 0.0 if vitesse == 0.0 else (0.45 if etat == ETAT_MARCHE else 0.8)
+	var s := sin(_phase) * amp
+	jambe_d.rotation.x = s
+	bras_g.rotation.x = s
+	jambe_g.rotation.x = -s
+	bras_d.rotation.x = -s
+	corps.position.y = absf(sin(_phase)) * 0.04 * amp * _haut_bete
+	if etat == ETAT_ACTION and _action_t <= 0.0:
+		_action_t = 0.5
+	if _action_t > 0.0:
+		_action_t -= delta
+		var k := 1.0 - _action_t / 0.5
+		tete.rotation.x = 0.5 * sin(k * PI)          # coup de tête, morsure
+		corps.position.z = 0.25 * sin(k * PI) * _haut_bete
+	else:
+		tete.rotation.x = 0.35 if etat == ETAT_REPOS and fmod(Time.get_ticks_msec() / 1000.0 + get_instance_id() % 7, 9.0) < 3.0 else 0.0
+		corps.position.z = 0.0
+
+
 func dire(texte: String, duree := 6.0) -> void:
 	bulle.text = texte
 	bulle.visible = true
@@ -200,6 +354,11 @@ func dire(texte: String, duree := 6.0) -> void:
 
 func frapper() -> void:
 	_action_t = 0.5
+
+
+func tenir_si_humain(objet: String) -> void:
+	if not bete:
+		tenir(objet)
 
 
 ## Objet tenu dans la main droite (outil équipé) : "" pour rien.
@@ -221,6 +380,9 @@ func tenir(objet: String) -> void:
 
 
 func _process(delta: float) -> void:
+	if bete:
+		_animer_bete(delta)
+		return
 	var vitesse := 0.0
 	match etat:
 		ETAT_MARCHE:

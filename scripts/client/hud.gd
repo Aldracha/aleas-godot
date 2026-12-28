@@ -8,6 +8,8 @@ signal quitter
 signal construire(recette: String)
 signal poser_meuble(uid: int)
 
+var carte: Carte                # carte (touche M)
+
 const COULEURS := {"vie": Color("c0453a"), "faim": Color("c58b3a"), "soif": Color("3a8cc5"), "energie": Color("8bbf4a"), "endurance": Color("e0e0d0")}
 const NOMS_JAUGES := {"vie": "Vie", "faim": "Faim", "soif": "Soif", "energie": "Énergie"}
 const NOMS_BRANCHES := {"artisanat": "Artisanat", "environnement": "Environnement", "scientifique": "Scientifique", "physique": "Physique", "art": "Art"}
@@ -214,6 +216,12 @@ func _panneaux(racine: Control) -> void:
 	_dialogue_choix = VBoxContainer.new()
 	dv.add_child(_dialogue_choix)
 	_dialogue.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and _dialogue_options.is_empty(): dialogue_suivant())
+
+	carte = Carte.new(etat)
+	carte.set_anchors_preset(Control.PRESET_CENTER)
+	carte.position = Vector2(-300, -320)
+	carte.visible = false
+	racine.add_child(carte)
 
 	_panneau = PanelContainer.new()
 	_panneau.add_theme_stylebox_override("panel", _style(Color(0.08, 0.08, 0.07, 0.94)))
@@ -475,6 +483,31 @@ func _envoyer_chat(t: String) -> void:
 
 
 # ---------------------------------------------------------------- panneaux
+## Carte (touche M) : il en faut une dans le sac. Dans la capitale, on ouvre celle de la ville si on l'a.
+func basculer_carte(yaw: float) -> void:
+	if carte.visible:
+		carte.visible = false
+		return
+	var cs := Carte.cartes_possedees(etat.inventaire)
+	if cs.is_empty():
+		toast("Tu n'as pas de carte. La marchande en vend (capitale, vallée).")
+		return
+	var dedans := Vector2(etat.pos.x, etat.pos.z).distance_to(Capitale.centre()) < float(Donnees.capitale.get("rayon", 0.0)) + 10.0
+	carte.set_meta("yaw", yaw)
+	carte.ouvrir("ville" if "ville" in cs and (dedans or not "region" in cs) else "region")
+	carte.visible = true
+
+
+## Un champ de texte du panneau a le focus (lettre) : les touches écrivent, elles ne font pas marcher.
+func saisie_en_cours() -> bool:
+	var f := get_viewport().gui_get_focus_owner()
+	return _panneau.visible and (f is LineEdit or f is TextEdit)
+
+
+func carte_ouverte() -> bool:
+	return carte.visible
+
+
 func panneau_ouvert() -> bool:
 	return _panneau.visible
 
@@ -516,6 +549,38 @@ func _remplir() -> void:
 			_remplir_reserve()
 		"mj":
 			_remplir_mj()
+		"ecrire":
+			_remplir_ecrire()
+
+
+## Écrire une lettre (un parchemin) : destinataire, texte, cachet.
+func _remplir_ecrire() -> void:
+	_titre("Écrire une lettre (%d parchemin(s))" % int(etat.inventaire.get("Item_Parchemin", 0)))
+	var dest := LineEdit.new()
+	dest.placeholder_text = "Nom du destinataire (son personnage)"
+	dest.max_length = 24
+	_panneau_liste.add_child(dest)
+	var texte := TextEdit.new()
+	texte.placeholder_text = "Ta lettre…"
+	texte.custom_minimum_size = Vector2(560, 260)
+	texte.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	_panneau_liste.add_child(texte)
+	var cachet := CheckBox.new()
+	cachet.text = "Cacheter (on verra si quelqu'un l'a ouverte)"
+	cachet.button_pressed = true
+	_panneau_liste.add_child(cachet)
+	var compteur := Label.new()
+	var maxi_c := int(Donnees.courrier.get("reglages", {}).get("longueur_max", 900))
+	compteur.text = "0 / %d" % maxi_c
+	texte.text_changed.connect(func(): compteur.text = "%d / %d" % [texte.text.length(), maxi_c])
+	_panneau_liste.add_child(compteur)
+	var b := Button.new()
+	b.text = "Écrire et plier la lettre"
+	b.pressed.connect(func():
+		Reseau.action_ext("ecrire_lettre", [dest.text, texte.text.left(maxi_c), cachet.button_pressed])
+		fermer_panneau())
+	_panneau_liste.add_child(b)
+	dest.grab_focus.call_deferred()
 
 
 func _remplir_sac() -> void:
@@ -532,6 +597,14 @@ func _remplir_sac() -> void:
 		var boutons := []
 		if def.has("faim") or def.has("soif"):
 			boutons.append(["Consommer", func(): Reseau.action("manger", idx)])
+		if o == "Item_Parchemin":
+			boutons.append(["Écrire…", func(): _ouvrir("ecrire")])
+		if def.has("carte"):
+			boutons.append(["Ouvrir", func():
+				fermer_panneau()
+				carte.set_meta("yaw", 0.0)
+				carte.ouvrir(str(def.carte))
+				carte.visible = true])
 		if proche >= 0:
 			boutons.append(["Donner 1", func(): Reseau.action_ext("donner", [proche, idx, 1])])
 		_ligne("%s ×%d" % [Donnees.nom_objet(o), etat.inventaire[o]], boutons)
@@ -557,6 +630,8 @@ func _remplir_sac() -> void:
 				construire.emit("plan:" + ref)]])
 	for pid in Donnees.construction.plans:
 		var P: Dictionary = Donnees.construction.plans[pid]
+		if P.get("ville", false):
+			continue          # bâtiments de la capitale : pas dans la liste des joueurs
 		var mats := []
 		for o in P.materiaux:
 			mats.append("%d %s" % [int(P.materiaux[o]), Donnees.nom_objet(o).to_lower()])
@@ -577,6 +652,10 @@ func _ligne_exemplaire(e: Dictionary, proche := -1) -> void:
 	var boutons := []
 	if def.has("emplacement"):
 		boutons.append(["Équiper", func(): Reseau.action_ext("equiper", [uid])])
+	if e.has("lettre"):
+		boutons.append(["Lire", func():
+			fermer_panneau()
+			Reseau.action_ext("lire_lettre", [uid])])
 	if def.has("meuble"):
 		boutons.append(["Poser…", func():
 			fermer_panneau()
