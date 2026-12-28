@@ -7,6 +7,7 @@
 | **B** | Bâtir | Postes et abris à installer, plans de bâtiments |
 | **K** | Personnage | Le personnage en 3D (glisser pour tourner, molette pour approcher), attributs, équipement ; talents en 2e onglet |
 | **M** | Cartes | |
+| **P** | Mes parcelles | Terres possédées ou louées, limites, registre (`docs/parcelles.md`) |
 | **Échap** | Ferme l'écran ouvert, sinon ouvre le menu (touches, se reposer, quitter) |
 
 ## L'arbre de création

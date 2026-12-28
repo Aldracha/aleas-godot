@@ -43,6 +43,10 @@ formes simples (arbres, bâtiments). Tes fichiers les remplacent **sans toucher 
   d'apparence (sous son nom de fichier ; le joli nom se règle dans `donnees/skins.json`).
 - Convention de nom : minuscules, sans accent ni espace, comme `marchande_berthe.png` ou `garde_cite_1.png`.
 
+### Les calques d'apparence (nouveau, 28 décembre)
+Les personnages peuvent maintenant être **composés** : corps, cheveux, barbe, marques et un calque par vêtement. C'est le
+même gabarit que les skins. Liste des fichiers, couleurs à respecter et ordre d'empilement : `docs/apparence.md`.
+
 ## 2. Objets 3D (Blender) — pour Cédric (ou Claude)
 
 - Format : **glTF 2.0 binaire (.glb)**, exporté depuis Blender (Fichier > Exporter > glTF 2.0).

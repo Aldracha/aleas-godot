@@ -20,6 +20,10 @@ Dans l'éditeur Godot : ouvrir une scène `tests/test_*.tscn` puis F6. Le résul
 | `test_palier5` | Calendrier, saisons et repousse, météo, température et ses effets, âge (joueurs et villageois), sauvegarde | 50 |
 | `test_retours` | Lot 1 des retours du 28/12 : vue imposée, meubles à l'étage, lit, meubles fixés puis abîmés et réparés, feux de camp (combustion, bois, cendres, disperser), un seul feu par robot, attaque de brigands (MJ), autocomplétion | 36 |
 | `test_parcelles` | Lot 8 : lots prédécoupés, achat, location, construction chez soi, loyers et impôts par saison, impayés et saisie, consigne, vente entre joueurs, droits partagés, récolte chez autrui, maisons de la capitale, usages (taille minimale, taxe), clés, étages à louer, comptoirs, arpentage, prévôt joueur, registre, droits acquis, abri temporaire, sauvegarde | 145 |
+| `test_charge` | Lot 5 : poids porté, capacité (force, ceinture, sacs), ralentissement, ballots, brouette et charrette | 28 |
+| `test_chasse` | Lot 6 : arc et flèches, pièges appâtés, discrétion, pêche, nage et noyade, barque, saut, chutes et blessures | 63 |
+| `test_elevage` | Lot 7 : 14 espèces, achat, enclos, nourriture, produits, croissance, naissances, monture, attelage, bêtes de garde, sauvegarde | 72 |
+| `test_apparence` | Lot 4 : code d'apparence (écrire, lire, refuser), un calque pour chaque choix, image composée, création, vêtements portés visibles, corpulence, cheveux gris et calvitie, barbière, `/mj miroir`, taille du corps, sauvegarde | 67 |
 | `test_animations` | Lot 2 : postures enchaînées (debout, assis, allongé et retour), émotes du haut du corps gardées en marchant, gestes de travail et leurs durées, regard, codage réseau, squelette (coudes, genoux, pieds hors du sol) | 35 |
 | `test_capitale` | Nuit de Noël : remparts et porte, escaliers et chemin de ronde, bâtiments de ville, gardes, faune (fuite, attaque, territoire), chasse et butin, brigands, lettres et boîtes aux lettres, cartes, nouveaux matériaux, sauvegarde, géométrie côté client | 94 |
 | `test_palier6` à `8` (branches) | Critères d'acceptation des paliers à venir, avec ce qui est déjà vérifiable | — |

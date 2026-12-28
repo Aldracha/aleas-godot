@@ -15,7 +15,7 @@ Deux rôles au-dessus du joueur :
 | Rôle | Pour quoi | Commandes |
 |---|---|---|
 | **mj** | raconter, sur un vrai serveur | saison, météo, heure, jour suivant, température, annonce, téléportation, convoquer, qui est là, dévotion (`/mj foi`) |
-| **test** | régler les personnages pour tester | tout ce qui précède, plus âge, talents, attributs, points, objets, réputation par faction, karma, jauges, bourse, dévotion, chantiers |
+| **test** | régler les personnages pour tester | tout ce qui précède, plus âge, talents, attributs, points, objets, réputation par faction, karma, jauges, bourse, dévotion, chantiers, apparence (`/mj miroir`, `/mj corpulence`), loyers (`/mj impots`) |
 
 Règle du GDD : un MJ ne crée ni monnaie ni objets et ne touche pas aux statistiques. Le rôle « test » est donc
 réservé aux serveurs de test.
