@@ -8,6 +8,7 @@ var _cam: Camera3D
 var _pivot: Node3D
 var _angle := 0.45
 var _dist := 3.8
+var _vise := 0.5               # hauteur visée, en part de la taille du personnage
 var _glisse := false
 var _auto := true              # il tourne doucement tant qu'on n'y touche pas
 
@@ -62,6 +63,14 @@ func montrer(p: Personnage) -> void:
 	_pivot.add_child(perso)
 
 
+## De face ; en gros plan pour choisir une coupe ou une barbe.
+func de_face(gros_plan := false) -> void:
+	_auto = false
+	_angle = 0.4
+	_dist = 2.5 if gros_plan else 3.8
+	_vise = 0.74 if gros_plan else 0.5
+
+
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
@@ -69,8 +78,8 @@ func _process(delta: float) -> void:
 		_angle += delta * 0.35
 	_pivot.rotation.y = _angle
 	var h := perso.hauteur() if perso else 1.85
-	_cam.position = Vector3(0, h * 0.62, _dist * h / 1.85)
-	_cam.look_at_from_position(_cam.position, Vector3(0, h * 0.5, 0))
+	_cam.position = Vector3(0, h * (_vise + 0.12), _dist * h / 1.85)
+	_cam.look_at_from_position(_cam.position, Vector3(0, h * _vise, 0))
 
 
 func _gui_input(e: InputEvent) -> void:

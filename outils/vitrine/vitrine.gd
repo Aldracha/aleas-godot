@@ -215,3 +215,43 @@ func cultures() -> void:
 		x += 1
 	cam.position = Vector3(0, 7.5, 12.5)
 	cam.look_at(Vector3(0, 0, -7.0))
+
+
+## L'apparence composée (lot 4) : --jeu apparences (corps, coiffures, barbes) ; --jeu tenues (vêtements, âge, tailles)
+func _compo(a: Dictionary, etat: Dictionary, nom: String, p: Vector3, angle := 0.35) -> void:
+	var d := Apparence.defaut(a.get("sexe", "m"))
+	d.merge(a, true)
+	_perso(Apparence.encoder(d, etat), 0, nom, p, angle)
+
+
+func apparences() -> void:
+	attente = 0.3
+	var D: Dictionary = Donnees.apparence
+	var k := 0
+	for c in range(0, D.coiffures.size()):
+		_compo({"sexe": "f" if c in [4, 5, 6, 7, 11, 12] else "m", "cheveux": c, "couleur": c % 8, "peau": c % 9, "yeux": c % 7, "visage": c % 5, "sourcils": 1 + c % 4}, {}, D.coiffures[c], Vector3((k % 7 - 3) * 1.25, -0.3, -float(k / 7) * 2.6))
+		k += 1
+	for b in range(1, D.barbes.size()):
+		_compo({"cheveux": 1, "barbe": b, "couleur": (b * 3) % 8, "marque": b, "peau": 1 + b % 3}, {}, "%s, %s" % [D.barbes[b], D.marques[b]], Vector3((k % 7 - 3) * 1.25, -0.3, -float(k / 7) * 2.6))
+		k += 1
+	cam.fov = 34
+	cam.position = Vector3(0, 4.6, 8.4)
+	cam.look_at(Vector3(0, 0.6, -2.4))
+
+
+func tenues() -> void:
+	attente = 0.3
+	var T := {"torse": "Item_Vet_TuniqueToile", "jambes": "Item_Vet_Braies", "pieds": "Item_Vet_Sabots"}
+	var l := [
+		[{}, {}, "sous-vêtements"], [{"sexe": "f"}, {}, "sous-vêtements"],
+		[{}, {"tenue": T}, "toile"], [{"sexe": "f"}, {"tenue": T.merged({"tete": "Item_Vet_Chaperon", "dos": "Item_Out_Besace"})}, "chaperon, besace"],
+		[{}, {"tenue": T.merged({"torse": "Item_Arm_Gambison", "ceinture": "Item_Out_Ceinture", "dos": "Item_Out_SacCuir"}, true)}, "gambison, sac"],
+		[{}, {"tenue": T.merged({"torse": "Item_Vet_TuniqueVeilleur", "dos": "Item_Out_Hotte"}, true)}, "Veilleur, hotte"],
+		[{"morpho": 0}, {"tenue": T}, "maigre"], [{"morpho": 2}, {"tenue": T}, "fort"], [{"morpho": 2, "sexe": "f"}, {}, "forte"],
+		[{"taille": 125}, {"tenue": T}, "1,25 m"], [{"taille": 210}, {"tenue": T}, "2,10 m"],
+		[{"barbe": 4}, {"gris": 1, "calvitie": 1, "tenue": T}, "45 ans"], [{"barbe": 4}, {"gris": 2, "calvitie": 2, "tenue": T}, "55 ans"], [{"barbe": 5}, {"gris": 3, "calvitie": 3, "tenue": T}, "65 ans"]]
+	for k in l.size():
+		_compo(l[k][0], l[k][1], l[k][2], Vector3((k % 7 - 3) * 1.3, -0.3, -float(k / 7) * 3.0), 0.5 if not l[k][1].get("tenue", {}).has("dos") else 2.4)
+	cam.fov = 34
+	cam.position = Vector3(0, 3.4, 8.6)
+	cam.look_at(Vector3(0, 0.7, -1.4))

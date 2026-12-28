@@ -439,6 +439,9 @@ func afficher_evenement(ev: Dictionary) -> void:
 			cadastre.evenement(ev)
 		"eleveuse":
 			_ouvrir("eleveuse")
+		"barbier":
+			_barbier = ev
+			_ouvrir("barbier")
 		"bete_ui":
 			_panneau.set_meta("bete", ev)
 			_ouvrir("bete")
@@ -660,7 +663,7 @@ func _ouvrir(mode: String) -> void:
 
 ## La fiche (K) est plus large : le personnage en 3D est à gauche.
 func _cadrer() -> void:
-	var fiche := _mode == "perso" and _onglet_perso == "fiche"
+	var fiche := (_mode == "perso" and _onglet_perso == "fiche") or _mode == "barbier"
 	_apercu.visible = fiche
 	var taille := Vector2(860, 540) if fiche else Vector2(620, 520)
 	if _panneau.size != taille:
@@ -668,6 +671,11 @@ func _cadrer() -> void:
 		_panneau.size = taille
 		_panneau.position = _panneau.get_parent_area_size() * 0.5 - taille * 0.5
 	if fiche:
+		if _mode == "barbier":
+			_apercu_skin = ""
+			return
+		if _apercu_skin == "":
+			_apercu.de_face()          # retour du miroir : on revoit tout le personnage
 		if _apercu.perso == null or _apercu_skin != _ma_skin():
 			_apercu_skin = _ma_skin()
 			_apercu.montrer(Personnage.creer(_ma_skin(), ""))
@@ -689,6 +697,8 @@ func _remplir() -> void:
 			cadastre.remplir(_mode)
 		"eleveuse":
 			_remplir_eleveuse()
+		"barbier":
+			_remplir_barbier()
 		"bete":
 			_remplir_bete()
 		"perso":
@@ -840,6 +850,31 @@ func _remplir_eleveuse() -> void:
 				b.append(["Mâle", func(): Reseau.action_ext("elv_acheter", [e, "m"])])
 		_ligne("%s — %s\n%s" % [D.nom, Donnees.monnaie(int(D.prix)), " · ".join(infos)], b)
 	_ligne("Une bête achetée te suit : mène-la jusqu'à ton enclos (B pour en bâtir un, sur ta parcelle), puis E.", []).modulate.a = 0.6
+
+
+## Lot 4 : le miroir de la barbière (coupe, couleur, barbe, sourcils), ou tout le personnage (/mj miroir).
+var _barbier := {}
+
+
+func _remplir_barbier() -> void:
+	var tout: bool = _barbier.get("tout", false)
+	_titre("Toute ton apparence" if tout else "Devant le miroir — tu as %s" % Donnees.monnaie(etat.bourse))
+	var avant := Apparence.decoder(str(_barbier.code))
+	var ed := EditeurApparence.new(avant, EditeurApparence.TOUT if tout else EditeurApparence.BARBIER)
+	_panneau_liste.add_child(ed)
+	var l := _ligne("", [["Valider", func():
+		Reseau.action_ext("app_changer", [ed.code()])
+		fermer_panneau()]])
+	var maj := func():
+		var cout := 0 if tout else Allure.prix(avant, ed.a)
+		(l.get_child(0) as Label).text = "Gratuit, et une seule fois." if tout else ("Rien de changé." if cout == 0 else "Prix : %s%s" % [Donnees.monnaie(cout), "" if cout <= etat.bourse else " (tu n'as pas assez)"])
+		(l.get_child(1) as Button).disabled = not tout and (cout == 0 or cout > etat.bourse)
+		if _apercu.perso:
+			_apercu.perso.changer_skin(ed.code())
+	_apercu.montrer(Personnage.creer(ed.code(), ""))
+	_apercu.de_face(not tout)
+	ed.change.connect(maj)
+	maj.call()
 
 
 ## Renommer ou abattre une bête.
@@ -1241,4 +1276,4 @@ func basculer_perf() -> void:
 
 
 func _ma_skin() -> String:
-	return Reseau._skin if Reseau._skin != "" else "voyageur"
+	return etat.skin

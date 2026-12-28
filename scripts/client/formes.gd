@@ -136,6 +136,16 @@ static func mesh(type: String) -> Mesh:
 			for x in [-0.7, 0.7]:
 				for z in [-0.35, 0.35]:
 					_prim(st, _boite(Vector3(0.09, 0.78, 0.09)), Transform3D(Basis(), Vector3(x, 0.39, z)), Color("6b4f38"))
+		"enseigne_barbier":
+			# poteau à bandes rouges et blanches, plat à barbe et tablette
+			for k in 9:
+				_prim(st, _cyl(0.055, 0.055, 0.2, 8), Accessoires._t(0, 0.1 + k * 0.2, 0), Color("b23a34") if k % 2 == 0 else Color("e8e2d4"))
+			_prim(st, _boule(0.09, 8, 5), Accessoires._t(0, 1.88, 0), Color("c9a24a"))
+			_prim(st, _boite(Vector3(0.7, 0.05, 0.36)), Accessoires._t(0.45, 0.82, 0), Color("8a6440"))
+			_prim(st, _boite(Vector3(0.05, 0.8, 0.3)), Accessoires._t(0.77, 0.4, 0), Color("6b4a2c"))
+			_prim(st, _cyl(0.15, 0.1, 0.06, 10), Accessoires._t(0.55, 0.875, 0), Color("c9a24a"))
+			_prim(st, _boite(Vector3(0.14, 0.012, 0.03)), Accessoires._t(0.28, 0.852, 0.08, Vector3(0, 0.5, 0)), Color("9aa0a6"))
+			_prim(st, _boite(Vector3(0.03, 0.26, 0.2)), Accessoires._t(0.2, 0.98, -0.08), Color("9fb4bf"))
 		"tabouret":
 			_prim(st, _cyl(0.22, 0.22, 0.07, 8), Transform3D(Basis(), Vector3(0, 0.47, 0)), Color("9a7650"))
 			for k in 3:

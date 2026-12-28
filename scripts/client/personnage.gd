@@ -57,6 +57,12 @@ var objet_tenu := ""
 var bete := false             # animal ou créature (skin « bete_<espèce> ») : modèle à quatre pattes
 var _haut_bete := 1.0
 var _bete: Bete
+var skin := ""
+var _mat: Material
+var _ecart_jambes := 2.0
+var _capuche: MeshInstance3D
+var _veste: MeshInstance3D
+var _sac: Node3D              # besace, sac ou hotte, sur le dos (apparence composée)
 
 
 static func creer(skin: String, nom := "") -> Personnage:
@@ -65,7 +71,8 @@ static func creer(skin: String, nom := "") -> Personnage:
 	return p
 
 
-func _construire(skin: String, nom: String) -> void:
+func _construire(p_skin: String, nom: String) -> void:
+	skin = p_skin
 	if skin.begins_with("bete_"):
 		# « bete_vache », ou « bete_vache~50 » pour un petit (50 % de la taille)
 		var m := skin.substr(5).split("~")
@@ -77,6 +84,7 @@ func _construire(skin: String, nom: String) -> void:
 				_haut_bete *= float(m[1]) / 100.0
 			return
 	var mat := _materiau(skin)
+	_mat = mat
 	# pivots : hanches à 12 px, épaules à 22 px, cou à 24 px ; le personnage regarde vers +Z
 	jambe_d = _articule(self, "jambe_d", mat, Vector3(-2, 12, 0))
 	tibia_d = jambe_d.get_node("bas")
@@ -87,8 +95,8 @@ func _construire(skin: String, nom: String) -> void:
 	tete.position = Vector3(0, 12, 0) * PX
 	corps.add_child(tete)
 	_boite_dans(tete, "tete", mat, Vector3(0, 4, 0))
-	_boite_dans(tete, "capuche", mat, Vector3(0, 4, 0), 0.55)
-	_boite_dans(corps.get_child(0), "veste", mat, Vector3.ZERO, 0.3, true)
+	_capuche = _boite_dans(tete, "capuche", mat, Vector3(0, 4, 0), 0.55)
+	_veste = _boite_dans(corps.get_child(0), "veste", mat, Vector3.ZERO, 0.3, true)
 	# le pivot de l'épaule est 2 px sous le haut du bras : le haut du bras dépasse un peu au-dessus de l'articulation
 	bras_d = _articule(corps, "bras_d", mat, Vector3(-6, 10, 0), 2.0)
 	avant_bras_d = bras_d.get_node("bas")
@@ -118,6 +126,54 @@ func _construire(skin: String, nom: String) -> void:
 	bulle.autowrap_mode = TextServer.AUTOWRAP_WORD
 	bulle.visible = false
 	add_child(bulle)
+	_proportions()
+
+
+## Change d'apparence sans refaire le personnage : vêtement enfilé, coupe de cheveux, embonpoint, cheveux gris.
+func changer_skin(nouvelle: String) -> void:
+	if bete or nouvelle == skin or nouvelle == "":
+		return
+	skin = nouvelle
+	var mat := _materiau(nouvelle)
+	for m in find_children("*", "MeshInstance3D", true, false):
+		if (m as MeshInstance3D).material_override == _mat:
+			(m as MeshInstance3D).material_override = mat
+	_mat = mat
+	_proportions()
+
+
+## Taille, morphologie et sac d'un personnage composé (lot 4). Les pavés sont épaissis, pas les articulations : le
+## squelette et les animations ne changent pas.
+func _proportions() -> void:
+	var a := Apparence.decoder(skin)
+	var ext := Apparence.calques_externes(skin)
+	_capuche.visible = ext[0]
+	_veste.visible = ext[1]
+	var M: Dictionary = Donnees.apparence.morphologies[int(a.get("morpho", 1))]
+	var finesse := 0.93 if a.get("sexe", "m") == "f" else 1.0
+	var lx := float(M.corps[0]) * finesse
+	var lz := float(M.corps[1])
+	var e := float(M.membres) * finesse
+	(corps.get_child(0) as Node3D).scale = Vector3(lx, 1, lz)
+	for m in [bras_d, bras_g, avant_bras_d, avant_bras_g, jambe_d, jambe_g, tibia_d, tibia_g]:
+		for c in (m as Node3D).get_children():
+			if c is MeshInstance3D and (c as MeshInstance3D).material_override == _mat:
+				(c as Node3D).scale = Vector3(e, 1, e)
+	bras_d.position.x = -(4.0 * lx + 2.0 * e) * PX
+	bras_g.position.x = -bras_d.position.x
+	_ecart_jambes = 2.0 * maxf(e, lx)
+	var s := float(a.get("taille", 184)) / 184.0
+	scale = Vector3.ONE * s
+	etiquette.scale = Vector3.ONE / s
+	bulle.scale = Vector3.ONE / s
+	if _sac:
+		_sac.queue_free()
+		_sac = null
+	var dos := str(a.get("tenue", {}).get("dos", ""))
+	if dos != "":
+		_sac = Accessoires.instance(dos)
+		_sac.position = Vector3(0, 0, -2.0 * lz) * PX
+		corps.add_child(_sac)
 
 
 func _membre(nom: String, mat: Material, pivot: Vector3, centre: Vector3) -> Node3D:
@@ -153,7 +209,7 @@ func _segment(parent: Node3D, nom: String, mat: Material, partie: int, centre: V
 	parent.add_child(mi)
 
 
-func _boite_dans(parent: Node3D, nom: String, mat: Material, centre: Vector3, gonfle := 0.0, enfant_direct := false) -> void:
+func _boite_dans(parent: Node3D, nom: String, mat: Material, centre: Vector3, gonfle := 0.0, enfant_direct := false) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = _mesh(nom, gonfle)
 	mi.material_override = mat
@@ -162,6 +218,7 @@ func _boite_dans(parent: Node3D, nom: String, mat: Material, centre: Vector3, go
 	if enfant_direct:
 		mi.position = Vector3.ZERO
 	parent.add_child(mi)
+	return mi
 
 
 # ---------------------------------------------------------------- géométrie
@@ -216,7 +273,7 @@ static func _pave(u: float, v: float, w: float, d: float, v0: float, h: float, g
 		[Vector3(-hx, -hy, hz), Vector3(hx, -hy, hz), Vector3(hx, -hy, -hz), Vector3(-hx, -hy, -hz), Rect2(u + d + w, v, w, d), Vector3.DOWN],
 	]
 	for f in faces:
-		var r: Rect2 = f[4]
+		var r: Rect2 = (f[4] as Rect2).grow(-0.05)      # un cheveu en deçà : pas de liseré pris au pavé voisin de la skin
 		var uv := [r.position / 64.0, Vector2(r.end.x, r.position.y) / 64.0, r.end / 64.0, Vector2(r.position.x, r.end.y) / 64.0]
 		for k in [0, 1, 2, 0, 2, 3]:
 			st.set_normal(f[5])
@@ -232,7 +289,10 @@ static func _materiau(skin: String) -> Material:
 	if _cache_mat.has(skin):
 		return _cache_mat[skin]
 	var m := StandardMaterial3D.new()
-	if Skins.est_perso(skin):
+	if skin.begins_with(Apparence.PREFIXE):
+		var t := Apparence.texture(skin)
+		m.albedo_texture = t if t else load("res://personnages/skins/voyageur.png")
+	elif Skins.est_perso(skin):
 		# skin personnelle : celle du fichier si on l'a, sinon la voyageuse/le voyageur en attendant le serveur ;
 		# le matériau est partagé, donc tous les personnages qui la portent changent d'un coup à la réception.
 		var t := Skins.texture(skin)
@@ -407,8 +467,8 @@ func _appliquer_pose() -> void:
 			var genou := 6.0 * cos(a)
 			h.y = maxf(h.y, maxf(genou + 6.0 * cos(a + _pose[jb[1]].x), genou + 1.6))
 	corps.position = h * PX
-	jambe_d.position = (h + Vector3(-2, 0, 0)) * PX
-	jambe_g.position = (h + Vector3(2, 0, 0)) * PX
+	jambe_d.position = (h + Vector3(-_ecart_jambes, 0, 0)) * PX
+	jambe_g.position = (h + Vector3(_ecart_jambes, 0, 0)) * PX
 	corps.rotation = _pose[Poses.CORPS]
 	tete.rotation = _pose[Poses.TETE]
 	bras_d.rotation = _pose[Poses.BD]
@@ -426,7 +486,7 @@ func yeux() -> Vector3:
 	if bete:
 		return Vector3(0, _haut_bete, 0)
 	var couche := clampf(-corps.rotation.x / (PI / 2.0), 0.0, 1.0)      # allongé : au-dessus du visage, pas dans le buste
-	return corps.transform * (tete.position + Vector3(0, 4.2, 1.6 + 4.0 * couche) * PX)
+	return corps.transform * (tete.position + Vector3(0, 4.2, 1.6 + 4.0 * couche) * PX) * scale.y
 
 
 ## Les accessoires d'un geste de travail (bloc de pierre et burin, bûche et scie…), posés devant lui ou en main.

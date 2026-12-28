@@ -1,0 +1,49 @@
+{
+ "_note": "Lot 4 : apparence modulaire. Chaque liste est dans l'ordre des calques de personnages/calques/ (l'entrée 0 = rien ou ordinaire ; coiffure 1 = cheveux_1.png, etc.). Pour ajouter une coiffure : déposer cheveux_13.png et ajouter son nom à la fin de « coiffures ». Toujours ajouter À LA FIN : les personnages sauvegardés retiennent un numéro.",
+ "peaux": [
+  {"nom": "Très claire", "c": "f2cdb4"}, {"nom": "Claire", "c": "e6bb98"}, {"nom": "Rosée", "c": "e0a88a"}, {"nom": "Dorée", "c": "cd9c70"},
+  {"nom": "Hâlée", "c": "b88256"}, {"nom": "Mate", "c": "986843"}, {"nom": "Brune", "c": "785033"}, {"nom": "Foncée", "c": "583824"}, {"nom": "Très foncée", "c": "3e271a"}
+ ],
+ "yeux": [
+  {"nom": "Marron", "c": "5e3a1e"}, {"nom": "Noisette", "c": "8a6430"}, {"nom": "Verts", "c": "4c7a3e"}, {"nom": "Bleus", "c": "4278b0"},
+  {"nom": "Gris", "c": "77828c"}, {"nom": "Noirs", "c": "231a16"}, {"nom": "Ambre", "c": "b8842a"}
+ ],
+ "couleurs_cheveux": [
+  {"nom": "Noirs", "c": "2a2220"}, {"nom": "Bruns", "c": "4e3422"}, {"nom": "Châtains", "c": "7a5230"}, {"nom": "Châtain clair", "c": "a07444"},
+  {"nom": "Blonds", "c": "d8b468"}, {"nom": "Blond très clair", "c": "efdca6"}, {"nom": "Roux", "c": "b4562a"}, {"nom": "Auburn", "c": "7c3420"}
+ ],
+ "visages": ["Ordinaire", "Nez fort", "Pommettes roses", "Traits creusés", "Joues rondes"],
+ "sourcils": ["Aucun", "Fins", "Épais", "Courts", "Arqués"],
+ "coiffures": ["Chauve", "Courts", "En bataille", "Mi-longs", "Longs", "Queue de cheval", "Deux tresses", "Carré", "Bouclés", "Ras", "Tonsure", "Chignon", "Très longs"],
+ "barbes": ["Rasé", "Moustache", "Bouc", "De trois jours", "Barbe pleine", "Barbe longue", "Favoris"],
+ "marques": ["Aucune", "Cicatrice à la joue", "Cicatrice à l'œil", "Taches de rousseur", "Tatouage au visage", "Tatouage au bras", "Brûlure", "Grain de beauté"],
+ "taille": {"min": 125, "max": 210, "m": 176, "f": 165},
+ "morphologies": [
+  {"nom": "Maigre", "corps": [0.86, 0.84], "membres": 0.84},
+  {"nom": "Normale", "corps": [1.0, 1.0], "membres": 1.0},
+  {"nom": "Forte", "corps": [1.14, 1.5], "membres": 1.16}
+ ],
+ "corpulence": {
+  "_note": "De -100 (décharné) à 100 (obèse) ; mesurée sur le temps connecté. faim >= repu : on prend ; faim <= creux : on perd ; entre les deux : on revient doucement vers 0. Par jour de jeu (20 minutes). On change de morphologie au-delà de « seuil », on en revient sous « retour ».",
+  "depart": 60, "repu": 80, "creux": 25, "prise_par_jour": 6, "perte_par_jour": 10, "retour_par_jour": 1.5, "seuil": 50, "retour": 35
+ },
+ "age": {
+  "_note": "Cheveux gris : [âge, part de gris]. Calvitie : âges des trois stades, seulement chez une partie des hommes (tirage fixe par personnage). ecart_ans : chacun blanchit plus ou moins tôt.",
+  "gris": [[42, 0.3], [52, 0.62], [62, 0.92]], "gris_couleur": "dcdad4", "calvitie": [36, 47, 58], "part_chauves": 0.45, "ecart_ans": 5
+ },
+ "vetements": {
+  "tete": ["", "Item_Vet_Chaperon"],
+  "torse": ["", "Item_Vet_TuniqueToile", "Item_Vet_TuniqueVeilleur", "Item_Arm_Gambison"],
+  "jambes": ["", "Item_Vet_Braies"],
+  "pieds": ["", "Item_Vet_Sabots"],
+  "ceinture": ["", "Item_Out_Ceinture"],
+  "dos": ["", "Item_Out_Besace", "Item_Out_SacCuir", "Item_Out_Hotte", "Item_Out_SacToile"]
+ },
+ "barbier": {
+  "nom": "Perrine la barbière", "x": 212.0, "z": 234.5,
+  "apparence": {"sexe": "f", "peau": 2, "visage": 2, "yeux": 2, "sourcils": 4, "cheveux": 11, "couleur": 7, "barbe": 0, "marque": 0, "marque2": 0, "taille": 162, "morpho": 1},
+  "tenue": {"torse": "Item_Vet_TuniqueToile", "jambes": "Item_Vet_Braies", "pieds": "Item_Vet_Sabots", "ceinture": "Item_Out_Ceinture"},
+  "prix": {"cheveux": 6, "couleur": 15, "barbe": 4, "sourcils": 2},
+  "portee": 5.0
+ }
+}

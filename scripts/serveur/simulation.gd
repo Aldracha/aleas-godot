@@ -39,6 +39,7 @@ var charge: Charge            # poids d'inventaire, ballots, brouettes et charre
 var eau: Eau                  # nager, ramer, pêcher, sauter et tomber (lot 6)
 var chasse: Chasse            # arc, flèches et pièges (lot 6)
 var elevage: Elevage          # bêtes de ferme, enclos, montures et attelages (lot 7)
+var allure: Allure            # apparence composée : tenue portée, corpulence, âge, barbière (lot 4)
 var prevot: Prevot            # parcelles, ventes, impôts, registre, usages des bâtiments (lot 8)
 var batiments := Batiments.new()   # murs et planchers bâtis (collisions, hauteurs, étages)
 var calendrier_debut := 0.0   # palier 5 : date réelle (unix) de la création du monde = printemps de l'an 1
@@ -98,6 +99,7 @@ func _init(p_reseau: Node, p_chemin_sauvegarde := "") -> void:
 	eau = Eau.new(self)
 	chasse = Chasse.new(self)
 	elevage = Elevage.new(self)
+	allure = Allure.new(self)
 	prevot = Prevot.new(self)
 	_charger()
 	# capitale : enceinte (murs, chemin de ronde, porte) et bâtiments de la ville (jamais sauvegardés)
@@ -273,6 +275,7 @@ func ajouter_joueur(id: int, pseudo: String, skin: String, robot := false, compt
 	if j.inventaire.has("Item_Mon_Bronze"):      # anciennes sauvegardes : les pièces étaient des objets
 		j.bourse += int(j.inventaire.Item_Mon_Bronze)
 		j.inventaire.erase("Item_Mon_Bronze")
+	allure.arriver(j, skin, sauve)
 	joueurs[id] = j
 	stats.joueurs_max = max(stats.joueurs_max, joueurs.values().filter(func(p): return not p.get("pnj", false)).size())
 	journal.emit("arrivée : %s (#%d)%s%s" % [pseudo, id, " [robot]" if robot else "", " [compte %s]" % compte.left(8) if compte != "" else ""])
@@ -280,7 +283,7 @@ func ajouter_joueur(id: int, pseudo: String, skin: String, robot := false, compt
 		reseau.vers(id, "s_bienvenue", [_etat_initial(j)])
 	for autre in joueurs.values():
 		if autre.id != id and not autre.robot:
-			reseau.vers(autre.id, "s_evenement", [{"t": "arrivee", "id": id, "nom": _nom_vu_par(autre, j), "skin": skin, "main": objet_en_main(j)}])
+			reseau.vers(autre.id, "s_evenement", [{"t": "arrivee", "id": id, "nom": _nom_vu_par(autre, j), "skin": j.skin, "main": objet_en_main(j)}])
 	if not robot and sauve.is_empty():
 		_message(j, "Une voix, en toi : « Tu ne te souviens de rien. Va voir la silhouette encapuchonnée, près du feu du village. »", "voix")
 
@@ -342,7 +345,7 @@ func _etat_initial(j: Dictionary) -> Dictionary:
 	for a in joueurs.values():
 		if a.id != j.id:
 			autres.append({"id": a.id, "nom": _nom_vu_par(j, a), "skin": a.skin, "pnj": a.get("pnj", false), "main": objet_en_main(a)})
-	return {"id": j.id, "pseudo": j.pseudo, "cle": j.cle, "temps": temps, "duree_jour": R.duree_jour,
+	return {"id": j.id, "pseudo": j.pseudo, "cle": j.cle, "skin": j.skin, "temps": temps, "duree_jour": R.duree_jour,
 		"pos": j.pos, "epuisees": epuisees, "entamees": entamees, "structures": structures.values().map(_structure_publique),
 		"joueurs": autres, "jauges": j.jauges, "inventaire": j.inventaire, "veilleur": j.veilleur, "climat": climat_public(), "vue": vue_imposee,
 		"parcelles": prevot.cad.parcelles.values(), "parcelle_obligatoire": prevot.cad.obligatoire, "liens": elevage.liens()}
@@ -1003,6 +1006,11 @@ func _action_ext(j: Dictionary, type: String, a: Array) -> void:
 					erreur = "C'est trop loin."
 				else:
 					elevage.parler(j)
+			elif qui == "barbiere":
+				if not allure.chez_la_barbiere(j):
+					erreur = "C'est trop loin."
+				else:
+					allure.parler(j)
 			elif artisanat.est_maitre(qui):
 				erreur = artisanat.parler(j, qui)
 			else:
@@ -1229,7 +1237,7 @@ func _action_ext(j: Dictionary, type: String, a: Array) -> void:
 			else:
 				erreur = village.changer_metier(j, v, a[1])
 		_:
-			erreur = elevage.action(j, type, a) if type.begins_with("elv_") else prevot.action(j, type, a) if type.begins_with("cad_") or type.begins_with("cpt_") else "Action inconnue."
+			erreur = elevage.action(j, type, a) if type.begins_with("elv_") else prevot.action(j, type, a) if type.begins_with("cad_") or type.begins_with("cpt_") else allure.action(j, type, a) if type.begins_with("app_") else "Action inconnue."
 	if erreur != "":
 		_refus(j, erreur)
 	else:
@@ -1454,6 +1462,8 @@ func equiper(j: Dictionary, uid: int) -> String:
 	j.equipement[place] = e
 	if place == "main":
 		_signaler_apparence(j)
+	else:
+		allure.maj(j)
 	return ""
 
 
@@ -1464,6 +1474,8 @@ func desequiper(j: Dictionary, place: String) -> String:
 	j.equipement.erase(place)
 	if place == "main":
 		_signaler_apparence(j)
+	else:
+		allure.maj(j)
 	return ""
 
 
@@ -1521,6 +1533,8 @@ func user(j: Dictionary, e: Dictionary, n := 1.0) -> bool:
 		j.equipement.erase(place)
 		if place == "main":
 			_signaler_apparence(j)
+		else:
+			allure.maj(j)
 	else:
 		retirer_exemplaire(j.inventaire, int(e.u))
 	_message(j, "%s se brise ! (Un objet usé se répare au poste où il se fabrique, avant d'en arriver là.)" % Donnees.nom_objet(e.o), "voix")
@@ -1610,6 +1624,7 @@ func _climat_seconde() -> void:
 	if _tick % 200 == 0:
 		for j in joueurs.values():
 			vie.verifier(j)
+			allure.entretenir(j, 200.0 * Regles.PAS)
 	var c := climat_public()
 	var cle := "%s|%s|%d|%d" % [c.saison, c.meteo, c.jour_saison, int(c.air)]
 	if cle != _climat_cle:
@@ -1842,7 +1857,7 @@ func _memoriser(j: Dictionary) -> void:
 		"equipement": j.equipement, "quetes": j.quetes,
 		"age_creation": j.get("age_creation", 25.0), "cree_jour": j.get("cree_jour", 0.0), "esperance": j.get("esperance", 70.0),
 		"reputations": j.reputations, "foi": j.foi, "benedictions": j.benedictions, "avertissements": j.avertissements,
-		"attributs": j.get("attributs", {}), "temps_actif": j.get("temps_actif", 0.0)}
+		"attributs": j.get("attributs", {}), "temps_actif": j.get("temps_actif", 0.0), "apparence": j.get("apparence", j.get("apparence_gardee", {})), "corpulence": j.get("corpulence", 0.0)}
 
 
 func sauvegarder() -> void:

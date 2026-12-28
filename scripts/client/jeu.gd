@@ -101,8 +101,7 @@ func _ready() -> void:
 
 func _skin_de(id: int) -> String:
 	if id == etat.id:
-		var a := Reseau._skin
-		return a if a != "" else "voyageur"
+		return etat.skin
 	return etat.autres[id].skin
 
 
@@ -264,6 +263,7 @@ func _poser_sur_lit(p: Personnage) -> void:
 	for s in etat.structures.values():
 		if s.type == "tabouret" and p.etat == Personnage.ETAT_ASSIS and Vector2(float(s.x), float(s.z)).distance_to(Vector2(p.position.x, p.position.z)) < 0.4:
 			p.siege = true          # assis sur un tabouret, pas par terre
+			p.position.y += 0.437 * (1.0 - p.scale.y)      # petits et grands s'assoient à la même hauteur
 			return
 		if s.type != "lit":
 			continue
@@ -556,6 +556,10 @@ func _chercher_interaction() -> void:
 		var d_el := ici.distance_to(Vector2(float(Donnees.elevage.eleveuse.x), float(Donnees.elevage.eleveuse.z)))
 		if d_el < A.portee_veilleur:
 			candidats.append([d_el, ["parler", "eleveuse", "[E] Parler à Odile l'éleveuse"]])
+		var barb: Dictionary = Donnees.apparence.barbier
+		var d_ba := ici.distance_to(Vector2(float(barb.x), float(barb.z)))
+		if d_ba < A.portee_veilleur:
+			candidats.append([d_ba, ["parler", "barbiere", "[E] Parler à %s" % barb.nom]])
 		var d_reg := ici.distance_to(Vector2(float(Donnees.parcelles.registre.x), float(Donnees.parcelles.registre.z)))
 		if d_reg < 2.0:
 			candidats.append([d_reg, ["cadastre", ["registre", ""], "[E] Consulter le registre des terres"]])
@@ -951,6 +955,9 @@ func _sur_evenement(ev: Dictionary) -> void:
 		"apparence":
 			if _autres.has(int(ev.id)):
 				_autres[int(ev.id)].tenir(str(ev.main))
+				_autres[int(ev.id)].changer_skin(str(ev.get("skin", "")))
+			elif int(ev.id) == etat.id:
+				moi.changer_skin(etat.skin)
 		"chat":
 			var qui: Personnage = moi if int(ev.de) == etat.id else _autres.get(int(ev.de))
 			if qui and ev.mode == "chuchotement_vu":

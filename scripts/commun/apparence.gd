@@ -1,0 +1,221 @@
+class_name Apparence
+extends RefCounted
+## Lot 4 — apparence modulaire. L'apparence d'un personnage est un petit CODE de texte, « app_ » suivi de 23 signes :
+## il voyage partout où voyageait déjà le nom de la skin (arrivée, sauvegarde, aperçu), et chacun en reconstruit la
+## même image en empilant des calques (personnages/calques/*.png) : corps, visage, yeux, sourcils, marques,
+## sous-vêtements, vêtements portés, barbe, cheveux.
+##   - les GÈNES sont choisis à la création (sexe, peau, yeux, taille…) ou changés chez le barbier (cheveux, barbe) ;
+##   - le RESTE est calculé par le serveur : morphologie (alimentation), cheveux gris et calvitie (âge), vêtements portés.
+## Réglages : donnees/p14_apparence.json · Notes : docs/apparence.md
+
+const PREFIXE := "app_"
+const SIGNES := "0123456789abcdefghijklmnopqrstuvwxyz"
+const GENES := ["sexe", "peau", "visage", "yeux", "sourcils", "cheveux", "couleur", "barbe", "marque", "marque2", "taille", "morpho"]
+const PLACES := ["tete", "torse", "jambes", "pieds", "ceinture", "dos"]
+## gène -> liste de p14_apparence.json où il pioche
+const LISTES := {"peau": "peaux", "visage": "visages", "yeux": "yeux", "sourcils": "sourcils", "cheveux": "coiffures",
+	"couleur": "couleurs_cheveux", "barbe": "barbes", "marque": "marques", "marque2": "marques", "morpho": "morphologies"}
+const LONGUEUR := 4 + 13 + 2 + 6      # préfixe, gènes (la taille prend deux signes), gris et calvitie, vêtements
+
+static var _textures := {}            # code (sans taille ni morphologie) -> ImageTexture
+static var _pleins := {}              # code -> [la capuche sert, la veste sert] (calques externes)
+static var _calques := {}             # « nom|couleur » -> Image
+
+
+static func est(id: String) -> bool:
+	return id.begins_with(PREFIXE) and id.length() == LONGUEUR and not decoder(id).is_empty()
+
+
+static func defaut(sexe := "m") -> Dictionary:
+	var f := sexe == "f"
+	return {"sexe": sexe, "peau": 1, "visage": 0, "yeux": 0, "sourcils": 1, "cheveux": 4 if f else 1, "couleur": 2, "barbe": 0,
+		"marque": 0, "marque2": 0, "taille": int(Donnees.apparence.taille[sexe]), "morpho": 1}
+
+
+static func au_hasard(sexe := "") -> Dictionary:
+	var a := defaut(sexe if sexe != "" else ["m", "f"].pick_random())
+	for g in ["peau", "visage", "yeux", "cheveux", "couleur"]:
+		a[g] = randi() % (Donnees.apparence[LISTES[g]] as Array).size()
+	a.sourcils = randi_range(1, (Donnees.apparence.sourcils as Array).size() - 1)
+	if a.sexe == "m" and randf() < 0.6:
+		a.barbe = randi() % (Donnees.apparence.barbes as Array).size()
+	if randf() < 0.3:
+		a.marque = randi() % (Donnees.apparence.marques as Array).size()
+	a.taille = clampi(roundi(randfn(float(a.taille), 8.0)), int(Donnees.apparence.taille.min), int(Donnees.apparence.taille.max))
+	return a
+
+
+## Remet dans les bornes ce qu'un client envoie (jamais d'erreur : un gène absurde redevient ordinaire).
+static func valider(a: Dictionary) -> Dictionary:
+	var r := defaut("f" if str(a.get("sexe", "m")) == "f" else "m")
+	for g in LISTES:
+		if a.has(g) and typeof(a[g]) in [TYPE_INT, TYPE_FLOAT] and int(a[g]) >= 0 and int(a[g]) < (Donnees.apparence[LISTES[g]] as Array).size():
+			r[g] = int(a[g])
+	if typeof(a.get("taille")) in [TYPE_INT, TYPE_FLOAT]:
+		r.taille = clampi(int(a.taille), int(Donnees.apparence.taille.min), int(Donnees.apparence.taille.max))
+	if r.sexe == "f":
+		r.barbe = 0
+	if r.marque2 == r.marque:
+		r.marque2 = 0
+	return r
+
+
+## etat : {gris 0-3, calvitie 0-3, tenue {emplacement: objet}}
+static func encoder(a: Dictionary, etat := {}) -> String:
+	var s := PREFIXE + str(a.sexe)
+	for g in GENES.slice(1, 10):
+		s += SIGNES[int(a[g])]
+	var t := int(a.taille) - 100
+	s += SIGNES[t / 36] + SIGNES[t % 36] + SIGNES[int(a.morpho)]
+	s += SIGNES[int(etat.get("gris", 0))] + SIGNES[int(etat.get("calvitie", 0))]
+	var tenue: Dictionary = etat.get("tenue", {})
+	for p in PLACES:
+		s += SIGNES[maxi(0, (Donnees.apparence.vetements[p] as Array).find(str(tenue.get(p, ""))))]
+	return s
+
+
+## Gènes, gris, calvitie et tenue d'un code ; {} s'il est malformé.
+static func decoder(id: String) -> Dictionary:
+	if id.length() != LONGUEUR or not id.begins_with(PREFIXE):
+		return {}
+	var c := id.substr(PREFIXE.length())
+	if not c[0] in ["m", "f"]:
+		return {}
+	var n := []
+	for i in range(1, c.length()):
+		var v := SIGNES.find(c[i])
+		if v < 0:
+			return {}
+		n.append(v)
+	var a := {"sexe": c[0]}
+	for i in 9:
+		a[GENES[i + 1]] = n[i]
+	a["taille"] = 100 + n[9] * 36 + n[10]
+	a["morpho"] = n[11]
+	for g in LISTES:
+		if a[g] >= (Donnees.apparence[LISTES[g]] as Array).size():
+			return {}
+	if a.taille < int(Donnees.apparence.taille.min) or a.taille > int(Donnees.apparence.taille.max) or n[12] > 3 or n[13] > 3:
+		return {}
+	a["gris"] = n[12]
+	a["calvitie"] = n[13]
+	a["tenue"] = {}
+	for i in PLACES.size():
+		var liste: Array = Donnees.apparence.vetements[PLACES[i]]
+		if n[14 + i] >= liste.size():
+			return {}
+		if n[14 + i] > 0:
+			a.tenue[PLACES[i]] = liste[n[14 + i]]
+	return a
+
+
+static func genes(a: Dictionary) -> Dictionary:
+	var r := {}
+	for g in GENES:
+		r[g] = a[g]
+	return r
+
+
+# ================================================================ client : l'image
+static func texture(id: String) -> Texture2D:
+	var a := decoder(id)
+	if a.is_empty():
+		return null
+	var cle := _cle(id)
+	if not _textures.has(cle):
+		if _textures.size() > 400:
+			_textures.clear()
+		var img := composer(a)
+		var k := img.get_width() / 64
+		_pleins[cle] = [not img.get_region(Rect2i(32 * k, 0, 32 * k, 16 * k)).is_invisible(), not img.get_region(Rect2i(16 * k, 32 * k, 24 * k, 16 * k)).is_invisible()]
+		_textures[cle] = ImageTexture.create_from_image(img)
+	return _textures[cle]
+
+
+## La taille et la morphologie ne changent pas l'image.
+static func _cle(id: String) -> String:
+	return id.left(PREFIXE.length() + 10) + id.substr(PREFIXE.length() + 13)
+
+
+## [capuche, veste] : les pavés extérieurs vides ne sont pas dessinés (leur bord laisserait un liseré).
+static func calques_externes(id: String) -> Array:
+	return _pleins.get(_cle(id), [true, true])
+
+
+static func couleur_cheveux(a: Dictionary) -> Color:
+	var c := Color(str(Donnees.apparence.couleurs_cheveux[a.couleur].c))
+	var g := int(a.get("gris", 0))
+	return c if g == 0 else c.lerp(Color(str(Donnees.apparence.age.gris_couleur)), float(Donnees.apparence.age.gris[g - 1][1]))
+
+
+static func composer(a: Dictionary) -> Image:
+	var tenue: Dictionary = a.get("tenue", {})
+	var poil := couleur_cheveux(a)
+	var pile: Array[Image] = [
+		_calque("corps_%s" % a.sexe, Color(str(Donnees.apparence.peaux[a.peau].c))),
+		_calque("visage_%d" % a.visage), _calque("yeux"), _calque("iris", Color(str(Donnees.apparence.yeux[a.yeux].c))),
+		_calque("marque_%d" % a.marque), _calque("marque_%d" % a.marque2), _calque("sous_vetements_%s" % a.sexe)]
+	for p in ["jambes", "pieds", "torse", "ceinture"]:
+		if tenue.has(p):
+			pile.append(_calque("vet_%s" % str(tenue[p]).to_lower()))
+	pile.append(_calque("sourcils_%d" % a.sourcils, poil))
+	pile.append(_calque("barbe_%d" % a.barbe, poil))
+	pile.append(_sans(_calque("cheveux_%d" % a.cheveux, poil), _calque("calvitie_%d" % int(a.get("calvitie", 0)))))
+	if tenue.has("tete"):
+		pile.append(_calque("vet_%s" % str(tenue.tete).to_lower()))
+	var cote := 64
+	for i in pile:
+		if i:
+			cote = maxi(cote, i.get_width())
+	var res := Image.create_empty(cote, cote, false, Image.FORMAT_RGBA8)
+	for i in pile:
+		if i == null:
+			continue
+		if i.get_width() != cote:
+			i = i.duplicate()
+			i.resize(cote, cote, Image.INTERPOLATE_NEAREST)
+		res.blend_rect(i, Rect2i(0, 0, cote, cote), Vector2i.ZERO)
+	return res
+
+
+## Un calque, teinté s'il le faut (il est alors dessiné en gris). null s'il n'existe pas : « cheveux_0 », c'est chauve.
+static func _calque(nom: String, teinte := Color.WHITE) -> Image:
+	var cle := "%s|%s" % [nom, teinte.to_html(false)]
+	if _calques.has(cle):
+		return _calques[cle]
+	var chemin := "res://personnages/calques/%s.png" % nom
+	var img: Image = null
+	if ResourceLoader.exists(chemin):
+		img = ((load(chemin) as Texture2D).get_image()).duplicate()
+		if img.is_compressed():
+			img.decompress()
+		img.clear_mipmaps()
+		img.convert(Image.FORMAT_RGBA8)
+		if teinte != Color.WHITE:
+			var d := img.get_data()
+			var tr := teinte.r
+			var tv := teinte.g
+			var tb := teinte.b
+			for i in range(0, d.size(), 4):
+				if d[i + 3] > 0:
+					d[i] = int(d[i] * tr)
+					d[i + 1] = int(d[i + 1] * tv)
+					d[i + 2] = int(d[i + 2] * tb)
+			img = Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8, d)
+	_calques[cle] = img
+	return img
+
+
+## Calvitie : là où la gomme est opaque, les cheveux s'effacent.
+static func _sans(img: Image, gomme: Image) -> Image:
+	if img == null or gomme == null:
+		return img
+	if gomme.get_width() != img.get_width():
+		gomme = gomme.duplicate()
+		gomme.resize(img.get_width(), img.get_height(), Image.INTERPOLATE_NEAREST)
+	var d := img.get_data()
+	var g := gomme.get_data()
+	for i in range(3, d.size(), 4):
+		if g[i] > 127:
+			d[i] = 0
+	return Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8, d)

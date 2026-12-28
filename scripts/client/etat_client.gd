@@ -32,6 +32,7 @@ var pos := Vector3.ZERO           # position prédite
 var pos_precedente := Vector3.ZERO
 var angle := 0.0
 var etat := 0
+var skin := "voyageur"            # la mienne, telle que le serveur la voit (skin, ou apparence composée)
 var haut := 0                     # haut du corps gardé en marchant (bras croisés, mains jointes)
 var jauges := {"vie": 100.0, "faim": 100.0, "soif": 100.0, "energie": 100.0, "endurance": 100.0}
 var inventaire := {}
@@ -98,6 +99,7 @@ func recevoir_bienvenue(d: Dictionary) -> void:
 	jauges = d.jauges
 	inventaire = d.inventaire
 	veilleur_vu = d.veilleur
+	skin = str(d.get("skin", "voyageur"))
 	for e in d.epuisees:
 		epuisees[int(e)] = true
 	for k in d.entamees:
@@ -302,6 +304,10 @@ func recevoir_evenement(ev: Dictionary) -> void:
 		"apparence":
 			if autres.has(int(ev.id)):
 				autres[int(ev.id)].main = ev.main
+				if ev.has("skin"):
+					autres[int(ev.id)].skin = ev.skin
+			elif int(ev.id) == id and ev.has("skin"):
+				skin = ev.skin
 		"dialogue":
 			if ev.qui == "Le Veilleur":
 				veilleur_vu = true

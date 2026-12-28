@@ -35,6 +35,8 @@ const COMMANDES := {
 	"prevot": ["mj", "/mj prevot <nom|aucun> : confier la charge de prévôt à un joueur (il reçoit la chaîne d'arpenteur et son registre)"],
 	"parcelle": ["mj", "/mj parcelle [id] : la parcelle où tu es, ou celle-ci ; /mj parcelle donner <id> <nom> ; /mj parcelle liberer <id>"],
 	"impots": ["test", "/mj impots : passer tout de suite les loyers et les impôts de la saison"],
+	"miroir": ["test", "/mj miroir [nom] : rouvrir toute l'apparence d'un personnage (sexe, taille, traits…), une fois et gratuitement"],
+	"corpulence": ["test", "/mj corpulence <nom|moi> <-100 à 100> : maigre sous -50, fort au-dessus de 50"],
 	"attaque": ["mj", "/mj attaque [nombre] : des brigands (5 par défaut, 12 au plus) attaquent la capitale par la porte ; /mj attaque fin : ils s'enfuient"],
 }
 
@@ -46,6 +48,7 @@ const ARGUMENTS := {
 	"reputation": ["nom", "faction"], "karma": ["nom"], "chantier": [["avancer", "finir", "materiaux"]],
 	"foi": ["divinite", "nom"], "jauge": ["nom", ["vie", "faim", "soif", "energie"]], "bourse": ["nom"],
 	"donner": ["nom", "objet"], "attaque": [["fin", "3", "5", "8", "12"]],
+	"miroir": ["nom"], "corpulence": ["nom", ["-60", "0", "60"]],
 	"prevot": ["nom"], "parcelle": [["donner", "liberer"]],
 }
 
@@ -120,6 +123,16 @@ func _faire(j: Dictionary, cmd: String, a: Array) -> String:
 			if a.is_empty():
 				return "Prévôt : %s." % (sim.prevot.prevot_nom if sim.prevot.prevot_nom != "" else "Maître Anselme (PNJ)")
 			return sim.prevot.nommer("" if str(a[0]).to_lower() == "aucun" else (j.pseudo if a[0] == "moi" else " ".join(a)))
+		"miroir":
+			var c := j if a.is_empty() else cible(j, a)
+			return "Je ne vois pas de qui tu parles." if c.is_empty() or c.get("pnj", false) else sim.allure.miroir(c)
+		"corpulence":
+			var c := cible(j, a)
+			if c.is_empty() or a.size() < 2 or c.get("apparence", {}).is_empty():
+				return COMMANDES.corpulence[1]
+			c.corpulence = clampf(float(a[1]), -100.0, 100.0)
+			sim.allure.entretenir(c, 0.0)
+			return "%s : corpulence %d." % [c.pseudo, int(c.corpulence)]
 		"impots":
 			sim.prevot.percevoir()
 			return "Loyers et impôts perçus. Caisse de la ville : %s." % Donnees.monnaie(sim.prevot.caisse)
