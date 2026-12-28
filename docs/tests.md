@@ -19,6 +19,7 @@ Dans l'éditeur Godot : ouvrir une scène `tests/test_*.tscn` puis F6. Le résul
 | `test_construction` | Plans et modules, pose (règles partagées), étapes et matériaux, compétences, ouvriers PNJ maître absent, jour et nuit, murs et porte, étages (échelle, escalier), réseau, logement, meubles, abandon, sauvegarde, `/mj chantier`, chemins des villageois, règles des plans dessinés, table d'architecte et objet Plan, agrandissements, escaliers praticables | 126 |
 | `test_palier5` | Calendrier, saisons et repousse, météo, température et ses effets, âge (joueurs et villageois), sauvegarde | 50 |
 | `test_retours` | Lot 1 des retours du 28/12 : vue imposée, meubles à l'étage, lit, meubles fixés puis abîmés et réparés, feux de camp (combustion, bois, cendres, disperser), un seul feu par robot, attaque de brigands (MJ), autocomplétion | 36 |
+| `test_animations` | Lot 2 : postures enchaînées (debout, assis, allongé et retour), émotes du haut du corps gardées en marchant, gestes de travail et leurs durées, regard, codage réseau, squelette (coudes, genoux, pieds hors du sol) | 35 |
 | `test_capitale` | Nuit de Noël : remparts et porte, escaliers et chemin de ronde, bâtiments de ville, gardes, faune (fuite, attaque, territoire), chasse et butin, brigands, lettres et boîtes aux lettres, cartes, nouveaux matériaux, sauvegarde, géométrie côté client | 94 |
 | `test_palier6` à `8` (branches) | Critères d'acceptation des paliers à venir, avec ce qui est déjà vérifiable | — |
 
