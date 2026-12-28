@@ -35,6 +35,7 @@ var chantiers: Chantiers      # construction phase A : chantiers, ouvriers, éta
 var gardes: Gardes            # capitale : gardes de la porte, du chemin de ronde et des rues
 var faune: Faune              # animaux, créatures, bandits
 var courrier: Courrier        # lettres et boîtes aux lettres
+var prevot: Prevot            # parcelles, ventes, impôts, registre, usages des bâtiments (lot 8)
 var batiments := Batiments.new()   # murs et planchers bâtis (collisions, hauteurs, étages)
 var calendrier_debut := 0.0   # palier 5 : date réelle (unix) de la création du monde = printemps de l'an 1
 var decalage_jours := 0.0     # palier 5 : avance du calendrier donnée par un MJ (/mj saison)
@@ -89,11 +90,13 @@ func _init(p_reseau: Node, p_chemin_sauvegarde := "") -> void:
 	gardes = Gardes.new(self)
 	faune = Faune.new(self)
 	courrier = Courrier.new(self)
+	prevot = Prevot.new(self)
 	_charger()
 	# capitale : enceinte (murs, chemin de ronde, porte) et bâtiments de la ville (jamais sauvegardés)
 	Capitale.installer(batiments)
 	for s in Capitale.batiments_ville(monde):
 		structures[int(s.id)] = s
+	prevot.demarrer()
 	batiments.reconstruire(structures)
 
 
@@ -137,6 +140,7 @@ func tick() -> void:
 		faune.chaque_seconde()
 		_feux()
 		courrier.chaque_seconde()
+		prevot.chaque_seconde()
 		_climat_seconde()
 	if _tick % int(R.tick_serveur / R.instantanes_par_seconde) == 0:
 		_envoyer_instantanes()
@@ -324,12 +328,15 @@ func _etat_initial(j: Dictionary) -> Dictionary:
 			autres.append({"id": a.id, "nom": _nom_vu_par(j, a), "skin": a.skin, "pnj": a.get("pnj", false), "main": objet_en_main(a)})
 	return {"id": j.id, "pseudo": j.pseudo, "cle": j.cle, "temps": temps, "duree_jour": R.duree_jour,
 		"pos": j.pos, "epuisees": epuisees, "entamees": entamees, "structures": structures.values().map(_structure_publique),
-		"joueurs": autres, "jauges": j.jauges, "inventaire": j.inventaire, "veilleur": j.veilleur, "climat": climat_public(), "vue": vue_imposee}
+		"joueurs": autres, "jauges": j.jauges, "inventaire": j.inventaire, "veilleur": j.veilleur, "climat": climat_public(), "vue": vue_imposee,
+		"parcelles": prevot.cad.parcelles.values(), "parcelle_obligatoire": prevot.cad.obligatoire}
 
 
 static func _structure_publique(s: Dictionary) -> Dictionary:
 	var p := s.duplicate()
 	p.erase("contenu")      # le contenu d'une réserve n'est envoyé qu'à qui l'ouvre
+	p.erase("vente")        # de même pour un comptoir et sa caisse
+	p.erase("caisse")
 	if p.has("ex"):
 		p.objet = p.ex.o
 		p.qualite = p.ex.q
@@ -361,6 +368,7 @@ func _appliquer_entrees(j: Dictionary) -> void:
 		var course: bool = e[2] and j.jauges.endurance > 0.0
 		var avant: Vector3 = j.pos
 		var avant2 := Vector2(j.pos.x, j.pos.z)
+		batiments.passant = "*" if j.get("pnj", false) or j.robot else str(j.cle)
 		j.pos = Regles.deplacer(monde, R, j.pos, dir, course, float(j.vitesse_x) if j.has("vitesse_x") else Attributs.facteur(j, "agilite_vitesse", "agilite"),
 			batiments, int(j.get("etage", 0)))
 		j.etage = batiments.etage_apres(avant2, Vector2(j.pos.x, j.pos.z), int(j.get("etage", 0)))
@@ -647,6 +655,7 @@ func _recolter(j: Dictionary, cible: int) -> bool:
 			donner_a(j.inventaire, objet, n)
 		_diffuser_tous({"t": "ressource", "id": cible, "epuisee": true})
 		_message(j, "Tu récupères : " + _liste_objets(butin), "info")
+		prevot.recolte_chez_autrui(j, Vector2(r.x, r.z))
 		# couper dans le village : on le remarque
 		if Vector2(r.x, r.z).distance_to(monde.point("village")) < float(R.village.rayon_protege) and not j.get("pnj", false):
 			if not j.avertissements.get("abattage", false):
@@ -688,7 +697,7 @@ func _fabriquer(j: Dictionary, id_recette: String) -> void:
 	var q := ""
 	if rec.get("qualite", false):
 		q = artisanat.tirer_qualite(float(j.niveaux.get(rec.get("xp", rec.get("talent", "")), 0.0)) \
-			+ float(Donnees.attributs.effets.dexterite_qualite_niveaux) * Attributs.ecart(j, "dexterite"))
+			+ float(Donnees.attributs.effets.dexterite_qualite_niveaux) * Attributs.ecart(j, "dexterite") + prevot.logis.bonus_qualite(j))
 	for objet in rec.produit:
 		donner_a(j.inventaire, objet, int(rec.produit[objet]), q if q != "" else "correcte", j.cle)
 	if not outil_requis.is_empty():
@@ -724,11 +733,19 @@ func _construire(j: Dictionary, id_recette: String, x: float, z: float, angle: f
 		return _refus(j, "Il te faut le talent « %s » (touche K)." % Donnees.nom_talent(rec.talent))
 	if not _a_ingredients(j, rec):
 		return _refus(j, "Il te manque : %s." % _liste_objets(rec.ingredients))
-	var raison := Regles.refus_pose(monde, structures.values(), func(id): return ressources[id].repousse_a < 0.0, j.pos, id_recette, x, z)
+	var raison := Regles.refus_pose(monde, structures.values(), func(id): return ressources[id].repousse_a < 0.0, j.pos, id_recette, x, z,
+		null if j.robot else prevot.cad, j.cle)
 	if raison != "":
 		return _refus(j, raison)
 	_consommer(j, rec)
 	var s := {"id": prochaine_structure, "type": rec.place, "x": x, "z": z, "angle": angle, "par": j.pseudo, "proprio": j.cle}
+	var dans := batiments.dedans(x, z)
+	if not dans.is_empty():                # un poste de travail dans un bâtiment : sur son plancher
+		var y := batiments.hauteur(x, z, 0)
+		s.y = monde.hauteur(x, z) if is_nan(y) else y
+		s.bat = int(dans.id)
+		s.etage = 0
+	prevot.signaler_pose(s)
 	if rec.place == "reserve":
 		s.contenu = {}
 	if rec.place == "champ":
@@ -754,7 +771,9 @@ func _poser_meuble(j: Dictionary, uid: int, x: float, z: float, angle: float) ->
 	if e.get("abime", false):
 		return "Ce meuble est abîmé : répare-le d'abord (sac, « Réparer », à l'établi)."
 	var etage := int(j.get("etage", 0))
-	var raison := Regles.refus_meuble(monde, structures.values(), j.pos, j.cle, x, z, str(def.meuble), etage)
+	var raison := Regles.refus_meuble(monde, structures.values(), j.pos, j.cle, x, z, str(def.meuble), etage, prevot.cad)
+	if raison == "" and def.meuble == "comptoir":
+		raison = prevot.logis.refus_comptoir(x, z, etage)
 	if raison != "":
 		return raison
 	# à l'étage : sur un plancher du bâtiment ; au rez-de-chaussée : sur le sol (du bâtiment ou du terrain)
@@ -802,13 +821,19 @@ func _agir_structure(j: Dictionary, type: String, s: Dictionary) -> String:
 				courrier.dialogue(j, s)
 			elif s.type == "feu_de_camp":
 				feu_dialogue(j, s)
+			elif s.type == "comptoir":
+				prevot.logis.ouvrir_comptoir(j, s)
+			elif s.type == "abri":
+				var reste := (float(s.get("fin_reelle", 0.0)) - unix_now()) / 3600.0
+				_dialogue(j, "Abri de fortune", ["L'abri de %s.%s" % [s.get("par", "?"), " Sans entretien, il tiendra encore %d h (réelles)." % ceili(reste) if s.has("fin_reelle") else ""]],
+					[{"texte": "Consolider (3 bois)", "type": "cad_consolider", "args": [int(s.id)]}] if s.has("fin_reelle") else [])
 			elif s.type in ["lit", "table", "tabouret", "coffre"]:
 				var choix := []
 				if s.type == "lit":
 					choix.append({"texte": "Se coucher", "type": "se_coucher", "args": [int(s.id)]})
 				if s.type == "tabouret":
 					choix.append({"texte": "S'asseoir", "type": "s_asseoir_meuble", "args": [int(s.id)]})
-				if s.type == "coffre" and a_moi:
+				if s.type == "coffre" and (a_moi or Cadastre.droit(prevot.cad.en(Vector2(float(s.x), float(s.z))), j.cle, "coffres")):
 					choix.append({"texte": "Ouvrir le coffre", "type": "ouvrir_reserve", "args": [int(s.id)]})
 				if a_moi:
 					choix.append({"texte": "Reprendre (dans le sac)", "type": "ramasser", "args": [int(s.id)]})
@@ -825,6 +850,9 @@ func _agir_structure(j: Dictionary, type: String, s: Dictionary) -> String:
 				return "Vide d'abord le coffre."
 			if s.type == "boite_aux_lettres" and not s.get("courrier", []).is_empty():
 				return "Relève d'abord ton courrier."
+			if s.type == "comptoir":
+				if not s.get("vente", []).is_empty() or int(s.get("caisse", 0)) > 0:
+					return "Vide d'abord le comptoir et sa caisse."
 			# un meuble se règle librement quelques minutes après la pose ; ensuite il est fixé : le démonter l'abîme
 			var fixe := temps - float(s.get("pose_t", -INF)) > float(R.village.get("meuble_reglage_s", 180.0))
 			if fixe:
@@ -923,6 +951,11 @@ func _action_ext(j: Dictionary, type: String, a: Array) -> void:
 					erreur = "C'est trop loin."
 				else:
 					village.parler(j, qui)
+			elif qui == "prevot":
+				if Vector2(j.pos.x, j.pos.z).distance_to(Vector2(float(Donnees.parcelles.prevot.x), float(Donnees.parcelles.prevot.z))) > A.portee_veilleur + 1.0:
+					erreur = "C'est trop loin."
+				else:
+					prevot.dialogue(j)
 			elif artisanat.est_maitre(qui):
 				erreur = artisanat.parler(j, qui)
 			else:
@@ -1117,7 +1150,7 @@ func _action_ext(j: Dictionary, type: String, a: Array) -> void:
 			else:
 				erreur = village.changer_metier(j, v, a[1])
 		_:
-			erreur = "Action inconnue."
+			erreur = prevot.action(j, type, a) if type.begins_with("cad_") or type.begins_with("cpt_") else "Action inconnue."
 	if erreur != "":
 		_refus(j, erreur)
 	else:
@@ -1147,7 +1180,7 @@ func _transferer_reserve(j: Dictionary, s: Dictionary, deposer: bool, objet: Str
 	if qte <= 0 or objet == Inventaire.CLE:
 		return "Il n'y en a pas."
 	transferer(source, dest, objet, qte)
-	if not deposer and s.proprio != j.cle:
+	if not deposer and s.proprio != j.cle and not Cadastre.droit(prevot.cad.en(Vector2(float(s.x), float(s.z))), j.cle, "coffres"):
 		# se servir chez les autres : c'est possible… et ça se sait
 		modifier_karma(j, float(R.karma.vol))
 		factions.action(j, "vol")
@@ -1705,7 +1738,7 @@ func _envoyer_perso(j: Dictionary) -> void:
 		"temperature": j.get("temperature", []), "age": int(vie.age(j)), "age_tranche": vie.tranche(j),
 		"facteur_endurance": facteur_endurance(j), "attributs": Attributs.vue(j),
 		"facteur_vitesse": Attributs.facteur(j, "agilite_vitesse", "agilite"),
-		"reputations": factions.toutes(j), "foi": foi.publique(j), "benedictions": foi.restantes(j), "role": admin.role(j)}
+		"reputations": factions.toutes(j), "foi": foi.publique(j), "benedictions": foi.restantes(j), "role": admin.role(j), "prevot": prevot.est_prevot(j)}
 	var cle := str(etat)
 	if cle != j._perso_envoye:
 		j._perso_envoye = cle
@@ -1736,7 +1769,7 @@ func sauvegarder() -> void:
 		if r.repousse_a >= 0.0 or r.coups < _coups_max(r.type):
 			res[str(id)] = [r.coups, r.repousse_a]
 	var data := {"version": 3, "temps": temps, "ressources": res, "structures": structures.values().filter(func(s): return not Capitale.est_ville(s)),
-		"joueurs": _sauvegardes, "village": village.exporter(), "prochain_uid": prochain_uid, "courrier": courrier.exporter(),
+		"joueurs": _sauvegardes, "village": village.exporter(), "prochain_uid": prochain_uid, "courrier": courrier.exporter(), "cadastre": prevot.exporter(),
 		"calendrier": {"debut": calendrier_debut, "decalage_jours": decalage_jours},
 		"meteo": {"actuelle": meteo.actuelle, "jusqu_a": meteo.jusqu_a, "forcee": meteo.forcee, "temperature_forcee": meteo.temperature_forcee},
 		"skins": _skins_a_garder()}
@@ -1809,6 +1842,7 @@ func _charger() -> void:
 			prochain_uid = maxi(prochain_uid, int(e.u) + 1)
 	village.importer(data.get("village", {}))
 	courrier.importer(data.get("courrier", {}))
+	prevot.importer(data.get("cadastre", {}))
 	for s2 in structures.values():
 		for e in s2.get("courrier", []):
 			e.u = int(e.u)

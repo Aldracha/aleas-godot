@@ -76,7 +76,7 @@ static func jour(temps: float, duree_jour: float) -> int:
 ## Utilisé par le client (aperçu vert/rouge) ET par le serveur (qui tranche).
 ## `structures` : liste de dictionnaires {type, x, z} ; `ressource_presente` : Callable(id) -> bool.
 static func refus_pose(monde: Monde, structures: Array, ressource_presente: Callable, pos_joueur: Vector3,
-		type_recette: String, x: float, z: float) -> String:
+		type_recette: String, x: float, z: float, cad: Cadastre = null, cle := "") -> String:
 	var rec: Dictionary = Donnees.recettes.get(type_recette, {})
 	if not rec.has("place"):
 		return "Ceci ne se construit pas."
@@ -84,10 +84,28 @@ static func refus_pose(monde: Monde, structures: Array, ressource_presente: Call
 	var V: Dictionary = Donnees.regles.village
 	if Vector2(pos_joueur.x, pos_joueur.z).distance_to(Vector2(x, z)) > float(V.distance_pose_max):
 		return "Trop loin de toi."
+	# un poste de travail se pose aussi dans un de ses bâtiments (au rez-de-chaussée), en ville comme ailleurs
+	if rec.place in POSTES_INTERIEUR and cle != "":
+		for s in structures:
+			if s.get("type", "") == "batiment" and Batiments.distance(s, x, z) <= 0.01:
+				if Cadastre.maitre_etage(s, 0) != cle:
+					return "Ce bâtiment n'est pas à toi."
+				if Batiments.sur_passage(s, x, z):
+					return "Laisse le passage de l'escalier."
+				for o in structures:
+					if not Batiments.est_batiment(o) and Vector2(x, z).distance_to(Vector2(float(o.x), float(o.z))) < 1.1 and int(o.get("etage", 0)) == 0:
+						return "Il y a déjà quelque chose ici."
+				return ""
 	if Vector2(x, z).distance_to(monde.point("village")) < float(V.rayon_construction_interdite) + r:
 		return "Le village appartient à tous : construis en dehors."
 	if not Donnees.capitale.is_empty() and Vector2(x, z).distance_to(Capitale.centre()) < float(Donnees.capitale.rayon) + 4.0 + r:
 		return "Trop près des remparts de la capitale."
+	if cad:
+		var ici := cad.en(Vector2(x, z))
+		var libre: bool = rec.place in ["feu_de_camp", "abri"] and (ici.is_empty() or ici.proprio == "")
+		var refus_p := "" if libre else cad.refus_batir(cle, [x - r, z - r, x + r, z + r])
+		if refus_p != "":
+			return refus_p
 	var hmin := INF
 	var hmax := -INF
 	for i in 9:
@@ -114,12 +132,13 @@ static func refus_pose(monde: Monde, structures: Array, ressource_presente: Call
 	return ""
 
 
+const POSTES_INTERIEUR := ["etabli", "billot", "metier_tisser"]
 const BATIMENTS_HABITES := ["cabane", "abri", "atelier"]
 
 
 ## Peut-on poser un meuble ici ? (palier 2) Il se pose dans (ou tout contre) un de SES bâtiments : cabane, abri, atelier.
 ## Partagé par le client (aperçu) et le serveur (qui tranche).
-static func refus_meuble(_monde: Monde, structures: Array, pos_joueur: Vector3, cle: String, x: float, z: float, type := "", etage := 0) -> String:
+static func refus_meuble(_monde: Monde, structures: Array, pos_joueur: Vector3, cle: String, x: float, z: float, type := "", etage := 0, cad: Cadastre = null) -> String:
 	if Vector2(pos_joueur.x, pos_joueur.z).distance_to(Vector2(x, z)) > float(Donnees.regles.village.distance_pose_max):
 		return "Trop loin de toi."
 	if type == "boite_aux_lettres" and etage > 0:
@@ -146,8 +165,8 @@ static func refus_meuble(_monde: Monde, structures: Array, pos_joueur: Vector3, 
 		var d := Vector2(x, z).distance_to(Vector2(float(s.x), float(s.z)))
 		if s.type in BATIMENTS_HABITES and s.get("proprio", "") == cle and d <= float(Donnees.recettes[s.type].get("emprise", 2.0)) + 1.0:
 			dedans = true
-		if s.get("type", "") == "batiment" and s.get("proprio", "") == cle and Batiments.distance(s, x, z) <= 0.01:
-			dedans = true
+		if s.get("type", "") == "batiment" and Batiments.distance(s, x, z) <= 0.01:
+			dedans = Cadastre.maitre_etage(s, etage) == cle or (cad != null and Cadastre.droit(cad.en(Vector2(x, z)), cle, "habiter")) or dedans
 		if (s.has("objet") or s.has("ex")) and int(s.get("etage", 0)) == etage:
 			if d < 0.8:
 				return "Il y a déjà un meuble ici."

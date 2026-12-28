@@ -39,7 +39,7 @@ func poser(j: Dictionary, plan: String, x: float, z: float, r: int) -> String:
 	if P.is_empty():
 		return "Plan inconnu."
 	r = posmod(r, 4)
-	var refus := Batiments.refus_plan(sim.monde, sim.structures.values(), sim.ressource_presente, j.pos, P, x, z, r)
+	var refus := Batiments.refus_plan(sim.monde, sim.structures.values(), sim.ressource_presente, j.pos, P, x, z, r, -1, sim.prevot.cad, j.cle)
 	if refus != "":
 		return refus
 	var etages := 1
@@ -442,8 +442,8 @@ func ouvrier_au_travail(h: float) -> bool:
 
 # ================================================================ dialogues, abandon, accès aux étages
 func dialogue(j: Dictionary, s: Dictionary) -> void:
-	if Capitale.est_ville(s):
-		sim._dialogue(j, s.nom, ["%s — un bâtiment de la capitale." % s.nom, str(D().plans.get(s.plan, {}).get("description", ""))], [])
+	if s.type == "batiment":
+		sim.prevot.logis.dialogue(j, s)
 		return
 	var a_moi: bool = s.get("proprio", "") == j.cle
 	var lignes := []
@@ -461,12 +461,6 @@ func dialogue(j: Dictionary, s: Dictionary) -> void:
 		choix.append({"texte": "Déposer des matériaux", "type": "ouvrir_reserve", "args": [int(s.id)]})
 		if a_moi:
 			choix.append({"texte": "Abandonner le chantier (matériaux rendus)", "type": "abandonner_chantier", "args": [int(s.id)]})
-	else:
-		lignes.append("%s, bâti par %s." % [s.nom, s.par])
-		if a_moi:
-			choix.append({"texte": "Agrandir ou modifier…", "type": "ouvrir_architecte", "args": [int(s.id)]})
-		if a_moi and not s.get("contenu", {}).is_empty():
-			choix.append({"texte": "Reprendre les matériaux restants", "type": "ouvrir_reserve", "args": [int(s.id)]})
 	sim.maj_structure(s)
 	sim._dialogue(j, s.nom, lignes, choix)
 
@@ -505,6 +499,8 @@ func acces(j: Dictionary, s: Dictionary, k: int) -> String:
 	var haut := Batiments.centre_case(s, haut_k.x, haut_k.y)
 	var ici := Vector2(j.pos.x, j.pos.z)
 	var nom := "l'escalier" if m.t == "escalier" else "l'échelle"
+	if etage == n and ici.distance_to(bas) < 2.0 and not Cadastre.peut_entrer(s, n + 1, j.cle):
+		return "L'étage est fermé à clé."
 	if etage == n and ici.distance_to(bas) < 2.0:
 		if is_nan(sim.batiments.hauteur(haut.x, haut.y, n + 1)):
 			return "L'étage n'a pas encore de plancher."

@@ -60,6 +60,14 @@ func ecrire(j: Dictionary, destinataire: String, texte: String, cacheter: bool) 
 	return ""
 
 
+## Lettre d'un officiel (le prévôt) : elle part par le relais, sans parchemin.
+func officielle(cle: String, a: String, de: String, texte: String) -> void:
+	var e := Inventaire.nouvel(sim.prochain_uid, "Item_Lettre", "correcte", de)
+	sim.prochain_uid += 1
+	e.lettre = {"de": de, "a": a, "texte": texte, "jour": Regles.jour(sim.temps, sim.R.duree_jour), "scellee": true}
+	en_route.append({"arrivee": sim.temps + 5.0, "lettre": e, "cle": cle})
+
+
 func lire(j: Dictionary, uid: int) -> String:
 	var e := Inventaire.trouver(j.inventaire, uid)
 	if e.is_empty() or not e.has("lettre"):
