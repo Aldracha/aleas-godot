@@ -118,6 +118,7 @@ func _definir_touches() -> void:
 		"courir": [KEY_SHIFT], "interagir": [KEY_E], "sac": [KEY_TAB, KEY_I], "assis": [KEY_C], "parler": [KEY_ENTER, KEY_KP_ENTER],
 		"tourner_g": [KEY_Q], "tourner_d": [KEY_R], "perf": [KEY_F3], "menu": [KEY_ESCAPE], "perso": [KEY_K],
 		"emotes": [KEY_G], "mj": [KEY_F10], "vue": [KEY_V], "carte": [KEY_SEMICOLON, KEY_M],
+		"artisanat": [KEY_F], "batir": [KEY_B],
 	}
 	for action in touches:
 		if InputMap.has_action(action):
@@ -310,6 +311,10 @@ func _unhandled_input(e: InputEvent) -> void:
 			_interagir()
 	elif e.is_action_pressed("sac"):
 		hud.basculer("sac")
+	elif e.is_action_pressed("artisanat"):
+		hud.basculer("artisanat")
+	elif e.is_action_pressed("batir"):
+		hud.basculer("batir")
 	elif e.is_action_pressed("perso"):
 		hud.basculer("perso")
 	elif e.is_action_pressed("assis"):
@@ -335,7 +340,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif hud.panneau_ouvert():
 			hud.fermer_panneau()
 		else:
-			hud.basculer("sac")
+			hud.basculer("menu")
 	elif e is InputEventMouseButton:
 		if e.button_index == MOUSE_BUTTON_RIGHT:
 			_rotation_souris = e.pressed
@@ -743,6 +748,12 @@ func _commande_capture(cmd: String) -> void:
 				Reseau.action_ext(c.type, c.args)
 		"SAC":
 			hud.basculer("sac")
+		"ARTISANAT":
+			hud.basculer("artisanat")
+		"BATIR":
+			hud.basculer("batir")
+		"MENU":
+			hud.basculer("menu")
 		"FERMER":
 			hud.fermer_panneau()
 			hud._dialogue.visible = false
