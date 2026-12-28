@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://fu2nq7rwhmx0"
-path="res://.godot/imported/garde.png-79bd760ab31c21078ef8e5b4ee115356.ctex"
+uid="uid://c7kkwaw1nlms3"
+path="res://.godot/imported/traits_f.png-fa1614cfa2a1313c89d09161892ee35d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://personnages/skins/garde.png"
-dest_files=["res://.godot/imported/garde.png-79bd760ab31c21078ef8e5b4ee115356.ctex"]
+source_file="res://personnages/calques/traits_f.png"
+dest_files=["res://.godot/imported/traits_f.png-fa1614cfa2a1313c89d09161892ee35d.ctex"]
 
 [params]
 

@@ -63,8 +63,6 @@ var _points_eau: Array[Vector2] = []
 var _prochain_robot := 1000
 var _dons := {}            # "a>b" -> temps du dernier don (karma : pas de farm)
 var prochain_uid := 1      # numéro du prochain exemplaire d'objet unique (outil, vêtement, meuble)
-var skins_perso := {}      # id « perso_… » -> PNG (PackedByteArray), gardées dans la sauvegarde
-const SKIN_DEMANDES_MAX := 300   # par joueur et par session (anti-abus)
 var pluie_du_jour := false # a-t-il plu depuis le dernier matin ? (arrose les champs ; palier 5 : météo)
 
 
@@ -193,14 +191,10 @@ func commande(id: int, type: String, args: Array) -> void:
 			_action_ext(joueurs[id], str(args[0]), args[1] if typeof(args[1]) == TYPE_ARRAY else [])
 		"chat":
 			_chat(joueurs[id], str(args[0]), str(args[1]))
-		"skin":
-			var j: Dictionary = joueurs[id]
-			j["_skins_demandees"] = int(j.get("_skins_demandees", 0)) + 1
-			if j._skins_demandees <= SKIN_DEMANDES_MAX and skins_perso.has(str(args[0])):
-				reseau.vers(id, "s_skin", [str(args[0]), skins_perso[str(args[0])]])
 
 
 func nouveau_personnage(id: int, pseudo: String, skin: String, robot: bool, cle: String, depart: Vector2) -> Dictionary:
+	skin = Apparence.habiller(skin, pseudo)
 	return {
 		"id": id, "pseudo": pseudo, "skin": skin, "robot": robot, "cle": cle, "pnj": false, "etage": 0,
 		"pos": monde.position_3d(depart.x, depart.y), "angle": 0.0, "etat": "repos",
@@ -224,19 +218,6 @@ func ajouter_joueur(id: int, pseudo: String, skin: String, robot := false, compt
 	if pseudo == "":
 		reseau.vers(id, "s_refuse", ["Nom de personnage invalide (2 à 20 lettres)."])
 		return
-	var refus_skin := ""
-	skin = skin.to_lower()
-	if typeof(options.get("skin_png")) == TYPE_PACKED_BYTE_ARRAY:
-		var v := Skins.verifier(options.skin_png)
-		if v[0] == "":
-			refus_skin = v[1]
-			skin = "voyageur"
-		else:
-			skin = v[0]
-			skins_perso[skin] = options.skin_png
-			journal.emit("skin personnelle %s (%d octets) pour %s" % [skin, options.skin_png.size(), pseudo])
-	elif not Skins.nom_valide(skin) or (Skins.est_perso(skin) and not skins_perso.has(skin)):
-		skin = "voyageur"
 	var cle_perso := compte if compte != "" else pseudo.to_lower()
 	for j in joueurs.values():
 		if j.has("bete") or j.has("bandit"):
@@ -262,8 +243,6 @@ func ajouter_joueur(id: int, pseudo: String, skin: String, robot := false, compt
 	migrer_inventaire(j.inventaire)
 	j.temps_actif = float(j.get("temps_actif", 0.0))
 	j.derniere_activite = temps
-	if refus_skin != "":
-		_message(j, "Ta skin personnelle est refusée (%s) : tu portes celle du voyageur." % refus_skin, "info")
 	if not j.has("attributs"):
 		var choix := Attributs.valider_creation(options.get("attributs", {}))
 		Attributs.initialiser(j, choix[0], j.temps_actif)
@@ -1857,7 +1836,7 @@ func _memoriser(j: Dictionary) -> void:
 		"equipement": j.equipement, "quetes": j.quetes,
 		"age_creation": j.get("age_creation", 25.0), "cree_jour": j.get("cree_jour", 0.0), "esperance": j.get("esperance", 70.0),
 		"reputations": j.reputations, "foi": j.foi, "benedictions": j.benedictions, "avertissements": j.avertissements,
-		"attributs": j.get("attributs", {}), "temps_actif": j.get("temps_actif", 0.0), "apparence": j.get("apparence", j.get("apparence_gardee", {})), "corpulence": j.get("corpulence", 0.0)}
+		"attributs": j.get("attributs", {}), "temps_actif": j.get("temps_actif", 0.0), "apparence": j.get("apparence", {}), "corpulence": j.get("corpulence", 0.0)}
 
 
 func sauvegarder() -> void:
@@ -1874,24 +1853,10 @@ func sauvegarder() -> void:
 		"joueurs": _sauvegardes, "village": village.exporter(), "prochain_uid": prochain_uid, "courrier": courrier.exporter(), "cadastre": prevot.exporter(), "elevage": elevage.exporter(),
 		"calendrier": {"debut": calendrier_debut, "decalage_jours": decalage_jours},
 		"meteo": {"actuelle": meteo.actuelle, "jusqu_a": meteo.jusqu_a, "forcee": meteo.forcee, "temperature_forcee": meteo.temperature_forcee},
-		"skins": _skins_a_garder()}
+		}
 	var f := FileAccess.open(chemin_sauvegarde, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(data))
-
-
-## Skins perso portées par un joueur connecté ou sauvegardé (les autres sont oubliées).
-func _skins_a_garder() -> Dictionary:
-	var portees := {}
-	for j in joueurs.values():
-		portees[str(j.skin)] = true
-	for c in _sauvegardes:
-		portees[str(_sauvegardes[c].get("skin", ""))] = true
-	var res := {}
-	for id in skins_perso:
-		if portees.has(id):
-			res[id] = Marshalls.raw_to_base64(skins_perso[id])
-	return res
 
 
 func _charger() -> void:
@@ -1902,11 +1867,6 @@ func _charger() -> void:
 		return
 	temps = float(data.get("temps", 0.0))
 	prochain_uid = maxi(prochain_uid, int(data.get("prochain_uid", 1)))
-	var sk: Dictionary = data.get("skins", {})
-	for id in sk:
-		var png := Marshalls.base64_to_raw(str(sk[id]))
-		if Skins.verifier(png)[0] == id:
-			skins_perso[id] = png
 	var cal: Dictionary = data.get("calendrier", {})
 	calendrier_debut = float(cal.get("debut", calendrier_debut))
 	decalage_jours = float(cal.get("decalage_jours", 0.0))

@@ -96,8 +96,6 @@ func _preparer_client(pseudo: String, skin: String, robot: bool) -> void:
 	_skin = skin
 	_robot = robot
 	etat = EtatClient.new()
-	Skins.oublier_demandes()
-	Skins.demande = func(id: String): _vers_serveur("c_skin", [id])
 
 
 func quitter() -> void:
@@ -231,13 +229,6 @@ func c_chat(mode: String, texte: String) -> void:
 		simulation.commande(_expediteur(), "chat", [mode, texte])
 
 
-## Demande la skin personnelle d'un autre joueur (une fois par skin).
-@rpc("any_peer", "reliable")
-func c_skin(id: String) -> void:
-	if est_serveur():
-		simulation.commande(_expediteur(), "skin", [id])
-
-
 @rpc("any_peer", "reliable")
 func c_ping(t: float) -> void:
 	if est_serveur():
@@ -279,11 +270,6 @@ func s_evenement(ev: Dictionary) -> void:
 func s_teleporte(p: Vector3, ack: int, etage: int) -> void:
 	if etat:
 		etat.recevoir_teleporte(p, ack, etage)
-
-
-@rpc("authority", "reliable")
-func s_skin(id: String, png: PackedByteArray) -> void:
-	Skins.recevoir(id, png)
 
 
 @rpc("authority", "reliable")

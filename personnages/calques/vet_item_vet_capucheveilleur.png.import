@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bx5ycy3ygnedw"
-path="res://.godot/imported/robot_2.png-b54da2cfc028e2dd8133e5c705f967f5.ctex"
+uid="uid://t8tv4drgj1k2"
+path="res://.godot/imported/vet_item_vet_capucheveilleur.png-2c284129c92f405852b473c23af332a1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://personnages/skins/robot_2.png"
-dest_files=["res://.godot/imported/robot_2.png-b54da2cfc028e2dd8133e5c705f967f5.ctex"]
+source_file="res://personnages/calques/vet_item_vet_capucheveilleur.png"
+dest_files=["res://.godot/imported/vet_item_vet_capucheveilleur.png-2c284129c92f405852b473c23af332a1.ctex"]
 
 [params]
 

@@ -2,7 +2,7 @@ class_name Allure
 extends RefCounted
 ## Lot 4 — ce que l'apparence doit au serveur : elle est enregistrée à la création (taille fixe), puis évolue :
 ## vêtements portés, morphologie selon l'alimentation, cheveux qui grisonnent et calvitie avec l'âge, coupe et
-## teinture chez la barbière. Seuls les personnages composés sont concernés ; une skin complète reste telle quelle.
+## teinture chez la barbière. Les PNJ et les robots gardent la tenue de leur rôle.
 ## Données : donnees/p14_apparence.json · Code partagé : scripts/commun/apparence.gd · Notes : docs/apparence.md
 
 var sim: Simulation
@@ -19,9 +19,8 @@ func _init(p_sim: Simulation) -> void:
 func arriver(j: Dictionary, skin: String, sauve: Dictionary) -> void:
 	var connue: Dictionary = sauve.apparence if typeof(sauve.get("apparence")) == TYPE_DICTIONARY else {}
 	j.corpulence = clampf(float(sauve.get("corpulence", 0.0)), -100.0, 100.0)
-	if not skin.begins_with(Apparence.PREFIXE):
-		j.apparence_gardee = connue          # il joue avec une skin complète : on n'oublie pas l'autre pour autant
-		return
+	if j.robot:
+		return                               # robots et PNJ : habillés d'office (Apparence.habiller)
 	if not connue.is_empty():
 		j.apparence = Apparence.valider(connue)
 	else:
@@ -106,10 +105,6 @@ func chez_la_barbiere(j: Dictionary) -> bool:
 
 func parler(j: Dictionary) -> void:
 	var P: Dictionary = D.barbier.prix
-	if j.get("apparence", {}).is_empty():
-		sim._dialogue(j, str(D.barbier.nom), ["Hmm. Ta tête, je n'y touche pas : elle est faite d'un bloc.",
-			"(Tu portes une skin complète. Pour passer chez la barbière, choisis « Composer mon personnage » à l'accueil.)"], [])
-		return
 	sim._dialogue(j, str(D.barbier.nom), ["Assieds-toi, étranger. Une coupe, %s ; une couleur au brou de noix ou au henné, %s ; la barbe, %s." % [
 		Donnees.monnaie(int(P.cheveux)), Donnees.monnaie(int(P.couleur)), Donnees.monnaie(int(P.barbe))],
 		"Les cheveux blancs, je peux les teindre… mais ils reviennent, comme les impôts."],
@@ -126,8 +121,6 @@ static func prix(avant: Dictionary, apres: Dictionary) -> int:
 
 
 func action(j: Dictionary, type: String, a: Array) -> String:
-	if j.get("apparence", {}).is_empty():
-		return "Tu portes une skin complète : elle ne se retouche pas."
 	match type:
 		"app_ouvrir":
 			if not chez_la_barbiere(j):
@@ -168,10 +161,6 @@ func action(j: Dictionary, type: String, a: Array) -> String:
 
 ## /mj miroir : le même écran, mais tout s'y règle (sexe, taille, traits…), gratuitement et une seule fois.
 func miroir(j: Dictionary) -> String:
-	if j.get("apparence", {}).is_empty():
-		j.apparence = Apparence.defaut()
-		j.corpulence = 0.0
-		maj(j)
 	j.miroir_libre = true
 	sim.reseau.vers(j.id, "s_evenement", [{"t": "barbier", "code": j.skin, "tout": true}])
 	return "%s peut refaire toute son apparence, une fois." % j.pseudo

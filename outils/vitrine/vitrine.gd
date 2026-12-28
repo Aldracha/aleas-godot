@@ -23,7 +23,7 @@ func _ready() -> void:
 	e.background_color = Color("a9c4d8")
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.75, 0.75, 0.8)
-	e.ambient_light_energy = 0.55
+	e.ambient_light_energy = 0.4
 	env.environment = e
 	add_child(env)
 	var sol := MeshInstance3D.new()
@@ -38,7 +38,7 @@ func _ready() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation = Vector3(-0.9, 0.7, 0)
 	sun.shadow_enabled = true
-	sun.light_energy = 1.1
+	sun.light_energy = 0.85
 	add_child(sun)
 	cam = Camera3D.new()
 	cam.fov = 45
@@ -255,3 +255,26 @@ func tenues() -> void:
 	cam.fov = 34
 	cam.position = Vector3(0, 3.4, 8.6)
 	cam.look_at(Vector3(0, 0.7, -1.4))
+
+
+## Le même personnage en pavés puis modelé : --jeu volumes
+func volumes() -> void:
+	attente = 0.4
+	var T := {"torse": "Item_Vet_TuniqueToile", "jambes": "Item_Vet_Braies", "pieds": "Item_Vet_Bottes", "ceinture": "Item_Out_Ceinture"}
+	var l := [[{}, {}], [{"sexe": "f", "cheveux": 6, "couleur": 6}, {}], [{"barbe": 4, "peau": 3}, {"tenue": T}],
+		[{"sexe": "f", "cheveux": 4, "couleur": 4}, {"tenue": {"torse": "Item_Vet_Robe", "pieds": "Item_Vet_Bottes"}}],
+		[{"barbe": 1}, {"tenue": {"torse": "Item_Arm_Tabard", "jambes": "Item_Vet_Braies", "pieds": "Item_Vet_Bottes"}}]]
+	for k in l.size() * 2:
+		Personnage.modele = k >= l.size()
+		var q := k % l.size()
+		_compo(l[q][0], l[q][1], "", Vector3((k - 4.5) * 0.95, -0.3, 0), 0.45)
+	cam.fov = 26
+	cam.position = Vector3(0, 1.35, 11.4)
+	cam.look_at(Vector3(0, 0.62, 0))
+
+
+func gros_plan() -> void:
+	volumes()
+	cam.fov = 13
+	cam.position = Vector3(2.3, 1.25, 11.4)
+	cam.look_at(Vector3(2.3, 0.62, 0))

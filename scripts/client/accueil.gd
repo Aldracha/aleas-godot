@@ -10,17 +10,10 @@ var _email: LineEdit
 var _mdp: LineEdit
 var _nakama: LineEdit
 var _robots: SpinBox
-var _skin: OptionButton
 var _age: SpinBox
 var _statut: Label
-var _info_skin: Label
-var _catalogue: Array = []          # skins proposées : [{id, nom, source, erreur?}]
 var _apercu: ApercuPerso
-var _compose := true                # apparence composée (sinon : skin complète)
 var _editeur: EditeurApparence
-var _boite_composer: Control
-var _boite_skin: Control
-var _boutons_mode: Array[Button] = []
 var _spins_attributs := {}          # attribut -> SpinBox
 var _reste_attributs: Label
 var _desc_attribut: Label
@@ -37,13 +30,11 @@ func _ready() -> void:
 	if args.has("robot"):
 		_lancer_robot(args.get("adresse", "ws://127.0.0.1:%d" % Reseau.PORT), args.get("nom", "Robot"))
 		return
+	_lire_reglages()
 	_construire_interface()
 	if args.has("skin"):
 		if Apparence.est(str(args.skin)):
 			_editeur.fixer(Apparence.decoder(str(args.skin)))
-		else:
-			_selectionner_skin(str(args.skin))
-			_mode_apparence(false)
 	if args.has("nom"):
 		_pseudo.text = str(args.nom)
 	if args.has("rejoindre"):   # connexion directe : --rejoindre ws://127.0.0.1:9080 --nom Jehan [--skin voyageuse]
@@ -113,12 +104,7 @@ func _lancer_robot(adresse: String, nom: String) -> void:
 				refus[ev.texte] = refus.get(ev.texte, 0) + 1
 			elif ev.t == "identite":
 				print("[robot %s] apprend le nom : %s" % [nom, ev.nom])
-			elif ev.t == "arrivee" and Skins.est_perso(str(ev.skin)):
-				Skins.texture(str(ev.skin)))
-		for a in e.autres.values():
-			if Skins.est_perso(str(a.skin)):
-				Skins.texture(str(a.skin)))
-	Skins.a_la_reception(func(id: String, t: Texture2D): print("[robot %s] skin reçue %s (%d px)" % [nom, id, t.get_width()]))
+			))
 	Reseau.tricheur = _arguments().has("tricheur")
 	var args := _arguments()
 	var jeton := ""
@@ -208,7 +194,7 @@ func _construire_interface() -> void:
 	colonnes.add_theme_constant_override("separation", 28)
 	page.add_child(colonnes)
 	var perso := VBoxContainer.new()
-	perso.custom_minimum_size = Vector2(560, 0)
+	perso.custom_minimum_size = Vector2(620, 0)
 	perso.add_theme_constant_override("separation", 8)
 	colonnes.add_child(perso)
 	var jouer := VBoxContainer.new()
@@ -219,65 +205,34 @@ func _construire_interface() -> void:
 	# ---- colonne de gauche : le personnage
 	_entete(perso, "Ton personnage")
 	_pseudo = _champ(perso, "Nom", "Jehan")
-	# apparence : composée (corps, cheveux, barbe… et les vêtements qu'on porte), ou une skin complète
-	var ligne_mode := HBoxContainer.new()
-	perso.add_child(ligne_mode)
-	for m in [[true, "Composer mon personnage"], [false, "Skin complète"]]:
-		var b := Button.new()
-		b.text = m[1]
-		b.toggle_mode = true
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.pressed.connect(func(): _mode_apparence(m[0]))
-		ligne_mode.add_child(b)
-		_boutons_mode.append(b)
-	var ligne_skin := HBoxContainer.new()
-	ligne_skin.add_theme_constant_override("separation", 10)
-	perso.add_child(ligne_skin)
-	_boite_composer = VBoxContainer.new()
-	_boite_composer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ligne_skin.add_child(_boite_composer)
+	var ligne_app := HBoxContainer.new()
+	ligne_app.add_theme_constant_override("separation", 10)
+	perso.add_child(ligne_app)
+	var reglages := VBoxContainer.new()
+	reglages.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ligne_app.add_child(reglages)
 	_editeur = EditeurApparence.new(_derniere_apparence())
 	_editeur.change.connect(_maj_apercu)
-	_boite_composer.add_child(_editeur)
+	reglages.add_child(_editeur)
 	var hasard := Button.new()
 	hasard.text = "Au hasard"
 	hasard.pressed.connect(func(): _editeur.fixer(Apparence.au_hasard()))
-	_boite_composer.add_child(hasard)
+	reglages.add_child(hasard)
 	var note_app := _etiquette("Tu commences en sous-vêtements : les vêtements portés se voient. Si ce personnage existe déjà dans la partie, il garde son apparence.")
 	note_app.add_theme_font_size_override("font_size", 11)
-	_boite_composer.add_child(note_app)
-
-	var choix_skin := VBoxContainer.new()
-	choix_skin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ligne_skin.add_child(choix_skin)
-	_boite_skin = choix_skin
-	_skin = OptionButton.new()
-	_skin.item_selected.connect(func(_i): _maj_apercu())
-	choix_skin.add_child(_skin)
-	_info_skin = _etiquette("")
-	_info_skin.add_theme_font_size_override("font_size", 11)
-	choix_skin.add_child(_info_skin)
-	var boutons_skin := HBoxContainer.new()
-	choix_skin.add_child(boutons_skin)
-	if not OS.has_feature("web"):
-		var ouvrir := Button.new()
-		ouvrir.text = "Dossier des skins"
-		ouvrir.tooltip_text = "Dépose tes PNG (64 x 64, ou HD 128/256) dans ce dossier, puis « Recharger »."
-		ouvrir.pressed.connect(func(): OS.shell_open(Skins.creer_dossier_utilisateur()))
-		boutons_skin.add_child(ouvrir)
-	var recharger := Button.new()
-	recharger.text = "Recharger"
-	recharger.pressed.connect(_remplir_skins)
-	boutons_skin.add_child(recharger)
-	var note_skin := _etiquette("Une skin complète ne change pas avec les vêtements portés, l'âge ou l'alimentation.")
-	note_skin.add_theme_font_size_override("font_size", 11)
-	choix_skin.add_child(note_skin)
-	_apercu = ApercuPerso.new(Vector2i(190, 330))
-	_apercu.de_face()          # il regarde qui le compose (glisser pour le tourner)
-	ligne_skin.add_child(_apercu)
-	_remplir_skins()
-	_mode_apparence(true)
-	get_window().files_dropped.connect(_skin_deposee)
+	reglages.add_child(note_app)
+	var vue := VBoxContainer.new()
+	ligne_app.add_child(vue)
+	_apercu = ApercuPerso.new(Vector2i(250, 372))
+	_apercu.toiser()
+	vue.add_child(_apercu)
+	var volume := CheckButton.new()
+	volume.text = "Corps en volume"
+	volume.tooltip_text = "Essai : décoche pour revoir les personnages en blocs. Change l'aspect de tout le monde, sur ton écran seulement."
+	volume.button_pressed = Personnage.modele
+	volume.toggled.connect(_changer_volume)
+	vue.add_child(volume)
+	_maj_apercu()
 
 	_age = SpinBox.new()
 	_age.min_value = 15
@@ -425,86 +380,18 @@ func _repartition() -> Dictionary:
 	return r
 
 
-# ---------------------------------------------------------------- skins
-func _remplir_skins() -> void:
-	var avant := _skin_choisie() if _skin and _skin.item_count > 0 else ""
-	_catalogue = Skins.catalogue()
-	_skin.clear()
-	for i in _catalogue.size():
-		var e: Dictionary = _catalogue[i]
-		_skin.add_item(e.nom if e.get("erreur", "") == "" else "%s — refusée" % e.nom)
-		_skin.set_item_disabled(i, e.id == "")
-	var choisi := _catalogue.map(func(e): return e.id).find(avant) if avant != "" else -1
-	if choisi < 0 or _skin.is_item_disabled(choisi):
-		choisi = 0
-	_skin.selected = choisi
-	var n_perso := _catalogue.filter(func(e): return e.source != "jeu").size()
-	_info_skin.text = "%d skin%s perso trouvée%s%s" % [n_perso, "s" if n_perso > 1 else "", "s" if n_perso > 1 else "",
-		"" if OS.has_feature("web") else " · glisse un PNG sur la fenêtre pour l'ajouter"]
-	_maj_apercu()
-
-
-func _skin_choisie() -> String:
-	if _catalogue.is_empty() or _skin.selected < 0:
-		return "voyageur"
-	return str(_catalogue[_skin.selected].id)
-
-
-func _selectionner_skin(id: String) -> void:
-	var i := _catalogue.map(func(e): return e.id).find(id)
-	if i >= 0:
-		_skin.selected = i
-		_maj_apercu()
-
-
-## Glisser-déposer un PNG sur l'accueil : il est copié dans le dossier des skins et choisi.
-func _skin_deposee(fichiers: PackedStringArray) -> void:
-	for f in fichiers:
-		if not f.to_lower().ends_with(".png"):
-			continue
-		var png := FileAccess.get_file_as_bytes(f)
-		var v := Skins.verifier(png)
-		if v[0] == "":
-			_statut.text = "Skin refusée : %s." % v[1]
-			continue
-		Skins.creer_dossier_utilisateur()
-		var dest := Skins.DOSSIER_UTILISATEUR.path_join(f.get_file())
-		var sortie := FileAccess.open(dest, FileAccess.WRITE)
-		if sortie:
-			sortie.store_buffer(png)
-			sortie.close()
-		_remplir_skins()
-		_selectionner_skin(v[0])
-		_mode_apparence(false)
-		_statut.text = "Skin ajoutée : %s." % f.get_file()
-
-
-func _mode_apparence(composer: bool) -> void:
-	_compose = composer
-	_boutons_mode[0].set_pressed_no_signal(composer)
-	_boutons_mode[1].set_pressed_no_signal(not composer)
-	_boite_composer.visible = composer
-	_boite_skin.visible = not composer
-	_maj_apercu()
-
-
-## Ce que le personnage portera : le code de l'apparence composée, ou l'identifiant de la skin complète.
-func _apparence_choisie() -> String:
-	return _editeur.code() if _compose else _skin_choisie()
-
-
+# ---------------------------------------------------------------- apparence
 ## La dernière apparence composée sur ce PC est proposée de nouveau.
 const FICHIER_APPARENCE := "user://apparence.txt"
 
 
 func _derniere_apparence() -> Dictionary:
-	var a := Apparence.decoder(FileAccess.get_file_as_string(FICHIER_APPARENCE).strip_edges()) if FileAccess.file_exists(FICHIER_APPARENCE) else {}
+	var code := FileAccess.get_file_as_string(FICHIER_APPARENCE).strip_edges() if FileAccess.file_exists(FICHIER_APPARENCE) else ""
+	var a := Apparence.decoder(code.rpad(Apparence.LONGUEUR, "0"))        # les codes d'avant les teintures sont plus courts
 	return Apparence.genes(a) if not a.is_empty() else Apparence.defaut()
 
 
 func _retenir_apparence() -> void:
-	if not _compose:
-		return
 	var f := FileAccess.open(FICHIER_APPARENCE, FileAccess.WRITE)
 	if f:
 		f.store_string(_editeur.code())
@@ -513,15 +400,30 @@ func _retenir_apparence() -> void:
 func _maj_apercu() -> void:
 	if _apercu == null:
 		return
-	if _compose and _apercu.perso and _apercu.perso.skin.begins_with(Apparence.PREFIXE):
+	if _apercu.perso:
 		_apercu.perso.changer_skin(_editeur.code())
-		return
-	_apercu.montrer(Personnage.creer(_apparence_choisie(), ""))
-	if _compose:
-		return
-	var e: Dictionary = _catalogue[_skin.selected] if _skin.selected >= 0 and _skin.selected < _catalogue.size() else {}
-	if e.get("erreur", "") != "":
-		_info_skin.text = "%s : %s" % [e.nom, e.erreur]
+	else:
+		_apercu.montrer(Personnage.creer(_editeur.code(), ""))
+
+
+## Corps en volume ou en blocs : le choix est gardé sur ce PC.
+const REGLAGES := "user://reglages.cfg"
+
+
+func _lire_reglages() -> void:
+	var c := ConfigFile.new()
+	if c.load(REGLAGES) == OK:
+		Personnage.modele = bool(c.get_value("affichage", "volume", true))
+
+
+func _changer_volume(oui: bool) -> void:
+	Personnage.modele = oui
+	var c := ConfigFile.new()
+	c.load(REGLAGES)
+	c.set_value("affichage", "volume", oui)
+	c.save(REGLAGES)
+	_apercu.toiser()
+	_apercu.montrer(Personnage.creer(_editeur.code(), ""))
 
 
 func _champ(parent: Control, titre: String, valeur: String) -> LineEdit:
@@ -547,14 +449,11 @@ func _options() -> Dictionary:
 		age = int(_arguments().age)
 	var o := {"age": age, "attributs": _repartition()}
 	_retenir_apparence()
-	var skin := _apparence_choisie()
-	if Skins.est_perso(skin) and Skins.octets.has(skin):
-		o["skin_png"] = Skins.octets[skin]       # le serveur la vérifie et la transmet aux autres joueurs
 	return o
 
 
 func _jouer_local() -> void:
-	Reseau.demarrer_local(_pseudo.text, _apparence_choisie(), int(_robots.value), "user://monde_local.json", _options())
+	Reseau.demarrer_local(_pseudo.text, _editeur.code(), int(_robots.value), "user://monde_local.json", _options())
 	if Reseau.etat and Reseau.etat.id != 0:
 		_aller_au_jeu()
 	else:
@@ -568,9 +467,9 @@ func _heberger() -> void:
 		_statut.text = "Impossible d'ouvrir le port %d." % Reseau.PORT
 		return
 	# l'hôte joue aussi : il est à la fois serveur (id 1) et joueur
-	Reseau._preparer_client(_pseudo.text, _apparence_choisie(), false)
+	Reseau._preparer_client(_pseudo.text, _editeur.code(), false)
 	Reseau.simulation.admin.roles[_pseudo.text.strip_edges().to_lower()] = "test"   # celui qui héberge est MJ de test
-	Reseau.simulation.ajouter_joueur(1, _pseudo.text, _apparence_choisie(), false, "", _options())
+	Reseau.simulation.ajouter_joueur(1, _pseudo.text, _editeur.code(), false, "", _options())
 	for i in int(_robots.value):
 		Reseau.simulation.ajouter_robot()
 	_aller_au_jeu()
@@ -606,7 +505,7 @@ func _rejoindre() -> void:
 	_statut.text = "Connexion…"
 	Reseau.echec.connect(func(r): _statut.text = r, CONNECT_ONE_SHOT)
 	Reseau.pret.connect(func(_e): _aller_au_jeu(), CONNECT_ONE_SHOT)
-	Reseau.rejoindre(adresse, _pseudo.text, _apparence_choisie(), false, jeton, _options())
+	Reseau.rejoindre(adresse, _pseudo.text, _editeur.code(), false, jeton, _options())
 
 
 func _aller_au_jeu() -> void:

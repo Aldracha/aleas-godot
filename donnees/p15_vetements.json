@@ -1,0 +1,160 @@
+{
+ "_note": "Vêtements ajoutés le 28/12 (personnages HD). Tabard de la garde et capuche du Veilleur : portés par les PNJ, ils ne se fabriquent pas.",
+ "objets": {
+  "Item_Vet_Robe": {
+   "nom": "Robe longue",
+   "type": "Vêtement",
+   "stack": 1,
+   "poids": 1.1,
+   "emplacement": "torse",
+   "chaleur": 5,
+   "durabilite": 300
+  },
+  "Item_Vet_Pourpoint": {
+   "nom": "Pourpoint",
+   "type": "Vêtement",
+   "stack": 1,
+   "poids": 0.9,
+   "emplacement": "torse",
+   "chaleur": 5,
+   "durabilite": 350
+  },
+  "Item_Vet_Tablier": {
+   "nom": "Tunique et tablier de cuir",
+   "type": "Vêtement",
+   "stack": 1,
+   "poids": 1.4,
+   "emplacement": "torse",
+   "chaleur": 3,
+   "durabilite": 450
+  },
+  "Item_Vet_Bottes": {
+   "nom": "Bottes de cuir",
+   "type": "Vêtement",
+   "stack": 1,
+   "poids": 1.2,
+   "emplacement": "pieds",
+   "chaleur": 3,
+   "durabilite": 450
+  },
+  "Item_Vet_Coiffe": {
+   "nom": "Coiffe de lin",
+   "type": "Vêtement",
+   "stack": 1,
+   "poids": 0.1,
+   "emplacement": "tete",
+   "chaleur": 1,
+   "durabilite": 250
+  },
+  "Item_Vet_Capuche": {
+   "nom": "Capuche",
+   "type": "Vêtement",
+   "stack": 1,
+   "poids": 0.4,
+   "emplacement": "tete",
+   "chaleur": 3,
+   "durabilite": 300
+  },
+  "Item_Arm_Tabard": {
+   "nom": "Tabard de la garde",
+   "type": "Armure",
+   "stack": 1,
+   "poids": 8.0,
+   "emplacement": "torse",
+   "chaleur": 4,
+   "protection": 5,
+   "durabilite": 600
+  },
+  "Item_Vet_CapucheVeilleur": {
+   "nom": "Capuche de Veilleur",
+   "type": "Vêtement",
+   "stack": 1,
+   "poids": 0.4,
+   "emplacement": "tete",
+   "chaleur": 3,
+   "durabilite": 600
+  }
+ },
+ "recettes": {
+  "robe_longue": {
+   "nom": "Robe longue",
+   "poste": "metier_tisser",
+   "ingredients": {
+    "Item_Res_Toile": 5,
+    "Item_Res_Corde": 1
+   },
+   "produit": {
+    "Item_Vet_Robe": 1
+   },
+   "qualite": true,
+   "xp": "ouvrage_textile"
+  },
+  "pourpoint": {
+   "nom": "Pourpoint",
+   "poste": "metier_tisser",
+   "ingredients": {
+    "Item_Res_Toile": 3,
+    "Item_Res_Laine": 4,
+    "Item_Res_Corde": 1
+   },
+   "produit": {
+    "Item_Vet_Pourpoint": 1
+   },
+   "qualite": true,
+   "talent": "ouvrage_textile",
+   "xp": "ouvrage_textile"
+  },
+  "tablier_cuir": {
+   "nom": "Tunique et tablier de cuir",
+   "poste": "metier_tisser",
+   "ingredients": {
+    "Item_Res_Toile": 2,
+    "Item_Res_Cuir": 2,
+    "Item_Res_Corde": 1
+   },
+   "produit": {
+    "Item_Vet_Tablier": 1
+   },
+   "qualite": true,
+   "xp": "ouvrage_textile"
+  },
+  "bottes_cuir": {
+   "nom": "Bottes de cuir",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Res_Cuir": 3,
+    "Item_Res_Corde": 1
+   },
+   "produit": {
+    "Item_Vet_Bottes": 1
+   },
+   "qualite": true,
+   "xp": "ouvrage_textile"
+  },
+  "coiffe_lin": {
+   "nom": "Coiffe de lin",
+   "poste": "metier_tisser",
+   "ingredients": {
+    "Item_Res_Toile": 1
+   },
+   "produit": {
+    "Item_Vet_Coiffe": 1
+   },
+   "qualite": true,
+   "xp": "ouvrage_textile"
+  },
+  "capuche": {
+   "nom": "Capuche",
+   "poste": "metier_tisser",
+   "ingredients": {
+    "Item_Res_Toile": 2,
+    "Item_Res_Fibre": 4
+   },
+   "produit": {
+    "Item_Vet_Capuche": 1
+   },
+   "qualite": true,
+   "xp": "ouvrage_textile"
+  }
+ }
+}

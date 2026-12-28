@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://lrej4fj7ntx6"
-path="res://.godot/imported/veilleur.png-de6c8b81bc5ae30cc5070c2af4cca57c.ctex"
+uid="uid://cnqugda0uxtjx"
+path="res://.godot/imported/vet_item_arm_tabard.png-8eeaede5376430d5d6392502855bfd44.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://personnages/skins/veilleur.png"
-dest_files=["res://.godot/imported/veilleur.png-de6c8b81bc5ae30cc5070c2af4cca57c.ctex"]
+source_file="res://personnages/calques/vet_item_arm_tabard.png"
+dest_files=["res://.godot/imported/vet_item_arm_tabard.png-8eeaede5376430d5d6392502855bfd44.ctex"]
 
 [params]
 

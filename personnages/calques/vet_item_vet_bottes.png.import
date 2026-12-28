@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b60w41an6aawj"
-path="res://.godot/imported/garde_f.png-b1bf8f517180b55120aef82df9303282.ctex"
+uid="uid://crmdctc0sv68"
+path="res://.godot/imported/vet_item_vet_bottes.png-3b9071594d482e83f6c94eebfcf0043a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://personnages/skins/garde_f.png"
-dest_files=["res://.godot/imported/garde_f.png-b1bf8f517180b55120aef82df9303282.ctex"]
+source_file="res://personnages/calques/vet_item_vet_bottes.png"
+dest_files=["res://.godot/imported/vet_item_vet_bottes.png-3b9071594d482e83f6c94eebfcf0043a.ctex"]
 
 [params]
 

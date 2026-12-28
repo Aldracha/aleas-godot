@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://drue3brvvy25w"
-path="res://.godot/imported/voyageur.png-7dee97d74d30fd850e5ed12fb6ffb085.ctex"
+uid="uid://b4n7m4ag5675g"
+path="res://.godot/imported/vet_item_vet_coiffe.png-8b00cc8dc4139fd7d168b37e32088f18.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://personnages/skins/voyageur.png"
-dest_files=["res://.godot/imported/voyageur.png-7dee97d74d30fd850e5ed12fb6ffb085.ctex"]
+source_file="res://personnages/calques/vet_item_vet_coiffe.png"
+dest_files=["res://.godot/imported/vet_item_vet_coiffe.png-8b00cc8dc4139fd7d168b37e32088f18.ctex"]
 
 [params]
 

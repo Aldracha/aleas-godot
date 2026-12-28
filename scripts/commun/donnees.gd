@@ -29,6 +29,7 @@ var parcelles: Dictionary        # cadastre : zones, prix, usages, lots prédéc
 var charges: Dictionary          # poids, sacs, brouettes et charrettes (lot 5)
 var chasse: Dictionary           # arc, pièges, pêche, nage, barque, saut (lot 6)
 var elevage: Dictionary          # bêtes de ferme, enclos, montures (lot 7)
+var vetements: Dictionary        # vêtements ajoutés avec les personnages HD
 var apparence: Dictionary        # corps, coiffures, barbes, vêtements portés, âge et corpulence (lot 4)
 var monde: Monde
 
@@ -64,7 +65,8 @@ func _init() -> void:
 	capitale = lire("res://donnees/capitale.json")
 	for opt in [["faune", "res://donnees/p8_faune.json"], ["courrier", "res://donnees/p9_courrier.json"], ["cartes", "res://donnees/p9_cartes.json"],
 			["parcelles", "res://donnees/p10_parcelles.json"], ["charges", "res://donnees/p11_charges.json"], ["chasse", "res://donnees/p12_chasse.json"],
-			["elevage", "res://donnees/p13_elevage.json"], ["apparence", "res://donnees/p14_apparence.json"]]:
+			["elevage", "res://donnees/p13_elevage.json"], ["apparence", "res://donnees/p14_apparence.json"],
+			["vetements", "res://donnees/p15_vetements.json"]]:
 		if FileAccess.file_exists(opt[1]):
 			set(opt[0], lire(opt[1]))
 			objets.merge(get(opt[0]).get("objets", {}))

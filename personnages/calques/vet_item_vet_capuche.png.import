@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://boo6ypttiswiu"
-path="res://.godot/imported/voyageuse.png-7eb816f0824547ba7f6d199a9084f73c.ctex"
+uid="uid://f7kmjppm8fit"
+path="res://.godot/imported/vet_item_vet_capuche.png-8f48c7202adcb5787484fd9bfe41dc4a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://personnages/skins/voyageuse.png"
-dest_files=["res://.godot/imported/voyageuse.png-7eb816f0824547ba7f6d199a9084f73c.ctex"]
+source_file="res://personnages/calques/vet_item_vet_capuche.png"
+dest_files=["res://.godot/imported/vet_item_vet_capuche.png-8f48c7202adcb5787484fd9bfe41dc4a.ctex"]
 
 [params]
 

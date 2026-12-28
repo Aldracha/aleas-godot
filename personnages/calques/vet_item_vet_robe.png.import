@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cdh80r2rose0h"
-path="res://.godot/imported/robot_0.png-4b398051b5c82c03ad61df78d833965b.ctex"
+uid="uid://ow7m85t3sqc0"
+path="res://.godot/imported/vet_item_vet_robe.png-3557a9334d11194110fa05f9091927e0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://personnages/skins/robot_0.png"
-dest_files=["res://.godot/imported/robot_0.png-4b398051b5c82c03ad61df78d833965b.ctex"]
+source_file="res://personnages/calques/vet_item_vet_robe.png"
+dest_files=["res://.godot/imported/vet_item_vet_robe.png-3557a9334d11194110fa05f9091927e0.ctex"]
 
 [params]
 

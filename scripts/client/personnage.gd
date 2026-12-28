@@ -1,8 +1,8 @@
 class_name Personnage
 extends Node3D
-## Personnage « en blocs » habillé par une skin 64 x 64 au format Minecraft (dessinée par Arthy).
-## Tête, corps, bras et jambes sont des pavés dont les faces piochent dans la skin ;
-## les calques (capuche, veste) sont des pavés un peu plus grands, transparents là où la skin l'est.
+## Personnage composé (scripts/commun/apparence.gd) : une image de 256 x 256, au dépliage des skins Minecraft, peinte sur
+## un corps modelé (scripts/client/modele_corps.gd) ou, pour comparer, sur des pavés.
+## Les calques externes (capuche, veste) sont un peu plus grands, transparents là où l'image l'est.
 
 const PX := 0.0575            # 1 pixel de skin = 5,75 cm (32 px de haut ≈ 1,84 m)
 const ETAT_REPOS := 0
@@ -24,6 +24,9 @@ const ETAT_SAUT := 15
 const ETAT_MONTE := 16
 const ETAT_PECHE := 17
 const ETAT_RAME := 18
+
+## Corps modelé (scripts/client/modele_corps.gd) ou pavés. Se choisit à l'accueil, le temps de se décider.
+static var modele := true
 
 static var _cache_mesh := {}
 static var _cache_mat := {}
@@ -59,6 +62,12 @@ var _haut_bete := 1.0
 var _bete: Bete
 var skin := ""
 var _mat: Material
+var _pieces := []             # [MeshInstance3D, boîte, partie, gonfle] : refaites quand le corps change (homme, femme)
+var _cou: MeshInstance3D
+var _jupe: MeshInstance3D       # robe, bas de tunique (corps modelé)
+var _loin := false
+var _t_loin := randf()
+var _corps_modele := ""       # « m », « f », ou "" pour les pavés
 var _ecart_jambes := 2.0
 var _capuche: MeshInstance3D
 var _veste: MeshInstance3D
@@ -83,6 +92,7 @@ func _construire(p_skin: String, nom: String) -> void:
 				_bete.scale = Vector3.ONE * float(m[1]) / 100.0
 				_haut_bete *= float(m[1]) / 100.0
 			return
+	skin = Apparence.habiller(skin, nom)
 	var mat := _materiau(skin)
 	_mat = mat
 	# pivots : hanches à 12 px, épaules à 22 px, cou à 24 px ; le personnage regarde vers +Z
@@ -159,21 +169,81 @@ func _proportions() -> void:
 		for c in (m as Node3D).get_children():
 			if c is MeshInstance3D and (c as MeshInstance3D).material_override == _mat:
 				(c as Node3D).scale = Vector3(e, 1, e)
-	bras_d.position.x = -(4.0 * lx + 2.0 * e) * PX
+	_modeler(a.get("sexe", "m"))
+	bras_d.position.x = -(4.0 * lx + (1.22 if modele else 2.0) * e) * PX
 	bras_g.position.x = -bras_d.position.x
 	_ecart_jambes = 2.0 * maxf(e, lx)
-	var s := float(a.get("taille", 184)) / 184.0
+	var s := float(a.get("taille", 184)) / 184.0 * 32.0 / haut_px()
 	scale = Vector3.ONE * s
 	etiquette.scale = Vector3.ONE / s
 	bulle.scale = Vector3.ONE / s
 	if _sac:
 		_sac.queue_free()
 		_sac = null
+	_habiller_bas(a, lx, lz)
 	var dos := str(a.get("tenue", {}).get("dos", ""))
 	if dos != "":
 		_sac = Accessoires.instance(dos)
 		_sac.position = Vector3(0, 0, -2.0 * lz) * PX
 		corps.add_child(_sac)
+
+
+## Corps modelé : mêmes nœuds, mêmes textures, d'autres volumes.
+func _modeler(sexe: String) -> void:
+	var voulu := (sexe + ("~" if _loin else "")) if modele else ""
+	if voulu == _corps_modele:
+		return
+	_corps_modele = voulu
+	for p in _pieces:
+		if voulu == "":
+			p[0].mesh = _mesh_partie(p[1], p[2]) if p[2] >= 0 else _mesh(p[1], p[3])
+		else:
+			p[0].mesh = ModeleCorps.piece(p[1], p[2], sexe, p[3] * (0.75 if p[1] == "capuche" else 1.0), _loin)
+	var r := ModeleCorps.TETE if modele else 1.0
+	for m in tete.get_children():
+		if m is MeshInstance3D and (m as MeshInstance3D).material_override == _mat:
+			(m as Node3D).scale = Vector3.ONE * r
+			(m as Node3D).position = Vector3(0, 4.0 * r + (0.7 if modele else 0.0), 0) * PX
+	if _cou == null:
+		_cou = MeshInstance3D.new()
+		_cou.material_override = _mat
+		corps.add_child(_cou)
+		_cou.position = Vector3(0, 12, 0) * PX
+	_cou.visible = modele
+	if modele:
+		_cou.mesh = ModeleCorps.cou(sexe)
+
+
+func _habiller_bas(a: Dictionary, lx: float, lz: float) -> void:
+	var l := float(Donnees.apparence.jupes.get(str(a.get("tenue", {}).get("torse", "")), 0.0)) if modele else 0.0
+	if _jupe == null:
+		_jupe = MeshInstance3D.new()
+		_jupe.material_override = _mat
+		add_child(_jupe)
+	_jupe.visible = l > 0.0
+	_jupe.set_meta("longue", l)
+	if l > 0.0:
+		_jupe.mesh = ModeleCorps.jupe(l, a.get("sexe", "m"))
+		_jupe.scale = Vector3(lx / (0.93 if a.get("sexe", "m") == "f" else 1.0), 1, lz)
+		_jupe.set_meta("lz", lz)
+
+
+## La jupe suit les hanches et s'ouvre avec le pas ; assis ou à genoux, on ne garde que l'étoffe peinte sur les jambes.
+func _animer_jupe(h: Vector3) -> void:
+	var l: float = _jupe.get_meta("longue", 0.0)
+	var a: float = _pose[Poses.JD].x
+	var b: float = _pose[Poses.JG].x
+	var plie := maxf(absf(a), absf(b))
+	_jupe.visible = l > 0.0 and plie < 0.95 and h.y > 9.0
+	if not _jupe.visible:
+		return
+	_jupe.position = h * PX
+	_jupe.rotation = Vector3((a + b) * 0.5, _pose[Poses.CORPS].y, _pose[Poses.CORPS].z * 0.5)
+	_jupe.scale.z = float(_jupe.get_meta("lz", 1.0)) * (1.0 + absf(a - b) * 0.09 * l)
+
+
+static func haut_px() -> float:
+	return ModeleCorps.HAUTEUR if modele else 32.0
 
 
 func _membre(nom: String, mat: Material, pivot: Vector3, centre: Vector3) -> Node3D:
@@ -204,6 +274,7 @@ func _articule(parent: Node3D, nom: String, mat: Material, pivot: Vector3, depas
 func _segment(parent: Node3D, nom: String, mat: Material, partie: int, centre: Vector3) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = _mesh_partie(nom, partie)
+	_pieces.append([mi, nom, partie, 0.0])
 	mi.material_override = mat
 	mi.position = centre * PX
 	parent.add_child(mi)
@@ -212,6 +283,7 @@ func _segment(parent: Node3D, nom: String, mat: Material, partie: int, centre: V
 func _boite_dans(parent: Node3D, nom: String, mat: Material, centre: Vector3, gonfle := 0.0, enfant_direct := false) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = _mesh(nom, gonfle)
+	_pieces.append([mi, nom, -1, gonfle])
 	mi.material_override = mat
 	mi.position = centre * PX
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if gonfle == 0.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -282,37 +354,17 @@ static func _pave(u: float, v: float, w: float, d: float, v0: float, h: float, g
 	return st.commit()
 
 
-static var _ecoute_skins := false
-
-
 static func _materiau(skin: String) -> Material:
 	if _cache_mat.has(skin):
 		return _cache_mat[skin]
 	var m := StandardMaterial3D.new()
-	if skin.begins_with(Apparence.PREFIXE):
-		var t := Apparence.texture(skin)
-		m.albedo_texture = t if t else load("res://personnages/skins/voyageur.png")
-	elif Skins.est_perso(skin):
-		# skin personnelle : celle du fichier si on l'a, sinon la voyageuse/le voyageur en attendant le serveur ;
-		# le matériau est partagé, donc tous les personnages qui la portent changent d'un coup à la réception.
-		var t := Skins.texture(skin)
-		m.albedo_texture = t if t else load("res://personnages/skins/voyageur.png")
-	else:
-		var chemin := "res://personnages/skins/%s.png" % skin
-		if not Skins.nom_valide(skin) or not ResourceLoader.exists(chemin):
-			chemin = "res://personnages/skins/voyageur.png"
-		m.albedo_texture = load(chemin)
+	m.albedo_texture = Apparence.texture(skin)
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	m.alpha_scissor_threshold = 0.5
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.roughness = 0.9
 	_cache_mat[skin] = m
-	if not _ecoute_skins:
-		_ecoute_skins = true
-		Skins.a_la_reception(func(id: String, t: Texture2D):
-			if _cache_mat.has(id):
-				_cache_mat[id].albedo_texture = t)
 	return m
 
 
@@ -411,6 +463,14 @@ func _process(delta: float) -> void:
 		_animer_bete(delta)
 		return
 	_animer(delta)
+	_t_loin -= delta
+	if _t_loin <= 0.0 and modele:
+		_t_loin = 0.5
+		var cam := get_viewport().get_camera_3d()
+		var d := cam.global_position.distance_to(global_position) if cam else 0.0
+		if d > (24.0 if _loin else 28.0) != _loin:
+			_loin = not _loin
+			_modeler(Apparence.decoder(skin).get("sexe", "m"))
 	if _bulle_t > 0.0:
 		_bulle_t -= delta
 		if _bulle_t <= 0.0:
@@ -470,6 +530,8 @@ func _appliquer_pose() -> void:
 	jambe_d.position = (h + Vector3(-_ecart_jambes, 0, 0)) * PX
 	jambe_g.position = (h + Vector3(_ecart_jambes, 0, 0)) * PX
 	corps.rotation = _pose[Poses.CORPS]
+	if _jupe:
+		_animer_jupe(h)
 	tete.rotation = _pose[Poses.TETE]
 	bras_d.rotation = _pose[Poses.BD]
 	avant_bras_d.rotation = _pose[Poses.CD]
@@ -486,7 +548,7 @@ func yeux() -> Vector3:
 	if bete:
 		return Vector3(0, _haut_bete, 0)
 	var couche := clampf(-corps.rotation.x / (PI / 2.0), 0.0, 1.0)      # allongé : au-dessus du visage, pas dans le buste
-	return corps.transform * (tete.position + Vector3(0, 4.2, 1.6 + 4.0 * couche) * PX) * scale.y
+	return corps.transform * (tete.position + Vector3(0, 4.2 if not modele else 3.9, 1.6 + 4.0 * couche) * PX) * scale.y
 
 
 ## Les accessoires d'un geste de travail (bloc de pierre et burin, bûche et scie…), posés devant lui ou en main.
@@ -529,4 +591,4 @@ func _animer_accessoires() -> void:
 
 ## Taille du personnage en mètres (du sol au sommet du crâne).
 func hauteur() -> float:
-	return 32.0 * PX * scale.y
+	return haut_px() * PX * scale.y

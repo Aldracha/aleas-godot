@@ -1,8 +1,8 @@
 {
  "_note": "Lot 4 : apparence modulaire. Chaque liste est dans l'ordre des calques de personnages/calques/ (l'entrée 0 = rien ou ordinaire ; coiffure 1 = cheveux_1.png, etc.). Pour ajouter une coiffure : déposer cheveux_13.png et ajouter son nom à la fin de « coiffures ». Toujours ajouter À LA FIN : les personnages sauvegardés retiennent un numéro.",
  "peaux": [
-  {"nom": "Très claire", "c": "f2cdb4"}, {"nom": "Claire", "c": "e6bb98"}, {"nom": "Rosée", "c": "e0a88a"}, {"nom": "Dorée", "c": "cd9c70"},
-  {"nom": "Hâlée", "c": "b88256"}, {"nom": "Mate", "c": "986843"}, {"nom": "Brune", "c": "785033"}, {"nom": "Foncée", "c": "583824"}, {"nom": "Très foncée", "c": "3e271a"}
+  {"nom": "Très claire", "c": "ffe2cb"}, {"nom": "Claire", "c": "fed0b0"}, {"nom": "Rosée", "c": "f6bd9f"}, {"nom": "Dorée", "c": "e2b083"},
+  {"nom": "Hâlée", "c": "cb9465"}, {"nom": "Mate", "c": "a8754d"}, {"nom": "Brune", "c": "855a3a"}, {"nom": "Foncée", "c": "613f29"}, {"nom": "Très foncée", "c": "442c1e"}
  ],
  "yeux": [
   {"nom": "Marron", "c": "5e3a1e"}, {"nom": "Noisette", "c": "8a6430"}, {"nom": "Verts", "c": "4c7a3e"}, {"nom": "Bleus", "c": "4278b0"},
@@ -31,13 +31,41 @@
   "_note": "Cheveux gris : [âge, part de gris]. Calvitie : âges des trois stades, seulement chez une partie des hommes (tirage fixe par personnage). ecart_ans : chacun blanchit plus ou moins tôt.",
   "gris": [[42, 0.3], [52, 0.62], [62, 0.92]], "gris_couleur": "dcdad4", "calvitie": [36, 47, 58], "part_chauves": 0.45, "ecart_ans": 5
  },
+ "jupes": {"_note": "Longueur, en pixels de skin sous la taille, du bas des vêtements de torse (corps modelé seulement).",
+  "Item_Vet_TuniqueToile": 4.2, "Item_Vet_TuniqueVeilleur": 5.4, "Item_Arm_Gambison": 4.9, "Item_Vet_Robe": 10.9, "Item_Vet_Tablier": 4.2, "Item_Vet_Pourpoint": 2.2, "Item_Arm_Tabard": 4.9},
  "vetements": {
-  "tete": ["", "Item_Vet_Chaperon"],
-  "torse": ["", "Item_Vet_TuniqueToile", "Item_Vet_TuniqueVeilleur", "Item_Arm_Gambison"],
+  "tete": ["", "Item_Vet_Chaperon", "Item_Vet_Coiffe", "Item_Vet_Capuche", "Item_Vet_CapucheVeilleur"],
+  "torse": ["", "Item_Vet_TuniqueToile", "Item_Vet_TuniqueVeilleur", "Item_Arm_Gambison", "Item_Vet_Robe", "Item_Vet_Pourpoint", "Item_Vet_Tablier", "Item_Arm_Tabard"],
   "jambes": ["", "Item_Vet_Braies"],
-  "pieds": ["", "Item_Vet_Sabots"],
+  "pieds": ["", "Item_Vet_Sabots", "Item_Vet_Bottes"],
   "ceinture": ["", "Item_Out_Ceinture"],
   "dos": ["", "Item_Out_Besace", "Item_Out_SacCuir", "Item_Out_Hotte", "Item_Out_SacToile"]
+ },
+ "teintures": [
+  {"nom": "Naturel", "c": "ffffff"}, {"nom": "Garance", "c": "9c4038"}, {"nom": "Guède", "c": "476a94"}, {"nom": "Gaude", "c": "c49a3c"}, {"nom": "Vert de gris", "c": "5f7d58"},
+  {"nom": "Brou de noix", "c": "6a4a32"}, {"nom": "Gris cendre", "c": "7c7a76"}, {"nom": "Prune", "c": "6c4460"}, {"nom": "Rouille", "c": "a8623a"}, {"nom": "Noir de galle", "c": "3a3838"}
+ ],
+ "pnj": {
+  "_note": "Tête et tenue des PNJ et des robots, d'après leur rôle ; le reste est tiré au sort, toujours pareil pour un même nom. « noms » : retouches pour un PNJ précis. teintes : [torse], [jambes].",
+  "roles": {
+   "voyageur": {"sexe": "m", "tenue": {"torse": ["Item_Vet_TuniqueToile", "Item_Vet_TuniqueToile", "Item_Vet_Pourpoint"], "jambes": "Item_Vet_Braies", "pieds": ["Item_Vet_Sabots", "Item_Vet_Bottes"], "ceinture": ["", "Item_Out_Ceinture"]}, "teintes": [[0, 1, 2, 3, 4, 5, 6, 8], [0, 0, 5, 6, 9]]},
+   "voyageuse": {"sexe": "f", "tenue": {"torse": ["Item_Vet_Robe", "Item_Vet_Robe", "Item_Vet_TuniqueToile"], "jambes": "Item_Vet_Braies", "pieds": ["Item_Vet_Sabots", "Item_Vet_Bottes"], "tete": ["", "", "Item_Vet_Coiffe"]}, "teintes": [[0, 1, 2, 3, 4, 7, 8], [0, 5, 6]]},
+   "robot_0": {"sexe": "m", "tenue": {"torse": "Item_Vet_TuniqueToile", "jambes": "Item_Vet_Braies", "pieds": "Item_Vet_Bottes", "ceinture": ["", "Item_Out_Ceinture"]}, "teintes": [[0, 1, 5, 8, 6], [0, 5, 9]]},
+   "robot_1": {"sexe": "f", "tenue": {"torse": ["Item_Vet_Robe", "Item_Vet_TuniqueToile"], "jambes": "Item_Vet_Braies", "pieds": ["Item_Vet_Sabots", "Item_Vet_Bottes"], "tete": ["", "", "Item_Vet_Coiffe"]}, "teintes": [[0, 1, 2, 3, 4, 7, 8], [0, 5, 6]]},
+   "robot_2": {"sexe": "m", "tenue": {"torse": ["Item_Vet_TuniqueToile", "Item_Vet_Tablier"], "jambes": "Item_Vet_Braies", "pieds": ["Item_Vet_Sabots", "Item_Vet_Bottes"], "tete": ["", "", "Item_Vet_Chaperon"]}, "teintes": [[0, 2, 4, 6, 3], [0, 5, 6, 9]]},
+   "robot_3": {"sexe": "f", "tenue": {"torse": ["Item_Vet_Robe", "Item_Vet_Tablier"], "jambes": "Item_Vet_Braies", "pieds": "Item_Vet_Sabots", "tete": ["", "Item_Vet_Coiffe"]}, "teintes": [[0, 1, 2, 4, 7, 8], [0, 5]]},
+   "garde": {"sexe": "m", "traits": {"morpho": 1}, "tenue": {"torse": "Item_Arm_Tabard", "jambes": "Item_Vet_Braies", "pieds": "Item_Vet_Bottes"}, "teintes": [[0], [9]]},
+   "garde_f": {"sexe": "f", "traits": {"morpho": 1}, "tenue": {"torse": "Item_Arm_Tabard", "jambes": "Item_Vet_Braies", "pieds": "Item_Vet_Bottes"}, "teintes": [[0], [9]]},
+   "bandit": {"sexe": "m", "tenue": {"torse": ["Item_Vet_TuniqueToile", "Item_Arm_Gambison"], "jambes": "Item_Vet_Braies", "pieds": "Item_Vet_Bottes", "tete": ["Item_Vet_Capuche", "Item_Vet_Capuche", ""], "ceinture": "Item_Out_Ceinture"}, "teintes": [[5, 6, 9], [5, 9]]},
+   "bandit_2": {"sexe": "m", "tenue": {"torse": "Item_Vet_TuniqueToile", "jambes": "Item_Vet_Braies", "pieds": "Item_Vet_Bottes", "tete": ["Item_Vet_Capuche", ""], "ceinture": "Item_Out_Ceinture"}, "teintes": [[5, 6, 9, 8], [5, 9]]},
+   "veilleur": {"sexe": "m", "traits": {"taille": 192, "peau": 0, "yeux": 4, "barbe": 5, "cheveux": 3, "couleur": 5, "marque": 0, "morpho": 0, "visage": 3}, "gris": 3, "tenue": {"torse": "Item_Vet_TuniqueVeilleur", "jambes": "Item_Vet_Braies", "pieds": "Item_Vet_Bottes", "tete": "Item_Vet_CapucheVeilleur"}, "teintes": [[0], [9]]}
+  },
+  "noms": {
+   "Maître Anselme, le prévôt": {"traits": {"barbe": 4, "morpho": 2, "taille": 174, "cheveux": 10}, "gris": 2, "tenue": {"torse": "Item_Vet_Pourpoint", "jambes": "Item_Vet_Braies", "pieds": "Item_Vet_Bottes", "ceinture": "Item_Out_Ceinture"}, "teintes": [[0], [9]]},
+   "Aldebert l'intendant": {"traits": {"barbe": 2, "cheveux": 1}, "gris": 1, "tenue": {"torse": "Item_Vet_Pourpoint", "jambes": "Item_Vet_Braies", "pieds": "Item_Vet_Bottes"}, "teintes": [[2], [6]]},
+   "Berthe la marchande": {"traits": {"cheveux": 11, "morpho": 2, "visage": 4}, "tenue": {"torse": "Item_Vet_Tablier", "jambes": "Item_Vet_Braies", "pieds": "Item_Vet_Sabots", "tete": "Item_Vet_Coiffe"}, "teintes": [[0], [0]]},
+   "Odile l'éleveuse": {"traits": {"cheveux": 6, "couleur": 4}, "tenue": {"torse": "Item_Vet_Tablier", "jambes": "Item_Vet_Braies", "pieds": "Item_Vet_Bottes"}, "teintes": [[0], [5]]}
+  }
  },
  "barbier": {
   "nom": "Perrine la barbière", "x": 212.0, "z": 234.5,

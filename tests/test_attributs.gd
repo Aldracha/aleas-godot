@@ -9,7 +9,7 @@ func _ready() -> void:
 	preparer()
 	nom_test = "ATTRIBUTS"
 	var t0 := Time.get_ticks_msec()
-	for f in [_creation, _temps_actif, _progression, _plafonds, _regression, _effets, _effectif_et_pantheon, _prerequis, _mj, _skins, _sauvegarde]:
+	for f in [_creation, _temps_actif, _progression, _plafonds, _regression, _effets, _effectif_et_pantheon, _prerequis, _mj, _sauvegarde]:
 		nouvelle_sim()
 		await f.call()
 	bilan(t0)
@@ -307,84 +307,18 @@ func _mj() -> void:
 	ok("Un simple joueur ne peut pas", Attributs.niveau(b, "force") != 9)
 
 
-# ================================================================ skins
-func _png(taille: int, h: int = -1, bruit := false) -> PackedByteArray:
-	var img := Image.create(taille, h if h > 0 else taille, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0.6, 0.3, 0.2))
-	if bruit:
-		for y in img.get_height():
-			for x in img.get_width():
-				img.set_pixel(x, y, Color(randf(), randf(), randf(), 1.0))
-	else:
-		img.set_pixel(1, 1, Color.WHITE)
-	return img.save_png_to_buffer()
-
-
-func _skins() -> void:
-	titre("Skins personnelles : vérifiées, gardées, transmises")
-	var bon := _png(64)
-	var hd := _png(128)
-	ok("PNG 64 x 64 accepté", Skins.verifier(bon)[0].begins_with("perso_"))
-	ok("HD 128 accepté", Skins.verifier(hd)[0] != "")
-	ok("Non carré refusé", Skins.verifier(_png(64, 32))[0] == "")
-	ok("Taille hors format (100 px) refusée", Skins.verifier(_png(100))[0] == "")
-	ok("Trop lourd refusé", Skins.verifier(_png(512, -1, true))[0] == "")
-	ok("Pas une image : refusé", Skins.verifier("bonjour".to_utf8_buffer())[0] == "")
-	ok("Même image = même identifiant", Skins.id_de(bon) == Skins.id_de(bon.duplicate()))
-	ok("Noms de skin : pas de chemin farfelu", not Skins.nom_valide("../../secret") and Skins.nom_valide("robot_2"))
-
-	var a := _avec(1, "Aline", {}, {"skin": "ignore", "skin_png": bon})
-	var id := Skins.id_de(bon)
-	ok("Rejoindre avec sa skin : le serveur la porte", a.skin == id and sim.skins_perso.has(id))
-	var b := _avec(2, "Bruno", {})
-	var arrivees := res.evenements(1, "arrivee")
-	ok("Les autres voient l'identifiant de la skin", res.appels(2, "s_bienvenue")[0][1][0].joueurs.any(func(x): return x.skin == id))
-	res.vider()
-	sim.commande(2, "skin", [id])
-	var envoi := res.appels(2, "s_skin")
-	ok("Un autre joueur la demande : le serveur lui envoie le PNG", envoi.size() == 1 and envoi[0][1][0] == id and envoi[0][1][1] == bon)
-	sim.commande(2, "skin", ["perso_inconnue"])
-	ok("Skin inconnue : rien n'est envoyé", res.appels(2, "s_skin").size() == 1)
-	var c := _avec(3, "Cyril", {}, {"skin": "../../x"})
-	ok("Nom de skin farfelu : voyageur", c.skin == "voyageur")
-	var d := _avec(4, "Dame", {}, {"skin": "perso_0123456789abcdef"})
-	ok("Skin perso que le serveur n'a pas : voyageur", d.skin == "voyageur")
-	var e := _avec(5, "Ermin", {}, {"skin": "x", "skin_png": _png(64, 32)})
-	ok("Skin refusée : voyageur, et le joueur sait pourquoi", e.skin == "voyageur" and res.evenements(5, "message").any(func(x): return str(x.texte).contains("refusée")))
-	var f := _avec(6, "Firmin", {}, {"skin": "robot_1"})
-	ok("Les skins du jeu restent utilisables", f.skin == "robot_1")
-	# côté client : réception
-	var recu := []
-	Skins.a_la_reception(func(i, t): recu.append([i, t]))
-	Skins.recevoir(id, bon)
-	ok("Client : la skin reçue devient une texture", Skins.textures.has(id) and recu.size() == 1 and recu[0][1].get_width() == 64)
-	Skins.recevoir("perso_faux", "pas une image".to_utf8_buffer())
-	ok("Client : un envoi invalide est ignoré", not Skins.textures.has("perso_faux"))
-	ok("Catalogue : les skins du jeu avec leur nom", Skins.catalogue().any(func(x): return x.id == "robot_0" and x.nom == "Bûcheron"))
-	ok("…le Veilleur n'est pas proposé", not Skins.catalogue().any(func(x): return x.id == "veilleur"))
-
-
 func _sauvegarde() -> void:
-	titre("Sauvegarde : attributs et skins perso survivent au redémarrage")
+	titre("Sauvegarde : les attributs survivent au redémarrage")
 	var chemin := "user://test_attributs.json"
 	if FileAccess.file_exists(chemin):
 		DirAccess.remove_absolute(chemin)
 	nouvelle_sim(chemin)
-	var png := _png(64)
-	var id := Skins.id_de(png)
-	var a := _avec(1, "Aline", _rep(5, 3, 3, 3, 2, 1, 1), {"skin": "x", "skin_png": png})
+	var a := _avec(1, "Aline", _rep(5, 3, 3, 3, 2, 1, 1), {})
 	a.attributs.force.p = 0.42
 	a.temps_actif = 1234.0
 	sim.sauvegarder()
 	nouvelle_sim(chemin)
-	ok("La skin est rechargée", sim.skins_perso.has(id))
-	var b := _avec(1, "Aline", _rep(1, 1, 1, 1, 1, 1, 12), {"skin": id})
-	ok("On revient avec sa skin, sans la renvoyer", b.skin == id)
+	var b := _avec(1, "Aline", _rep(1, 1, 1, 1, 1, 1, 12), {})
 	ok("Attributs retrouvés (la nouvelle répartition est ignorée)", Attributs.niveau(b, "force") == 5 and absf(float(b.attributs.force.p) - 0.42) < 0.001)
 	ok("Temps de jeu actif retrouvé", float(b.temps_actif) >= 1234.0)
-	var c := _avec(2, "Bruno", {}, {"skin": "robot_2"})
-	sim.retirer_joueur(1)
-	sim.sauvegarder()
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(chemin))
-	ok("Skin d'un joueur déconnecté : gardée", data.skins.has(id))
 	DirAccess.remove_absolute(chemin)

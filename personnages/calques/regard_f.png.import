@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bf7xpnv2p2wtu"
-path="res://.godot/imported/bandit.png-94ebecbb7bb34e6aa6cdcaf63f646d88.ctex"
+uid="uid://dkrvda4olpfxf"
+path="res://.godot/imported/regard_f.png-deef47d2598b5bc44f718ebe68344cc3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://personnages/skins/bandit.png"
-dest_files=["res://.godot/imported/bandit.png-94ebecbb7bb34e6aa6cdcaf63f646d88.ctex"]
+source_file="res://personnages/calques/regard_f.png"
+dest_files=["res://.godot/imported/regard_f.png-deef47d2598b5bc44f718ebe68344cc3.ctex"]
 
 [params]
 

@@ -15,7 +15,7 @@ const PLACES := ["tete", "torse", "jambes", "pieds", "ceinture", "dos"]
 ## gène -> liste de p14_apparence.json où il pioche
 const LISTES := {"peau": "peaux", "visage": "visages", "yeux": "yeux", "sourcils": "sourcils", "cheveux": "coiffures",
 	"couleur": "couleurs_cheveux", "barbe": "barbes", "marque": "marques", "marque2": "marques", "morpho": "morphologies"}
-const LONGUEUR := 4 + 13 + 2 + 6      # préfixe, gènes (la taille prend deux signes), gris et calvitie, vêtements
+const LONGUEUR := 4 + 13 + 2 + 6 + 2  # préfixe, gènes (la taille prend deux signes), gris et calvitie, vêtements, teintures
 
 static var _textures := {}            # code (sans taille ni morphologie) -> ImageTexture
 static var _pleins := {}              # code -> [la capuche sert, la veste sert] (calques externes)
@@ -60,7 +60,7 @@ static func valider(a: Dictionary) -> Dictionary:
 	return r
 
 
-## etat : {gris 0-3, calvitie 0-3, tenue {emplacement: objet}}
+## etat : {gris 0-3, calvitie 0-3, tenue {emplacement: objet}, teintes [torse, jambes]}
 static func encoder(a: Dictionary, etat := {}) -> String:
 	var s := PREFIXE + str(a.sexe)
 	for g in GENES.slice(1, 10):
@@ -71,7 +71,8 @@ static func encoder(a: Dictionary, etat := {}) -> String:
 	var tenue: Dictionary = etat.get("tenue", {})
 	for p in PLACES:
 		s += SIGNES[maxi(0, (Donnees.apparence.vetements[p] as Array).find(str(tenue.get(p, ""))))]
-	return s
+	var teintes: Array = etat.get("teintes", [0, 0])
+	return s + SIGNES[int(teintes[0])] + SIGNES[int(teintes[1])]
 
 
 ## Gènes, gris, calvitie et tenue d'un code ; {} s'il est malformé.
@@ -106,7 +107,42 @@ static func decoder(id: String) -> Dictionary:
 			return {}
 		if n[14 + i] > 0:
 			a.tenue[PLACES[i]] = liste[n[14 + i]]
+	a["teintes"] = [n[20], n[21]]
+	if maxi(n[20], n[21]) >= (Donnees.apparence.teintures as Array).size():
+		return {}
 	return a
+
+
+## Un PNJ, d'après son rôle (« garde », « bandit », « robot_1 »…) et son nom : le même nom donne toujours la même tête.
+## Un code déjà composé, ou une bête, est rendu tel quel.
+static func habiller(role: String, nom: String) -> String:
+	if role.begins_with("bete_") or est(role):
+		return role
+	var P: Dictionary = Donnees.apparence.pnj
+	var R: Dictionary = P.roles.get(role, P.roles["voyageur"]).duplicate(true)
+	R.merge(P.noms.get(nom, {}), true)
+	var h := RandomNumberGenerator.new()
+	h.seed = hash(nom + "/" + role)
+	var D: Dictionary = Donnees.apparence
+	var a := defaut(R.get("sexe", "m"))
+	a.peau = h.randi_range(0, 5) if h.randf() < 0.88 else h.randi_range(6, 8)
+	a.visage = h.randi_range(0, 4)
+	a.yeux = h.randi_range(0, 6)
+	a.couleur = h.randi_range(0, 7) if a.peau < 5 else h.randi_range(0, 1)
+	a.sourcils = h.randi_range(1, 4)
+	a.cheveux = [3, 4, 5, 6, 7, 8, 11, 12][h.randi_range(0, 7)] if a.sexe == "f" else [1, 1, 2, 2, 3, 8, 9, 10][h.randi_range(0, 7)]
+	a.barbe = [0, 0, 1, 2, 3, 4, 4, 5][h.randi_range(0, 7)] if a.sexe == "m" else 0
+	a.marque = h.randi_range(1, 7) if h.randf() < 0.25 else 0
+	a.taille = clampi(roundi(h.randfn(float(a.taille), 6.0)), int(D.taille.min), int(D.taille.max))
+	a.morpho = 1 if h.randf() < 0.7 else [0, 2][h.randi_range(0, 1)]
+	a.merge(R.get("traits", {}), true)
+	var tenue := {}
+	for p in R.get("tenue", {}):
+		var v: Variant = R.tenue[p]
+		tenue[p] = v if typeof(v) == TYPE_STRING else v[h.randi_range(0, v.size() - 1)]
+	var teintes: Array = R.get("teintes", [[0], [0]])
+	return encoder(valider(a), {"gris": int(R.get("gris", 0)), "calvitie": int(R.get("calvitie", 0)), "tenue": tenue,
+		"teintes": [teintes[0][h.randi_range(0, teintes[0].size() - 1)], teintes[1][h.randi_range(0, teintes[1].size() - 1)]]})
 
 
 static func genes(a: Dictionary) -> Dictionary:
@@ -153,11 +189,13 @@ static func composer(a: Dictionary) -> Image:
 	var poil := couleur_cheveux(a)
 	var pile: Array[Image] = [
 		_calque("corps_%s" % a.sexe, Color(str(Donnees.apparence.peaux[a.peau].c))),
-		_calque("visage_%d" % a.visage), _calque("yeux"), _calque("iris", Color(str(Donnees.apparence.yeux[a.yeux].c))),
+		_calque("traits_%s" % a.sexe), _calque("visage_%d" % a.visage), _calque("yeux"), _calque("iris", Color(str(Donnees.apparence.yeux[a.yeux].c))),
+		_calque("regard_%s" % a.sexe),
 		_calque("marque_%d" % a.marque), _calque("marque_%d" % a.marque2), _calque("sous_vetements_%s" % a.sexe)]
 	for p in ["jambes", "pieds", "torse", "ceinture"]:
 		if tenue.has(p):
-			pile.append(_calque("vet_%s" % str(tenue[p]).to_lower()))
+			var tt: Array = a.get("teintes", [0, 0])
+			pile.append(_teindre("vet_%s" % str(tenue[p]).to_lower(), int(tt[0]) if p == "torse" else int(tt[1]) if p == "jambes" else 0))
 	pile.append(_calque("sourcils_%d" % a.sourcils, poil))
 	pile.append(_calque("barbe_%d" % a.barbe, poil))
 	pile.append(_sans(_calque("cheveux_%d" % a.cheveux, poil), _calque("calvitie_%d" % int(a.get("calvitie", 0)))))
@@ -204,6 +242,27 @@ static func _calque(nom: String, teinte := Color.WHITE) -> Image:
 			img = Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8, d)
 	_calques[cle] = img
 	return img
+
+
+## Un vêtement passé à la teinture : on garde les plis et la trame, on change la couleur.
+static func _teindre(nom: String, teinture: int) -> Image:
+	if teinture <= 0:
+		return _calque(nom)
+	var cle := "%s#%d" % [nom, teinture]
+	if not _calques.has(cle):
+		var img := _calque(nom)
+		if img:
+			var c := Color(str(Donnees.apparence.teintures[teinture].c))
+			var d := img.get_data()
+			for i in range(0, d.size(), 4):
+				if d[i + 3] > 0:
+					var g := (d[i] * 0.35 + d[i + 1] * 0.5 + d[i + 2] * 0.15) / 168.0
+					d[i] = mini(255, int(c.r8 * g))
+					d[i + 1] = mini(255, int(c.g8 * g))
+					d[i + 2] = mini(255, int(c.b8 * g))
+			img = Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8, d)
+		_calques[cle] = img
+	return _calques[cle]
 
 
 ## Calvitie : là où la gomme est opaque, les cheveux s'effacent.

@@ -9,7 +9,7 @@ func _ready() -> void:
 	preparer()
 	nom_test = "APPARENCE"
 	var t0 := Time.get_ticks_msec()
-	for f in [_code, _calques, _image, _creation, _tenue, _corpulence, _age, _barbiere, _miroir, _corps, _sauvegarde]:
+	for f in [_code, _calques, _image, _creation, _tenue, _corpulence, _age, _barbiere, _miroir, _corps, _pnj, _sauvegarde]:
 		nouvelle_sim()
 		await f.call()
 	bilan(t0)
@@ -43,12 +43,12 @@ func _code() -> void:
 	titre("Le code d'apparence")
 	var a := compose({"sexe": "f", "peau": 7, "cheveux": 12, "couleur": 6, "taille": 210, "marque": 5, "marque2": 1, "morpho": 2})
 	var c := Apparence.encoder(a, {"gris": 2, "calvitie": 0, "tenue": {"torse": "Item_Arm_Gambison", "dos": "Item_Out_Hotte"}})
-	ok("Nom de skin acceptable (%s)" % c, Skins.nom_valide(c) and Apparence.est(c))
+	ok("Nom de skin acceptable (%s)" % c, c.length() == Apparence.LONGUEUR and Apparence.est(c))
 	var d := Apparence.decoder(c)
 	ok("On relit exactement ce qu'on a écrit", Apparence.genes(d) == Apparence.genes(a) and d.gris == 2 and d.tenue == {"torse": "Item_Arm_Gambison", "dos": "Item_Out_Hotte"}, str(d))
 	for t in [125, 171, 172, 210]:
 		ok("Taille %d cm" % t, Apparence.decoder(Apparence.encoder(compose({"taille": t}))).taille == t)
-	for faux in ["app_", "voyageur", c.left(-1), "app_x" + c.substr(5), c.left(5) + "z" + c.substr(6), "app_m000000000zz1000000000"]:
+	for faux in ["app_", "voyageur", c.left(-1), "app_x" + c.substr(5), c.left(5) + "z" + c.substr(6), "app_m000000000zz100000000000"]:
 		ok("Code refusé : %s" % faux, not Apparence.est(faux))
 	var v := Apparence.valider({"sexe": "f", "barbe": 4, "taille": 999, "peau": -3, "cheveux": "x", "marque": 2, "marque2": 2})
 	ok("Un client qui triche retombe dans les bornes", v.barbe == 0 and v.taille == 210 and v.peau == 1 and v.marque2 == 0, str(v))
@@ -84,18 +84,18 @@ func _calques() -> void:
 func _image() -> void:
 	titre("L'image composée")
 	var nu := Apparence.composer(Apparence.decoder(Apparence.encoder(compose())))
-	ok("64 pixels de côté, tête pleine", nu.get_width() == 64 and nu.get_pixel(12, 12).a > 0.99)
-	var peau_claire := nu.get_pixel(22, 26)
+	ok("256 pixels de côté, tête pleine", nu.get_width() == 256 and nu.get_pixel(48, 48).a > 0.99)
+	var peau_claire := nu.get_pixel(88, 116)
 	var fonce := Apparence.composer(Apparence.decoder(Apparence.encoder(compose({"peau": 8}))))
-	ok("La peau change de couleur", fonce.get_pixel(22, 26).v < peau_claire.v * 0.6)
+	ok("La peau change de couleur", fonce.get_pixel(88, 116).v < peau_claire.v * 0.6)
 	var vetu := Apparence.composer(Apparence.decoder(Apparence.encoder(compose(), {"tenue": {"torse": "Item_Vet_TuniqueVeilleur"}})))
-	ok("Une tunique couvre le torse", vetu.get_pixel(21, 24).b > vetu.get_pixel(21, 24).r)
-	var haut := Vector2i(12, 4)          # sommet du crâne
+	ok("Une tunique couvre le torse", vetu.get_pixel(84, 100).b > vetu.get_pixel(84, 100).r)
+	var haut := Vector2i(48, 14)          # sommet du crâne
 	var brun := Apparence.composer(Apparence.decoder(Apparence.encoder(compose({"couleur": 0}))))
 	var blanc := Apparence.composer(Apparence.decoder(Apparence.encoder(compose({"couleur": 0}), {"gris": 3})))
 	var chauve := Apparence.composer(Apparence.decoder(Apparence.encoder(compose({"couleur": 0}), {"calvitie": 3})))
 	ok("Des cheveux noirs qui blanchissent", brun.get_pixelv(haut).v < 0.25 and blanc.get_pixelv(haut).v > 0.5, "%s %s" % [brun.get_pixelv(haut), blanc.get_pixelv(haut)])
-	ok("Un crâne qui se dégarnit laisse voir la peau", chauve.get_pixelv(haut).v > 0.7 and chauve.get_pixel(26, 10).v < 0.3, str(chauve.get_pixelv(haut)))
+	ok("Un crâne qui se dégarnit laisse voir la peau", chauve.get_pixelv(haut).v > 0.7 and chauve.get_pixel(112, 44).v < 0.3, str(chauve.get_pixelv(haut)))
 	Apparence.texture(Apparence.encoder(compose()))
 	Apparence.texture(Apparence.encoder(compose({"cheveux": 4})))
 	ok("Calques externes : vides en cheveux courts, dessinés en cheveux longs", Apparence.calques_externes(Apparence.encoder(compose())) == [false, false] and Apparence.calques_externes(Apparence.encoder(compose({"cheveux": 4}))) == [true, true])
@@ -110,9 +110,7 @@ func _creation() -> void:
 	ok("Maigre au départ : la corpulence suit", j.corpulence < -50)
 	ok("Son code lui est donné à l'arrivée", res.appels(1, "s_bienvenue")[0][1][0].skin == j.skin)
 	var b := arrive(2, "Bran", "voyageur")
-	ok("Une skin complète reste possible", b.skin == "voyageur" and not b.has("apparence"))
-	porter(b, "Item_Vet_TuniqueToile")
-	ok("… et ne change pas avec les vêtements", b.skin == "voyageur")
+	ok("Plus de skin complète : sans code, on a un corps ordinaire, en sous-vêtements", Apparence.est(b.skin) and b.apparence == Apparence.defaut() and Apparence.decoder(b.skin).tenue.is_empty())
 	var c := arrive(3, "Cunégonde", "app_nimportequoi")
 	ok("Code malformé : corps ordinaire, pas d'erreur", Apparence.est(c.skin) and c.apparence == Apparence.defaut(), c.skin)
 
@@ -204,10 +202,6 @@ func _barbiere() -> void:
 	ok("Mais ni la taille ni la peau", j.apparence.taille == 180 and j.apparence.peau == 1)
 	ok("Rien à changer : rien à payer", act(j, "app_changer", [Apparence.encoder(voulu)]) != "" and j.bourse == 90)
 	ok("Demande malformée", act(j, "app_changer", ["app_zz"]) != "")
-	var b := arrive(2, "Bran", "voyageur")
-	b.pos = j.pos
-	act(b, "parler", ["barbiere"])
-	ok("Skin complète : elle n'y touche pas", res.evenements(2, "dialogue")[0].choix.is_empty() and act(b, "app_ouvrir", []) != "")
 	var pos := Vector2(float(B.x), float(B.z))
 	var autour := 0
 	for k in 8:
@@ -222,7 +216,7 @@ func _miroir() -> void:
 	sim.admin.role_pour_tous = "test"
 	res.vider()
 	sim.admin.executer(j, "/mj miroir")
-	ok("Une skin complète devient un personnage composé", Apparence.est(j.skin) and res.evenements(1, "barbier").size() == 1 and res.evenements(1, "barbier")[0].tout)
+	ok("Le miroir s'ouvre, tout s'y règle", Apparence.est(j.skin) and res.evenements(1, "barbier").size() == 1 and res.evenements(1, "barbier")[0].tout)
 	act(j, "app_changer", [Apparence.encoder(compose({"sexe": "f", "taille": 140, "peau": 6}))])
 	ok("Tout se refait, gratuitement", j.apparence.sexe == "f" and j.apparence.taille == 140 and j.apparence.peau == 6)
 	ok("… une seule fois", act(j, "app_changer", [Apparence.encoder(compose({"taille": 200}))]) != "" and j.apparence.taille == 140)
@@ -247,12 +241,26 @@ func _corps() -> void:
 	var n := 0
 	for m in petit.find_children("*", "MeshInstance3D", true, false):
 		n += 1 if m.material_override == petit._mat else 0
-	ok("Toutes les pièces changent ensemble (%d)" % n, n == 16, str(n))
-	var v := Personnage.creer("voyageur", "")
-	add_child(v)
-	ok("Une skin complète garde sa taille d'avant", absf(v.hauteur() - 1.84) < 0.001)
-	for p in [petit, grand, v]:
+	ok("Toutes les pièces changent ensemble (%d)" % n, n == 18, str(n))
+	for p in [petit, grand]:
 		p.queue_free()
+
+
+func _pnj() -> void:
+	titre("PNJ composés, eux aussi")
+	var roles: Dictionary = Donnees.apparence.pnj.roles
+	var faux := []
+	for r in roles:
+		for n in ["Aubin", "Le Veilleur", "Berthe la marchande", "Mahaut"]:
+			if not Apparence.est(Apparence.habiller(r, n)):
+				faux.append([r, n])
+	ok("Chaque rôle donne une apparence valable", faux.is_empty(), str(faux))
+	ok("Toujours la même tête pour le même nom", Apparence.habiller("robot_0", "Gaspard") == Apparence.habiller("robot_0", "Gaspard") and Apparence.habiller("robot_0", "Gaspard") != Apparence.habiller("robot_0", "Thibaut"))
+	ok("Les gardes portent le tabard", Apparence.decoder(Apparence.habiller("garde", "Renaud")).tenue.torse == "Item_Arm_Tabard")
+	ok("Les bêtes ne sont pas habillées", Apparence.habiller("bete_loup", "Loup") == "bete_loup")
+	var tous: Array = sim.joueurs.values().filter(func(j): return not str(j.skin).begins_with("bete_"))
+	ok("Plus aucun PNJ en skin complète (%d vérifiés)" % tous.size(), tous.size() > 5 and tous.all(func(j): return Apparence.est(j.skin)))
+	ok("Les teintures changent la couleur", Apparence.composer(Apparence.decoder(Apparence.encoder(compose(), {"tenue": {"torse": "Item_Vet_TuniqueToile"}, "teintes": [2, 0]}))).get_pixel(92, 100) != Apparence.composer(Apparence.decoder(Apparence.encoder(compose(), {"tenue": {"torse": "Item_Vet_TuniqueToile"}}))).get_pixel(92, 100))
 
 
 func _sauvegarde() -> void:
@@ -272,9 +280,6 @@ func _sauvegarde() -> void:
 	ok("De retour, on garde son corps (pas celui que l'accueil propose)", k.apparence == a and typeof(k.apparence.taille) == TYPE_INT, str(k.apparence))
 	ok("… ses habits et sa corpulence", Apparence.decoder(k.skin).tenue == {"jambes": "Item_Vet_Braies"} and absf(k.corpulence - 30.0) < 0.1)
 	s2.retirer_joueur(1)
-	s2.ajouter_joueur(1, "Aude", "voyageuse", false, "", {})
-	ok("Une partie en skin complète", s2.joueurs[1].skin == "voyageuse")
-	s2.retirer_joueur(1)
 	s2.ajouter_joueur(1, "Aude", Apparence.encoder(Apparence.defaut()), false, "", {})
-	ok("… ne fait pas oublier l'apparence composée", s2.joueurs[1].apparence == a)
+	ok("Encore une fois : toujours le même corps", s2.joueurs[1].apparence == a)
 	DirAccess.remove_absolute(CHEMIN)

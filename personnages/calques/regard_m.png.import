@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bldyy02xgqpsq"
-path="res://.godot/imported/robot_1.png-3805f22c2ce901c45f74af551e8576bd.ctex"
+uid="uid://b88p28r0iqicc"
+path="res://.godot/imported/regard_m.png-fe50b6178744a0db9bb8e53a7e03afeb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://personnages/skins/robot_1.png"
-dest_files=["res://.godot/imported/robot_1.png-3805f22c2ce901c45f74af551e8576bd.ctex"]
+source_file="res://personnages/calques/regard_m.png"
+dest_files=["res://.godot/imported/regard_m.png-fe50b6178744a0db9bb8e53a7e03afeb.ctex"]
 
 [params]
 
