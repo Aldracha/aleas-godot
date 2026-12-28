@@ -117,7 +117,7 @@ func _enterrer() -> void:
 	b[2].pos = j.pos + Vector3(1.0, 0, 0)
 	sim.corps.tomber(b[2], "humain", "Un brigand")
 	ok("Jamais entre les murs", act(j, "corps_enterrer", [corps()[0].id]).contains("murs"))
-	ok("Personne ne peut acheter le cimetière", Donnees.parcelles.reserves.any(func(r): return r.nom == "cimetière") and not Donnees.parcelles.lots.any(func(l): return l.rects.any(func(r): return Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1]).grow(8.0).has_point(Vector2(C.x, C.z)))))
+	ok("Personne ne peut acheter le cimetière", Donnees.parcelles.reserves.any(func(r): return r.nom == "cimetière") and not Donnees.parcelles.lots.any(func(l): return Cadastre.distance(l, Vector2(C.x, C.z)) < 8.0))
 
 
 func _duree() -> void:

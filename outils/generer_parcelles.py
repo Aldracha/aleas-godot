@@ -23,17 +23,16 @@ PORTE = cap["porte"]["exterieur"]
 
 REGLAGES = {
     "obligatoire": True,
-    "pas": 2.0,
-    "ville": {"nom": "Ville", "prix_m2": 8, "marge": 1.0},
-    "faubourg": {"nom": "Faubourgs", "prix_m2": 3, "cote_min": 10, "cote_max": 24, "surface_max": 576},
-    "campagne": {"nom": "Campagne", "prix_m2": 1, "cote_min": 20, "cote_max": 60, "surface_max": 3600},
+    "bornes": {"max": 12, "cote_min": 2, "largeur_min": 5},
+    "ville": {"nom": "Ville", "prix_m2": 8, "marge": 1.0, "surface_min": 20, "surface_max": 400},
+    "faubourg": {"nom": "Faubourgs", "prix_m2": 3, "surface_min": 60, "surface_max": 600},
+    "campagne": {"nom": "Campagne", "prix_m2": 1, "surface_min": 150, "surface_max": 3600},
     "abords_remparts": 10, "faubourg_jusqu_a": 120,
     "bonus_eau": 0.25, "malus_pente": -0.25,
     "facteur_batiment": 1.5, "prix_defaut": {"Item_Res_Poutre": 8},
     "loyer": 0.05, "impot": 0.01, "taxe_vente": 0.05, "rachat_ville": 0.5,
     "saisons_impayees_max": 2,
     "prix_prevot": [-0.2, 0.5],
-    "marge_acquis": 4.0,
     "part_pnj": 0.05,
     "abri_jours_reels": 3.0,
     "portee_borne": 1.8, "portee_panneau": 2.2, "portee_affichage": 70,
@@ -133,19 +132,19 @@ def main():
             bord = min(dist_eau(x, z, 14) for x in (r[0], cx, r[2]) for z in (r[1], cz, r[3]))
             f = 1.0 + (REGLAGES["bonus_eau"] if bord < 12 else 0) + (REGLAGES["malus_pente"] if p > 0.12 else 0)
             surface = (r[2] - r[0]) * (r[3] - r[1])
-            lots.append({"id": f"{lettre}{n:02d}", "zone": zone, "rects": [list(r)], "prix": int(round(surface * REGLAGES[zone]["prix_m2"] * f))})
+            lots.append({"id": f"{lettre}{n:02d}", "zone": zone, "bornes": [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]], "prix": int(round(surface * REGLAGES[zone]["prix_m2"] * f))})
     data = {
         "_note": "Fichier généré par outils/generer_parcelles.py : modifier le script, pas ce fichier. Prix en pièces de bronze ; loyer, impôt : part du prix, par saison ; taxe_m2 : par saison et par m² de plancher, selon l'usage.",
         "reglages": REGLAGES, "usages": USAGES,
         "ville": {"publics_plans": PUBLICS_PLANS, "maison_prevot": MAISON_PREVOT},
-        "prevot": {"nom": "Maître Anselme, le prévôt", "skin": "robot_2", "x": 186.4, "z": 238.8},
+        "prevot": {"nom": "Maître Anselme, le greffier", "skin": "robot_2", "x": 186.4, "z": 238.8},
         "registre": {"x": 186.6, "z": 236.7},
         "reserves": [{"nom": "gué", "x": round(x, 1), "z": round(z, 1), "r": 14} for x, z in GUES] + [{"nom": "porte de la capitale", "x": PORTE[0], "z": PORTE[1], "r": 12}, {"nom": "cimetière", "x": 246, "z": 304, "r": 11}]
         + [{"nom": "camp de brigands", "x": c["x"], "z": c["z"], "r": c["rayon"]} for c in faune["camps"]],
         "lots": lots,
         "objets": {
             "Item_Out_Chaine": {"nom": "Chaîne d'arpenteur", "type": "Outil", "poids": 1.5, "stack": 1, "unique": True, "emplacement": "main",
-                                "description": "Sert à tracer les parcelles. Réservée au prévôt et aux maîtres du jeu."},
+                                "description": "Sert à borner les terrains : le prévôt les inscrit aussitôt au registre, un architecte les lui propose."},
             "Item_Registre_Prevot": {"nom": "Registre du prévôt", "type": "Registre", "poids": 0.8, "stack": 1,
                                      "description": "La copie personnelle du prévôt : le registre, les impayés et ses propres notes."},
             "Item_Dec_Comptoir": {"nom": "Comptoir", "type": "Meuble", "poids": 8, "stack": 1, "unique": True, "meuble": "comptoir",
@@ -168,8 +167,8 @@ def main():
         d = ImageDraw.Draw(im)
         d.polygon([(x * 3, z * 3) for x, z in cap["sommets"]], outline=(40, 30, 30), width=5)
         for l in lots:
-            x0, z0, x1, z1 = [v * 3 for v in l["rects"][0]]
-            d.rectangle((x0, z0, x1, z1), outline=(255, 220, 60) if l["zone"] == "faubourg" else (255, 140, 60), width=2)
+            x0, z0 = [v * 3 for v in l["bornes"][0]]
+            d.polygon([(x * 3, z * 3) for x, z in l["bornes"]], outline=(255, 220, 60) if l["zone"] == "faubourg" else (255, 140, 60), width=2)
             d.text((x0 + 3, z0 + 2), l["id"], fill=(20, 20, 20))
         im.save(sys.argv[sys.argv.index("--image") + 1])
 

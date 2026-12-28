@@ -175,7 +175,7 @@ static func refus_plan(monde: Monde, structures: Array, ressource_presente: Call
 	if not Donnees.capitale.is_empty() and Vector2(x, z).distance_to(Capitale.centre()) < float(Donnees.capitale.rayon) + 10.0 + ray:
 		return "Trop près des remparts de la capitale : laisse un fossé libre (10 m)."
 	if cad:
-		var refus_p := cad.refus_batir(cle, Cadastre.emprise(s))
+		var refus_p := cad.refus_batir(cle, Cadastre.emprise(s), true)
 		if refus_p != "":
 			return refus_p
 	var t := releve_terrain(monde, s)

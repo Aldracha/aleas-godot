@@ -1,17 +1,19 @@
 class_name Prevot
 extends RefCounted
-## Le prévôt : ventes, locations, impôts, saisies, registre, arpentage (lot 8, décisions du 28/12).
+## Le prévôt : ventes, locations, impôts, saisies, registre (lot 8, décisions du 28/12).
 ## Règles communes : scripts/commun/cadastre.gd. Étages, usages, portes et comptoirs : scripts/serveur/p10_logis.gd.
+## Tracer et borner les terrains : scripts/serveur/p19_bornage.gd.
 ## Doc : docs/parcelles.md
 ##
-## - Le prévôt PNJ (Maître Anselme) vend et loue au prix du registre. Un MJ peut confier la charge à un joueur
-##   (/mj prevot <nom>) : il trace les parcelles, fixe les prix dans une fourchette, réserve des terrains.
+## - Le greffier (Maître Anselme, un PNJ) vend et loue au prix du registre. Un MJ peut confier la charge de prévôt à un
+##   joueur (/mj prevot <nom>) : il trace les parcelles, fixe les prix dans une fourchette, réserve des terrains.
 ## - Loyers et impôts tombent à chaque changement de saison (14 jours réels), pris dans la bourse, joueur connecté ou non.
 ## - Impayé : une lettre d'avertissement ; au bout de « saisons_impayees_max » saisons, la ville reprend la parcelle.
 
 var sim: Simulation
 var cad := Cadastre.new()
 var logis: Logis
+var bornage: Bornage
 var caisse := 0                  # caisse de la ville (bronze)
 var journal: Array = []          # registre : [{jour, texte}]
 var prevot_cle := ""             # joueur prévôt ("" : le PNJ seul)
@@ -30,6 +32,7 @@ func _init(p_sim: Simulation) -> void:
 	cad.creer_lots()
 	cad.obligatoire = bool(Cadastre.reg("obligatoire"))
 	logis = Logis.new(p_sim, self)
+	bornage = Bornage.new(p_sim, self)
 
 
 static func reg(cle: String) -> Variant:
@@ -40,7 +43,7 @@ func saison_en_cours() -> int:
 	return floori(sim.jours_calendrier() / float(Donnees.saisons.duree_saison_jours_reels))
 
 
-## Après le chargement et la pose des bâtiments de la ville : propriétaires de la ville, droits acquis.
+## Après le chargement et la pose des bâtiments de la ville : qui possède quoi en ville.
 func demarrer() -> void:
 	for id in cad.parcelles:
 		var p: Dictionary = cad.parcelles[id]
@@ -52,7 +55,6 @@ func demarrer() -> void:
 			p.erase("etat_bat")
 	if derniere_saison < 0:
 		derniere_saison = saison_en_cours()
-	droits_acquis()
 
 
 # ================================================================ bourses (joueur connecté ou non)
@@ -138,10 +140,17 @@ func charge(p: Dictionary) -> int:
 
 
 # ================================================================ acheter, louer, rendre
+## Réservée pour un temps à celui qui l'a fait borner ?
+func promise(p: Dictionary, cle: String) -> bool:
+	return p.has("promis") and p.promis.cle != cle and sim.unix_now() < float(p.promis.fin)
+
+
 func acheter(j: Dictionary, id: String) -> String:
 	var p: Dictionary = cad.parcelles.get(id, {})
 	if p.is_empty() or (p.statut != "a_vendre" and not (p.statut == "louee" and p.proprio == j.cle)):
 		return "Cette parcelle n'est pas à vendre."
+	if promise(p, j.cle):
+		return "Ce terrain est promis à %s, qui l'a fait borner." % p.promis.nom
 	if not au_comptoir(j) and not sur_place(j, p):
 		return "Va voir le prévôt, ou le panneau de la parcelle."
 	if int(j.bourse) < int(p.prix):
@@ -158,6 +167,8 @@ func louer(j: Dictionary, id: String) -> String:
 	var p: Dictionary = cad.parcelles.get(id, {})
 	if p.is_empty() or p.statut != "a_vendre":
 		return "Cette parcelle n'est pas à louer."
+	if promise(p, j.cle):
+		return "Ce terrain est promis à %s, qui l'a fait borner." % p.promis.nom
 	if not au_comptoir(j) and not sur_place(j, p):
 		return "Va voir le prévôt, ou le panneau de la parcelle."
 	var l := Cadastre.loyer(p)
@@ -198,6 +209,7 @@ func _attribuer(p: Dictionary, cle: String, nom: String, statut: String) -> void
 	p.statut = statut
 	p.droits = {}
 	p.erase("note_pub")
+	p.erase("promis")
 	comptes.erase(p.id)
 	var ville := batiment_ville(p)
 	for s in structures_sur(p):
@@ -324,7 +336,7 @@ func repondre(j: Dictionary, n: int, oui: bool) -> String:
 		sim._message(j, "La parcelle %s est à toi." % p.id, "info")
 		prevenir(str(d.de), "%s a signé : la parcelle %s est à lui%s." % [j.pseudo, p.id, "" if int(d.prix) == 0 else " (tu reçois %s, taxe de la ville déduite)" % Donnees.monnaie(int(d.prix) - taxe)])
 	elif d.type == "trace":
-		return _appliquer_trace(j, d)
+		return bornage._au_registre(d, j)
 	return ""
 
 
@@ -371,6 +383,7 @@ func chaque_seconde() -> void:
 		for k in mini(s - derniere_saison, 4):
 			percevoir()
 	derniere_saison = s
+	bornage.chaque_seconde()
 	if sim._tick % 1200 == 0:
 		_abris()
 
@@ -379,7 +392,7 @@ func percevoir() -> void:
 	var recettes := 0
 	for id in cad.parcelles.keys():
 		var p: Dictionary = cad.parcelles[id]
-		if p.proprio == "":
+		if p.proprio == "" or p.statut == "provisoire":
 			continue
 		var c: Dictionary = comptes.get(id, {"du": 0, "retard": 0})
 		c.du = int(c.du) + charge(p)
@@ -430,67 +443,7 @@ func dettes(cle: String) -> int:
 	return t
 
 
-# ================================================================ droits acquis (constructions d'avant les parcelles)
-func droits_acquis() -> void:
-	var n := 0
-	for s in sim.structures.values():
-		var cle: String = s.get("proprio", "")
-		if cle in ["", Cadastre.VILLE] or Capitale.est_ville(s) or s.type in ["feu_de_camp", "abri", "ballot", "fleche"] or Chasse.est_piege(s) or Charge.est_vehicule(s) or s.has("ex") or cle.begins_with("robot"):
-			continue
-		var e := Cadastre.emprise(s)
-		if _couvert(cle, e):
-			continue
-		if _donner_autour(cle, str(s.get("par", "")), e):
-			n += 1
-		else:
-			noter("litige : %s de %s empiète sur un autre terrain ; un maître du jeu doit trancher." % [s.get("nom", s.type), s.get("par", "?")])
-	if n > 0:
-		noter("%d parcelle(s) reconnue(s) à leurs bâtisseurs (droits acquis)." % n)
-
-
-func _couvert(cle: String, e: Array) -> bool:
-	for q in [Vector2(e[0], e[1]), Vector2(e[2], e[1]), Vector2(e[2], e[3]), Vector2(e[0], e[3])]:
-		if not Cadastre.droit(cad.en(q), cle, "batir"):
-			return false
-	return true
-
-
-func _donner_autour(cle: String, nom: String, e: Array) -> bool:
-	for marge in [float(reg("marge_acquis")), 2.0, 0.0]:
-		var r := [floorf((e[0] - marge) / 2.0) * 2.0, floorf((e[1] - marge) / 2.0) * 2.0, ceilf((e[2] + marge) / 2.0) * 2.0, ceilf((e[3] + marge) / 2.0) * 2.0]
-		# on réunit avec ses propres droits acquis voisins (une ferme = une parcelle)
-		var reunis := []
-		var change := true
-		while change:
-			change = false
-			for id in cad.parcelles:
-				var p: Dictionary = cad.parcelles[id]
-				if not id in reunis and p.get("acquis", false) and p.proprio == cle and Cadastre.rects_se_touchent(r, Cadastre.boite(p.rects), 0.01):
-					r = Cadastre.boite([r] + p.rects)
-					reunis.append(id)
-					change = true
-		var gene := false
-		var a_retirer := []
-		for id in cad.parcelles:
-			if id in reunis:
-				continue
-			for r2 in cad.parcelles[id].rects:
-				if Cadastre.rects_se_touchent(r, r2):
-					if cad.parcelles[id].statut == "a_vendre" and not cad.parcelles[id].has("bat"):
-						a_retirer.append(id)      # un lot prédécoupé et libre s'efface devant ce qui est déjà bâti
-					else:
-						gene = true
-		if gene:
-			continue
-		for id in reunis + a_retirer:
-			_effacer(id)
-		var p := {"id": _nouvel_id("A"), "zone": Cadastre.zone_des_rects([r]), "rects": [r], "statut": "vendue", "proprio": cle, "nom": nom, "droits": {}, "acquis": true}
-		p.prix = Cadastre.prix_terrain(p)
-		cad.remplacer(p)
-		return true
-	return false
-
-
+# ================================================================ tenue des identifiants
 func _effacer(id: String) -> void:
 	cad.retirer(id)
 	if Donnees.parcelles.lots.any(func(l): return l.id == id) and not id in effaces:
@@ -542,162 +495,7 @@ func recolte_chez_autrui(j: Dictionary, ou: Vector2) -> void:
 		sim._message(pr, "%s récolte sur ta parcelle %s !" % [sim._nom_vu_par(pr, j), p.id], "voix")
 
 
-# ================================================================ arpentage (prévôt joueur et MJ)
-func _peut_arpenter(j: Dictionary) -> String:
-	if not est_prevot(j):
-		return "Seul le prévôt trace les parcelles."
-	if AdminMJ.autorise(sim.admin.role(j), "mj"):
-		return ""
-	return "" if int(j.inventaire.get("Item_Out_Chaine", 0)) > 0 or sim.objet_en_main(j) == "Item_Out_Chaine" else "Il te faut la chaîne d'arpenteur."
-
-
-static func _rects_propres(brut: Array) -> Array:
-	var res := []
-	for r in brut.slice(0, 6):
-		if typeof(r) != TYPE_ARRAY or r.size() != 4:
-			return []
-		var q := []
-		for v in r:
-			if not typeof(v) in [TYPE_INT, TYPE_FLOAT] or is_nan(float(v)) or absf(float(v)) > 100000.0:
-				return []
-			q.append(float(v))
-		res.append([minf(q[0], q[2]), minf(q[1], q[3]), maxf(q[0], q[2]), maxf(q[1], q[3])])
-	return res
-
-
-## Créer (id vide) ou redessiner une parcelle.
-func tracer(j: Dictionary, id: String, brut: Array) -> String:
-	var e := _peut_arpenter(j)
-	if e != "":
-		return e
-	var rects := _rects_propres(brut)
-	var p: Dictionary = cad.parcelles.get(id, {})
-	if id != "" and (p.is_empty() or p.zone == "ville"):
-		return "Cette parcelle ne se redessine pas."
-	e = cad.refus_trace(sim.monde, rects, [id])
-	if e != "":
-		return e
-	if id != "" and p.proprio != "" and p.proprio != j.cle and not AdminMJ.autorise(sim.admin.role(j), "mj"):
-		return _accord(j, p, {"type": "trace", "quoi": "tracer", "id": id, "rects": rects}, "Le prévôt veut redessiner ta parcelle %s (%d m² au lieu de %d)." % [id,
-			int(Cadastre.surface({"rects": rects})), int(Cadastre.surface(p))])
-	return _appliquer_trace(j, {"quoi": "tracer", "id": id, "rects": rects})
-
-
-func _accord(j: Dictionary, p: Dictionary, d: Dictionary, texte: String) -> String:
-	var pr := sim.joueur_par_cle(p.proprio)
-	if pr.is_empty():
-		return "%s doit être là pour donner son accord." % p.nom
-	d.de = j.cle
-	_demander(pr, d, texte)
-	sim._message(j, "On attend l'accord de %s." % p.nom, "info")
-	return ""
-
-
-func _appliquer_trace(j: Dictionary, d: Dictionary) -> String:
-	match d.quoi:
-		"tracer":
-			var e := cad.refus_trace(sim.monde, d.rects, [d.id])
-			if e != "":
-				return e
-			var neuf: bool = d.id == ""
-			var p: Dictionary = cad.parcelles.get(d.id, {"id": _nouvel_id("P"), "statut": "a_vendre", "proprio": "", "nom": "", "droits": {}})
-			p.rects = d.rects
-			p.zone = Cadastre.zone_des_rects(d.rects)
-			p.prix = Cadastre.prix_terrain(p)
-			p.modifie = true
-			cad.remplacer(p)
-			diffuser(p)
-			noter("parcelle %s %s (%d m²)." % [p.id, "tracée" if neuf else "redessinée", int(Cadastre.surface(p))])
-			sim._message(j, "Parcelle %s enregistrée : %d m², %s." % [p.id, int(Cadastre.surface(p)), Donnees.monnaie(int(p.prix))], "info")
-		"supprimer":
-			_effacer(d.id)
-			sim._diffuser_tous({"t": "parcelle_retiree", "id": d.id})
-			noter("parcelle %s effacée du registre." % d.id)
-	return ""
-
-
-func diviser(j: Dictionary, id: String, axe: String, valeur: float) -> String:
-	var e := _peut_arpenter(j)
-	if e != "":
-		return e
-	var p: Dictionary = cad.parcelles.get(id, {})
-	if p.is_empty() or p.zone == "ville" or p.rects.size() != 1:
-		return "On ne divise qu'une parcelle d'un seul rectangle, hors de la ville."
-	if p.proprio != "" and p.proprio != j.cle and not AdminMJ.autorise(sim.admin.role(j), "mj"):
-		return "Cette parcelle est vendue."
-	var r: Array = p.rects[0]
-	valeur = roundf(valeur / 2.0) * 2.0
-	var a := r.duplicate()
-	var b := r.duplicate()
-	if axe == "x":
-		a[2] = valeur
-		b[0] = valeur
-	else:
-		a[3] = valeur
-		b[1] = valeur
-	for morceau in [a, b]:
-		e = cad.refus_trace(sim.monde, [morceau], [id])
-		if e != "":
-			return e
-	for s in structures_sur(p):
-		var em := Cadastre.emprise(s)
-		if (axe == "x" and em[0] < valeur and em[2] > valeur) or (axe == "z" and em[1] < valeur and em[3] > valeur):
-			return "La limite couperait %s." % str(s.get("nom", "une construction")).to_lower()
-	p.rects = [a]
-	p.modifie = true
-	p.prix = Cadastre.prix_terrain(p)
-	var q := p.duplicate(true)
-	q.id = _nouvel_id("P")
-	q.rects = [b]
-	q.prix = Cadastre.prix_terrain(q)
-	for x in [p, q]:
-		cad.remplacer(x)
-		diffuser(x)
-	noter("parcelle %s divisée : %s et %s." % [id, id, q.id])
-	return ""
-
-
-func fusionner(j: Dictionary, id: String, id2: String) -> String:
-	var e := _peut_arpenter(j)
-	if e != "":
-		return e
-	var p: Dictionary = cad.parcelles.get(id, {})
-	var q: Dictionary = cad.parcelles.get(id2, {})
-	if p.is_empty() or q.is_empty() or id == id2 or p.zone == "ville" or q.zone == "ville":
-		return "Choisis deux parcelles voisines, hors de la ville."
-	if p.proprio != q.proprio or p.statut != q.statut:
-		return "Elles n'ont pas le même propriétaire ou le même statut."
-	var rects: Array = p.rects + q.rects
-	var b := Cadastre.boite(rects)
-	if absf(Cadastre.surface({"rects": [b]}) - Cadastre.surface({"rects": rects})) < 0.5:
-		rects = [b]                    # elles forment un rectangle : on simplifie
-	e = cad.refus_trace(sim.monde, rects, [id, id2])
-	if e != "":
-		return e
-	p.rects = rects
-	p.modifie = true
-	p.prix = int(p.prix) + int(q.prix)
-	_effacer(id2)
-	comptes.erase(id2)
-	cad.remplacer(p)
-	sim._diffuser_tous({"t": "parcelle_retiree", "id": id2})
-	diffuser(p)
-	noter("parcelles %s et %s réunies." % [id, id2])
-	return ""
-
-
-func supprimer(j: Dictionary, id: String) -> String:
-	var e := _peut_arpenter(j)
-	if e != "":
-		return e
-	var p: Dictionary = cad.parcelles.get(id, {})
-	if p.is_empty() or p.zone == "ville":
-		return "Cette parcelle ne s'efface pas."
-	if p.proprio != "" and not AdminMJ.autorise(sim.admin.role(j), "mj"):
-		return "Cette parcelle est à quelqu'un."
-	return _appliquer_trace(j, {"quoi": "supprimer", "id": id})
-
-
+# ================================================================ la charge de prévôt
 ## Statut (à vendre, réservée, publique), prix et note du registre.
 func modifier(j: Dictionary, id: String, statut: String, prix: int, note: String) -> String:
 	if not est_prevot(j):
@@ -743,6 +541,7 @@ func nommer(nom: String) -> String:
 		return "Aucun personnage de ce nom."
 	prevot_cle = cle
 	prevot_nom = nom_de(cle)
+	bornage.prevot_vu = sim.unix_now()
 	noter("%s est nommé prévôt de la Capitale." % prevot_nom)
 	var j := sim.joueur_par_cle(cle)
 	if not j.is_empty():
@@ -759,7 +558,7 @@ func _remettre_outils(j: Dictionary) -> void:
 
 # ================================================================ dialogues et panneaux
 func dialogue(j: Dictionary) -> void:
-	var lignes := ["Maître Anselme, prévôt de la Capitale. Je tiens le registre des terres : j'en vends, j'en loue, et je veille aux impôts."]
+	var lignes := ["Maître Anselme, greffier de la Capitale. Je tiens le registre des terres : j'en vends, j'en loue, et je veille aux impôts."]
 	var choix := [{"texte": "Voir les parcelles à vendre ou à louer", "type": "cad_ouvrir", "args": ["registre", ""]}]
 	if prevot_nom != "":
 		lignes.append("La charge est à %s ; en son absence, je signe pour lui." % prevot_nom)
@@ -768,6 +567,9 @@ func dialogue(j: Dictionary) -> void:
 	var miennes := cad.parcelles.values().filter(func(p): return p.proprio == j.cle)
 	if not miennes.is_empty():
 		choix.append({"texte": "Mes parcelles (%d)" % miennes.size(), "type": "cad_ouvrir", "args": ["miennes", ""]})
+	var guichet := bornage.au_guichet(j)
+	lignes.append_array(guichet[0])
+	choix.append_array(guichet[1])
 	var du := dettes(j.cle)
 	if du > 0:
 		lignes.append("Tu dois %s à la ville. Règle-le avant la prochaine saison." % Donnees.monnaie(du))
@@ -803,6 +605,7 @@ func ouvrir(j: Dictionary, vue: String, id: String) -> String:
 	if perso or (est_prevot(j) and vue == "parcelle"):
 		ev.notes = notes
 		ev.caisse = caisse
+		ev.demandes = bornage.demandes.values()
 	sim.reseau.vers(j.id, "s_evenement", [ev])
 	return ""
 
@@ -849,18 +652,8 @@ func action(j: Dictionary, type: String, a: Array) -> String:
 		"cad_outils":
 			if j.cle == prevot_cle and au_comptoir(j):
 				_remettre_outils(j)
-		"cad_tracer":
-			if Simulation._args(a, [TYPE_STRING, TYPE_ARRAY]):
-				return tracer(j, a[0], a[1])
-		"cad_diviser":
-			if Simulation._args(a, [TYPE_STRING, TYPE_STRING, TYPE_FLOAT]):
-				return diviser(j, a[0], a[1], a[2])
-		"cad_fusionner":
-			if Simulation._args(a, [TYPE_STRING, TYPE_STRING]):
-				return fusionner(j, a[0], a[1])
-		"cad_supprimer":
-			if Simulation._args(a, [TYPE_STRING]):
-				return supprimer(j, a[0])
+		"cad_tracer", "cad_diviser", "cad_fusionner", "cad_supprimer":
+			return bornage.action(j, type, a)
 		"cad_modifier":
 			if Simulation._args(a, [TYPE_STRING, TYPE_STRING, TYPE_INT, TYPE_STRING]):
 				return modifier(j, a[0], a[1], a[2], a[3])
@@ -883,7 +676,7 @@ func exporter() -> Dictionary:
 	var lots := {}
 	for id in cad.parcelles:
 		var p: Dictionary = cad.parcelles[id].duplicate()
-		if p.proprio == "" and not p.get("modifie", false) and not id.left(1) in ["P", "A"]:
+		if p.proprio == "" and not p.get("modifie", false) and not id.left(1) == "P":
 			continue
 		var s := batiment_ville(p)
 		if not s.is_empty() and s.get("proprio", "") != "":
@@ -893,7 +686,7 @@ func exporter() -> Dictionary:
 					p.etat_bat[k] = s[k]
 		lots[id] = p
 	return {"parcelles": lots, "effaces": effaces, "caisse": caisse, "journal": journal, "prevot": [prevot_cle, prevot_nom], "notes": notes, "comptes": comptes,
-		"consignes": consignes, "saison": derniere_saison, "obligatoire": cad.obligatoire}
+		"consignes": consignes, "saison": derniere_saison, "obligatoire": cad.obligatoire, "bornage": bornage.exporter()}
 
 
 func importer(d: Dictionary) -> void:
@@ -909,7 +702,12 @@ func importer(d: Dictionary) -> void:
 		p.prix = int(p.prix)
 		if p.has("bat"):
 			p.bat = int(p.bat)
-			p.rects = cad.parcelles.get(id, p).rects
+			if cad.parcelles.has(id):
+				p.bornes = cad.parcelles[id].bornes
+		if p.has("rects"):                   # sauvegardes d'avant le bornage libre
+			if not p.has("bornes"):
+				p.bornes = Cadastre.depuis_rects(p.rects)
+			p.erase("rects")
 		cad.parcelles[id] = p
 	cad._sale = true
 	caisse = int(d.get("caisse", 0))
@@ -925,3 +723,4 @@ func importer(d: Dictionary) -> void:
 			e.u = int(e.u)
 			sim.prochain_uid = maxi(sim.prochain_uid, int(e.u) + 1)
 	derniere_saison = int(d.get("saison", -1))
+	bornage.importer(d.get("bornage", {}))

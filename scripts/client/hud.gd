@@ -42,6 +42,7 @@ var sac: PanneauSac              # inventaire par contenant (Tab)
 var _ecrans := {}                # mode -> grand écran (artisanat, batir, talents, sac)
 var cadastre: PanneauxCadastre   # registre, parcelles, bâtiments, comptoirs (lot 8)
 signal arpenter
+signal arpenter_sur(id: String)
 signal demande_vue                # vue extérieure ou par les yeux (bouton du mode MJ)
 var _mode := ""                 # "sac", "batir", "perso", "menu", "commerce", "reserve"
 var _commerce: Dictionary = {}

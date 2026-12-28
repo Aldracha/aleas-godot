@@ -1,23 +1,26 @@
 class_name ParcellesVisuel
 extends Node3D
 ## Parcelles sur le terrain (lot 8) : en ville, les panneaux des parcelles à vendre et les enseignes des échoppes ; hors
-## des murs, rien ne se voit (retour de Cédric : bornes et panneaux cassaient l'immersion). Avec la touche P : bornes,
-## panneaux et limites au sol (vert : à toi ; bleu : tu y as des droits ; jaune : à vendre ; rouge : à
-## quelqu'un ; gris : à la ville). On ne crée que ce qui est autour du joueur.
+## des murs, rien ne se voit (retour de Cédric : bornes et panneaux cassaient l'immersion). Avec la touche P, ou pendant
+## qu'on borne un terrain : bornes, panneaux et limites au sol (vert : à toi ; bleu : tu y as des droits ; jaune : à
+## vendre ; rouge : à quelqu'un ; gris : à la ville). On ne crée que ce qui est autour du joueur.
+## Le terrain qu'on borne se dessine en blanc, en rouge si une règle s'y oppose.
 
-const COUL := {"moi": Color("58d060"), "droits": Color("58a8e8"), "vente": Color("f0d040"), "autre": Color("e05848"), "ville": Color("b8b8b8")}
+const COUL := {"moi": Color("58d060"), "droits": Color("58a8e8"), "vente": Color("f0d040"), "autre": Color("e05848"), "ville": Color("b8b8b8"), "attente": Color("f0a050")}
 
 var etat: EtatClient
 var limites := false                 # touche P
 var _centre := Vector2(INF, INF)
 var _sale := true
 var _t := 0.0
+var _trace: Node3D                   # le terrain en cours de bornage
+var refus_trace := ""
 
 
 func _init(p_etat: EtatClient) -> void:
 	etat = p_etat
 	etat.evenement.connect(func(ev):
-		if ev.t in ["parcelle", "parcelle_retiree"] or (ev.t == "structure" and ev.s.has("usages")):
+		if ev.t in ["parcelle", "parcelle_retiree", "bornage"] or (ev.t == "structure" and ev.s.has("usages")):
 			_sale = true)
 
 
@@ -28,6 +31,8 @@ func basculer() -> bool:
 
 
 static func genre(p: Dictionary, cle: String) -> String:
+	if p.statut == "provisoire":
+		return "attente"
 	if p.proprio == cle and cle != "":
 		return "moi"
 	if p.get("droits", {}).has(cle):
@@ -44,7 +49,11 @@ static func resume(p: Dictionary, cle: String) -> String:
 			return t + (" — tu la loues" if p.statut == "louee" else " — à toi")
 		"droits":
 			return t + " — à %s, tu y as des droits" % p.nom
+		"attente":
+			return t + (" — à toi si le prévôt accepte" if p.proprio == cle else " — demandé par %s, en attente du prévôt" % p.nom)
 		"vente":
+			if p.has("promis"):
+				t += " (réservée à %s)" % ("toi" if p.promis.cle == cle else str(p.promis.nom))
 			return t + " — à vendre %s, ou %s par saison" % [Donnees.monnaie(int(p.prix)), Donnees.monnaie(Cadastre.loyer(p))]
 		"autre":
 			return t + " — à %s" % p.nom
@@ -53,7 +62,11 @@ static func resume(p: Dictionary, cle: String) -> String:
 
 func _process(delta: float) -> void:
 	_t += delta
-	if _t < 0.4:
+	if not etat.bornage.is_empty() or _trace != null:
+		if _t < 0.1:
+			return
+		_dessiner_trace()
+	if _t < 0.4 and not _sale:
 		return
 	_t = 0.0
 	var ici := Vector2(etat.pos.x, etat.pos.z)
@@ -65,7 +78,9 @@ func _process(delta: float) -> void:
 
 func _refaire() -> void:
 	for c in get_children():
-		c.queue_free()
+		if c != _trace:
+			c.queue_free()
+	var voir := limites or not etat.bornage.is_empty()
 	var m := etat.monde
 	var portee: float = float(Cadastre.reg("portee_affichage"))
 	var st := SurfaceTool.new()
@@ -73,18 +88,17 @@ func _refaire() -> void:
 	var traits := 0
 	var poses := []
 	for p in etat.cadastre.proches(_centre, portee):
-		if p.zone != "ville" and limites:
-			for q in Cadastre.coins(p):
+		var k := Cadastre.contour(p)
+		if not p.has("bat") and voir:
+			for q in k:
 				poses.append(Transform3D(Basis(), m.position_3d(q.x, q.y)))
 		if p.statut == "a_vendre" and (p.zone == "ville" or limites):
 			_panneau(p)
-		if limites:
+		if voir:
 			var c: Color = COUL[genre(p, etat.cle)]
-			for r in p.rects:
-				var k := [Vector2(r[0], r[1]), Vector2(r[2], r[1]), Vector2(r[2], r[3]), Vector2(r[0], r[3])]
-				for i in 4:
-					_ruban(st, k[i], k[(i + 1) % 4], c, p, r)
-					traits += 1
+			for i in k.size():
+				_ruban(st, k[i], k[(i + 1) % k.size()], c, k)
+				traits += 1
 	if not poses.is_empty():
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -97,31 +111,95 @@ func _refaire() -> void:
 		mi.material_override = Formes.materiau()
 		add_child(mi)
 	if traits > 0:
-		var mt := StandardMaterial3D.new()
-		mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mt.vertex_color_use_as_albedo = true
-		mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mt.cull_mode = BaseMaterial3D.CULL_DISABLED
-		var mi := MeshInstance3D.new()
-		mi.mesh = st.commit()
-		mi.material_override = mt
-		add_child(mi)
+		add_child(_rubans(st))
 	_enseignes(portee)
 
 
+static func _rubans(st: SurfaceTool) -> MeshInstance3D:
+	var mt := StandardMaterial3D.new()
+	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mt.vertex_color_use_as_albedo = true
+	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mt
+	return mi
+
+
+## Le terrain qu'on borne : piquets plantés, côtés déjà faits, et le côté qui suit le joueur.
+func _dessiner_trace() -> void:
+	if _trace != null:
+		_trace.queue_free()
+		_trace = null
+	if etat.bornage.is_empty():
+		_sale = true
+		return
+	_trace = Node3D.new()
+	add_child(_trace)
+	var pts: Array = etat.bornage.pts
+	var ici := Vector2(etat.pos.x, etat.pos.z)
+	var bout := etat.cadastre.accrocher(ici)
+	var prevot: bool = etat.bornage.titre == "prevot"
+	var ferme: bool = pts.size() >= 3 and ici.distance_to(Vector2(pts[0][0], pts[0][1])) < float(Donnees.bornage.reglages.fermer_a)
+	var tous: Array = pts if ferme else pts + [[bout.x, bout.y]]
+	refus_trace = etat.cadastre.refus_trace(etat.monde, tous, [], prevot, ferme)
+	var c := Color("f4f0e0") if refus_trace == "" else Color("f06048")
+	var k := Cadastre.poly(tous)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in k.size() - (0 if ferme else 1):
+		_ruban(st, k[i], k[(i + 1) % k.size()], c, PackedVector2Array(), 0.7)
+	if not ferme and k.size() >= 3:
+		_ruban(st, k[k.size() - 1], k[0], Color(c, 0.35), PackedVector2Array(), 0.25)
+	if k.size() > 1:
+		_trace.add_child(_rubans(st))
+	for i in k.size():
+		var mi := MeshInstance3D.new()
+		mi.mesh = Formes.mesh("piquet")
+		mi.material_override = Formes.materiau()
+		mi.position = etat.monde.position_3d(k[i].x, k[i].y)
+		if i == pts.size():
+			mi.transparency = 0.5
+		_trace.add_child(mi)
+
+
+## Ce qu'on dit en bas de l'écran pendant qu'on borne.
+func texte_trace() -> String:
+	var pts: Array = etat.bornage.pts
+	var ici := Vector2(etat.pos.x, etat.pos.z)
+	if refus_trace != "" and refus_trace != "Les côtés se croisent.":
+		return refus_trace
+	if pts.is_empty():
+		return "[E ou clic] Planter la première borne"
+	var tous := pts + [[ici.x, ici.y]]
+	var t := {"bornes": pts if pts.size() >= 3 and ici.distance_to(Vector2(pts[0][0], pts[0][1])) < float(Donnees.bornage.reglages.fermer_a) else tous}
+	if t.bornes == pts:
+		return "[E ou clic] Fermer le terrain : %s" % _mesure(t)
+	return "[E ou clic] Planter la borne %d%s" % [pts.size() + 1, "" if tous.size() < 3 else "   ·   %s   ·   on ferme à la première" % _mesure(t)]
+
+
+static func _mesure(t: Dictionary) -> String:
+	t.zone = Cadastre.zone_des_bornes(t.bornes)
+	return "%d m², %s" % [int(Cadastre.surface(t)), Donnees.monnaie(Cadastre.prix_terrain(t))]
+
+
 ## Un ruban de 40 cm de haut qui suit le terrain, un peu en retrait pour que deux voisins se voient tous les deux.
-func _ruban(st: SurfaceTool, a: Vector2, b: Vector2, c: Color, _p: Dictionary, r: Array) -> void:
-	var milieu := Vector2(float(r[0]) + float(r[2]), float(r[1]) + float(r[3])) * 0.5
+func _ruban(st: SurfaceTool, a: Vector2, b: Vector2, c: Color, contour: PackedVector2Array, haut_m := 0.4) -> void:
+	var retrait := Vector2.ZERO
+	if not contour.is_empty():
+		retrait = Vector2(-(b - a).y, (b - a).x).normalized() * 0.1
+		if not Geometry2D.is_point_in_polygon((a + b) * 0.5 + retrait, contour):
+			retrait = -retrait
 	var n := maxi(1, ceili(a.distance_to(b) / 1.5))
-	var bas := Color(c, 0.75)
-	var haut := Color(c, 0.12)
+	var bas := Color(c, 0.75 * c.a)
+	var haut := Color(c, 0.12 * c.a)
 	for i in n:
 		var pts := []
 		for t in [float(i) / n, float(i + 1) / n]:
-			var q := a.lerp(b, t)
-			q += (milieu - q).normalized() * 0.12
+			var q := a.lerp(b, t) + retrait
 			pts.append(etat.monde.position_3d(q.x, q.y) + Vector3(0, 0.03, 0))
-		var h := Vector3(0, 0.4, 0)
+		var h := Vector3(0, haut_m, 0)
 		for v in [[pts[0], bas], [pts[1], bas], [pts[1] + h, haut], [pts[0], bas], [pts[1] + h, haut], [pts[0] + h, haut]]:
 			st.set_color(v[1])
 			st.add_vertex(v[0])

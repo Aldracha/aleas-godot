@@ -74,6 +74,7 @@ func _ready() -> void:
 	hud.construire.connect(_entrer_construction)
 	hud.poser_meuble.connect(_entrer_pose_meuble)
 	hud.arpenter.connect(ouvrir_arpenteur)
+	hud.arpenter_sur.connect(ouvrir_arpenteur)
 	parcelles = ParcellesVisuel.new(etat)
 	add_child(parcelles)
 	for r in monde.ressources:
@@ -338,6 +339,8 @@ func _gerer_souris_web(capturer: bool, voulu: int) -> void:
 func _echap() -> void:
 	if _construction != "":
 		_sortir_construction()
+	elif not etat.bornage.is_empty():
+		Reseau.action_ext("bor_abandonner", [])
 	elif hud.carte_ouverte():
 		hud.basculer_carte(0.0)
 	elif hud.panneau_ouvert():
@@ -381,6 +384,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			_valider_construction()
 		else:
 			_interagir()
+	elif not etat.bornage.is_empty() and e is InputEventKey and e.pressed and e.keycode == KEY_BACKSPACE:
+		Reseau.action_ext("bor_oter", [])
 	elif e.is_action_pressed("sac"):
 		hud.basculer("sac")
 	elif e.is_action_pressed("artisanat"):
@@ -563,6 +568,10 @@ func _clic(appuye: bool) -> void:
 	if hud.ui_ouverte() or etat.mode == 2:
 		_bande = -1.0
 		return
+	if not etat.bornage.is_empty():
+		if appuye:
+			_interagir()
+		return
 	if appuye and _bande < 0.0:
 		var pv := _porte_visee()
 		if not pv.is_empty():
@@ -643,7 +652,7 @@ func _chercher_interaction() -> void:
 	if not Donnees.parcelles.is_empty():
 		var d_pv := ici.distance_to(Vector2(float(Donnees.parcelles.prevot.x), float(Donnees.parcelles.prevot.z)))
 		if d_pv < A.portee_veilleur:
-			candidats.append([d_pv, ["parler", "prevot", "[E] Parler au prévôt"]])
+			candidats.append([d_pv, ["parler", "prevot", "[E] Parler au greffier"]])
 		var d_el := ici.distance_to(Vector2(float(Donnees.elevage.eleveuse.x), float(Donnees.elevage.eleveuse.z)))
 		if d_el < A.portee_veilleur:
 			candidats.append([d_el, ["parler", "eleveuse", "[E] Parler à Odile l'éleveuse"]])
@@ -752,8 +761,8 @@ func _chercher_interaction() -> void:
 				var d_pa := ici.distance_to(Cadastre.panneau(pa_c))
 				if d_pa < float(Cadastre.reg("portee_panneau")):
 					candidats.append([d_pa + 0.4, ["cadastre", ["parcelle", pa_c.id], "[E] Parcelle %s : à vendre %s" % [pa_c.id, Donnees.monnaie(int(pa_c.prix))]]])
-			elif pa_c.zone != "ville":
-				for q_c in Cadastre.coins(pa_c):
+			elif not pa_c.has("bat"):
+				for q_c in Cadastre.contour(pa_c):
 					var d_bo := ici.distance_to(q_c)
 					if d_bo < float(Cadastre.reg("portee_borne")):
 						candidats.append([d_bo + 0.8, ["cadastre", ["parcelle", pa_c.id], "[E] Borne de la parcelle %s%s" % [pa_c.id, "" if pa_c.nom == "" else " (%s)" % pa_c.nom]]])
@@ -826,8 +835,13 @@ func _chercher_interaction() -> void:
 		_interaction = ["pecher", 0, "[E] Pêcher"]
 	if _interaction.is_empty() and monde.eau_proche(p.x, p.z, A.portee_eau - 0.3):
 		_interaction = ["boire", 0, "[E] Boire"]
+	if not etat.bornage.is_empty() and etat.etage == 0:
+		_interaction = ["bornage", 0, parcelles.texte_trace()]
+		texte_porte = ""
 	hud.invite((_interaction[2] + ("   ·   Clic : " + texte_porte if texte_porte != "" else "")) if not _interaction.is_empty() else "")
-	if parcelles.limites:
+	if not etat.bornage.is_empty():
+		hud.bandeau("Bornage   ·   Retour arrière : ôter la dernière borne   ·   Échap : abandonner")
+	elif parcelles.limites:
 		var p_ici := etat.cadastre.en(ici)
 		hud.bandeau(ParcellesVisuel.resume(p_ici, etat.cle) if not p_ici.is_empty() else {"ville": "Rues de la Capitale", "abords": "Fossé des remparts (à tous)",
 			"faubourg": "Faubourgs : terrain commun", "campagne": "Campagne : terrain commun"}[Cadastre.zone_de(ici)])
@@ -840,6 +854,10 @@ func _interagir() -> void:
 		return
 	if _interaction[0] == "parler":
 		Reseau.action_ext("parler", [_interaction[1]])
+		return
+	if _interaction[0] == "bornage":
+		Reseau.action_ext("bor_planter", [])
+		moi.frapper("marteau")
 		return
 	if _interaction[0] == "porte":
 		Reseau.action_ext("porte", _interaction[1])
@@ -890,12 +908,12 @@ func _outil_ouvert() -> bool:
 	return architecte != null or arpenteur != null
 
 
-func ouvrir_arpenteur() -> void:
+func ouvrir_arpenteur(id := "") -> void:
 	if arpenteur != null:
 		return
 	arpenteur = Arpenteur.new()
 	add_child(arpenteur)
-	arpenteur.ouvrir(etat)
+	arpenteur.ouvrir(etat, id)
 	arpenteur.ferme.connect(func(): arpenteur = null)
 
 
@@ -1249,6 +1267,19 @@ func _commande_capture(cmd: String) -> void:
 				hud.faire_emote(cmd.substr(6))
 			elif cmd == "FICHE":
 				hud.basculer("perso")
+			elif cmd.begins_with("BORNER:"):        # BORNER:x,z;… remplacé par des « / » : bornes déjà plantées (capture)
+				var sb_: Simulation = Reseau.simulation
+				sb_.joueurs[etat.id].bornage = {"pts": Array(cmd.substr(7).split("/")).map(func(q): return [float(q.split("_")[0]), float(q.split("_")[1])]), "titre": "prevot"}
+				sb_.prevot.prevot_cle = etat.cle
+				sb_.prevot.bornage._dire(sb_.joueurs[etat.id])
+			elif cmd == "TRACER":
+				ouvrir_arpenteur()
+				arpenteur._prendre("tracer")
+				var ca := Vector2(etat.pos.x, etat.pos.z)
+				for q in [Vector2(-12, -8), Vector2(6, -14), Vector2(18, 0), Vector2(8, 12)]:
+					arpenteur._trace.append(arpenteur._borne(ca + q))
+				arpenteur._souris = arpenteur._ecran(ca + Vector2(-9, 9))
+				arpenteur._maj()
 			elif cmd.begins_with("ENSEIGNE:"):      # ENSEIGNE:style:motif:couleur:texte, sur le dernier bâtiment posé ; porte ouverte
 				var x: PackedStringArray = cmd.split(":")
 				var sb: Dictionary = Reseau.simulation.structures[Reseau.simulation.prochaine_structure - 1]

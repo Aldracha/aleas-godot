@@ -181,11 +181,10 @@ func _cadastre() -> void:
 		if g == "ville":
 			continue
 		var c: Color = ParcellesVisuel.COUL[g]
-		for r in p.rects:
-			var a := vers_ecran(Vector2(float(r[0]), float(r[1])))
-			var rect := Rect2(a, vers_ecran(Vector2(float(r[2]), float(r[3]))) - a)
-			draw_rect(rect, Color(c, 0.3 if g != "vente" else 0.12))
-			draw_rect(rect, c.darkened(0.15), false, 1.5)
+		var k := PackedVector2Array(Array(Cadastre.contour(p)).map(vers_ecran))
+		draw_colored_polygon(k, Color(c, 0.3 if g != "vente" else 0.12))
+		k.append(k[0])
+		draw_polyline(k, c.darkened(0.15), 1.5)
 
 
 func _etiquette(police: Font, p: Vector2, texte: String, taille := 13) -> void:

@@ -264,6 +264,8 @@ func _ready() -> void:
 		choix.pressed.emit()
 	await attendre(0.5)
 	ok("Le panneau de commerce s'ouvre", hud.panneau_ouvert() and hud._mode == "commerce")
+	sim.joueurs[etat.id].inventaire.erase("Item_Res_Pierre")        # sinon trop chargé pour acheter
+	sim.joueurs[etat.id].inventaire.erase("Item_Res_Bois")
 	var acheter := _bouton_dans(hud._panneau_liste, "Acheter", "Outre")
 	if acheter:
 		acheter.pressed.emit()
@@ -664,12 +666,27 @@ func _parcelles() -> void:
 	await attendre(0.2)
 	ok("L'arpentage s'ouvre et bloque la marche", jeu.arpenteur != null and jeu._outil_ouvert())
 	jeu.arpenteur._centre = Vector2(300, 300)
-	jeu.arpenteur._debut = Vector2(290, 290)
-	jeu.arpenteur._relacher(Vector2(306.4, 303.2), false)
-	ok("Un tracé suit la grille de 2 m", jeu.arpenteur._trace == [[290.0, 290.0, 306.0, 304.0]], str(jeu.arpenteur._trace))
+	jeu.arpenteur._prendre("tracer")
+	for q in [Vector2(290.1, 289.9), Vector2(306.4, 292.2), Vector2(299.8, 306.3)]:
+		jeu.arpenteur._appuyer(jeu.arpenteur._ecran(q))
+	ok("Clic après clic, un terrain à trois bornes, au demi-mètre ou sur la limite du voisin", jeu.arpenteur._trace == [[290.0, 290.0], [306.4, 292.0], [300.0, 306.5]], str(jeu.arpenteur._trace))
+	jeu.arpenteur._prendre("")
 	jeu.arpenteur.fermer()
 	await attendre(0.1)
 	ok("Il se ferme", jeu.arpenteur == null)
+	# en marchant : la chaîne en main, on plante une borne avec E
+	sim.prevot.nommer(j.pseudo)
+	await teleporter(Vector2(300, 170))
+	Reseau.action_ext("bor_commencer", [])
+	await attendre(0.5)
+	ok("En bornant : l'invite le dit", str(jeu._interaction[0] if not jeu._interaction.is_empty() else "") == "bornage" and hud._invite.text != "", hud._invite.text)
+	await touche("interagir")
+	await attendre(0.5)
+	ok("E plante une borne", etat.bornage.get("pts", []).size() == 1, str(etat.bornage))
+	await touche("menu")
+	await attendre(0.4)
+	ok("Échap abandonne", etat.bornage.is_empty())
+	sim.prevot.nommer("")
 	j.bourse = bourse
 
 

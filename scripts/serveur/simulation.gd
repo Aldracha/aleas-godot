@@ -274,6 +274,8 @@ func ajouter_joueur(id: int, pseudo: String, skin: String, robot := false, compt
 	for autre in joueurs.values():
 		if autre.id != id and not autre.robot:
 			reseau.vers(autre.id, "s_evenement", [{"t": "arrivee", "id": id, "nom": _nom_vu_par(autre, j), "skin": j.skin, "main": objet_en_main(j)}])
+	if not robot:
+		prevot.bornage.accueillir(j)
 	if not robot and sauve.is_empty():
 		_message(j, "Une voix, en toi : « Tu ne te souviens de rien. Va voir la silhouette encapuchonnée, près du feu du village. »", "voix")
 
@@ -1279,7 +1281,7 @@ func _action_ext(j: Dictionary, type: String, a: Array) -> void:
 			else:
 				erreur = village.changer_metier(j, v, a[1])
 		_:
-			erreur = elevage.action(j, type, a) if type.begins_with("elv_") else prevot.action(j, type, a) if type.begins_with("cad_") or type.begins_with("cpt_") else allure.action(j, type, a) if type.begins_with("app_") else "Action inconnue."
+			erreur = elevage.action(j, type, a) if type.begins_with("elv_") else prevot.bornage.action(j, type, a) if type.begins_with("bor_") else prevot.action(j, type, a) if type.begins_with("cad_") or type.begins_with("cpt_") else allure.action(j, type, a) if type.begins_with("app_") else "Action inconnue."
 	if erreur != "":
 		_refus(j, erreur)
 	else:

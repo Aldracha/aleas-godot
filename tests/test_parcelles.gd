@@ -13,8 +13,8 @@ func _ready() -> void:
 	nom_test = "PARCELLES"
 	parcelles_obligatoires = true
 	var t0 := Time.get_ticks_msec()
-	for f in [_lots, _bornes_rects, _acheter, _louer, _batir, _saisons, _saisie, _entre_joueurs, _droits, _recolte, _maison_ville, _usages, _cles,
-			_etages, _comptoir, _arpentage, _prevot_joueur, _registre, _acquis, _abri, _sauvegarde]:
+	for f in [_lots, _recherche, _acheter, _louer, _batir, _saisons, _saisie, _entre_joueurs, _droits, _recolte, _maison_ville, _usages, _cles,
+			_etages, _comptoir, _arpentage, _prevot_joueur, _registre, _abri, _sauvegarde]:
 		neuve()
 		await f.call()
 	bilan(t0)
@@ -78,13 +78,13 @@ func _lots() -> void:
 	var conflits := []
 	for a in cad.parcelles.values():
 		for b in cad.parcelles.values():
-			if a.id < b.id and Cadastre.rects_se_touchent(a.rects[0], b.rects[0]):
+			if a.id < b.id and Cadastre.empietement(Cadastre.contour(a), Cadastre.contour(b)) > 0.1:
 				conflits.append(a.id + "/" + b.id)
 	ok("Aucun lot n'en chevauche un autre", conflits.is_empty(), str(conflits))
 	var mauvais := []
 	for p in cad.parcelles.values():
 		if p.zone != "ville":
-			var e := cad.refus_trace(m, p.rects, [p.id])
+			var e := cad.refus_trace(m, p.bornes, [p.id])
 			if e != "":
 				mauvais.append(p.id + " : " + e)
 	ok("Les lots prédécoupés respectent les règles d'arpentage", mauvais.is_empty(), str(mauvais.slice(0, 3)))
@@ -92,15 +92,15 @@ func _lots() -> void:
 	ok("Le plus petit loyer de faubourg se paie avec le don du Veilleur (15 bronze)", chers.min() <= 15, str(chers.min()))
 
 
-func _bornes_rects() -> void:
+func _recherche() -> void:
 	titre("Recherche et zones")
 	var p := vide()
 	var c := Cadastre.centre(p)
 	ok("La parcelle d'un point", cad.en(c).id == p.id)
-	var r: Array = p.rects[0]
+	var r := _r(p)
 	ok("Juste dehors : une autre, ou aucune", cad.en(Vector2(float(r[0]) - 0.5, c.y)).get("id", "") != p.id)
 	ok("Zones", Cadastre.zone_de(Capitale.centre()) == "ville" and Cadastre.zone_de(Capitale.centre() + Vector2(50, 0)) == "abords" and Cadastre.zone_de(c) == "faubourg")
-	ok("Quatre bornes pour un rectangle", Cadastre.coins(p).size() == 4)
+	ok("Quatre bornes pour un rectangle", Cadastre.contour(p).size() == 4)
 	ok("Le panneau est dans la parcelle", cad.en(Cadastre.panneau(p)).get("id", "") == p.id)
 
 
@@ -145,7 +145,7 @@ func _louer() -> void:
 	var p := vide()
 	act(a, "cad_louer", [p.id])
 	ok("Louer : la première saison est payée d'avance", p.statut == "louee" and int(a.bourse) == 60 - Cadastre.loyer(p), refus(a))
-	ok("Le locataire peut bâtir", cad.refus_batir(a.cle, [p.rects[0][0], p.rects[0][1], float(p.rects[0][0]) + 4, float(p.rects[0][1]) + 4]) == "")
+	ok("Le locataire peut bâtir", cad.refus_batir(a.cle, [_r(p)[0], _r(p)[1], _r(p)[0] + 4, _r(p)[1] + 4]) == "")
 	var b := riche(2, "Bruno")
 	act(a, "cad_vendre", [p.id, "Bruno", 10])
 	ok("Un locataire ne revend pas", res.dialogue(b.id).is_empty() and refus(a).contains("possède"), refus(a))
@@ -172,7 +172,7 @@ func _batir() -> void:
 	pv._attribuer(p, a.cle, a.pseudo, "vendue")
 	e = sim.chantiers.poser(a, "remise", c.x, c.y, 0)
 	ok("Sur sa parcelle : accepté", e == "", e)
-	var r: Array = p.rects[0]
+	var r := _r(p)
 	var bord := Vector2(float(r[0]), c.y)
 	placer(a, bord + Vector2(1, 4))
 	e = cad.refus_batir(a.cle, Cadastre.emprise({"x": bord.x, "z": bord.y, "w": 2, "d": 2, "r": 0}))
@@ -283,7 +283,7 @@ func _droits() -> void:
 	var b := riche(2, "Bruno")
 	var p := vide()
 	act(a, "cad_acheter", [p.id])
-	var r := [float(p.rects[0][0]), float(p.rects[0][1]), float(p.rects[0][0]) + 2, float(p.rects[0][1]) + 2]
+	var r := [_r(p)[0], _r(p)[1], _r(p)[0] + 2, _r(p)[1] + 2]
 	ok("Au départ, l'ami ne peut rien", cad.refus_batir(b.cle, r) != "")
 	act(a, "cad_droits", [p.id, "Bruno", {"batir": true, "coffres": true}])
 	ok("Donner le droit de bâtir", cad.refus_batir(b.cle, r) == "", refus(a))
@@ -498,38 +498,46 @@ func _comptoir() -> void:
 
 # ================================================================ arpentage, prévôt, registre
 func _arpentage() -> void:
-	titre("Arpentage")
+	titre("Arpentage sur le plan")
 	var a := riche(1, "Aude")
 	var libre := _terrain_libre()
-	act(a, "cad_tracer", ["", [libre]])
+	var b4 := Cadastre.rect(libre[0], libre[1], libre[2], libre[3])
+	act(a, "cad_tracer", ["", b4])
 	ok("Un joueur ordinaire ne trace pas", refus(a).contains("prévôt"), refus(a))
 	sim.admin.roles["aude"] = "mj"
-	act(a, "cad_tracer", ["", [libre]])
+	act(a, "cad_tracer", ["", b4])
 	var p := cad.en(Vector2(libre[0] + 1.0, libre[1] + 1.0))
 	ok("Le MJ trace une parcelle", not p.is_empty() and p.id.begins_with("P"), refus(a))
-	act(a, "cad_tracer", ["", [libre]])
+	act(a, "cad_tracer", ["", b4])
 	ok("Pas deux au même endroit", refus(a).contains("empiète"), refus(a))
-	ok("Hors grille : refusé", cad.refus_trace(m, [[101.0, 100, 121, 120]]).contains("grille"))
-	ok("Trop petit : refusé", cad.refus_trace(m, [[libre[0], libre[1], libre[0] + 4, libre[1] + 4]], [p.id]).contains("au moins"))
-	ok("Dans la ville : refusé", cad.refus_trace(m, [[200, 246, 212, 258]]) != "")
-	ok("Au gué : lieu réservé", cad.refus_trace(m, [[272, 254, 290, 270]]) != "")
+	ok("Trop petit : refusé", cad.refus_trace(m, Cadastre.rect(libre[0], libre[1], libre[0] + 5, libre[1] + 5), [p.id]).contains("au moins"))
+	ok("Dans la ville : refusé, sauf au prévôt", cad.refus_trace(m, Cadastre.rect(200, 246, 212, 258)).contains("prévôt"))
+	ok("Au gué : lieu réservé", cad.refus_trace(m, Cadastre.rect(272, 254, 290, 270)) != "")
 	var milieu := float(libre[0]) + 12.0
-	act(a, "cad_diviser", [p.id, "x", milieu])
+	act(a, "cad_diviser", [p.id, milieu, float(libre[1]) + 3.0, milieu, float(libre[1]) + 9.0])
 	var q := cad.en(Vector2(milieu + 1.0, libre[1] + 1.0))
-	ok("Diviser en deux", q.id != p.id and Cadastre.surface(p) + Cadastre.surface(q) == Cadastre.surface({"rects": [libre]}), refus(a))
-	act(a, "cad_fusionner", [p.id, q.id])
-	ok("Réunir : un seul rectangle", p.rects.size() == 1 and not cad.parcelles.has(q.id), refus(a))
+	var q1 := cad.en(Vector2(milieu - 1.0, libre[1] + 1.0))
+	ok("Diviser en deux", q.id != q1.id and absf(Cadastre.surface(q1) + Cadastre.surface(q) - 480.0) < 0.5, refus(a))
+	act(a, "cad_fusionner", [q1.id, q.id])
+	p = cad.en(Vector2(milieu, libre[1] + 1.0))
+	ok("Réunir : de nouveau quatre bornes", p.bornes.size() == 4 and absf(Cadastre.surface(p) - 480.0) < 0.5 and cad.parcelles.has(p.id), "%s %s" % [refus(a), p])
+	# une coupe en biais
+	act(a, "cad_diviser", [p.id, float(libre[0]) + 6.0, float(libre[1]), float(libre[0]) + 18.0, float(libre[3])])
+	ok("Couper en biais", cad.en(Vector2(libre[0] + 1.0, libre[3] - 1.0)).id != cad.en(Vector2(libre[2] - 1.0, libre[1] + 1.0)).id, refus(a))
+	act(a, "cad_fusionner", [cad.en(Vector2(libre[0] + 1.0, libre[3] - 1.0)).id, cad.en(Vector2(libre[2] - 1.0, libre[1] + 1.0)).id])
+	p = cad.en(Vector2(milieu, libre[1] + 1.0))
+	ok("Et recoller", p.bornes.size() == 4 and absf(Cadastre.surface(p) - 480.0) < 1.0, "%s %s" % [refus(a), p.bornes])
 	var b := riche(2, "Bruno")
 	pv._attribuer(p, b.cle, "Bruno", "vendue")
 	sim.admin.roles.clear()
 	pv.nommer("Aude")
 	res.vider()
-	var plus_petit := [libre[0], libre[1], float(libre[2]) - 2.0, libre[3]]
-	act(a, "cad_tracer", [p.id, [plus_petit]])
+	var plus_petit := Cadastre.rect(libre[0], libre[1], libre[2] - 2.0, libre[3])
+	act(a, "cad_tracer", [p.id, plus_petit])
 	var d := res.dialogue(b.id)
-	ok("Parcelle vendue : le propriétaire doit accepter", p.rects[0] == libre and d.get("choix", []).size() == 2, refus(a))
+	ok("Parcelle vendue : le propriétaire doit accepter", absf(Cadastre.surface(p) - 480.0) < 1.0 and d.get("choix", []).size() == 2, refus(a))
 	act(b, "cad_repondre", d.choix[0].args)
-	ok("Il accepte : elle est redessinée", float(p.rects[0][2]) == plus_petit[2], refus(b))
+	ok("Il accepte : elle est redessinée", absf(Cadastre.surface(p) - 440.0) < 1.0, refus(b))
 	act(a, "cad_supprimer", [p.id])
 	ok("On n'efface pas la parcelle de quelqu'un", cad.parcelles.has(p.id))
 	var lot := vide()
@@ -537,12 +545,18 @@ func _arpentage() -> void:
 	ok("Un lot libre s'efface", not cad.parcelles.has(lot.id) and lot.id in pv.effaces, refus(a))
 
 
+## [x0, z0, x1, z1] d'une parcelle rectangulaire.
+static func _r(p: Dictionary) -> Array:
+	var b := Cadastre.boite(Cadastre.contour(p))
+	return [b.position.x, b.position.y, b.end.x, b.end.y]
+
+
 func _terrain_libre() -> Array:
 	for x in range(100, 400, 6):
 		for z in range(100, 400, 6):
-			var r := [float(x), float(z), float(x + 24), float(z + 20)]
-			if cad.refus_trace(m, [r]) == "" and Cadastre.zone_des_rects([r]) == "faubourg" and cad.refus_trace(m, [[r[0], r[1], r[0] + 12, r[3]]]) == "" and cad.refus_trace(m, [[r[0] + 12, r[1], r[2], r[3]]]) == "":
-				return r
+			var r := Cadastre.rect(x, z, x + 24, z + 20)
+			if cad.refus_trace(m, r) == "" and Cadastre.zone_des_bornes(r) == "faubourg":
+				return [float(x), float(z), float(x + 24), float(z + 20)]
 	return []
 
 
@@ -594,24 +608,6 @@ func _registre() -> void:
 
 
 # ================================================================ existant et sauvegarde
-func _acquis() -> void:
-	titre("Droits acquis")
-	var c := Cadastre.centre(vide())
-	var lot := cad.en(c)
-	for k in 2:
-		sim.structures[7000 + k] = {"id": 7000 + k, "type": "etabli", "x": c.x + k * 5.0, "z": c.y, "angle": 0.0, "par": "Ancien", "proprio": "ancien"}
-	sim.structures[7010] = {"id": 7010, "type": "feu_de_camp", "x": 120.0, "z": 180.0, "angle": 0.0, "par": "Ancien", "proprio": "ancien"}
-	pv.droits_acquis()
-	var p := cad.en(c)
-	ok("L'existant reçoit une parcelle gratuite à son nom", p.proprio == "ancien" and p.acquis and p.id.begins_with("A"), str(p))
-	ok("Deux constructions voisines : une seule parcelle", cad.en(c + Vector2(5, 0)).id == p.id)
-	ok("Le lot libre s'efface", not cad.parcelles.has(lot.id))
-	ok("Un feu n'en donne pas", cad.en(Vector2(120, 180)).is_empty())
-	var n := cad.parcelles.size()
-	pv.droits_acquis()
-	ok("Une seule fois", cad.parcelles.size() == n)
-
-
 func _abri() -> void:
 	titre("Abri de fortune")
 	var a := riche(1, "Aude")

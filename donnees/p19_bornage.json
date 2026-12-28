@@ -1,0 +1,35 @@
+{
+ "_note": "Lot 3 du 29/12 : bornage des terrains en marchant. absence_jours : au-delà, le greffier vend des permis de bornage à la place du prévôt (jours réels). sans_reponse_jours : au bout de ce délai le greffier valide lui-même (0 : jamais, on attend le prévôt ou un MJ). promesse_jours : priorité du demandeur pour acheter ou louer une fois le terrain validé. prix_permis en bronze.",
+ "reglages": {
+  "absence_jours": 3.0,
+  "sans_reponse_jours": 0.0,
+  "promesse_jours": 7.0,
+  "prix_permis": 40,
+  "fermer_a": 2.2,
+  "voisins_a": 12.0
+ },
+ "objets": {
+  "Item_Permis_Bornage": {
+   "nom": "Permis de bornage",
+   "type": "Acte",
+   "poids": 0.1,
+   "stack": 1,
+   "description": "Signé par le greffier, en l'absence du prévôt. Il permet de borner un terrain, une fois ; le prévôt ou un maître du jeu doit encore l'accepter."
+  }
+ },
+ "recettes": {
+  "chaine_arpenteur": {
+   "nom": "Chaîne d'arpenteur",
+   "ingredients": {
+    "Item_Res_Corde": 4,
+    "Item_Res_Bois": 4
+   },
+   "produit": {
+    "Item_Out_Chaine": 1
+   },
+   "xp": "architecture",
+   "poste": "etabli",
+   "qualite": true
+  }
+ }
+}

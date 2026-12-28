@@ -69,6 +69,7 @@ var epuisees := {}                # id de ressource -> true
 var entamees := {}                # id -> coups restants
 var structures := {}              # id -> dict
 var cadastre := Cadastre.new()    # parcelles (lot 8)
+var bornage := {}                 # terrain qu'on est en train de borner : {pts, titre} ({} : aucun)
 var prevot := false               # ce joueur tient le registre (prévôt ou MJ)
 var temps_serveur := 0.0
 var _decalage_horloge := 0.0      # temps_serveur ≈ horloge locale + décalage
@@ -300,6 +301,8 @@ func recevoir_evenement(ev: Dictionary) -> void:
 		"chute":
 			if int(ev.id) == id:
 				fige_jusqu = horloge() + float(ev.duree)
+		"bornage":
+			bornage = {"pts": ev.pts, "titre": ev.titre} if ev.titre != "" else {}
 		"parcelle":
 			cadastre.remplacer(ev.p)
 		"parcelle_retiree":

@@ -3,21 +3,23 @@ extends RefCounted
 ## Parcelles et propriété (lot 8) — règles communes au serveur (qui fait foi) et au client (aperçu, affichage).
 ## Données : donnees/p10_parcelles.json (outils/generer_parcelles.py). Doc : docs/parcelles.md
 ##
-## Une parcelle : {id, zone, rects: [[x0, z0, x1, z1], …], prix, statut, proprio (clé), nom (du propriétaire),
-##   droits: {clé: {nom, batir, recolter, coffres, habiter}}, note_pub?, acquis?, bat? (rang du bâtiment de ville)}
+## Une parcelle : {id, zone, bornes: [[x, z], …], prix, statut, proprio (clé), nom (du propriétaire),
+##   droits: {clé: {nom, batir, recolter, coffres, habiter}}, note_pub?, bat? (rang du bâtiment de ville),
+##   promis?: {cle, nom, fin} (celui qui l'a fait borner a la priorité pour l'acheter)}
+## Les bornes sont les coins du terrain, dans l'ordre : de 3 à 12, tous les angles sont permis (docs/parcelles.md).
 ## Statuts : « a_vendre » (à acheter ou à louer), « vendue », « louee », « reservee » (projet de la ville, habitants PNJ),
-##   « publique ».
-## Identifiants : V01… (ville, un lot par bâtiment de la capitale), F01… (faubourgs), C01… (campagne), A… (droits
-##   acquis), P… (tracées à la chaîne d'arpenteur).
+##   « publique », « provisoire » (bornée, le prévôt n'a pas encore répondu).
+## Identifiants : V01… (ville, un lot par bâtiment de la capitale), F01… (faubourgs), P… (bornées par les joueurs).
 
 const DROITS := {"batir": "bâtir", "recolter": "récolter", "coffres": "ouvrir les coffres", "habiter": "habiter"}
-const STATUTS := {"a_vendre": "à vendre ou à louer", "vendue": "vendue", "louee": "louée", "reservee": "réservée", "publique": "publique"}
+const STATUTS := {"a_vendre": "à vendre ou à louer", "vendue": "vendue", "louee": "louée", "reservee": "réservée", "publique": "publique", "provisoire": "provisoire"}
 const VILLE := "@ville"          # propriétaire des bâtiments saisis
 const _CASE := 16.0
 
 var parcelles := {}               # id -> parcelle
 var obligatoire := true          # faut-il une parcelle pour bâtir ? (réglage du serveur)
 var _grille := {}                 # Vector2i -> [ids]
+var _contours := {}               # id -> PackedVector2Array
 var _sale := true
 
 
@@ -45,7 +47,7 @@ func creer_lots() -> void:
 		var r := [snappedf(float(b.x) - e.x * 0.5 - marge, 0.5), snappedf(float(b.z) - e.y * 0.5 - marge, 0.5),
 			snappedf(float(b.x) + e.x * 0.5 + marge, 0.5), snappedf(float(b.z) + e.y * 0.5 + marge, 0.5)]
 		var publique: bool = b.plan in V.publics_plans or k == int(V.maison_prevot)
-		var p := {"id": id, "zone": "ville", "rects": [r], "statut": "publique" if publique else ("reservee" if k in pnj else "a_vendre"),
+		var p := {"id": id, "zone": "ville", "bornes": rect(r[0], r[1], r[2], r[3]), "statut": "publique" if publique else ("reservee" if k in pnj else "a_vendre"),
 			"proprio": "", "nom": "", "droits": {}, "bat": k}
 		p.prix = prix_terrain(p) + valeur_plan(P)
 		if k in pnj:
@@ -54,7 +56,7 @@ func creer_lots() -> void:
 			p.note_pub = "maison du prévôt"
 		parcelles[id] = p
 	for l in D().lots:
-		parcelles[l.id] = {"id": l.id, "zone": l.zone, "rects": l.rects.duplicate(true), "prix": int(l.prix), "statut": "a_vendre",
+		parcelles[l.id] = {"id": l.id, "zone": l.zone, "bornes": l.bornes.duplicate(true), "prix": int(l.prix), "statut": "a_vendre",
 			"proprio": "", "nom": "", "droits": {}}
 	_sale = true
 
@@ -85,21 +87,145 @@ static func valeur_plan(P: Dictionary) -> int:
 	return roundi(t * float(reg("facteur_batiment")))
 
 
-static func surface(p: Dictionary) -> float:
+# ================================================================ géométrie
+## Les quatre bornes d'un rectangle.
+static func rect(x0: float, z0: float, x1: float, z1: float) -> Array:
+	return [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]
+
+
+static func contour(p: Dictionary) -> PackedVector2Array:
+	return poly(p.bornes)
+
+
+static func poly(bornes: Array) -> PackedVector2Array:
+	var res := PackedVector2Array()
+	for b in bornes:
+		res.append(Vector2(float(b[0]), float(b[1])))
+	return res
+
+
+static func en_bornes(c: PackedVector2Array) -> Array:
+	return Array(c).map(func(q): return [snappedf(q.x, 0.1), snappedf(q.y, 0.1)])
+
+
+## Les anciennes sauvegardes décrivaient une parcelle par des rectangles.
+static func depuis_rects(rects: Array) -> Array:
+	var c := poly(rect(rects[0][0], rects[0][1], rects[0][2], rects[0][3]))
+	for r in rects.slice(1):
+		var m := reunir(c, poly(rect(r[0], r[1], r[2], r[3])))
+		if not m.is_empty():
+			c = m
+	return en_bornes(c)
+
+
+## Deux terrains qui se touchent, en un seul contour (vide s'ils ne se touchent pas, ou s'il reste un trou au milieu).
+static func reunir(a: PackedVector2Array, b: PackedVector2Array) -> PackedVector2Array:
+	var m := Geometry2D.merge_polygons(a, b)
+	if m.size() != 1:
+		# un jour de quelques centimètres entre deux tracés au pas de 10 cm : on le referme
+		var g := Geometry2D.offset_polygon(b, 0.12)
+		if g.size() != 1:
+			return PackedVector2Array()
+		m = Geometry2D.merge_polygons(a, g[0])
+	return simplifier(m[0]) if m.size() == 1 else PackedVector2Array()
+
+
+## Enlève les bornes inutiles : doublons et points au milieu d'un côté droit.
+static func simplifier(c: PackedVector2Array) -> PackedVector2Array:
+	var pts := Array(c)
+	var k := 0
+	while k < pts.size() and pts.size() > 3:
+		var a: Vector2 = pts[(k + pts.size() - 1) % pts.size()]
+		var b: Vector2 = pts[k]
+		var d: Vector2 = pts[(k + 1) % pts.size()]
+		if a.distance_to(b) < 0.3 or Geometry2D.get_closest_point_to_segment(b, a, d).distance_to(b) < 0.15:
+			pts.remove_at(k)
+			k = maxi(0, k - 1)
+		else:
+			k += 1
+	return PackedVector2Array(pts)
+
+
+## Coupe un terrain par la droite qui passe par a et b : [un côté, l'autre], ou [] si elle ne le coupe pas en deux.
+static func couper(c: PackedVector2Array, a: Vector2, b: Vector2) -> Array:
+	if a.distance_to(b) < 0.5:
+		return []
+	var u := (b - a).normalized()
+	var n := Vector2(-u.y, u.x)
+	var res := []
+	for sg in [1.0, -1.0]:
+		var m := Geometry2D.intersect_polygons(c, PackedVector2Array([a - u * 900.0, a + u * 900.0, a + u * 900.0 + n * sg * 900.0, a - u * 900.0 + n * sg * 900.0]))
+		if m.size() != 1:
+			return []
+		res.append(simplifier(m[0]))
+	return res
+
+
+static func aire(c: PackedVector2Array) -> float:
 	var t := 0.0
-	for r in p.rects:
-		t += (float(r[2]) - float(r[0])) * (float(r[3]) - float(r[1]))
+	for i in c.size():
+		t += c[i].cross(c[(i + 1) % c.size()])
+	return absf(t) * 0.5
+
+
+static func perimetre(c: PackedVector2Array) -> float:
+	var t := 0.0
+	for i in c.size():
+		t += c[i].distance_to(c[(i + 1) % c.size()])
 	return t
 
 
-static func centre(p: Dictionary) -> Vector2:
-	var c := Vector2.ZERO
+## Surface commune à deux terrains (m²).
+static func empietement(a: PackedVector2Array, b: PackedVector2Array) -> float:
 	var t := 0.0
-	for r in p.rects:
-		var s := (float(r[2]) - float(r[0])) * (float(r[3]) - float(r[1]))
-		c += Vector2(float(r[0]) + float(r[2]), float(r[1]) + float(r[3])) * 0.5 * s
-		t += s
-	return c / maxf(t, 0.001)
+	for m in Geometry2D.intersect_polygons(a, b):
+		if not Geometry2D.is_polygon_clockwise(m):
+			t += aire(m)
+	return t
+
+
+static func boite(c: PackedVector2Array) -> Rect2:
+	var r := Rect2(c[0], Vector2.ZERO)
+	for q in c:
+		r = r.expand(q)
+	return r
+
+
+static func distance_contour(c: PackedVector2Array, q: Vector2) -> float:
+	if Geometry2D.is_point_in_polygon(q, c):
+		return 0.0
+	var d := INF
+	for i in c.size():
+		d = minf(d, Geometry2D.get_closest_point_to_segment(q, c[i], c[(i + 1) % c.size()]).distance_to(q))
+	return d
+
+
+static func surface(p: Dictionary) -> float:
+	return aire(contour(p))
+
+
+static func centre(p: Dictionary) -> Vector2:
+	var c := contour(p)
+	var g := Vector2.ZERO
+	var t := 0.0
+	for i in c.size():
+		var k := c[i].cross(c[(i + 1) % c.size()])
+		g += (c[i] + c[(i + 1) % c.size()]) * k
+		t += k
+	return g / (3.0 * t) if absf(t) > 0.001 else c[0]
+
+
+## Un point sûrement dans le terrain (le centre d'un terrain en L peut tomber dehors).
+static func dedans(p: Dictionary) -> Vector2:
+	var c := contour(p)
+	var g := centre(p)
+	if Geometry2D.is_point_in_polygon(g, c):
+		return g
+	for i in c.size():
+		var m := (c[(i + c.size() - 1) % c.size()] + c[i] + c[(i + 1) % c.size()]) / 3.0
+		if Geometry2D.is_point_in_polygon(m, c):
+			return m
+	return c[0]
 
 
 ## Prix du terrain seul (sans bâtiment, sans bonus de rivière ni malus de pente).
@@ -165,15 +291,16 @@ func retirer(id: String) -> void:
 func _refaire() -> void:
 	_sale = false
 	_grille.clear()
+	_contours.clear()
 	for id in parcelles:
-		for r in parcelles[id].rects:
-			for i in range(floori(float(r[0]) / _CASE), floori(float(r[2]) / _CASE) + 1):
-				for k in range(floori(float(r[1]) / _CASE), floori(float(r[3]) / _CASE) + 1):
-					var c := Vector2i(i, k)
-					if not _grille.has(c):
-						_grille[c] = []
-					if not id in _grille[c]:
-						_grille[c].append(id)
+		_contours[id] = contour(parcelles[id])
+		var r := boite(_contours[id])
+		for i in range(floori(r.position.x / _CASE), floori(r.end.x / _CASE) + 1):
+			for k in range(floori(r.position.y / _CASE), floori(r.end.y / _CASE) + 1):
+				var c := Vector2i(i, k)
+				if not _grille.has(c):
+					_grille[c] = []
+				_grille[c].append(id)
 
 
 ## La parcelle qui contient ce point ({} si aucune).
@@ -181,9 +308,8 @@ func en(p: Vector2) -> Dictionary:
 	if _sale:
 		_refaire()
 	for id in _grille.get(Vector2i(floori(p.x / _CASE), floori(p.y / _CASE)), []):
-		for r in parcelles[id].rects:
-			if p.x >= float(r[0]) and p.x < float(r[2]) and p.y >= float(r[1]) and p.y < float(r[3]):
-				return parcelles[id]
+		if Geometry2D.is_point_in_polygon(p, _contours[id]):
+			return parcelles[id]
 	return {}
 
 
@@ -192,11 +318,7 @@ func proches(p: Vector2, rayon: float) -> Array:
 
 
 static func distance(p: Dictionary, q: Vector2) -> float:
-	var d := INF
-	for r in p.rects:
-		var pr := Vector2(clampf(q.x, float(r[0]), float(r[2])), clampf(q.y, float(r[1]), float(r[3])))
-		d = minf(d, pr.distance_to(q))
-	return d
+	return distance_contour(contour(p), q)
 
 
 ## Zone d'un point : « ville », « abords » (fossé des remparts), « faubourg » ou « campagne ».
@@ -211,25 +333,25 @@ static func zone_de(p: Vector2) -> String:
 	return "faubourg" if d < float(reg("faubourg_jusqu_a")) else "campagne"
 
 
-## Coins de la parcelle où l'on plante les bornes, et place du panneau (au milieu du côté tourné vers la ville).
-static func coins(p: Dictionary) -> Array:
-	var res := []
-	for r in p.rects:
-		for q in [Vector2(r[0], r[1]), Vector2(r[2], r[1]), Vector2(r[2], r[3]), Vector2(r[0], r[3])]:
-			if not res.any(func(a): return a.distance_to(q) < 0.1):
-				res.append(q)
-	return res
-
-
+## Place du panneau : au milieu du côté le mieux tourné vers la ville, un peu à l'intérieur.
 static func panneau(p: Dictionary) -> Vector2:
 	var but: Vector2 = Capitale.centre() if not Donnees.capitale.is_empty() else Vector2.ZERO
-	var r: Array = p.rects[0]
-	var c := Vector2(float(r[0]) + float(r[2]), float(r[1]) + float(r[3])) * 0.5
-	var v := but - c
-	var e := Vector2(float(r[2]) - float(r[0]), float(r[3]) - float(r[1])) * 0.5
-	if absf(v.x) / e.x > absf(v.y) / e.y:
-		return c + Vector2(signf(v.x) * (e.x - 0.4), 0)
-	return c + Vector2(0, signf(v.y) * (e.y - 0.4))
+	var c := contour(p)
+	var vers := (but - centre(p)).normalized()
+	var mieux := -INF
+	var res := c[0]
+	for i in c.size():
+		var a := c[i]
+		var b := c[(i + 1) % c.size()]
+		var m := (a + b) * 0.5
+		var n := Vector2((b - a).y, -(b - a).x).normalized()
+		if Geometry2D.is_point_in_polygon(m + n * 0.2, c):
+			n = -n
+		var note := n.dot(vers) + minf(a.distance_to(b), 12.0) * 0.02
+		if note > mieux and Geometry2D.is_point_in_polygon(m - n * 0.4, c):
+			mieux = note
+			res = m - n * 0.4
+	return res
 
 
 # ================================================================ droits
@@ -247,8 +369,9 @@ func droit_ici(cle: String, ici: Vector2, quoi: String) -> bool:
 	return p.is_empty() or p.proprio == "" or droit(p, cle, quoi)
 
 
-## Peut-on bâtir sur tout ce rectangle [x0, z0, x1, z1] ? "" si oui, sinon la raison.
-func refus_batir(cle: String, r: Array) -> String:
+## Peut-on bâtir sur tout ce rectangle [x0, z0, x1, z1] ? "" si oui, sinon la raison. Sur un terrain provisoire, on
+## s'installe (meubles, coffre, champ, abri), mais on n'ouvre pas de chantier (`gros`).
+func refus_batir(cle: String, r: Array, gros := false) -> String:
 	if not obligatoire:
 		return ""
 	var x0 := float(r[0])
@@ -266,6 +389,8 @@ func refus_batir(cle: String, r: Array) -> String:
 			elif not p.is_empty():
 				autre = p
 	if ok == (nx + 1) * (nz + 1):
+		if gros and en(Vector2((x0 + float(r[2])) * 0.5, (z0 + float(r[3])) * 0.5)).get("statut", "") == "provisoire":
+			return "Ce terrain est provisoire : on n'y ouvre pas de chantier avant la réponse du prévôt."
 		return ""
 	if ok > 0:
 		return "Cela dépasse de ta parcelle (touche P : voir les limites)."
@@ -280,6 +405,8 @@ static func raison_autre(p: Dictionary) -> String:
 			return "Parcelle %s : à vendre (%s) ou à louer. Va voir son panneau ou le prévôt." % [p.id, Donnees.monnaie(int(p.prix))]
 		"reservee", "publique":
 			return "La parcelle %s appartient à la ville." % p.id
+		"provisoire":
+			return "%s a borné ce terrain et attend la réponse du prévôt." % p.nom
 	return "La parcelle %s est à %s." % [p.id, p.nom]
 
 
@@ -315,80 +442,107 @@ static func maitre_etage(s: Dictionary, n: int) -> String:
 	return str(o.cle) if str(o.get("cle", "")) != "" else str(s.get("proprio", ""))
 
 
-# ================================================================ arpentage
-static func rects_se_touchent(a: Array, b: Array, marge := 0.0) -> bool:
-	return float(a[0]) < float(b[2]) + marge and float(b[0]) < float(a[2]) + marge and float(a[1]) < float(b[3]) + marge and float(b[1]) < float(a[3]) + marge
+# ================================================================ bornage
+## Où planter une borne qu'on pose ici : sur la borne d'un voisin toute proche, sur sa limite, ou au demi-mètre.
+func accrocher(q: Vector2, sauf: Array = []) -> Vector2:
+	var coin := Vector2.INF
+	var bord := Vector2.INF
+	for p in proches(q, 1.5):
+		if p.id in sauf:
+			continue
+		var c := contour(p)
+		for i in c.size():
+			if c[i].distance_to(q) < minf(1.2, coin.distance_to(q)):
+				coin = c[i]
+			var b := Geometry2D.get_closest_point_to_segment(q, c[i], c[(i + 1) % c.size()])
+			if b.distance_to(q) < minf(0.9, bord.distance_to(q)):
+				bord = b
+	if coin != Vector2.INF:
+		return coin
+	return bord.snappedf(0.1) if bord != Vector2.INF else q.snappedf(0.5)
 
 
-## Peut-on tracer cette parcelle ? "" si oui. `sauf` : ids ignorés (la parcelle modifiée).
-func refus_trace(monde: Monde, rects: Array, sauf: Array = []) -> String:
-	if rects.is_empty():
-		return "Trace d'abord un rectangle."
-	var pas: float = float(reg("pas"))
-	var zone := ""
-	for r in rects:
-		if float(r[2]) - float(r[0]) < pas or float(r[3]) - float(r[1]) < pas:
-			return "Le rectangle est trop petit."
-		for v in r:
-			if absf(float(v) / pas - roundf(float(v) / pas)) > 0.001:
-				return "Les limites suivent la grille de 2 m."
-		for q in [Vector2(r[0], r[1]), Vector2(r[2], r[1]), Vector2(r[2], r[3]), Vector2(r[0], r[3])]:
-			var z := zone_de(q)
-			if z == "ville":
-				return "Les lots de la ville sont fixes."
-			if z == "abords":
-				return "Trop près des remparts : le fossé reste libre."
-			if zone != "" and z != zone:
-				zone = "faubourg"            # à cheval : règles des faubourgs
-			elif zone == "":
-				zone = z
-			if q.x < 10 or q.y < 10 or q.x > monde.taille - 10 or q.y > monde.taille - 10:
+## Peut-on borner ce terrain ? "" si oui. `sauf` : ids ignorés (la parcelle modifiée) ; `prevot` : il peut aussi borner
+## dans la ville ; `fini` : false pendant qu'on pose les bornes (on ne juge pas encore la taille).
+func refus_trace(monde: Monde, bornes: Array, sauf: Array = [], prevot := false, fini := true) -> String:
+	var B: Dictionary = reg("bornes")
+	var c := poly(bornes)
+	if c.size() < 3:
+		return "Il faut au moins trois bornes." if fini else ""
+	if c.size() > int(B.max):
+		return "Douze bornes au plus."
+	for i in c.size():
+		var a := c[i]
+		var b := c[(i + 1) % c.size()]
+		if a.distance_to(b) < float(B.cote_min):
+			return "Deux bornes sont trop proches (%d m au moins)." % int(B.cote_min)
+		for k in range(i + 2, c.size()):
+			if (k + 1) % c.size() != i and Geometry2D.segment_intersects_segment(a, b, c[k], c[(k + 1) % c.size()]) != null:
+				return "Les côtés se croisent."
+	# les lieux : ni la ville (sauf le prévôt), ni le fossé, ni les rues, ni l'eau
+	var zones := {}
+	for i in c.size():
+		var a := c[i]
+		var b := c[(i + 1) % c.size()]
+		var n := maxi(1, ceili(a.distance_to(b) / 3.0))
+		for k in n:
+			var q := a.lerp(b, float(k) / n)
+			if q.x < 10 or q.y < 10 or q.x > monde.taille * monde.espacement - 10 or q.y > monde.taille * monde.espacement - 10:
 				return "C'est le bord du monde."
-		for res in D().reserves:
-			var pr := Vector2(clampf(float(res.x), float(r[0]), float(r[2])), clampf(float(res.z), float(r[1]), float(r[3])))
-			if pr.distance_to(Vector2(float(res.x), float(res.z))) < float(res.r):
-				return "Lieu réservé (%s)." % res.nom
-		var x := float(r[0])
-		while x <= float(r[2]):
-			var zz := float(r[1])
-			while zz <= float(r[3]):
-				if monde.profondeur_eau(x, zz) > -0.1:
-					return "L'eau et ses rives restent à tous."
-				zz += pas
-			x += pas
-		for id in parcelles:
-			if id in sauf:
-				continue
-			for r2 in parcelles[id].rects:
-				if rects_se_touchent(r, r2):
-					return "Cela empiète sur la parcelle %s." % id
-	for i in rects.size():
-		var touche := rects.size() == 1
-		for k in rects.size():
-			if i != k:
-				if rects_se_touchent(rects[i], rects[k]):
-					return "Les rectangles d'une parcelle ne se chevauchent pas."
-				touche = touche or rects_se_touchent(rects[i], rects[k], 0.01)
-		if not touche:
-			return "Les rectangles d'une parcelle doivent se toucher."
-	var Z: Dictionary = reg(zone)
-	var b := boite(rects)
-	var larg := float(b[2]) - float(b[0])
-	var prof := float(b[3]) - float(b[1])
-	if minf(larg, prof) < float(Z.cote_min):
-		return "%s : au moins %d m de côté." % [Z.nom, int(Z.cote_min)]
-	if maxf(larg, prof) > float(Z.cote_max):
-		return "%s : au plus %d m de côté." % [Z.nom, int(Z.cote_max)]
+			zones[zone_de(q)] = true
+	if zones.has("abords"):
+		return "Trop près des remparts : le fossé reste libre."
+	if zones.has("ville") and not prevot:
+		return "Dans la ville, seul le prévôt trace les terrains."
+	if zones.has("ville") and zones.size() > 1:
+		return "Un terrain est dans la ville ou dehors, pas les deux."
+	for res in D().reserves:
+		if distance_contour(c, Vector2(float(res.x), float(res.z))) < float(res.r):
+			return "Lieu réservé (%s)." % res.nom
+	for v in D().get("voies", []):
+		if distance_voie(c, v) < float(v.largeur) * 0.5 - 0.05:
+			return "Le passage doit rester libre (%s)." % v.nom
+	var r := boite(c)
+	var x := r.position.x
+	while x <= r.end.x:
+		var z := r.position.y
+		while z <= r.end.y:
+			if monde.profondeur_eau(x, z) > -0.1 and Geometry2D.is_point_in_polygon(Vector2(x, z), c):
+				return "L'eau et ses rives restent à tous."
+			z += 1.5
+		x += 1.5
+	if _sale:
+		_refaire()
+	for id in parcelles:
+		if not id in sauf and boite(_contours[id]).intersects(r) and empietement(c, _contours[id]) > 0.4:
+			return "Cela empiète sur la parcelle %s." % id
+	if not fini:
+		return ""
+	var Z: Dictionary = reg(zone_des_bornes(bornes))
+	var m2 := aire(c)
+	if m2 < float(Z.surface_min):
+		return "%s : au moins %d m² (ici %d)." % [Z.nom, int(Z.surface_min), int(m2)]
+	if m2 > float(Z.surface_max):
+		return "%s : au plus %d m² (ici %d)." % [Z.nom, int(Z.surface_max), int(m2)]
+	if 4.0 * m2 / perimetre(c) < float(B.largeur_min):
+		return "Ce terrain est trop étroit."
 	return ""
 
 
-static func boite(rects: Array) -> Array:
-	var b := [INF, INF, -INF, -INF]
-	for r in rects:
-		b = [minf(b[0], float(r[0])), minf(b[1], float(r[1])), maxf(b[2], float(r[2])), maxf(b[3], float(r[3]))]
-	return b
+## Distance entre un terrain et une rue {points: [[x, z], …], largeur}.
+static func distance_voie(c: PackedVector2Array, v: Dictionary) -> float:
+	var d := INF
+	for k in v.points.size() - 1:
+		var a := Vector2(float(v.points[k][0]), float(v.points[k][1]))
+		var b := Vector2(float(v.points[k + 1][0]), float(v.points[k + 1][1]))
+		if Geometry2D.is_point_in_polygon(a, c) or Geometry2D.is_point_in_polygon(b, c):
+			return 0.0
+		for i in c.size():
+			var pts := Geometry2D.get_closest_points_between_segments(a, b, c[i], c[(i + 1) % c.size()])
+			d = minf(d, pts[0].distance_to(pts[1]))
+	return d
 
 
-static func zone_des_rects(rects: Array) -> String:
-	var b := boite(rects)
-	return "campagne" if zone_de(Vector2(b[0] + b[2], b[1] + b[3]) * 0.5) == "campagne" else "faubourg"
+static func zone_des_bornes(bornes: Array) -> String:
+	var z := zone_de(centre({"bornes": bornes}))
+	return z if z in ["ville", "campagne"] else "faubourg"

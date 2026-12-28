@@ -274,7 +274,10 @@ func _remplir_fiche() -> void:
 		if def.has("emplacement"):
 			_bouton("Équiper", func(): Reseau.action_ext("equiper", [uid]))
 		if o == "Item_Out_Chaine":
-			_bouton("Arpenter…", func():
+			_bouton("Borner un terrain en marchant", func():
+				hud.fermer_panneau()
+				Reseau.action_ext("bor_commencer", []))
+			_bouton("Arpenter sur le plan (prévôt)…", func():
 				hud.fermer_panneau()
 				hud.arpenter.emit())
 		if o == Portes.CLE:
@@ -299,6 +302,10 @@ func _remplir_fiche() -> void:
 		_bouton("Écrire…", func():
 			hud.fermer_panneau()
 			hud._ouvrir("ecrire"))
+	if o == Bornage.PERMIS:
+		_bouton("Borner un terrain", func():
+			hud.fermer_panneau()
+			Reseau.action_ext("bor_commencer", []))
 	if o == "Item_Registre_Prevot":
 		_bouton("Consulter", func(): Reseau.action_ext("cad_ouvrir", ["prevot", ""]))
 	if def.has("carte"):

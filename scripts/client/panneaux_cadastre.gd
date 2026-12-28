@@ -26,7 +26,7 @@ func evenement(e: Dictionary) -> void:
 			ev = e
 			_confirme = ""
 			if e.vue in ["registre", "prevot"]:
-				filtre = "a_vendre" if e.vue == "registre" else "toutes"
+				filtre = "a_vendre" if e.vue == "registre" else ("toutes" if e.get("demandes", []).is_empty() else "demandes")
 			hud._ouvrir(e.vue)
 		"batiment":
 			bat = int(e.id)
@@ -107,7 +107,7 @@ func _registre(mode: String) -> void:
 	hud._titre({"registre": "Registre des terres", "miennes": "Mes parcelles", "prevot": "Registre du prévôt — caisse de la ville : %s" % Donnees.monnaie(int(ev.get("caisse", 0)))}[mode])
 	if mode != "miennes":
 		var h := []
-		for f in [["a_vendre", "À vendre"], ["miennes", "Les miennes"], ["toutes", "Toutes"], ["journal", "Journal"]]:
+		for f in [["a_vendre", "À vendre"], ["miennes", "Les miennes"], ["toutes", "Toutes"], ["journal", "Journal"]] + ([["demandes", "Demandes (%d)" % ev.get("demandes", []).size()]] if perso else []):
 			var b := _bouton(f[1], func():
 				filtre = f[0]
 				hud._remplir())
@@ -115,7 +115,7 @@ func _registre(mode: String) -> void:
 			b.button_pressed = filtre == f[0]
 			h.append(b)
 		_rangee(h)
-		if filtre != "journal":
+		if not filtre in ["journal", "demandes"]:
 			h = []
 			for z in [["", "Partout"], ["ville", "Ville"], ["faubourg", "Faubourgs"], ["campagne", "Campagne"]]:
 				var b := _bouton(z[1], func():
@@ -125,6 +125,9 @@ func _registre(mode: String) -> void:
 				b.button_pressed = zone == z[0]
 				h.append(b)
 			_rangee(h)
+	if perso and filtre == "demandes":
+		_demandes()
+		return
 	if mode != "miennes" and filtre == "journal":
 		var j: Array = ev.get("journal", []).duplicate()
 		j.reverse()
@@ -148,6 +151,8 @@ func _registre(mode: String) -> void:
 			t += " · " + str(Donnees.capitale.batiments[int(p.bat)].nom)
 		if p.statut == "a_vendre":
 			t += "\n%s, ou %s par saison" % [Donnees.monnaie(int(p.prix)), Donnees.monnaie(Cadastre.loyer(p))]
+		elif p.statut == "provisoire":
+			t += "\nprovisoire, demandé par %s" % p.nom
 		elif p.proprio != "":
 			t += "\n%s à %s" % ["louée" if p.statut == "louee" else "appartient", p.nom]
 		else:
@@ -158,6 +163,36 @@ func _registre(mode: String) -> void:
 			t += "\n« %s »" % ev.notes[p.id]
 		var l := hud._ligne(t, [["Voir", func(): Reseau.action_ext("cad_ouvrir", ["parcelle", p.id])]] if ev.get("comptoir", false) or perso or p.proprio == etat.cle else [])
 		l.modulate = ParcellesVisuel.COUL[ParcellesVisuel.genre(p, etat.cle)].lerp(Color.WHITE, 0.7)
+
+
+## Le prévôt ou un MJ répond aux terrains bornés par les joueurs.
+func _demandes() -> void:
+	var l: Array = ev.get("demandes", [])
+	if l.is_empty():
+		hud._ligne("Aucun terrain n'attend de réponse.", [])
+	for d in l:
+		var p: Dictionary = etat.cadastre.parcelles.get(d.id, {})
+		if p.is_empty():
+			continue
+		hud._titre("%s — %s" % [d.id, d.nom])
+		var jours := floori((Time.get_unix_time_from_system() - float(d.quand)) / 86400.0)
+		hud._ligne("%d m² · %s · %s · prix %s\nBorné par %s, %s." % [int(Cadastre.surface(p)), {"ville": "ville", "faubourg": "faubourg", "campagne": "campagne"}[p.zone], _ou(p), Donnees.monnaie(int(p.prix)),
+			d.par if d.par != d.nom else "le demandeur", "aujourd'hui" if jours <= 0 else "il y a %d jour%s" % [jours, "s" if jours > 1 else ""]],
+			[["Voir sur le plan", func():
+				hud.fermer_panneau()
+				hud.arpenter_sur.emit(str(d.id))]])
+		var mot := _champ("Un mot pour lui (facultatif)", 250)
+		var n := int(d.n)
+		var tous: Array = l
+		_rangee([mot, _bouton("Accepter", func():
+			Reseau.action_ext("bor_repondre", [n, true, mot.text])
+			tous.erase(d)
+			mot.release_focus()
+			hud._remplir()), _bouton("Refuser", func():
+			Reseau.action_ext("bor_repondre", [n, false, mot.text])
+			tous.erase(d)
+			mot.release_focus()
+			hud._remplir())])
 
 
 # ================================================================ une parcelle
@@ -172,8 +207,6 @@ func _parcelle(p: Dictionary) -> void:
 		var b: Dictionary = Donnees.capitale.batiments[int(p.bat)]
 		var P: Dictionary = Donnees.construction.plans[b.plan]
 		hud._ligne("%s : %s" % [b.nom, str(P.get("description", ""))], [])
-	if p.get("acquis", false):
-		hud._ligne("Droit acquis : bâti avant les parcelles.", [])
 	var charge := int(ev.get("charges", {}).get(p.id, 0))
 	if p.statut == "a_vendre":
 		hud._ligne("Acheter : %s, puis environ %s d'impôt par saison (plus une taxe selon l'usage des bâtiments)." % [Donnees.monnaie(int(p.prix)), Donnees.monnaie(maxi(1, roundi(int(p.prix) * float(Cadastre.reg("impot")))))],
@@ -181,6 +214,8 @@ func _parcelle(p: Dictionary) -> void:
 		hud._ligne("Louer : %s par saison, la première d'avance. On peut y bâtir ; %d saisons impayées, et la ville reprend tout." % [Donnees.monnaie(Cadastre.loyer(p)), int(Cadastre.reg("saisons_impayees_max"))],
 			[_sur("louer", "Louer", func(): Reseau.action_ext("cad_louer", [p.id]))])
 		hud._ligne("Tu as %s. (1 saison = %d jours réels)" % [Donnees.monnaie(etat.bourse), int(Donnees.saisons.duree_saison_jours_reels)], [])
+	elif p.statut == "provisoire":
+		hud._ligne("Terrain provisoire : on peut s'y installer (feu, abri, coffre, champs), pas encore bâtir. Le prévôt doit répondre.", [])
 	elif p.proprio == etat.cle:
 		hud._ligne("À payer à chaque saison : %s (pris dans ta bourse)." % Donnees.monnaie(charge), [])
 		if ev.get("comptes", {}).has(p.id):

@@ -61,7 +61,7 @@
    "veilleur": {"sexe": "m", "traits": {"taille": 192, "peau": 0, "yeux": 4, "barbe": 5, "cheveux": 3, "couleur": 5, "marque": 0, "morpho": 0, "visage": 3}, "gris": 3, "tenue": {"torse": "Item_Vet_TuniqueVeilleur", "jambes": "Item_Vet_Braies", "pieds": "Item_Vet_Bottes", "tete": "Item_Vet_CapucheVeilleur"}, "teintes": [[0], [9]]}
   },
   "noms": {
-   "Maître Anselme, le prévôt": {"traits": {"barbe": 4, "morpho": 2, "taille": 174, "cheveux": 10}, "gris": 2, "tenue": {"torse": "Item_Vet_Pourpoint", "jambes": "Item_Vet_Braies", "pieds": "Item_Vet_Bottes", "ceinture": "Item_Out_Ceinture"}, "teintes": [[0], [9]]},
+   "Maître Anselme, le greffier": {"traits": {"barbe": 4, "morpho": 2, "taille": 174, "cheveux": 10}, "gris": 2, "tenue": {"torse": "Item_Vet_Pourpoint", "jambes": "Item_Vet_Braies", "pieds": "Item_Vet_Bottes", "ceinture": "Item_Out_Ceinture"}, "teintes": [[0], [9]]},
    "Aldebert l'intendant": {"traits": {"barbe": 2, "cheveux": 1}, "gris": 1, "tenue": {"torse": "Item_Vet_Pourpoint", "jambes": "Item_Vet_Braies", "pieds": "Item_Vet_Bottes"}, "teintes": [[2], [6]]},
    "Berthe la marchande": {"traits": {"cheveux": 11, "morpho": 2, "visage": 4}, "tenue": {"torse": "Item_Vet_Tablier", "jambes": "Item_Vet_Braies", "pieds": "Item_Vet_Sabots", "tete": "Item_Vet_Coiffe"}, "teintes": [[0], [0]]},
    "Odile l'éleveuse": {"traits": {"cheveux": 6, "couleur": 4}, "tenue": {"torse": "Item_Vet_Tablier", "jambes": "Item_Vet_Braies", "pieds": "Item_Vet_Bottes"}, "teintes": [[0], [5]]}

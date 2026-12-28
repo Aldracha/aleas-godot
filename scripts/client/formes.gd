@@ -391,6 +391,10 @@ static func mesh(type: String) -> Mesh:
 			_prim(st, _boite(Vector3(1.4, 0.07, 0.4)), Transform3D(Basis(), Vector3(0, 1.32, 1.15)), Color("8f6a40"))
 			for x in [-0.42, 0.42]:
 				Bete._branche(st, Vector3(x, 0.8, 1.35), Vector3(x * 1.1, 0.95, 3.4), 0.045, 0.035, Color("8a6440"))
+		"piquet":
+			_prim(st, _cyl(0.035, 0.045, 1.15, 6), Transform3D(Basis(), Vector3(0, 0.5, 0)), Color("8a6440"), 0.02)
+			_prim(st, _cyl(0.05, 0.05, 0.1, 6), Transform3D(Basis(), Vector3(0, 1.03, 0)), Color("c9402e"))
+			_prim(st, _boite(Vector3(0.24, 0.13, 0.012)), Transform3D(Basis(), Vector3(0.14, 0.94, 0)), Color("c9402e"))
 		"borne_pierre":
 			_prim(st, _boite(Vector3(0.26, 0.55, 0.26)), Transform3D(Basis(), Vector3(0, 0.2, 0)), Color("a8a49a"))
 			_prim(st, _boite(Vector3(0.2, 0.1, 0.2)), Transform3D(Basis(), Vector3(0, 0.5, 0)), Color("c4c0b4"))
