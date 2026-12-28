@@ -17,6 +17,7 @@ const COULEURS := {
 }
 
 static var _cache := {}
+static var _memoire := {}
 
 
 static func matiere(t: String) -> String:
@@ -85,9 +86,18 @@ static func mesh(m: Dictionary) -> Mesh:
 				for k in 10:
 					Formes._prim(st, Formes._boite(Vector3(0.56, 0.05, 0.05)), _tr(0, 0.3 + 0.3 * k, -0.85), COULEURS.bois)
 	st.generate_normals()
+	_memoire[cle] = FormeMemoire.new(st.commit_to_arrays())
 	var res := st.commit()
 	_cache[cle] = res
 	return res
+
+
+## Le même modèle, en mémoire seulement : pour l'assemblage.
+static func en_memoire(m: Dictionary) -> FormeMemoire:
+	var cle: String = str(m.t) + (str(m.h) if m.has("h") else "")
+	if not _memoire.has(cle):
+		mesh(m)
+	return _memoire[cle]
 
 
 static func _tr(x: float, y: float, z: float) -> Transform3D:
@@ -291,7 +301,7 @@ static func assembler(s: Dictionary, modules: Array) -> Mesh:
 		return null
 	var st := SurfaceTool.new()
 	for m in modules:
-		st.append_from(mesh(m), 0, transformation(s, m))
+		st.append_from(en_memoire(m), 0, transformation(s, m))
 	return st.commit()
 
 

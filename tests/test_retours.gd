@@ -7,7 +7,7 @@ func _ready() -> void:
 	preparer()
 	nom_test = "RETOURS"
 	var t0 := Time.get_ticks_msec()
-	for f in [_vue, _meubles, _feux, _robots, _attaque, _completion]:
+	for f in [_vue, _meubles, _feux, _robots, _attaque, _completion, _formes]:
 		nouvelle_sim()
 		await f.call()
 	bilan(t0)
@@ -176,3 +176,67 @@ func _completion() -> void:
 	ok("Plusieurs choix : on liste (aide, age, annonce, attaque, attribut)", r.choix.size() >= 4 and "attaque" in r.choix, str(r.choix))
 	ok("/sa -> /saluer", Completion.completer("/sa", []).texte == "/saluer ")
 	ok("Texte normal : rien", Completion.completer("bonjour", []).texte == "bonjour")
+
+
+## Triangles d'une forme, chacun commençant par son plus petit sommet (le sens est gardé), puis triés.
+func triangles(v: PackedVector3Array, idx: PackedInt32Array) -> Array:
+	var r := []
+	for k in range(0, idx.size(), 3):
+		var t := []
+		for e in 3:
+			t.append(v[idx[k + e]].snapped(Vector3.ONE * 0.0005) + Vector3.ZERO)
+		var p := 0
+		for e in 3:
+			if t[e] < t[p]:
+				p = e
+		r.append(str([t[p], t[(p + 1) % 3], t[(p + 2) % 3]]).replace("-0.0,", "0.0,").replace("-0.0)", "0.0)"))
+	r.sort()
+	return r
+
+
+## Les formes calculées par le jeu (sans passer par la carte graphique) sont celles de Godot.
+func _formes() -> void:
+	titre("Formes simples : mêmes triangles que Godot")
+	var paires := []
+	for t in [Vector3.ONE, Vector3(0.3, 2.0, 0.07)]:
+		var b := BoxMesh.new()
+		b.size = t
+		paires.append(["Boîte %s" % t, Formes._boite(t), b])
+	for c in [[0.2, 0.3, 1.2, 8], [0.0, 1.1, 2.0, 7], [0.5, 0.0, 0.4, 5], [4.0, 4.2, 9.0, 12]]:
+		var g := CylinderMesh.new()
+		g.top_radius = c[0]
+		g.bottom_radius = c[1]
+		g.height = c[2]
+		g.radial_segments = c[3]
+		g.rings = 1
+		paires.append(["Cylindre %s" % str(c), Formes._cyl(c[0], c[1], c[2], c[3]), g])
+	for c in [[0.22, 5, 3], [1.4, 9, 6]]:
+		var g := SphereMesh.new()
+		g.radius = c[0]
+		g.height = c[0] * 2.0
+		g.radial_segments = c[1]
+		g.rings = c[2]
+		paires.append(["Boule %s" % str(c), Formes._boule(c[0], c[1], c[2]), g])
+	for p in paires:
+		var a: Array = (p[2] as PrimitiveMesh).get_mesh_arrays()
+		var attendu := triangles(a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_INDEX])
+		var eu := triangles(p[1][0], p[1][1])
+		ok(p[0], not attendu.is_empty() and eu == attendu, "%d triangles, %d attendus" % [eu.size(), attendu.size()])
+	var P: Dictionary = Donnees.construction.plans.maison_etage
+	var s := {"x": 0.0, "z": 0.0, "base_y": 0.0, "r": 0, "w": int(P.w), "d": int(P.d)}
+	var st := SurfaceTool.new()
+	for mo in P.modules:
+		st.append_from(FormesBatiments.mesh(mo), 0, FormesBatiments.transformation(s, mo))
+	var avant: Array = st.commit().surface_get_arrays(0)
+	var apres: Array = FormesBatiments.assembler(s, P.modules).surface_get_arrays(0)
+	var V: PackedVector3Array = apres[Mesh.ARRAY_VERTEX]
+	var ecart := [0.0, 0.0, 0.0]
+	for k in avant[Mesh.ARRAY_VERTEX].size():
+		ecart[0] = maxf(ecart[0], avant[Mesh.ARRAY_VERTEX][k].distance_to(V[k]))
+		var d: Color = avant[Mesh.ARRAY_COLOR][k] - apres[Mesh.ARRAY_COLOR][k]
+		ecart[1] = maxf(ecart[1], maxf(absf(d.r), maxf(absf(d.g), absf(d.b))))
+		var t: int = k - k % 3          # la normale est celle du triangle (relue de la carte graphique, elle peut être fausse)
+		var n := (V[t + 2] - V[t]).cross(V[t + 1] - V[t])
+		if n.length() > 0.000001:
+			ecart[2] = maxf(ecart[2], n.normalized().distance_to(apres[Mesh.ARRAY_NORMAL][k]))
+	ok("Une maison assemblée en mémoire est la même, bien éclairée", V.size() > 1000 and avant[Mesh.ARRAY_VERTEX].size() == V.size() and ecart[0] < 0.001 and ecart[1] < 0.01 and ecart[2] < 0.05, "%d sommets, écarts %s" % [V.size(), str(ecart)])

@@ -266,7 +266,12 @@ func _tete(f: Dictionary) -> void:
 		my.emission_energy_multiplier = 2.5
 		for sg in [-1.0, 1.0]:
 			var o := MeshInstance3D.new()
-			o.mesh = Formes._boule(ry * 1.2, 6, 4)
+			var oeil := SphereMesh.new()
+			oeil.radius = ry * 1.2
+			oeil.height = ry * 2.4
+			oeil.radial_segments = 6
+			oeil.rings = 4
+			o.mesh = oeil
 			o.material_override = my
 			o.position = Vector3(oy.x * sg, oy.y, oy.z)
 			tete.add_child(o)

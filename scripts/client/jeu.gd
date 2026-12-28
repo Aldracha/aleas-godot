@@ -22,6 +22,11 @@ var _rotation_souris := false
 var _capture_auto := false        # captures d'écran automatiques (--capture) : on ne touche pas à la souris
 var _acc_masque := 0.0
 var vue_fp := false            # vue à la première personne (touche V, ou molette au plus près)
+var _mouvement_ignore := false   # le premier mouvement après la capture de la souris peut être un grand saut
+var _souris_prise := false       # navigateur : la souris était capturée à l'image précédente
+var _souris_redemande := 0       # navigateur : prochaine demande de capture (ms)
+var _attente_souris := 0
+var _echap_jusqu := 0
 var _cam_tangage := 0.0        # première personne : regarder en haut / en bas (radians)
 var _grille := {}              # case de 8 m -> [id de ressource]
 var _interaction := []         # [type, cible, texte]
@@ -288,8 +293,50 @@ func _gerer_souris() -> void:
 	var capturer := vue_fp and not hud.ui_ouverte() and not _outil_ouvert() and not Input.is_key_pressed(KEY_ALT) \
 		and get_window().has_focus()
 	var voulu := Input.MOUSE_MODE_CAPTURED if capturer else Input.MOUSE_MODE_VISIBLE
-	if Input.mouse_mode != voulu:
+	if OS.has_feature("web"):
+		_gerer_souris_web(capturer, voulu)
+	elif Input.mouse_mode != voulu:
 		Input.mouse_mode = voulu
+		_mouvement_ignore = true
+
+
+## Dans un navigateur, Échap rend la souris sans prévenir le jeu : on le prend comme un appui sur Échap (menu). Et la
+## souris ne se reprend qu'après un clic : on le dit au joueur, et on ne redemande pas à chaque image.
+func _gerer_souris_web(capturer: bool, voulu: int) -> void:
+	var prise := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	var t := Time.get_ticks_msec()
+	if prise and not _souris_prise:
+		_mouvement_ignore = true
+	if _souris_prise and not prise and capturer:
+		_souris_prise = false
+		_echap_jusqu = t + 300          # certains navigateurs envoient aussi la touche : ne pas refermer aussitôt
+		_echap()
+		return
+	_souris_prise = prise
+	if Input.mouse_mode == voulu:
+		_attente_souris = 0
+		return
+	if not capturer:
+		_souris_prise = false
+		Input.mouse_mode = voulu
+	elif t >= _souris_redemande:
+		_souris_redemande = t + 250
+		Input.mouse_mode = voulu
+		_attente_souris += 1
+		if _attente_souris % 12 == 4 and not DisplayServer.is_touchscreen_available():
+			hud.toast("Clique dans le jeu pour regarder autour de toi.")
+
+
+## Échap : ferme ce qui est ouvert, sinon ouvre le menu.
+func _echap() -> void:
+	if _construction != "":
+		_sortir_construction()
+	elif hud.carte_ouverte():
+		hud.basculer_carte(0.0)
+	elif hud.panneau_ouvert():
+		hud.fermer_panneau()
+	else:
+		hud.basculer("menu")
 
 
 func _camera(delta: float) -> void:
@@ -355,14 +402,8 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("carte"):
 		hud.basculer_carte(_cam_yaw)
 	elif e.is_action_pressed("menu"):
-		if _construction != "":
-			_sortir_construction()
-		elif hud.carte_ouverte():
-			hud.basculer_carte(0.0)
-		elif hud.panneau_ouvert():
-			hud.fermer_panneau()
-		else:
-			hud.basculer("menu")
+		if Time.get_ticks_msec() > _echap_jusqu:
+			_echap()
 	elif e is InputEventMouseButton:
 		if e.button_index == MOUSE_BUTTON_RIGHT:
 			_rotation_souris = e.pressed
@@ -388,12 +429,18 @@ func _unhandled_input(e: InputEvent) -> void:
 			else:
 				_cam_dist = clampf(_cam_dist * 1.1, 6.0, 40.0)
 	elif e is InputEventMouseMotion and (_rotation_souris or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED):
+		if _mouvement_ignore or absf(e.relative.x) + absf(e.relative.y) > 700.0:
+			_mouvement_ignore = false          # saut du curseur, pas un geste de la main
+			return
 		_cam_yaw -= e.relative.x * 0.006
 		if vue_fp:
 			_cam_tangage = clampf(_cam_tangage - e.relative.y * 0.005, -1.3, 1.3)
 	elif e is InputEventScreenDrag and e.position.x > get_viewport().get_visible_rect().size.x * 0.5:
 		_cam_yaw -= e.relative.x * 0.008
-		_cam_dist = clampf(_cam_dist + e.relative.y * 0.05, 6.0, 40.0)
+		if vue_fp:
+			_cam_tangage = clampf(_cam_tangage - e.relative.y * 0.006, -1.3, 1.3)
+		else:
+			_cam_dist = clampf(_cam_dist + e.relative.y * 0.05, 6.0, 40.0)
 
 
 # ================================================================ montures et attelages (lot 7)

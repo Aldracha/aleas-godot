@@ -504,36 +504,64 @@ static func materiau() -> StandardMaterial3D:
 	return _materiau
 
 
-static func _cyl(haut: float, bas: float, h: float, cotes: int) -> PrimitiveMesh:
-	var c := CylinderMesh.new()
-	c.top_radius = haut
-	c.bottom_radius = bas
-	c.height = h
-	c.radial_segments = cotes
-	c.rings = 1
-	return c
+## Les formes simples sont calculées ici, en tableaux [sommets, indices] : passer par BoxMesh ou CylinderMesh obligerait
+## à les envoyer à la carte graphique puis à les relire, ce qui est très lent (et très gourmand) dans un navigateur.
+## Même géométrie que les PrimitiveMesh de Godot : vérifié par tests/test_retours (« Formes »).
+static func _cyl(haut: float, bas: float, h: float, cotes: int) -> Array:
+	var v := PackedVector3Array()
+	var idx := PackedInt32Array()
+	_tour(v, idx, cotes, [[haut, h * 0.5], [(haut + bas) * 0.5, 0.0], [bas, -h * 0.5]])
+	for bout in [[haut, h * 0.5, 1], [bas, -h * 0.5, 0]]:
+		if bout[0] <= 0.0:
+			continue
+		var c := v.size()
+		v.append(Vector3(0, bout[1], 0))
+		for i in cotes + 1:
+			var a := TAU * i / cotes
+			v.append(Vector3(sin(a) * bout[0], bout[1], cos(a) * bout[0]))
+			if i > 0:
+				idx.append_array([c, c + i + bout[2], c + i + 1 - bout[2]])
+	return [v, idx]
 
 
-static func _boule(r: float, seg: int, anneaux: int) -> PrimitiveMesh:
-	var s := SphereMesh.new()
-	s.radius = r
-	s.height = r * 2.0
-	s.radial_segments = seg
-	s.rings = anneaux
-	return s
+static func _boule(r: float, seg: int, anneaux: int) -> Array:
+	var v := PackedVector3Array()
+	var idx := PackedInt32Array()
+	var rangs := []
+	for j in anneaux + 2:
+		var a := PI * j / (anneaux + 1)
+		rangs.append([r * sin(a), r * cos(a)])
+	_tour(v, idx, seg, rangs)
+	return [v, idx]
 
 
-static func _boite(taille: Vector3) -> PrimitiveMesh:
-	var b := BoxMesh.new()
-	b.size = taille
-	return b
+## Surface de révolution : rangs = [[rayon, y], …] de haut en bas.
+static func _tour(v: PackedVector3Array, idx: PackedInt32Array, cotes: int, rangs: Array) -> void:
+	var n := cotes + 1
+	for j in rangs.size():
+		for i in n:
+			var a := TAU * i / cotes
+			v.append(Vector3(sin(a) * rangs[j][0], rangs[j][1], cos(a) * rangs[j][0]))
+			if i > 0 and j > 0:
+				var k := j * n + i
+				idx.append_array([k - n - 1, k - n, k - 1, k - n, k, k - 1])
 
 
-## Ajoute une primitive (avec déformation optionnelle, fonction de la position : pas de trous entre facettes).
-static func _prim(st: SurfaceTool, prim: PrimitiveMesh, tr: Transform3D, couleur: Color, bosses := 0.0) -> void:
-	var a := prim.get_mesh_arrays()
-	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+static func _boite(taille: Vector3) -> Array:
+	var d := taille * 0.5
+	var v := PackedVector3Array([Vector3(-d.x, d.y, d.z), Vector3(d.x, d.y, d.z), Vector3(d.x, -d.y, d.z), Vector3(-d.x, -d.y, d.z),
+		Vector3(-d.x, d.y, -d.z), Vector3(d.x, d.y, -d.z), Vector3(d.x, -d.y, -d.z), Vector3(-d.x, -d.y, -d.z)])
+	return [v, _FACES_BOITE]
+
+
+## Deux triangles par face, dans le sens des aiguilles d'une montre vus de l'extérieur (convention de Godot).
+const _FACES_BOITE: PackedInt32Array = [0, 1, 3, 1, 2, 3, 5, 4, 6, 4, 7, 6, 1, 5, 2, 5, 6, 2, 4, 0, 7, 0, 3, 7, 4, 5, 0, 5, 1, 0, 3, 2, 7, 2, 6, 7]
+
+
+## Ajoute une forme (avec déformation optionnelle, fonction de la position : pas de trous entre facettes).
+static func _prim(st: SurfaceTool, forme: Array, tr: Transform3D, couleur: Color, bosses := 0.0) -> void:
+	var v: PackedVector3Array = forme[0]
+	var idx: PackedInt32Array = forme[1]
 	for i in idx:
 		var p: Vector3 = v[i]
 		if bosses > 0.0:
