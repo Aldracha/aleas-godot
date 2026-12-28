@@ -680,7 +680,7 @@ func _cadrer() -> void:
 	var fiche := _mode in ["perso", "barbier"]
 	_apercu.visible = fiche
 	_apercu.custom_minimum_size = Vector2(190, 330) if _mode == "perso" else Vector2(230, 330)
-	var taille := Vector2(1060, 600) if _mode == "perso" else Vector2(860, 540) if fiche else Vector2(620, 520)
+	var taille := Vector2(1060, 600) if _mode == "perso" else Vector2(860, 540) if fiche else Vector2(620, 610 if _mode == "menu" else 520)
 	if _panneau.size != taille:
 		_panneau.custom_minimum_size = taille
 		_panneau.size = taille
