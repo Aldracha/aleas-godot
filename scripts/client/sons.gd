@@ -12,7 +12,7 @@ const REGLAGES := "user://reglages.cfg"
 const PORTEE := 34.0                # au-delà, les bruits de pas et de travail ne sont pas joués
 ## Gestes de travail : [période du geste (s), instant du choc dans la période, son, niveau (dB)]. Mêmes périodes que Poses.
 const GESTES := {"hache": [0.9, 0.70, "hache", 0.0], "pioche": [0.9, 0.70, "pioche", -2.0], "taille_pierre": [0.42, 0.33, "burin", -5.0],
-	"marteau": [0.55, 0.43, "marteau", -3.0], "creuse": [1.0, 0.78, "creuse", -4.0], "scie": [0.449, -0.1, "scie", -7.0],
+	"marteau": [0.55, 0.43, "marteau", -3.0], "creuse": [1.0, 0.78, "creuse", -4.0], "scie": [0.449, -0.1, "scie", -11.0],
 	"rabot": [1.745, -0.435, "rabot", -8.0], "recolte": [1.142, 0.25, "faux", -8.0], "tissage": [0.698, 0.2, "navette", -8.0],
 	"seme": [0.748, 0.35, "graines", -8.0], "cueille": [0.628, 0.1, "feuilles", -7.0], "manger": [0.449, 0.1, "manger", -8.0],
 	"trait": [0.483, 0.05, "lait", -10.0], "frappe": [99.0, 0.12, "lame", -6.0], "arrose": [99.0, 0.2, "arrose", -8.0],
