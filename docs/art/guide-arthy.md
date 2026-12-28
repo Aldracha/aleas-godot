@@ -8,44 +8,23 @@ Ce guide explique comment tes créations entrent dans le jeu, et ce dont chaque 
 Pour l'instant, tout ce qui est dans le jeu est **provisoire** : dessiné par du code (personnages) ou fait de
 formes simples (arbres, bâtiments). Tes fichiers les remplacent **sans toucher au code**.
 
-## 1. Personnages : des skins au format Minecraft
+## 1. Personnages : un corps et des calques
 
-- Tu connais déjà le format : **64 × 64 px**, la disposition de Minecraft 1.8+. Le **HD fonctionne aussi** (128 ou
-  256 px) tant que les proportions restent les mêmes.
-- Gabarit annoté : `docs/art/gabarit-skin-annote.png`. Gabarit vierge, à utiliser comme calque de fond :
-  `docs/art/gabarit-skin-64.png`.
-- Ce que le jeu prend en charge aujourd'hui :
-  - le corps complet (tête, corps, bras, jambes) ;
-  - les **calques** capuche (ou chapeau) et veste, transparents là où ton PNG l'est (seuil de 50 %).
-- Pas encore pris en charge : les manches et le pantalon en calque. Je les ajoute dès que tu en as besoin.
-- Le rendu est **net, sans flou** (filtrage « au plus proche ») : le pixel art reste du pixel art.
-- Taille dans le jeu : environ 1,84 m pour 32 px de haut. Une tête fait 8 px, soit 46 cm de côté (c'est stylisé).
+Les skins complètes, c'est fini (décidé avec Cédric le 28 décembre). Un personnage est un **corps** — le tien — sur lequel le
+jeu empile des **calques** : traits du visage, cheveux, barbe, marques, et un calque par vêtement.
 
-### Essayer une skin sans rien installer
-1. Ouvre le projet dans Godot 4.8, puis la scène `outils/art/visionneuse.tscn`, et appuie sur **F6**.
-2. **Glisse ton PNG** sur la fenêtre : ton personnage apparaît aussitôt, tourne sur lui-même et passe par toutes
-   les animations (repos, marche, course, coup, assis).
+- Gabarit : la disposition Minecraft 1.8+, en **256 × 256 px**. Annoté : `docs/art/gabarit-skin-annote.png`.
+- Tes deux corps sont dans le jeu, rendus **teintables** (la couleur de peau est choisie par le joueur). Pour les modifier :
+  remplacer `personnages/sources/corps_m_arthy.png` ou `corps_f_arthy.png`, puis lancer `python3 outils/importer_corps.py`.
+- **Le reste est provisoire et t'attend** : 60 calques dans `personnages/calques/`. En remplacer un = enregistrer le tien sous
+  le **même nom**. Liste, couleurs à respecter, ordre d'empilement : `docs/apparence.md`.
+- Le corps a maintenant de **vrais volumes**, mais le dépliage n'a pas changé : tu peins sur le même gabarit, le modèle s'en
+  habille. Les bords des blocs tombent sur les côtés du corps : évite d'y mettre un détail important.
+- Rendu **net, sans flou** : le pixel art reste du pixel art.
+- Voir le résultat sans jouer : `godot --rendering-method gl_compatibility res://outils/vitrine/vitrine.tscn -- --sortie f.png --jeu apparences`
+  (ou `tenues`, `volumes`, `gros_plan`).
 
-### Essayer une skin dans le jeu, sans Godot (nouveau)
-- Lance le jeu, et **glisse ton PNG sur l'écran d'accueil** : il est copié dans le dossier des skins et choisi ;
-  l'aperçu tourne à côté du menu « Apparence ».
-- Ou dépose tes PNG dans le dossier **`skins`** à côté de `Aleas.exe` (ou bouton « Dossier des skins »), puis
-  « Recharger ».
-- En multijoueur, la skin part au serveur quand tu rejoins : **les autres joueurs la voient**, sans rien installer.
-  Détails et limites (96 Kio, 64/128/256/512 px) : `docs/skins.md`.
-
-### Mettre une skin dans le jeu pour tout le monde (skins officielles)
-- Remplacer une skin provisoire : enregistrer ton PNG **sous le même nom** dans `personnages/skins/`.
-  - `voyageur.png`, `voyageuse.png` : apparences du joueur au départ ;
-  - `robot_0.png` à `robot_3.png` : Bûcheron, Herboriste, Pêcheur, Tisserande (accueil) et villageois ;
-  - `veilleur.png` : le Veilleur.
-- Ajouter une nouvelle skin : dépose le fichier dans `personnages/skins/` ; elle apparaît d'elle-même dans le choix
-  d'apparence (sous son nom de fichier ; le joli nom se règle dans `donnees/skins.json`).
-- Convention de nom : minuscules, sans accent ni espace, comme `marchande_berthe.png` ou `garde_cite_1.png`.
-
-### Les calques d'apparence (nouveau, 28 décembre)
-Les personnages peuvent maintenant être **composés** : corps, cheveux, barbe, marques et un calque par vêtement. C'est le
-même gabarit que les skins. Liste des fichiers, couleurs à respecter et ordre d'empilement : `docs/apparence.md`.
+Par ordre d'effet dans le jeu : cheveux, visages, puis tunique, robe, pourpoint, braies et bottes.
 
 ## 2. Objets 3D (Blender) — pour Cédric (ou Claude)
 
@@ -90,11 +69,11 @@ même gabarit que les skins. Liste des fichiers, couleurs à respecter et ordre 
 
 | Palier | Besoin | Priorité |
 |---|---|---|
-| Maintenant | Skins : 2 apparences de départ, le Veilleur, Berthe, Aldebert, les 6 villageois | ★★★ |
+| Maintenant | Calques : 12 coiffures, 6 barbes, visages, vêtements de départ | ★★★ |
 | Maintenant | Icônes des 11 objets actuels | ★★ |
 | 2 (artisanat) | Icônes de l'établi, du lit, du coffre, de la table, des outils (les modèles 3D : Cédric/Claude) | ★★ |
 | 4 (cité) | **Le lore** : cité mère, factions, divinités, Veilleurs (à partir d'Arche). C'est le plus important | ★★★ |
-| 4 (cité) | Skins des gardes, des maîtres, du clergé ; blasons des factions (bâtiments : Cédric) | ★★ |
+| 4 (cité) | Calques de tenue des gardes, des maîtres, du clergé ; blasons des factions (bâtiments : Cédric) | ★★ |
 | 6 (faune) | Gabarits d'animaux « en blocs » (quadrupède, oiseau, poisson), même principe que les skins | ★★ |
 | 7 (guildes) | Modèles de blasons que les joueurs pourront choisir | ★ |
 | Toujours | Écran-titre, logo « Aléas » | ★ |
