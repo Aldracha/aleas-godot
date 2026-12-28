@@ -64,7 +64,7 @@ func _donnees() -> void:
 	ok("Chaume et terre : sans compétence", C.modules.toit_chaume.talent == "" and C.modules.sol_terre.talent == "")
 	var h_cabane: float = float(C.plans.cabane_chaume.travail) * float(C.reglages.facteur_duree)
 	var jours_reels := h_cabane / (float(C.reglages.fin_journee) - float(C.reglages.debut_journee)) * float(R.duree_jour) / 86400.0
-	ok("Une cabane : environ un jour réel pour un ouvrier (%.1f)" % jours_reels, jours_reels > 0.6 and jours_reels < 2.0)
+	ok("Une cabane : environ 4 h réelles pour un ouvrier (%.1f h)" % (jours_reels * 24.0), jours_reels * 24.0 > 2.5 and jours_reels * 24.0 < 6.0)
 
 
 # ================================================================ pose

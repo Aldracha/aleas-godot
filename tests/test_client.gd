@@ -63,6 +63,14 @@ func _ready() -> void:
 	await attendre(0.5)
 	hud = jeu.hud
 	var j: Dictionary = sim.joueurs[etat.id]
+	ok("Au départ : première personne (imposée par le serveur)", jeu.vue_fp and jeu.vue_imposee())
+	hud.basculer("sac")
+	await attendre(0.1)
+	ok("Un menu ouvert : la souris est libre", hud.ui_ouverte() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED)
+	hud.fermer_panneau()
+	# la suite du test regarde aussi de dessus : vue libre (comme le MJ)
+	etat.vue_imposee = ""
+	jeu.basculer_vue(false)
 
 	print("\n== Déplacement au clavier")
 	var p0 := etat.pos

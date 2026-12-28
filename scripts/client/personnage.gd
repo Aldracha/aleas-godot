@@ -400,6 +400,7 @@ func _process(delta: float) -> void:
 	bras_d.rotation = Vector3(-s * 0.9, 0, 0)
 	bras_g.rotation = Vector3(s * 0.9, 0, 0)
 	corps.rotation.x = 0.12 * amp if etat == ETAT_COURSE else 0.0
+	corps.rotation.z = 0.0
 	_allonge_f = move_toward(_allonge_f, 1.0 if etat == ETAT_ALLONGE else 0.0, delta * 3.0)
 	rotation.x = -PI / 2.0 * _allonge_f
 	var bas := -12.0 * PX * _assis_f
@@ -424,7 +425,8 @@ func _emote(_delta: float) -> void:
 	var t := Time.get_ticks_msec() / 1000.0
 	match etat:
 		ETAT_SALUE:
-			bras_d.rotation = Vector3(-2.9, 0, 0.35 + sin(t * 11.0) * 0.35)
+			# bras levé sur le côté (rotation z négative = vers l'extérieur pour le bras droit), la main s'agite
+			bras_d.rotation = Vector3(-2.5, 0, -0.75 - sin(t * 11.0) * 0.3)
 		ETAT_INCLINE:
 			corps.rotation.x = 0.55
 			bras_d.rotation.x = 0.3
@@ -442,11 +444,18 @@ func _emote(_delta: float) -> void:
 		ETAT_MONTRE:
 			bras_d.rotation = Vector3(-PI / 2.0, 0, 0)
 		ETAT_DANSE:
-			bras_d.rotation = Vector3(-2.6 + sin(t * 8.0) * 0.5, 0, 0.3)
-			bras_g.rotation = Vector3(-2.6 - sin(t * 8.0) * 0.5, 0, -0.3)
-			jambe_d.rotation.x = sin(t * 8.0) * 0.5
-			jambe_g.rotation.x = -sin(t * 8.0) * 0.5
-			corps.rotation.x = sin(t * 4.0) * 0.08
+			# bras écartés qui montent et descendent à tour de rôle ; une jambe se lève à chaque temps (sans glisser) ;
+			# le corps sautille et se balance
+			var temps_d := sin(t * 7.0)
+			bras_d.rotation = Vector3(-1.9 + temps_d * 0.6, 0, -0.6)
+			bras_g.rotation = Vector3(-1.9 - temps_d * 0.6, 0, 0.6)
+			jambe_d.rotation.x = -maxf(0.0, temps_d) * 0.55
+			jambe_g.rotation.x = -maxf(0.0, -temps_d) * 0.55
+			var saut := absf(temps_d) * 0.8 * PX          # petit sautillement de tout le corps
+			jambe_d.position.y = 12 * PX + saut
+			jambe_g.position.y = 12 * PX + saut
+			corps.position.y = 12 * PX + saut
+			corps.rotation.z = sin(t * 3.5) * 0.08
 		ETAT_ALLONGE:
 			jambe_d.rotation.x = 0.0
 			jambe_g.rotation.x = 0.0

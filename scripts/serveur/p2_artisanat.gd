@@ -75,6 +75,8 @@ func reparer(j: Dictionary, uid: int) -> String:
 				e = j.equipement[p]
 	if e.is_empty():
 		return "Tu n'as pas cet objet sur toi."
+	if e.get("abime", false):
+		return _reparer_meuble(j, e)
 	if float(e.get("m", 0)) <= 0.0:
 		return "Cet objet ne s'use pas."
 	if float(e.d) >= float(e.m):
@@ -104,6 +106,29 @@ func reparer(j: Dictionary, uid: int) -> String:
 	e.d = nouveau_max
 	sim._gagner(j, rec.get("xp", ""))
 	sim._message(j, "Tu répares %s (%d/%d)." % [Donnees.nom_objet(e.o).to_lower(), int(e.d), int(e.m)], "info")
+	return ""
+
+
+## Un meuble démonté après sa pose est abîmé : on le remet en état au poste de sa recette, pour une part des matériaux.
+func _reparer_meuble(j: Dictionary, e: Dictionary) -> String:
+	var id_rec := ""
+	for r in Donnees.recettes:
+		if Donnees.recettes[r].get("produit", {}).has(e.o):
+			id_rec = r
+	var rec: Dictionary = Donnees.recettes.get(id_rec, {})
+	if rec.has("poste") and not poste_proche(j.pos, rec.poste):
+		return "Cela se répare à un %s (ou dans un atelier)." % Donnees.atelier.postes[rec.poste].nom.to_lower()
+	var cout := {}
+	for o in rec.get("ingredients", {}):
+		cout[o] = maxi(1, ceili(float(rec.ingredients[o]) * float(Donnees.qualite.reparation.cout_part_ingredients)))
+	for o in cout:
+		if int(j.inventaire.get(o, 0)) < int(cout[o]):
+			return "Pour le remettre en état, il te faut : %s." % sim._liste_objets(cout)
+	for o in cout:
+		sim.retirer_de(j.inventaire, o, int(cout[o]))
+	e.erase("abime")
+	sim._gagner(j, rec.get("xp", ""))
+	sim._message(j, "Tu remets %s en état." % Donnees.nom_objet(e.o).to_lower(), "info")
 	return ""
 
 

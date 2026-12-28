@@ -31,13 +31,13 @@ Les **tuiles** se vendent chez Berthe (2 bronze), le **seigle** du chaume se cul
 
 | Plan | Taille | Modules | Travail (avec le réglage actuel) | Un ouvrier seul |
 |---|---|---|---|---|
-| Remise en clayonnage | 4 x 4 m | 20 | 416 h | ~12 h réelles |
-| Cabane en chaume (2 lits) | 6 x 4 m | 26 | 872 h | ~1 jour réel |
-| Grenier à échelle (2 niveaux) | 4 x 4 m | 32 | ~1200 h | ~1,4 jour réel |
-| Maison à étage (4 lits) | 6 x 6 m | 56 | ~2500 h | ~3 jours réels |
+| Remise en clayonnage | 4 x 4 m | 20 | 73 h | ~2 h réelles |
+| Cabane en chaume (2 lits) | 6 x 4 m | 26 | 153 h | ~4 h réelles |
+| Grenier à échelle (2 niveaux) | 4 x 4 m | 32 | ~210 h | ~6 h réelles |
+| Maison à étage (4 lits) | 6 x 6 m | 56 | ~440 h | ~12 h réelles |
 
 Un ouvrier travaille de 6 h à 18 h (heures de jeu), et un jour de jeu dure 20 minutes. Plusieurs ouvriers vont
-plus vite. Tout se règle dans `reglages` : `facteur_duree` (4 aujourd'hui), les horaires, la fatigue des joueurs.
+plus vite. Tout se règle dans `reglages` : `facteur_duree` (0,7 depuis le 28/12 ; il était à 4, jugé trop long en test), les horaires, la fatigue des joueurs.
 
 ## Comment ça se passe en jeu
 1. **Tab > Plans > Poser…** : le fantôme du bâtiment apparaît, vert ou rouge. La molette tourne d'un quart de tour,

@@ -56,14 +56,17 @@ static func _normale_ext(a: Vector2, b: Vector2, c: Vector2) -> Vector2:
 static func tours() -> Array:
 	var res := []
 	var r: float = float(D().tour_rayon)
-	for s in sommets():
-		res.append({"c": s, "r": r, "toit": false})
 	var p := sommets()
+	var n := p.size()
+	for k in n:
+		# « entrees » : directions par où le chemin de ronde arrive sur la tour (ouvertures du parapet)
+		res.append({"c": p[k], "r": r, "toit": false,
+			"entrees": [(p[(k - 1 + n) % n] - p[k]).normalized(), (p[(k + 1) % n] - p[k]).normalized()]})
 	var milieu := (p[0] + p[1]) * 0.5
 	var t := (p[1] - p[0]).normalized()
 	var ecart: float = float(D().largeur_porte) * 0.5 + r - 0.15
 	for sg in [-1.0, 1.0]:
-		res.append({"c": milieu + t * sg * ecart, "r": r * 0.92, "toit": true})
+		res.append({"c": milieu + t * sg * ecart, "r": r * 0.92, "toit": true, "entrees": [t, -t]})
 	return res
 
 

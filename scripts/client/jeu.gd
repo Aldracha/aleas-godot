@@ -15,6 +15,7 @@ var _cam_yaw := 0.6
 var _cam_dist := 15.0
 var _cam_cible := Vector3.ZERO
 var _rotation_souris := false
+var _capture_auto := false        # captures d'écran automatiques (--capture) : on ne touche pas à la souris
 var _acc_masque := 0.0
 var vue_fp := false            # vue à la première personne (touche V, ou molette au plus près)
 var _cam_tangage := 0.0        # première personne : regarder en haut / en bas (radians)
@@ -80,6 +81,9 @@ func _ready() -> void:
 	_cam_cible = etat.pos
 	var args := preload("res://scripts/client/accueil.gd")._arguments()
 	if args.has("capture"):
+		_capture_auto = true
+		etat.vue_imposee = ""         # captures : la caméra se place librement (la commande FP repasse aux yeux)
+		basculer_vue(false)
 		_captures(args)
 	hud.journal("[i][color=#e8d090]Tu ouvres les yeux. L'herbe est humide, le ciel immense. Tu ne te souviens de rien.[/color][/i]")
 	if not etat.veilleur_vu:
@@ -135,6 +139,7 @@ func _process(delta: float) -> void:
 	if not bouge and Reseau.entree_dir.length() < 0.05 and etat.etat >= Personnage.ETAT_SALUE:
 		moi.etat = etat.etat          # émote en cours (l'état vient du serveur)
 	moi.tenir(str(etat.equipement.get("main", {}).get("o", "")))
+	_poser_sur_lit(moi)
 	# les autres
 	for oid in _autres:
 		var pa := etat.position_autre(oid)
@@ -145,6 +150,8 @@ func _process(delta: float) -> void:
 			perso.rotation.y = lerp_angle(perso.rotation.y, pa[1], 1.0 - exp(-delta * 10.0))
 			perso.etat = int(pa[2])
 			perso.etiquette.text = etat.autres[oid].nom
+			_poser_sur_lit(perso)
+	_gerer_souris()
 	_camera(delta)
 	var c := etat.climat
 	visuel.regler_heure(_heure_forcee if _heure_forcee >= 0.0 else fmod(8.0 + etat.temps_estime() / etat.duree_jour * 24.0, 24.0),
@@ -186,7 +193,7 @@ func _entrees(delta: float) -> void:
 
 ## Vue à la première personne : on voit par les yeux du personnage (rien derrière soi, pas par-dessus les murs).
 func basculer_vue(fp: bool) -> void:
-	if etat.vue_imposee == "fp":
+	if vue_imposee():
 		fp = true
 	vue_fp = fp
 	moi.visible = not fp
@@ -198,9 +205,44 @@ func basculer_vue(fp: bool) -> void:
 		_cam_dist = 9.0
 
 
+## Allongé sur un lit : le corps est posé sur le matelas, dans l'axe du lit (le serveur met les pieds au bout du lit).
+func _poser_sur_lit(p: Personnage) -> void:
+	if p.etat != Personnage.ETAT_ALLONGE:
+		return
+	for s in etat.structures.values():
+		if s.type != "lit":
+			continue
+		var a := float(s.get("angle", 0.0))
+		var pieds := Vector2(float(s.x) + sin(a) * 0.85, float(s.z) + cos(a) * 0.85)
+		if pieds.distance_to(Vector2(p.position.x, p.position.z)) < 0.5:
+			p.position.y = float(s.get("y", monde.hauteur(s.x, s.z))) + 0.55
+			p.rotation.y = a
+			return
+
+
+## Vue à la première personne imposée (par défaut) : seul le MJ (rôle « mj ») peut passer en 3e personne.
+func vue_imposee() -> bool:
+	return etat.vue_imposee == "fp" and etat.role != "mj"
+
+
+## Souris capturée en vue à la première personne, comme dans un FPS : la caméra suit la souris sans clic.
+## Libérée dès qu'un menu, le chat, un dialogue, la carte ou la roue des émotes est ouvert, ou tant qu'on tient Alt.
+func _gerer_souris() -> void:
+	if _capture_auto:
+		return
+	var capturer := vue_fp and not hud.ui_ouverte() and architecte == null and not Input.is_key_pressed(KEY_ALT) \
+		and get_window().has_focus()
+	var voulu := Input.MOUSE_MODE_CAPTURED if capturer else Input.MOUSE_MODE_VISIBLE
+	if Input.mouse_mode != voulu:
+		Input.mouse_mode = voulu
+
+
 func _camera(delta: float) -> void:
 	if vue_fp:
-		var oeil := moi.position + Vector3(0, 1.62, 0)
+		# les yeux suivent la posture : plus bas assis, à la tête quand on est allongé
+		var debout := Vector3(0, 1.62 - 0.68 * moi._assis_f, 0)
+		var vers_tete := Vector3(-sin(moi.rotation.y), 0, -cos(moi.rotation.y)) * 1.55 + Vector3(0, 0.3, 0)
+		var oeil := moi.position + debout.lerp(vers_tete, moi._allonge_f)
 		_cam_cible = oeil
 		camera.position = oeil
 		var devant := Vector3(-sin(_cam_yaw) * cos(_cam_tangage), sin(_cam_tangage), -cos(_cam_yaw) * cos(_cam_tangage))
@@ -244,7 +286,10 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("mj"):
 		hud.basculer("mj")
 	elif e.is_action_pressed("vue"):
-		basculer_vue(not vue_fp)
+		if vue_imposee():
+			hud.toast("Vue à la première personne (la 3e personne est réservée au MJ).")
+		else:
+			basculer_vue(not vue_fp)
 	elif e.is_action_pressed("carte"):
 		hud.basculer_carte(_cam_yaw)
 	elif e.is_action_pressed("menu"):
@@ -261,6 +306,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			_rotation_souris = e.pressed
 		elif e.button_index == MOUSE_BUTTON_LEFT and e.pressed and _construction != "":
 			_valider_construction()
+		elif (e.button_index == MOUSE_BUTTON_WHEEL_UP or e.button_index == MOUSE_BUTTON_WHEEL_DOWN) and hud.ui_ouverte():
+			pass          # un menu est ouvert : la molette ne sert qu'à lui (pas de zoom)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_UP and e.pressed:
 			if _construction != "":
 				_cons_angle += PI / 2.0 if _construction.begins_with("plan:") else 0.2
@@ -272,10 +319,11 @@ func _unhandled_input(e: InputEvent) -> void:
 			if _construction != "":
 				_cons_angle -= PI / 2.0 if _construction.begins_with("plan:") else 0.2
 			elif vue_fp:
-				basculer_vue(false)
+				if not vue_imposee():
+					basculer_vue(false)
 			else:
 				_cam_dist = clampf(_cam_dist * 1.1, 6.0, 40.0)
-	elif e is InputEventMouseMotion and _rotation_souris:
+	elif e is InputEventMouseMotion and (_rotation_souris or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED):
 		_cam_yaw -= e.relative.x * 0.006
 		if vue_fp:
 			_cam_tangage = clampf(_cam_tangage - e.relative.y * 0.005, -1.3, 1.3)
@@ -321,12 +369,15 @@ func _chercher_interaction() -> void:
 		if s.type in ["reserve"] and d_s < A.portee_station:
 			var a_moi: bool = s.get("proprio", "") == etat.cle
 			candidats.append([d_s + 0.5, ["ouvrir_reserve", int(s.id), "[E] Ouvrir %s" % ("ta réserve" if a_moi else "la réserve de " + str(s.get("par", "?")))]])
+		elif s.type == "feu_de_camp" and d_s < 2.0:
+			candidats.append([d_s + 0.4, ["examiner", int(s.id), "[E] Le feu de camp%s" % (" (éteint)" if s.get("eteint", false) else "")]])
 		elif s.type in NOMS_POSTES and d_s < A.portee_station + emprise:
 			candidats.append([d_s + 0.6, ["poste", s.type, "[E] Travailler à %s" % NOMS_POSTES[s.type]]])
-		elif s.type in ["champ", "lit", "coffre", "table", "tabouret", "boite_aux_lettres"] and d_s < A.portee_station + emprise * 0.8:
+		elif s.type in ["champ", "lit", "coffre", "table", "tabouret", "boite_aux_lettres"] and int(s.get("etage", 0)) == etat.etage \
+				and d_s < (A.portee_station + emprise * 0.8 if s.type == "champ" else 2.2):
 			var libelle: String = {"champ": "le champ", "lit": "le lit", "coffre": "le coffre", "table": "la table", "tabouret": "le tabouret",
 				"boite_aux_lettres": "la boîte aux lettres" if s.get("proprio", "") == etat.cle else "la boîte aux lettres de " + str(s.get("par", "?"))}[s.type]
-			candidats.append([d_s + (1.5 if s.type == "champ" else 0.2), ["examiner", int(s.id), "[E] Voir %s" % libelle]])
+			candidats.append([d_s + (1.5 if s.type == "champ" else -0.3), ["examiner", int(s.id), "[E] Voir %s" % libelle]])
 	# construction : chantiers et bâtiments, escaliers et échelles
 	for b in etat.batiments.tous():
 		var sb: Dictionary = b.s
@@ -342,12 +393,26 @@ func _chercher_interaction() -> void:
 				candidats.append([ici.distance_to(bas), ["acces", [int(sb.id), k], "[E] Monter par %s" % nom_acces]])
 			elif etat.etage == int(mo.n) + 1 and ici.distance_to(haut) < 1.6:
 				candidats.append([ici.distance_to(haut), ["acces", [int(sb.id), k], "[E] Descendre par %s" % nom_acces]])
+	# bâtiments : un chantier s'examine de près ; un bâtiment fini, seulement à sa porte (les siens et ceux de la ville),
+	# pour ne pas avoir « [E] » partout à l'intérieur et laisser la main aux meubles
 	for s in etat.structures.values():
-		if Batiments.est_batiment(s) and etat.etage == 0:
-			var d_b := Batiments.distance(s, ici.x, ici.y)
-			if d_b < 1.8:
-				var libelle_b: String = "[E] Chantier : %s (%d %%)" % [s.nom, roundi(Chantiers.avancement(s) * 100.0)] if s.type == "chantier" else "[E] %s" % s.nom
-				candidats.append([d_b + 1.2, ["examiner", int(s.id), libelle_b]])
+		if not Batiments.est_batiment(s) or etat.etage != 0:
+			continue
+		if s.type == "chantier":
+			var d_c := Batiments.distance(s, ici.x, ici.y)
+			if d_c < 1.8:
+				candidats.append([d_c + 1.2, ["examiner", int(s.id), "[E] Chantier : %s (%d %%)" % [s.nom, roundi(Chantiers.avancement(s) * 100.0)]]])
+			continue
+		if s.get("proprio", "") != etat.cle and not Capitale.est_ville(s):
+			continue
+		if Vector2(s.x, s.z).distance_to(ici) > 20.0:
+			continue
+		for mo in s.modules:
+			if int(mo.n) == 0 and str(mo.t).ends_with("_porte") and Batiments.bati(mo):
+				var d_porte := ici.distance_to(Batiments.position_module(s, mo))
+				if d_porte < 1.4:
+					candidats.append([d_porte + 0.8, ["examiner", int(s.id), "[E] %s" % s.nom]])
+					break
 	for oid in _autres:
 		var sk: String = str(etat.autres[oid].get("skin", ""))
 		if sk.begins_with("bete_") or sk.begins_with("bandit"):
@@ -484,9 +549,14 @@ func _maj_construction() -> void:
 		var devant := Vector2(-sin(_cam_yaw), -cos(_cam_yaw))
 		_cons_pos = Vector2(etat.pos.x, etat.pos.z) + devant * 1.6
 		var fm := visuel.fantome(Donnees.objets[e.o].meuble)
-		fm.position = monde.position_3d(_cons_pos.x, _cons_pos.y)
+		var y_m := etat.batiments.hauteur(_cons_pos.x, _cons_pos.y, etat.etage)
+		fm.position = Vector3(_cons_pos.x, monde.hauteur(_cons_pos.x, _cons_pos.y) if is_nan(y_m) else y_m, _cons_pos.y)
 		fm.rotation.y = _cons_angle
-		var r := Regles.refus_meuble(monde, etat.structures.values(), etat.pos, etat.cle, _cons_pos.x, _cons_pos.y, str(Donnees.objets[e.o].meuble))
+		var r := Regles.refus_meuble(monde, etat.structures.values(), etat.pos, etat.cle, _cons_pos.x, _cons_pos.y, str(Donnees.objets[e.o].meuble), etat.etage)
+		if r == "" and etat.etage > 0 and is_nan(y_m):
+			r = "Il n'y a pas de plancher ici."
+		if r == "" and e.get("abime", false):
+			r = "Ce meuble est abîmé : répare-le d'abord."
 		_cons_ok = r == ""
 		visuel.fantome_valide(_cons_ok)
 		hud.invite(("[E] Poser : %s   ·   A/R : tourner   ·   Échap : annuler" % Donnees.nom_objet(e.o)) if _cons_ok else r)

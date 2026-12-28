@@ -66,6 +66,42 @@ func _point_libre(c: Vector2, r: float) -> Vector2:
 	return c
 
 
+# ================================================================ attaque de brigands sur la capitale (MJ)
+## Des brigands apparaissent sur la route du gué, devant la porte, et marchent sur la place. Ils s'en prennent aux
+## joueurs et aux gardes (qui ripostent). Ils ne réapparaissent pas une fois abattus.
+func lancer_attaque(nb: int) -> void:
+	var C: Dictionary = Donnees.capitale
+	var pe := Vector2(float(C.porte.exterieur[0]), float(C.porte.exterieur[1]))
+	var dehors := (pe - Capitale.centre()).normalized()
+	for k in nb:
+		# sur la route, entre la porte et la rivière (au-delà, il faudrait passer le gué)
+		var p := pe + dehors * randf_range(10.0, 18.0) + Vector2(-dehors.y, dehors.x) * randf_range(-6.0, 6.0)
+		for essai in 8:
+			if sim.monde.profondeur_eau(p.x, p.y) < -0.3:
+				break
+			p = p.lerp(pe + dehors * 6.0, 0.35)
+		var def := {"bandit": true, "raid": true, "x": p.x, "z": p.y, "rayon": 4.0}
+		_naitre(def)
+		var b: Dictionary = sim.joueurs[_prochain_id - 1]
+		b.bandit.raid = true
+		b.bandit.camp = Capitale.centre()
+		b.bandit.rayon = 30.0
+		b.bandit.vie = float(F.bandit.vie) * 1.5          # une bande d'attaque, mieux armée que les rôdeurs des camps
+		b.vitesse_x = 1.0
+
+
+func fin_attaque() -> int:
+	var n := 0
+	for j in sim.joueurs.values().duplicate():
+		if j.has("bandit") and j.bandit.get("raid", false):
+			sim.joueurs.erase(int(j.id))
+			for autre in sim.joueurs.values():
+				if not autre.robot and not autre.get("pnj", false):
+					sim.reseau.vers(autre.id, "s_evenement", [{"t": "depart", "id": int(j.id)}])
+			n += 1
+	return n
+
+
 func bandit_proche(ici: Vector2, rayon: float) -> Dictionary:
 	for j in sim.joueurs.values():
 		if j.has("bandit") and Vector2(j.pos.x, j.pos.z).distance_to(ici) < rayon:
@@ -129,7 +165,7 @@ func _decider(v: Dictionary, b: Dictionary, t: float) -> Dictionary:
 	var comp: String = E.get("comportement", "hostile")
 	var laisse: float = float(R().laisse) + float(b.rayon)
 	# trop loin de chez soi : on rentre (et on oublie sa cible)
-	if ici.distance_to(zone) > laisse:
+	if ici.distance_to(zone) > laisse and not b.get("raid", false):
 		b.cible = -1
 		return _vers(ici, zone, false)
 	# créature nocturne : le jour, elle dort dans son antre
@@ -139,9 +175,21 @@ func _decider(v: Dictionary, b: Dictionary, t: float) -> Dictionary:
 			return res
 	# une cible ?
 	var cible := _vivant(int(b.cible))
-	if not cible.is_empty() and (Vector2(cible.pos.x, cible.pos.z).distance_to(ici) > 30.0 or _en_ville(Vector2(cible.pos.x, cible.pos.z))):
+	if not cible.is_empty() and not b.get("raid", false) and (Vector2(cible.pos.x, cible.pos.z).distance_to(ici) > 30.0 or _en_ville(Vector2(cible.pos.x, cible.pos.z))):
 		b.cible = -1
 		cible = {}
+	var raid: bool = b.get("raid", false)
+	if raid and not cible.is_empty() and Vector2(cible.pos.x, cible.pos.z).distance_to(ici) <= 30.0:
+		pass
+	elif raid:
+		cible = {}
+	if cible.is_empty() and raid:
+		cible = _proie_raid(ici, 16.0)
+		if not cible.is_empty():
+			b.cible = int(cible.id)
+		else:
+			# pas de cible : on marche sur la place, par la porte
+			return _vers(ici, Capitale.etape_porte(ici, zone), false, true)
 	if cible.is_empty() and (comp == "hostile"):
 		cible = _proie(ici, float(E.get("aggro", 12)))
 		if not cible.is_empty():
@@ -167,7 +215,7 @@ func _decider(v: Dictionary, b: Dictionary, t: float) -> Dictionary:
 		var d2 := ici.distance_to(pc)
 		if d2 > float(R().portee_attaque) - 0.5:
 			var chat: Variant = res.get("chat")
-			res = _vers(ici, pc, d2 > 3.0)
+			res = _vers(ici, Capitale.etape_porte(ici, pc) if b.get("raid", false) else pc, d2 > 3.0, b.get("raid", false))
 			if chat != null:
 				res.chat = chat
 			return res
@@ -186,18 +234,32 @@ func _decider(v: Dictionary, b: Dictionary, t: float) -> Dictionary:
 	return res
 
 
-func _vers(ici: Vector2, but: Vector2, course: bool) -> Dictionary:
-	return {"dir": _eviter_eau(ici, (but - ici).normalized()), "course": course}
+func _vers(ici: Vector2, but: Vector2, course: bool, ville := false) -> Dictionary:
+	return {"dir": _eviter_eau(ici, (but - ici).normalized(), ville), "course": course}
+
+
+## En attaque : les joueurs (même dans la ville, au sol) et les gardes au sol.
+func _proie_raid(ici: Vector2, rayon: float) -> Dictionary:
+	var meilleur := {}
+	var dmin := rayon
+	for p in sim.joueurs.values():
+		if p.robot or int(p.get("etage", 0)) > 0 or p.has("bete") or p.has("bandit") or (p.get("pnj", false) and not p.has("garde")):
+			continue
+		var d := Vector2(p.pos.x, p.pos.z).distance_to(ici)
+		if d < dmin:
+			dmin = d
+			meilleur = p
+	return meilleur
 
 
 ## Une bête ne se jette pas à l'eau : si le cap mène dans l'eau profonde, on cherche un cap voisin.
-func _eviter_eau(ici: Vector2, d: Vector2) -> Vector2:
+func _eviter_eau(ici: Vector2, d: Vector2, ville_permise := false) -> Vector2:
 	if d == Vector2.ZERO:
 		return d
 	for a in [0.0, 0.6, -0.6, 1.2, -1.2, 2.0, -2.0, PI]:
 		var dd := d.rotated(a)
 		var p := ici + dd * 2.5
-		if sim.monde.profondeur_eau(p.x, p.y) < 0.2 and not _en_ville(p):
+		if sim.monde.profondeur_eau(p.x, p.y) < 0.2 and (ville_permise or not _en_ville(p)):
 			return dd
 	return Vector2.ZERO
 
@@ -244,7 +306,8 @@ func frapper(garde: Dictionary, v: Dictionary) -> void:
 	v.bandit.vie = float(v.bandit.vie) - 14.0
 	v.bandit.cible = int(garde.id)
 	if float(v.bandit.vie) <= 0.0:
-		morts.append({"quand": t + float(R().reapparition_bandit_s), "def": v.bandit.def})
+		if not v.bandit.get("raid", false):
+			morts.append({"quand": t + float(R().reapparition_bandit_s), "def": v.bandit.def})
 		sim.joueurs.erase(int(v.id))
 		for autre in sim.joueurs.values():
 			if not autre.robot and not autre.get("pnj", false):
@@ -308,7 +371,8 @@ func _abattu(j: Dictionary, v: Dictionary, b: Dictionary, E: Dictionary) -> void
 	var quoi := "Le brigand s'effondre." if v.has("bandit") else "%s est abattu%s." % [_nom(v), "e" if str(v.bete.espece) == "biche" else ""]
 	sim._message(j, "%s Tu récupères : %s." % [quoi, ", ".join(gains)], "info")
 	var attente: float = float(R().reapparition_bandit_s) if v.has("bandit") else (float(R().reapparition_monstre_s) if E.get("monstre", false) else float(R().reapparition_s))
-	morts.append({"quand": sim.temps + attente, "def": b.def})
+	if not b.get("raid", false):
+		morts.append({"quand": sim.temps + attente, "def": b.def})
 	sim.joueurs.erase(int(v.id))
 	for autre in sim.joueurs.values():
 		if not autre.robot and not autre.get("pnj", false):

@@ -59,9 +59,11 @@ static func decider(vue, id: int, c: Dictionary, temps: float) -> Dictionary:
 			c.but = ""
 		return res
 
+	# un seul feu par robot (avant le 28/12, ils en posaient un dès qu'il n'y en avait pas à 40 m : la vallée s'en couvrait)
 	if c.but in ["bois", "pierre"] and inv.get("Item_Res_Bois", 0) >= 5 and inv.get("Item_Res_Pierre", 0) >= 4 \
-			and vue.vue_structure_proche(pos, "feu_de_camp", 40.0) < 0:
+			and not c.get("feu_fait", false) and vue.vue_structure_proche(pos, "feu_de_camp", 40.0) < 0:
 		res.action = ["fabriquer", Donnees.recettes.keys().find("feu_de_camp")]
+		c.feu_fait = true
 		c.but = ""
 		return res
 

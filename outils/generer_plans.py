@@ -228,7 +228,7 @@ def main():
                  "quand son maître n'est pas connecté. 'talent' vide = sans compétence (terre, chaume, clayonnage, échelle).",
         "reglages": {
             "case": 2.0, "etage": 3.0,
-            "facteur_duree": 4.0,
+            "facteur_duree": 0.7,
             "debut_journee": 6.0, "fin_journee": 18.0,
             "energie_par_seconde": 0.07,
             "portee_travail": 3.0,

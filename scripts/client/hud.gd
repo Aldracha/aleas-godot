@@ -195,6 +195,7 @@ func _chat(racine: Control) -> void:
 	_chat_saisie.placeholder_text = "Parler… (/ch chuchoter, /c crier, /me action, /hrp hors jeu, /saluer…)"
 	_chat_saisie.visible = false
 	_chat_saisie.text_submitted.connect(_envoyer_chat)
+	_chat_saisie.gui_input.connect(_tab_chat)
 	v.add_child(_chat_saisie)
 
 
@@ -413,6 +414,11 @@ static func _echapper(t: String) -> String:
 
 
 # ---------------------------------------------------------------- dialogues (avec choix)
+## Une fenêtre du jeu est ouverte (la souris lui revient, la molette aussi).
+func ui_ouverte() -> bool:
+	return _panneau.visible or _dialogue.visible or _emotes.visible or carte.visible or _chat_saisie.visible
+
+
 func dialogue_ouvert() -> bool:
 	return _dialogue.visible
 
@@ -455,6 +461,31 @@ func chat_ouvert() -> bool:
 func ouvrir_chat() -> void:
 	_chat_saisie.visible = true
 	_chat_saisie.grab_focus()
+
+
+## Tab dans le chat : autocomplétion des commandes (/mj et ses arguments, émotes).
+func _tab_chat(ev: InputEvent) -> void:
+	_tab_champ(_chat_saisie, ev)
+
+
+func _tab_champ(champ: LineEdit, ev: InputEvent) -> void:
+	if not (ev is InputEventKey and ev.pressed and ev.keycode == KEY_TAB):
+		return
+	champ.accept_event()
+	var texte := champ.text
+	var ajoute := not texte.begins_with("/")             # le champ du panneau MJ accepte « donner … » sans « /mj »
+	if ajoute:
+		texte = "/mj " + texte
+	var noms := [etat.pseudo]
+	for oid in etat.autres:
+		var n: String = str(etat.autres[oid].nom)
+		if n != "Inconnu(e)" and not n.begins_with("Garde de") and not n in noms:
+			noms.append(n)
+	var r := Completion.completer(texte, noms)
+	champ.text = str(r.texte).trim_prefix("/mj ") if ajoute else str(r.texte)
+	champ.caret_column = champ.text.length()
+	if r.choix.size() > 1:
+		toast("  ".join(r.choix.slice(0, 16)) + ("  …" if r.choix.size() > 16 else ""))
 
 
 func _envoyer_chat(t: String) -> void:
@@ -660,7 +691,7 @@ func _ligne_exemplaire(e: Dictionary, proche := -1) -> void:
 		boutons.append(["Poser…", func():
 			fermer_panneau()
 			poser_meuble.emit(uid)])
-	if float(e.get("m", 0)) > 0 and float(e.d) < float(e.m):
+	if (float(e.get("m", 0)) > 0 and float(e.d) < float(e.m)) or e.get("abime", false):
 		boutons.append(["Réparer", func(): Reseau.action_ext("reparer", [uid])])
 	if proche >= 0:
 		var idx := Donnees.objets.keys().find(e.o)
@@ -959,6 +990,7 @@ func _remplir_mj() -> void:
 	champ.placeholder_text = "/mj donner moi hache de pierre 1 belle"
 	champ.text_submitted.connect(func(t):
 		Reseau.chat("mj", t if t.begins_with("/mj") else "/mj " + t))
+	champ.gui_input.connect(func(ev): _tab_champ(champ, ev))
 	_panneau_liste.add_child(champ)
 	var groupes := [
 		["Saison", [["Printemps", "saison printemps"], ["Été", "saison ete"], ["Automne", "saison automne"], ["Hiver", "saison hiver"]]],
@@ -966,6 +998,7 @@ func _remplir_mj() -> void:
 		["Heure", [["6 h", "heure 6"], ["12 h", "heure 12"], ["18 h", "heure 18"], ["23 h", "heure 23"], ["Jour suivant", "jour"]]],
 		["Température", [["−15 °C", "temperature -15"], ["0 °C", "temperature 0"], ["15 °C", "temperature 15"], ["34 °C", "temperature 34"], ["Auto", "temperature auto"]]],
 	]
+	groupes.append(["Attaque de brigands", [["5 brigands", "attaque 5"], ["12 brigands", "attaque 12"], ["Ils fuient", "attaque fin"]]])
 	if etat.role == "test":
 		groupes.append(["Mon personnage (test)", [["Âge 18", "age moi 18"], ["Âge 58", "age moi 58"], ["Énergie 100", "jauge moi energie 100"],
 			["Bourse 500", "bourse moi 500"], ["Points +10", "points moi 10"]]])

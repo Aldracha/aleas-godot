@@ -44,7 +44,7 @@ var structures := {}       # id -> {id, type, x, z, angle, par, proprio, contenu
 var prochaine_structure := 1
 var temps := 0.0
 var chemin_sauvegarde := ""
-var vue_imposee := ""     # "fp" : vue à la première personne imposée aux joueurs (serveur RP strict, --vue-fp)
+var vue_imposee := "fp"   # vue à la première personne imposée aux joueurs (décision du 28/12) ; "" avec --vue-libre (le MJ garde la 3e personne)
 var cle_nakama := ""       # si renseignée : seuls les joueurs avec un jeton de compte Nakama valide entrent
 var stats := {"joueurs_max": 0, "actions_ok": 0, "refus": 0, "entrees_ignorees": 0, "chats": 0, "octets_instantanes": 0, "ticks": 0}
 var _grille := {}          # Vector2i(case de 16 m) -> [ids de ressources]
@@ -133,6 +133,7 @@ func tick() -> void:
 		_repousses()
 		village.chaque_seconde()
 		faune.chaque_seconde()
+		_feux()
 		courrier.chaque_seconde()
 		_climat_seconde()
 	if _tick % int(R.tick_serveur / R.instantanes_par_seconde) == 0:
@@ -698,11 +699,22 @@ func _poser_meuble(j: Dictionary, uid: int, x: float, z: float, angle: float) ->
 	var def: Dictionary = Donnees.objets.get(e.o, {})
 	if not def.has("meuble"):
 		return "Ce n'est pas un meuble."
-	var raison := Regles.refus_meuble(monde, structures.values(), j.pos, j.cle, x, z, str(def.meuble))
+	if e.get("abime", false):
+		return "Ce meuble est abîmé : répare-le d'abord (sac, « Réparer », à l'établi)."
+	var etage := int(j.get("etage", 0))
+	var raison := Regles.refus_meuble(monde, structures.values(), j.pos, j.cle, x, z, str(def.meuble), etage)
 	if raison != "":
 		return raison
+	# à l'étage : sur un plancher du bâtiment ; au rez-de-chaussée : sur le sol (du bâtiment ou du terrain)
+	var y := batiments.hauteur(x, z, etage)
+	if is_nan(y):
+		if etage > 0:
+			return "Il n'y a pas de plancher ici."
+		y = monde.hauteur(x, z)
+	var dans := batiments.dedans(x, z)
 	retirer_exemplaire(j.inventaire, uid)
-	var s := {"id": prochaine_structure, "type": def.meuble, "x": x, "z": z, "angle": angle, "par": j.pseudo, "proprio": j.cle, "ex": e}
+	var s := {"id": prochaine_structure, "type": def.meuble, "x": x, "z": z, "angle": angle, "par": j.pseudo, "proprio": j.cle, "ex": e,
+		"etage": etage, "y": y, "bat": int(dans.id) if not dans.is_empty() else -1, "pose_t": temps}
 	if def.meuble == "coffre":
 		s.contenu = {}
 	structures[prochaine_structure] = s
@@ -736,6 +748,8 @@ func _agir_structure(j: Dictionary, type: String, s: Dictionary) -> String:
 				agriculture.dialogue(j, s)
 			elif s.type == "boite_aux_lettres":
 				courrier.dialogue(j, s)
+			elif s.type == "feu_de_camp":
+				feu_dialogue(j, s)
 			elif s.type in ["lit", "table", "tabouret", "coffre"]:
 				var choix := []
 				if s.type == "lit":
@@ -759,13 +773,23 @@ func _agir_structure(j: Dictionary, type: String, s: Dictionary) -> String:
 				return "Vide d'abord le coffre."
 			if s.type == "boite_aux_lettres" and not s.get("courrier", []).is_empty():
 				return "Relève d'abord ton courrier."
+			# un meuble se règle librement quelques minutes après la pose ; ensuite il est fixé : le démonter l'abîme
+			var fixe := temps - float(s.get("pose_t", -INF)) > float(R.village.get("meuble_reglage_s", 180.0))
+			if fixe:
+				s.ex.abime = true
 			ajouter_exemplaire(j.inventaire, s.ex)
 			retirer_structure(s)
-			_message(j, "Tu reprends %s." % Donnees.nom_objet(s.ex.o).to_lower(), "info")
+			_message(j, ("Tu démontes %s : il est fixé depuis longtemps, il faudra le réparer avant de le reposer." if fixe
+				else "Tu reprends %s.") % Donnees.nom_objet(s.ex.o).to_lower(), "info")
 		"se_coucher":
 			if s.type != "lit":
 				return "Ce n'est pas un lit."
-			j.pos = monde.position_3d(s.x, s.z)
+			# allongé DANS le lit : les pieds au bout du lit, la tête sur l'oreiller (le corps s'allonge vers l'arrière)
+			var al := float(s.get("angle", 0.0))
+			var yl := float(s.get("y", monde.hauteur(s.x, s.z)))
+			j.pos = Vector3(float(s.x) + sin(al) * 0.85, yl, float(s.z) + cos(al) * 0.85)
+			j.angle = al
+			j.etage = int(s.get("etage", 0))
 			j.entrees.clear()
 			reseau.vers(j.id, "s_teleporte", [j.pos, j.dernier_seq, int(j.get("etage", 0))])
 			j.assis = false
@@ -775,7 +799,8 @@ func _agir_structure(j: Dictionary, type: String, s: Dictionary) -> String:
 			j.au_lit = true
 			_message(j, "Tu t'allonges. Tu récupères bien mieux ainsi. (Un pas pour te lever.)", "info")
 		"s_asseoir_meuble":
-			j.pos = monde.position_3d(s.x, s.z)
+			j.pos = Vector3(float(s.x), float(s.get("y", monde.hauteur(s.x, s.z))), float(s.z))
+			j.etage = int(s.get("etage", 0))
 			j.entrees.clear()
 			reseau.vers(j.id, "s_teleporte", [j.pos, j.dernier_seq, int(j.get("etage", 0))])
 			j.emote = ""
@@ -895,6 +920,19 @@ func _action_ext(j: Dictionary, type: String, a: Array) -> void:
 			if not _args(a, [TYPE_INT]):
 				return
 			erreur = courrier.lire(j, a[0])
+		"feu_bois", "feu_disperser":
+			if a.is_empty() or typeof(a[0]) != TYPE_INT:
+				return
+			var sf: Dictionary = structures.get(a[0], {})
+			if sf.is_empty() or sf.type != "feu_de_camp":
+				erreur = "Il n'y a pas de feu ici."
+			elif Vector2(j.pos.x, j.pos.z).distance_to(Vector2(sf.x, sf.z)) > A.portee_station:
+				erreur = "Approche-toi du feu."
+			elif type == "feu_bois":
+				erreur = feu_bois(j, sf)
+			else:
+				retirer_structure(sf)
+				_message(j, "Tu disperses le feu.", "info")
 		"poster_lettre", "relever_courrier":
 			if a.is_empty() or typeof(a[0]) != TYPE_INT:
 				return
@@ -1434,9 +1472,58 @@ static func _recette_par_index(i: int) -> String:
 
 func _structure_proche(pos: Vector3, type: String, rayon: float, toutes := false) -> int:
 	for s in structures.values():
-		if (toutes or s.type == type) and Vector2(pos.x, pos.z).distance_to(Vector2(s.x, s.z)) <= rayon:
+		if (toutes or (s.type == type and not s.get("eteint", false))) and Vector2(pos.x, pos.z).distance_to(Vector2(s.x, s.z)) <= rayon:
 			return s.id
 	return -1
+
+
+## Feux de camp : ils brûlent un temps, on les recharge en bois ; éteints, ils ne chauffent plus, puis les cendres disparaissent.
+func _feux() -> void:
+	var F: Dictionary = R.feu
+	for s in structures.values():
+		if s.type != "feu_de_camp":
+			continue
+		if not s.has("fin"):
+			s.fin = temps + float(F.duree_initiale_s)          # feux d'avant (sauvegardes) : ils finissent de brûler
+		if not s.get("eteint", false) and temps >= float(s.fin):
+			s.eteint = true
+			s.eteint_t = temps
+			maj_structure(s)
+		elif s.get("eteint", false) and temps >= float(s.eteint_t) + float(F.cendres_s):
+			retirer_structure(s)
+
+
+func feu_dialogue(j: Dictionary, s: Dictionary) -> void:
+	var lignes := []
+	var choix := []
+	if s.get("eteint", false):
+		lignes.append("Le feu est éteint : il ne reste que des cendres.")
+		choix.append({"texte": "Rallumer (%d bois)" % int(R.feu.rallumer_bois), "type": "feu_bois", "args": [int(s.id)]})
+	else:
+		lignes.append("Le feu brûle encore %d minutes." % ceili((float(s.get("fin", temps)) - temps) / 60.0))
+		choix.append({"texte": "Remettre du bois (1 bois : +%d min)" % int(float(R.feu.bois_s) / 60.0), "type": "feu_bois", "args": [int(s.id)]})
+	choix.append({"texte": "Disperser le feu", "type": "feu_disperser", "args": [int(s.id)]})
+	_dialogue(j, "Feu de camp", lignes, choix)
+
+
+func feu_bois(j: Dictionary, s: Dictionary) -> String:
+	var F: Dictionary = R.feu
+	var n := int(F.rallumer_bois) if s.get("eteint", false) else 1
+	if int(j.inventaire.get("Item_Res_Bois", 0)) < n:
+		return "Il te faut %d bois." % n
+	if not s.get("eteint", false) and float(s.fin) - temps > float(F.max_s) - float(F.bois_s):
+		return "Le feu a déjà de quoi brûler longtemps."
+	retirer_de(j.inventaire, "Item_Res_Bois", n)
+	if s.get("eteint", false):
+		s.erase("eteint")
+		s.erase("eteint_t")
+		s.fin = temps + float(F.duree_initiale_s)
+		_message(j, "Tu rallumes le feu.", "info")
+	else:
+		s.fin = float(s.fin) + float(F.bois_s)
+		_message(j, "Tu remets du bois : le feu brûlera encore %d minutes." % ceili((float(s.fin) - temps) / 60.0), "info")
+	maj_structure(s)
+	return ""
 
 
 func _repousses() -> void:

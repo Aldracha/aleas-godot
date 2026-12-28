@@ -237,15 +237,24 @@ func ajouter_structure(s: Dictionary) -> void:
 	if _structures.has(id):
 		var existant: MeshInstance3D = _structures[id].get_child(0)
 		existant.mesh = Formes.mesh(type_visuel(s))
+		if s.type == "feu_de_camp":
+			for c in _structures[id].get_children():
+				if c is OmniLight3D or c is CPUParticles3D:
+					c.visible = not s.get("eteint", false)
 		return
 	var n := Node3D.new()
 	var mi := MeshInstance3D.new()
 	mi.mesh = Formes.mesh(type_visuel(s))
 	n.add_child(mi)
-	n.position = Vector3(float(s.x), monde.hauteur(float(s.x), float(s.z)), float(s.z))
+	n.position = Vector3(float(s.x), float(s.get("y", monde.hauteur(float(s.x), float(s.z)))), float(s.z))
 	n.rotation.y = float(s.angle)
+	n.set_meta("bat", int(s.get("bat", -1)))
+	n.set_meta("etage", int(s.get("etage", 0)))
 	if s.type == "feu_de_camp":
 		_ajouter_feu(n)
+		for c in n.get_children():
+			if c is OmniLight3D or c is CPUParticles3D:
+				c.visible = not s.get("eteint", false)
 	add_child(n)
 	_structures[id] = n
 
@@ -334,6 +343,11 @@ func masquer_dessus(id: int, etage: int) -> void:
 				var nom: String = String(c.name).trim_prefix("g_").trim_prefix("c_")
 				var haut := nom == "toit" or (nom.begins_with("e") and int(nom.substr(1)) > etage)
 				c.visible = not (autre == id and haut)
+	# les meubles des étages cachés aussi
+	for sid in _structures:
+		var nm: Node3D = _structures[sid]
+		if nm.has_meta("bat") and int(nm.get_meta("bat")) >= 0:
+			nm.visible = not (int(nm.get_meta("bat")) == id and int(nm.get_meta("etage")) > etage)
 	_masque = id
 
 

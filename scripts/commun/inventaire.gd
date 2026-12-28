@@ -67,6 +67,8 @@ static func decrire(e: Dictionary) -> String:
 		t += ", %d/%d" % [int(e.d), int(e.m)]
 	if e.has("eau"):
 		t += ", eau %d" % int(e.eau)
+	if e.get("abime", false):
+		t += ", abîmé"
 	return t + ")"
 
 

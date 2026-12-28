@@ -68,6 +68,7 @@
   "rayon_protege": 55,
   "rayon_construction_interdite": 30,
   "distance_pose_max": 9,
+  "meuble_reglage_s": 180,
   "reputation_recrutement": 10,
   "humeur_depart": 60,
   "cadence_villageois_s": 8.0
@@ -141,5 +142,13 @@
   "argent_en_bronze": 20,
   "or_en_argent": 20,
   "don_veilleur": 15
+ },
+ "feu": {
+  "_note": "Feux de camp (lot 1, 28/12) : un feu brûle 'duree_initiale_s', chaque bois ajouté donne 'bois_s' (au plus 'max_s' d'avance) ; éteint, il ne chauffe plus et ne sert plus à cuisiner ; ses cendres disparaissent après 'cendres_s'.",
+  "duree_initiale_s": 1200,
+  "bois_s": 600,
+  "max_s": 3600,
+  "cendres_s": 1800,
+  "rallumer_bois": 2
  }
 }

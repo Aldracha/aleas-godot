@@ -112,13 +112,36 @@ static func _parapet(st: SurfaceTool, a: Vector2, b: Vector2, sommet: float, cen
 	if nrm.dot((a + b) * 0.5 - centre) < 0.0:
 		nrm = -nrm
 	var e: float = float(Donnees.capitale.parapet)
-	var mil := (a + b) * 0.5 - nrm * e * 0.5
-	_boite_orientee(st, Vector3(mil.x, sommet + 0.5, mil.y), Vector3(L, 1.0, e), t, PIERRE.darkened(0.05))
-	var u := 0.6
-	while u < L - 0.6:
-		var q := a + t * u - nrm * e * 0.5
-		_boite_orientee(st, Vector3(q.x, sommet + 1.35, q.y), Vector3(0.8, 0.7, e), t, PIERRE.darkened(0.02))
-		u += 1.6
+	# le parapet s'arrête aux tours (qui ont leur propre couronne, ouverte vers le mur)
+	var coupes := []
+	for tr in Capitale.tours():
+		var c: Vector2 = tr.c
+		var uc := (c - a).dot(t)
+		var dp := absf((c - a).dot(nrm))
+		var r := float(tr.r) + 0.05
+		if dp < r:
+			var demi := sqrt(r * r - dp * dp)
+			coupes.append([uc - demi, uc + demi])
+	coupes.sort_custom(func(x, y): return x[0] < y[0])
+	var morceaux := []
+	var u0 := 0.0
+	for cp in coupes:
+		if cp[0] > u0:
+			morceaux.append([u0, minf(cp[0], L)])
+		u0 = maxf(u0, cp[1])
+	if u0 < L:
+		morceaux.append([u0, L])
+	for m in morceaux:
+		var lg: float = m[1] - m[0]
+		if lg < 0.3:
+			continue
+		var mil: Vector2 = a + t * (m[0] + m[1]) * 0.5 - nrm * e * 0.5
+		_boite_orientee(st, Vector3(mil.x, sommet + 0.5, mil.y), Vector3(lg, 1.0, e), t, PIERRE.darkened(0.05))
+		var u: float = m[0] + 0.6
+		while u < m[1] - 0.6:
+			var q: Vector2 = a + t * u - nrm * e * 0.5
+			_boite_orientee(st, Vector3(q.x, sommet + 1.35, q.y), Vector3(0.8, 0.7, e), t, PIERRE.darkened(0.02))
+			u += 1.6
 
 
 static func _tour(st: SurfaceTool, tr: Dictionary, monde: Monde, sommet: float) -> void:
@@ -136,10 +159,17 @@ static func _tour(st: SurfaceTool, tr: Dictionary, monde: Monde, sommet: float) 
 		Formes._prim(st, Formes._cyl(r * 1.02 + 0.02, r * 1.02 + 0.02, 0.06, cotes), Transform3D(Basis(Vector3.UP, PI / cotes), Vector3(c.x, y, c.y)), JOINT, 0.0)
 		y += 1.1
 	Formes._prim(st, Formes._cyl(r - 0.05, r - 0.05, 0.05, cotes), Transform3D(Basis(Vector3.UP, PI / cotes), Vector3(c.x, sommet + 0.02, c.y)), DALLE, 0.0)
-	# couronne crénelée : un merlon sur deux côtés
+	# couronne crénelée : un merlon sur deux côtés ; ouverte là où arrive le chemin de ronde
 	for k in cotes:
 		var a0 := TAU * k / cotes
 		var a1 := TAU * (k + 1) / cotes
+		var dir_cote := Vector2.from_angle((a0 + a1) * 0.5)
+		var ouvert := false
+		for en in tr.get("entrees", []):
+			if dir_cote.dot(Vector2(en)) > cos(deg_to_rad(28.0)):
+				ouvert = true
+		if ouvert:
+			continue
 		var p0 := c + Vector2.from_angle(a0) * (r + 0.1)
 		var p1 := c + Vector2.from_angle(a1) * (r + 0.1)
 		var t := (p1 - p0).normalized()

@@ -6,7 +6,7 @@ rem Mode MJ (touche F10 en jeu, ou /mj aide dans le chat) : mets les noms de vos
 rem MJ_TEST=--mj-test donne aussi les commandes de test (age, talents, objets...) : a retirer sur un vrai serveur.
 set MJ=Jehan,Mahaut
 set MJ_TEST=--mj-test
-rem Serveur RP strict : VUE=--vue-fp impose la vue a la premiere personne a tous (laisser vide sinon).
+rem La vue a la premiere personne est imposee aux joueurs. VUE=--vue-libre rend la 3e personne a tous (le MJ l'a toujours).
 set VUE=
 Aleas.console.exe --headless -- --serveur --mj "%MJ%" %MJ_TEST% %VUE%
 pause

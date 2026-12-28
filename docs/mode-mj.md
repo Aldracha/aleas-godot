@@ -48,7 +48,16 @@ réservé aux serveurs de test.
 ne voit qu'un titre dans sa fiche (« a déjà prié », « fidèle », « dévot », « fervent », « pilier de la foi ») ;
 le compte exact est pour les MJ et les événements.
 
-**Vue imposée** : `--vue-fp` sur la ligne de commande du serveur impose la vue à la première personne à tous les
-joueurs (serveur RP strict). Sans cette option, chacun passe d'une vue à l'autre avec V.
+**Autocomplétion** (28/12) : Tab complète les commandes `/mj`, puis leurs arguments (noms, objets, saisons, météo,
+divinités, talents, attributs, factions…), dans le chat comme dans le champ du panneau F10. S'il y a plusieurs choix,
+ils s'affichent au-dessus du chat.
+
+**Attaque de brigands** : `/mj attaque [nombre]` (5 par défaut, 12 au plus ; boutons dans le panneau F10). Une bande
+arrive par la route du gué, entre par la porte et marche sur la place ; elle s'en prend aux joueurs et aux gardes au
+sol, qui ripostent. Les brigands de l'attaque ne réapparaissent pas. `/mj attaque fin` les fait fuir.
+
+**Vue** (décision du 28/12) : les joueurs sont toujours à la première personne ; la souris tourne la tête sans clic
+(elle se libère dans les menus, ou en tenant Alt). Le MJ (rôle « mj ») peut passer en 3e personne avec V.
+`--vue-libre` sur la ligne de commande du serveur rend la 3e personne à tout le monde.
 Le nom peut être `moi`, un joueur ou un villageois ; le début du nom suffit s'il n'y a pas d'ambiguïté.
 Chaque commande est journalisée dans la console du serveur (« [MJ] … »).

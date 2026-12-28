@@ -32,6 +32,17 @@ const COMMANDES := {
 	"jauge": ["test", "/mj jauge <nom|moi> <vie|faim|soif|energie> <valeur>"],
 	"bourse": ["test", "/mj bourse <nom|moi> <bronze>"],
 	"donner": ["test", "/mj donner <nom|moi> <objet> [quantité] [qualité] : ex. /mj donner moi hache de pierre 1 belle"],
+	"attaque": ["mj", "/mj attaque [nombre] : des brigands (5 par défaut, 12 au plus) attaquent la capitale par la porte ; /mj attaque fin : ils s'enfuient"],
+}
+
+## Arguments de chaque commande, pour l'autocomplétion (Tab) : un type par position.
+const ARGUMENTS := {
+	"tp": ["nom"], "convoquer": ["nom"], "saison": [["printemps", "ete", "automne", "hiver"]],
+	"meteo": [["beau", "nuageux", "pluie", "orage", "brouillard", "neige", "blizzard", "auto"]], "temperature": [["auto"]],
+	"age": ["nom"], "talent": ["nom", "talent"], "points": ["nom"], "attribut": ["nom", "attribut"],
+	"reputation": ["nom", "faction"], "karma": ["nom"], "chantier": [["avancer", "finir", "materiaux"]],
+	"foi": ["divinite", "nom"], "jauge": ["nom", ["vie", "faim", "soif", "energie"]], "bourse": ["nom"],
+	"donner": ["nom", "objet"], "attaque": [["fin", "3", "5", "8", "12"]],
 }
 
 var sim: Simulation
@@ -101,6 +112,16 @@ func _faire(j: Dictionary, cmd: String, a: Array) -> String:
 				l.append("%s%s (%d, %d), %d ans" % [p.pseudo, " [villageois]" if p.get("pnj", false) else (" [robot]" if p.robot else ""),
 					int(p.pos.x), int(p.pos.z), int(sim.vie.age(p))])
 			return ", ".join(l)
+		"attaque":
+			if a.size() > 0 and str(a[0]) == "fin":
+				var n_fuite := sim.faune.fin_attaque()
+				return "%d brigand(s) s'enfuient." % n_fuite if n_fuite > 0 else "Aucune attaque en cours."
+			var nb := clampi(int(a[0]) if a.size() > 0 and str(a[0]).is_valid_int() else 5, 1, 12)
+			sim.faune.lancer_attaque(nb)
+			for p in sim.joueurs.values():
+				if not p.get("pnj", false):
+					sim._message(p, "Des cris montent de la route du gué : des brigands attaquent la capitale !", "alerte")
+			return "%d brigands attaquent la capitale par la porte (/mj attaque fin pour les faire fuir)." % nb
 		"annonce":
 			if a.is_empty():
 				return COMMANDES.annonce[1]

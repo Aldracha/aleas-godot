@@ -80,8 +80,8 @@ func _lancer_serveur(port: int) -> void:
 		return
 	# mode MJ : --mj "Nom1,Nom2" (rôle mj), --mj-test (ces noms ont aussi le rôle test), --mj-tous (tout le monde est test)
 	var a := _arguments()
-	if a.has("vue-fp"):     # serveur RP strict : vue à la première personne pour tous
-		Reseau.simulation.vue_imposee = "fp"
+	if a.has("vue-libre"):  # la première personne est imposée par défaut ; --vue-libre rend la 3e personne à tous
+		Reseau.simulation.vue_imposee = ""
 	Reseau.simulation.admin.configurer(str(a.get("mj", "")) if typeof(a.get("mj", "")) == TYPE_STRING else "", a.has("mj-test"), a.has("mj-tous"))
 	if a.has("mj") or a.has("mj-tous"):
 		print("[serveur] mode MJ : %s%s" % [str(Reseau.simulation.admin.roles), " (tout le monde : test)" if a.has("mj-tous") else ""])

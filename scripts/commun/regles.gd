@@ -119,9 +119,11 @@ const BATIMENTS_HABITES := ["cabane", "abri", "atelier"]
 
 ## Peut-on poser un meuble ici ? (palier 2) Il se pose dans (ou tout contre) un de SES bâtiments : cabane, abri, atelier.
 ## Partagé par le client (aperçu) et le serveur (qui tranche).
-static func refus_meuble(_monde: Monde, structures: Array, pos_joueur: Vector3, cle: String, x: float, z: float, type := "") -> String:
+static func refus_meuble(_monde: Monde, structures: Array, pos_joueur: Vector3, cle: String, x: float, z: float, type := "", etage := 0) -> String:
 	if Vector2(pos_joueur.x, pos_joueur.z).distance_to(Vector2(x, z)) > float(Donnees.regles.village.distance_pose_max):
 		return "Trop loin de toi."
+	if type == "boite_aux_lettres" and etage > 0:
+		return "Une boîte aux lettres se pose dehors, devant ta porte."
 	if type == "boite_aux_lettres":
 		# devant sa maison : dehors, à quelques pas d'un de ses bâtiments
 		var pres := false
@@ -146,7 +148,7 @@ static func refus_meuble(_monde: Monde, structures: Array, pos_joueur: Vector3, 
 			dedans = true
 		if s.get("type", "") == "batiment" and s.get("proprio", "") == cle and Batiments.distance(s, x, z) <= 0.01:
 			dedans = true
-		if s.has("objet") or s.has("ex"):
+		if (s.has("objet") or s.has("ex")) and int(s.get("etage", 0)) == etage:
 			if d < 0.8:
 				return "Il y a déjà un meuble ici."
 	if not dedans:
