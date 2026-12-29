@@ -8,7 +8,8 @@ extends RefCounted
 
 const DOSSIER := "res://personnages/corps/"
 const OMBRE := 0.5                     # part de la couleur des cheveux qui se voit sur la peau du crâne
-static var actif := true               # le choix de l'accueil (« Corps d'Aléas »)
+static var actif := true               # le choix de l'accueil (un corps composé par le jeu)
+static var universel := true           # celui de Quaternius (CorpsUniversel), ou notre premier corps
 
 static var _D := {}                    # ce que contient corps.gz, déplié
 static var _lu := false
@@ -17,6 +18,11 @@ static var _mat: ShaderMaterial
 ## Les corps se composent sur un autre fil, sans arrêter l'image (pas dans les tests, ni dans un navigateur sans fils).
 static var asynchrone := DisplayServer.get_name() != "headless" and (not OS.has_feature("web") or OS.has_feature("threads"))
 static var _attente := {}              # code -> ceux qui attendent ces formes
+
+
+## Le corps de Quaternius est-il celui du moment ?
+static func neuf() -> bool:
+	return universel and CorpsUniversel.disponible()
 
 
 static func disponible() -> bool:
@@ -133,11 +139,16 @@ static func _cle(a: Dictionary) -> String:
 
 
 static func pret(a: Dictionary) -> bool:
+	if neuf():
+		return CorpsUniversel.pret(a)
 	return not asynchrone or _cache.has(_cle(a))
 
 
 ## Compose ces formes sur un autre fil, puis appelle `ensuite` (sur le fil principal).
 static func demander(a: Dictionary, ensuite: Callable) -> void:
+	if neuf():
+		CorpsUniversel.demander(a, ensuite)
+		return
 	_lire()
 	var cle := _cle(a)
 	if _attente.has(cle):
@@ -168,6 +179,8 @@ static func _garder(cle: String, f: Dictionary) -> void:
 
 ## Les formes d'une apparence : {corps, tete (ArrayMesh), joints, bas, haut}. Gardées en mémoire.
 static func composer(a: Dictionary) -> Dictionary:
+	if neuf():
+		return CorpsUniversel.composer(a)
 	_lire()
 	if _D.is_empty():
 		return {}
@@ -384,6 +397,8 @@ static func _couleurs(a: Dictionary, nom: String, p: Dictionary) -> PackedColorA
 # ================================================================ dans la scène
 ## Un squelette habillé de ces formes : ses maillages « corps » et « tete » sont ses enfants.
 static func scene(a: Dictionary) -> Skeleton3D:
+	if neuf():
+		return CorpsUniversel.scene(a)
 	var f := composer(a)
 	if f.is_empty():
 		return null
@@ -402,6 +417,9 @@ static func scene(a: Dictionary) -> Skeleton3D:
 
 ## Change les formes d'un squelette déjà en place (réglage de l'apparence, vêtement enfilé).
 static func habiller(sk: Skeleton3D, f: Dictionary) -> void:
+	if f.has("universel"):
+		CorpsUniversel.habiller(sk, f)
+		return
 	var peau := Skin.new()
 	for i in _D.os.size():
 		var pr := int(_D.parents[i])

@@ -1,4 +1,7 @@
-# Le corps des personnages (29/12)
+# Le premier corps des personnages (29/12, midi)
+
+> **Depuis le soir du 29/12, le jeu utilise le corps universel** (`docs/corps-universel.md`). Celui-ci reste au choix à l'accueil, et
+> ses réglages, ses habits et ses coiffures servent toujours : le nouveau les reprend.
 
 Un corps à nous, un par sexe, que le jeu compose à la volée : visage, silhouette, peau, coiffure, barbe, et chaque
 vêtement par-dessus. Le personnage nu porte toujours ses sous-vêtements.

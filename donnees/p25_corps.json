@@ -363,5 +363,98 @@
     "c4a85c"
    ]
   }
+ },
+ "universel": {
+  "_note": "Corps universel (29/12, packs de Quaternius) : quelle forme prend chaque objet, et ses couleurs. couleurs : une par zone de la planche (0 = hors zone). teint_m, teint_f : les zones que la teinture change. ceintures : tenues qui ont déjà la leur.",
+  "formes": {
+   "Item_Vet_CapucheVeilleur": "Item_Vet_Capuche"
+  },
+  "ceintures": [
+   "Item_Vet_TuniqueToile",
+   "Item_Vet_TuniqueVeilleur"
+  ],
+  "couleurs": {
+   "Item_Vet_TuniqueToile": {
+    "couleurs": [
+     "b8a684",
+     "a89f80",
+     "6a5240",
+     "5a4028",
+     "5a4028",
+     "7a5a34"
+    ],
+    "teinte": "torse",
+    "teint_m": [
+     1
+    ],
+    "teint_f": [
+     5
+    ]
+   },
+   "Item_Vet_Braies": {
+    "couleurs": [
+     "5e4632",
+     "5e4632",
+     "5e4632",
+     "5a4230",
+     "5a4230"
+    ],
+    "teinte": "jambes",
+    "teint_m": [
+     3
+    ],
+    "teint_f": [
+     4
+    ]
+   },
+   "Item_Vet_Bottes": {
+    "couleurs": [
+     "5e4330"
+    ]
+   },
+   "Item_Vet_TuniqueVeilleur": {
+    "couleurs": [
+     "323a5c",
+     "39436e",
+     "262c4a",
+     "262c4a",
+     "262c4a"
+    ]
+   },
+   "Item_Vet_Pourpoint": {
+    "couleurs": [
+     "703034",
+     "7c3438",
+     "4a3426",
+     "4a3426",
+     "4a3426"
+    ],
+    "teinte": "torse",
+    "teint_m": [
+     1
+    ],
+    "teint_f": [
+     1
+    ]
+   },
+   "Item_Vet_Capuche": {
+    "couleurs": [
+     "5c503e",
+     "6a5c46",
+     "5c503e",
+     "5c503e",
+     "6a5c46"
+    ]
+   },
+   "Item_Vet_CapucheVeilleur": {
+    "couleurs": [
+     "262c4a",
+     "2e365a",
+     "262c4a",
+     "262c4a",
+     "2e365a"
+    ]
+   }
+  }
  }
 }

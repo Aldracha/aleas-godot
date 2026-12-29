@@ -404,3 +404,28 @@ func silhouettes() -> void:
 		a.taille = 176 if k < 5 else 168
 		a.cheveux = 1 if k < 5 else 11
 		_compo(a, {"tenue": {"jambes": "Item_Vet_Braies", "pieds": "Item_Vet_Bottes", "torse": "Item_Vet_TuniqueToile"} if k % 2 else {}, "teintes": [k % 9, 0]}, "", Vector3((k - 4.5) * 0.62, 0, 0), 0.4)
+
+
+## Tous les habits, sur l'homme puis sur la femme, de face ou de dos (--dos).
+func garde_robe() -> void:
+	attente = 0.1
+	var T := {"jambes": "Item_Vet_Braies", "pieds": "Item_Vet_Bottes"}
+	var l := ["Item_Vet_TuniqueToile", "Item_Vet_Pourpoint", "Item_Vet_Robe", "Item_Vet_Tablier", "Item_Arm_Gambison", "Item_Arm_Tabard", "Item_Vet_TuniqueVeilleur"]
+	var tetes := ["", "", "Item_Vet_Coiffe", "Item_Vet_Capuche", "Item_Vet_Chaperon", "", "Item_Vet_CapucheVeilleur"]
+	var dos := "--dos" in OS.get_cmdline_user_args()
+	for k in l.size():
+		for s in 2:
+			var t := T.duplicate()
+			t.torse = l[k]
+			if tetes[k] != "":
+				t.tete = tetes[k]
+			if k in [1, 2, 4]:
+				t.ceinture = "Item_Out_Ceinture"
+			if k in [2, 3]:
+				t.pieds = "Item_Vet_Sabots"
+			_compo({"sexe": "mf"[s], "taille": 175, "cheveux": [1, 11][s] if k != 5 else [3, 7][s], "barbe": 0, "couleur": (k + s * 3) % 8, "peau": 1 + (k + s) % 3}, {"tenue": t, "teintes": [[0, 2, 4, 3, 0, 0, 0][k], [0, 0, 0, 0, 6, 9, 9][k]]},
+				"", Vector3((k * 2 + s - 6.5) * 0.92, -0.3, 0), 0.3 + (PI if dos else 0.0))
+	var x := 3.25 if "--droite" in OS.get_cmdline_user_args() else -3.25
+	cam.fov = 5.4
+	cam.position = Vector3(x, 1.5, 21)
+	cam.look_at(Vector3(x, 0.60, 0))

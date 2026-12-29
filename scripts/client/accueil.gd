@@ -430,7 +430,7 @@ func _maj_apercu() -> void:
 
 
 ## Corps des personnages : modèle 3D acheté (s'il est installé), modelé, ou en blocs. Le choix est gardé sur ce PC.
-const CORPS := [["Corps d'Aléas", "aleas"], ["Pack acheté", "3d"], ["Modelé", "volume"], ["En blocs", "blocs"]]
+const CORPS := [["Corps d'Aléas", "aleas"], ["Premier corps", "premier"], ["Pack acheté", "3d"], ["Modelé", "volume"], ["En blocs", "blocs"]]
 const REGLAGES := "user://reglages.cfg"
 
 
@@ -440,16 +440,18 @@ func _lire_reglages() -> void:
 		Personnage.modele = bool(c.get_value("affichage", "volume", true))
 		Personnage.externe = bool(c.get_value("affichage", "modele_3d", true))
 		CorpsAleas.actif = bool(c.get_value("affichage", "corps_aleas", true))
+		CorpsAleas.universel = not bool(c.get_value("affichage", "premier_corps", false))
 
 
 static func _corps_actuel() -> String:
 	if Personnage.corps_aleas():
-		return "aleas"
+		return "aleas" if CorpsAleas.neuf() else "premier"
 	return "3d" if Personnage.externe and ModelesPrives.a_des_personnages() else ("volume" if Personnage.modele else "blocs")
 
 
 func _changer_corps(quoi: String) -> void:
-	CorpsAleas.actif = quoi == "aleas"
+	CorpsAleas.actif = quoi in ["aleas", "premier"]
+	CorpsAleas.universel = quoi != "premier"
 	Personnage.externe = quoi == "3d"
 	Personnage.modele = quoi != "blocs"
 	var c := ConfigFile.new()
@@ -457,6 +459,7 @@ func _changer_corps(quoi: String) -> void:
 	c.set_value("affichage", "volume", Personnage.modele)
 	c.set_value("affichage", "modele_3d", Personnage.externe)
 	c.set_value("affichage", "corps_aleas", CorpsAleas.actif)
+	c.set_value("affichage", "premier_corps", not CorpsAleas.universel)
 	c.save(REGLAGES)
 	_apercu.toiser()
 	_apercu.montrer(Personnage.creer(_editeur.code(), ""))

@@ -6,8 +6,12 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
 	nom_test = "CORPS_ALEAS"
 	preparer()
-	for f in [_paquet, _pieces, _reglages, _codes, _habits, _personnage]:
-		f.call()
+	for neuf in [false, true]:                    # notre premier corps, puis celui de Quaternius
+		CorpsAleas.universel = neuf
+		print("\n######## ", "Corps universel (Quaternius)" if neuf else "Premier corps")
+		for f in [_paquet, _pieces, _reglages, _codes, _habits, _personnage]:
+			f.call()
+	_universel()
 	bilan(t0)
 
 
@@ -41,8 +45,7 @@ func _paquet() -> void:
 
 func _pieces() -> void:
 	titre("Une pièce pour chaque choix")
-	CorpsAleas._lire()
-	var P: Dictionary = CorpsAleas._D.pieces
+	var P := _toutes()
 	var D: Dictionary = Donnees.apparence
 	var manque := []
 	for paire in [["coiffures", "cheveux", [0, 9]], ["barbes", "barbe", [0, 3]], ["sourcils", "sourcils", [0]]]:
@@ -51,7 +54,7 @@ func _pieces() -> void:
 				manque.append("%s_%d" % [paire[1], i])
 	for p in ["tete", "torse", "jambes", "pieds", "ceinture"]:
 		for o in D.vetements[p]:
-			if o != "" and (not P.has(o) or not Donnees.corps3d.habits.has(o)):
+			if o != "" and (not P.has(CorpsUniversel.forme_de(o) if CorpsAleas.neuf() else o) or not Donnees.corps3d.habits.has(o)):
 				manque.append(o)
 	ok("Coiffures, barbes, sourcils, vêtements : rien ne manque", manque.is_empty(), str(manque))
 	ok("Autant de visages que de noms", Donnees.corps3d.visages.size() == D.visages.size())
@@ -81,7 +84,7 @@ func _reglages() -> void:
 	var larg := func(f: Dictionary) -> float:
 		var l := 0.0
 		for p in sommets(f):
-			if absf(p.y - 0.14) < 0.05 and absf(p.x) < 0.3:
+			if absf(p.y - lerpf(f.bas, f.haut, 0.59)) < 0.05 and absf(p.x) < 0.3:
 				l = maxf(l, absf(p.x))
 		return l
 	ok("Maigre < ordinaire < fort", larg.call(forme({"morpho": 0})) < larg.call(forme()) and larg.call(forme()) < larg.call(forme({"morpho": 2})), "%.3f %.3f %.3f" % [larg.call(forme({"morpho": 0})), larg.call(forme()), larg.call(forme({"morpho": 2}))])
@@ -111,18 +114,68 @@ func _habits() -> void:
 	# le même habillé, sans rien cacher
 	var tout := nu
 	for o in T.values():
-		tout += (CorpsAleas._D.pieces[o].lods[0][0] as PackedInt32Array).size() / 3
+		tout += (_toutes()[o].lods[0][0] as PackedInt32Array).size() / 3
 	ok("Ce qui est sous l'habit n'est pas dessiné", triangles(vetu) < tout - 1200, "%d au lieu de %d" % [triangles(vetu), tout])
 	var lourd := 0
 	for t in Donnees.apparence.vetements.torse:
 		for te in Donnees.apparence.vetements.tete:
 			var f := forme({"cheveux": 6, "barbe": 5}, {"tenue": T.merged({"torse": t, "tete": te, "ceinture": "Item_Out_Ceinture"}, true)})
 			lourd = maxi(lourd, triangles(f) + triangles(f, "tete"))
-	ok("Jamais plus de 15 000 triangles, habillé", lourd < 15000, str(lourd))
+	var plafond := 19000 if CorpsAleas.neuf() else 15000
+	ok("Jamais plus de %d triangles, habillé" % plafond, lourd < plafond, str(lourd))
 	ok("Une capuche cache la coiffure", triangles(forme({"cheveux": 4}, {"tenue": {"tete": "Item_Vet_CapucheVeilleur"}}), "tete") < triangles(forme({"cheveux": 4}), "tete"))
 	var c1: PackedColorArray = forme({}, {"tenue": T, "teintes": [1, 0]}).corps.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
 	var c2: PackedColorArray = vetu.corps.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
 	ok("La teinture change la couleur", c1.size() == c2.size() and c1 != c2)
+
+
+## Les pièces de l'homme, par nom.
+func _toutes() -> Dictionary:
+	if not CorpsAleas.neuf():
+		CorpsAleas._lire()
+		return CorpsAleas._D.pieces
+	CorpsUniversel._lire()
+	var r := {}
+	for k in CorpsUniversel._D.pieces:
+		if not str(k).ends_with("|f"):
+			r[str(k).trim_suffix("|m")] = CorpsUniversel._D.pieces[k]
+	return r
+
+
+func _universel() -> void:
+	titre("Propre au corps universel")
+	var manque := []
+	for p in ["tete", "torse", "jambes", "pieds", "ceinture"]:
+		for o in Donnees.apparence.vetements[p]:
+			for s in ["m", "f"]:
+				if o != "" and CorpsUniversel.piece(CorpsUniversel.forme_de(o), s).is_empty():
+					manque.append([o, s])
+	ok("Chaque habit existe pour les deux sexes", manque.is_empty(), str(manque))
+	ok("Le squelette est celui des animations de Quaternius", ["pelvis", "spine_01", "upperarm_l", "thigh_r", "Head"].all(func(n): return n in CorpsUniversel._D.os))
+	var couches := {}
+	for c in forme().corps.surface_get_arrays(0)[Mesh.ARRAY_COLOR]:
+		couches[roundi(c.a * 255.0 / 16.0)] = true
+	ok("Homme nu : sa peau et son visage", couches.keys().all(func(k): return k in [0, 2]) and couches.size() == 2, str(couches.keys()))
+	# la peau ne traverse pas la poitrine ni les épaules des tenues du kit
+	var trous := []
+	for t in ["Item_Vet_TuniqueToile", "Item_Vet_Pourpoint", "Item_Vet_TuniqueVeilleur"]:
+		for s in ["m", "f"]:
+			var p := CorpsUniversel.piece("corps", s)
+			var bit: int = 1 << CorpsUniversel._D.habits.find(t)
+			var n := 0
+			var vus := 0
+			for i in p.n:
+				var q: Vector3 = p[s][i]
+				if q.y > 1.12 and q.y < 1.34 and absf(q.x) < 0.14:
+					n += 1
+					vus += 1 if (int(p.couv[i]) & bit) == 0 else 0
+			if vus > n / 20 or n < 100:
+				trous.append([t, s, vus, n])
+	ok("Le buste est bien caché sous les tenues", trous.is_empty(), str(trous))
+	var chauve := Apparence.defaut("m")
+	chauve.cheveux = 1
+	chauve.calvitie = 3
+	ok("Un crâne dégarni garde une couronne", CorpsUniversel._pieces(chauve).any(func(x): return x[0] == "cheveux_10"))
 
 
 func _personnage() -> void:

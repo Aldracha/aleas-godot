@@ -36,7 +36,8 @@ Sur téléphone : manette virtuelle à gauche, boutons à droite, glisser à dro
 |---|---|
 | `donnees/` | Règles, objets, ressources, recettes en JSON (à remplir depuis les tableurs) |
 | `monde/` | Les cartes : « val » (`outils/generer_val.py`), et l'ancienne vallée (`outils/generer_vallee.py`) |
-| `personnages/corps/` | Corps, visages, coiffures et vêtements en relief ; base MakeHuman, CC0 (`docs/corps-aleas.md`) |
+| `personnages/corps_universel/` | Corps, visages, coiffures et tenues ; packs de Quaternius, CC0 (`docs/corps-universel.md`) |
+| `personnages/corps/` | Le premier corps (29/12, midi) ; base MakeHuman, CC0 (`docs/corps-aleas.md`) |
 | `personnages/calques/` | Corps d'Arthy et calques des personnages composés, 256 px (`docs/apparence.md`) |
 | `sons/` | Sons fabriqués par `outils/generer_sons.py` (`docs/sons.md`) |
 | `scripts/commun/` | Code partagé client et serveur : données, monde, règles de déplacement, réseau, robots |
