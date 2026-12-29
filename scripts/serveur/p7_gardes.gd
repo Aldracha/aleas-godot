@@ -71,7 +71,7 @@ func penser(v: Dictionary) -> Dictionary:
 			var poste := Vector2(float(C.gardes[v.id - ID_PREMIER_GARDE].x), float(C.gardes[v.id - ID_PREMIER_GARDE].z))
 			if ici.distance_to(poste) > 0.7:
 				return sim.village._aller(v, res, poste, ici, 0.5)
-			v.angle = 0.0
+			v.angle = deg_to_rad(float(C.gardes[v.id - ID_PREMIER_GARDE].get("angle", 0.0)))
 			if t > float(g.replique):
 				g.replique = t + randf_range(50.0, 120.0)
 				res.chat = [["emote", "s'appuie sur sa lance."], ["emote", "scrute la route du gué."], ["dire", "Bienvenue à la capitale, voyageur."],

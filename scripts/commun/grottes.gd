@@ -83,6 +83,32 @@ static func _hors_passage(a: Vector2, b: Vector2, fond: Vector2, n: Vector2, dem
 	return res
 
 
+const LUMIERES := ["feu_de_camp", "torche_pied", "lanterne", "brasero"]
+
+
+## Poser une lumière dans une grotte : "" si oui, sinon pourquoi non. Commun au client et au serveur.
+static func refus_pose(place: String, pos_joueur: Vector3, x: float, z: float, structures: Array) -> String:
+	if not place in LUMIERES:
+		return "Sous terre, on ne pose que de quoi s'éclairer : torche sur pied, lanterne, brasero ou feu."
+	var p := Vector2(x, z)
+	if Vector2(pos_joueur.x, pos_joueur.z).distance_to(p) > float(Donnees.regles.village.distance_pose_max):
+		return "Trop loin de toi."
+	var g := ici(p)
+	if g.is_empty() or not Geometry2D.is_point_in_polygon(p, poly(g.contour)):
+		return "Il n'y a que de la roche ici."
+	for q in [g.contour] + g.get("piliers", []):
+		var c := poly(q)
+		if q != g.contour and Geometry2D.is_point_in_polygon(p, c):
+			return "Il n'y a que de la roche ici."
+		for k in c.size():
+			if Geometry2D.get_closest_point_to_segment(p, c[k], c[(k + 1) % c.size()]).distance_to(p) < 0.45:
+				return "Trop près de la paroi."
+	for s in structures:
+		if int(s.get("etage", 0)) == ETAGE and Vector2(float(s.x), float(s.z)).distance_to(p) < 1.2:
+			return "Il y a déjà quelque chose ici."
+	return ""
+
+
 ## La grotte où l'on est (étage −1), ou {}.
 static func ici(p: Vector2) -> Dictionary:
 	for g in toutes():

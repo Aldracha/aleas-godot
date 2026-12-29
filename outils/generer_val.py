@@ -563,10 +563,10 @@ for (i, sens) in ((1, 1), (2, 1)):
 r_ronde = R - 0.25 / math.cos(RAD(15))
 ronde = [[round(c__, 2) for c__ in pol(RAD(-15 + 30 * k), r_ronde)] for k in range(COTES)]
 gardes = [
-    {"nom": "Garde Aubert", "poste": "porte", "x": portes[0]["exterieur"][0], "z": portes[0]["exterieur"][1] - 2.8},
-    {"nom": "Garde Ysolde", "poste": "porte", "x": portes[0]["exterieur"][0], "z": portes[0]["exterieur"][1] + 2.8},
-    {"nom": "Garde Foulques", "poste": "porte", "x": portes[1]["exterieur"][0], "z": portes[1]["exterieur"][1] - 2.8, "angle": 180},
-    {"nom": "Garde Mélisende", "poste": "porte", "x": portes[1]["exterieur"][0], "z": portes[1]["exterieur"][1] + 2.8, "angle": 180},
+    {"nom": "Garde Aubert", "poste": "porte", "x": portes[0]["exterieur"][0], "z": portes[0]["exterieur"][1] - 2.8, "angle": 90},
+    {"nom": "Garde Ysolde", "poste": "porte", "x": portes[0]["exterieur"][0], "z": portes[0]["exterieur"][1] + 2.8, "angle": 90},
+    {"nom": "Garde Foulques", "poste": "porte", "x": portes[1]["exterieur"][0], "z": portes[1]["exterieur"][1] - 2.8, "angle": 270},
+    {"nom": "Garde Mélisende", "poste": "porte", "x": portes[1]["exterieur"][0], "z": portes[1]["exterieur"][1] + 2.8, "angle": 270},
     {"nom": "Garde Thibault", "poste": "ronde", "depart": 0}, {"nom": "Garde Mahé", "poste": "ronde", "depart": 6},
     {"nom": "Garde Enguerrand", "poste": "rues", "depart": 0}, {"nom": "Garde Clémence", "poste": "rues", "depart": len(tour_rues) // 2},
 ]

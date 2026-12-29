@@ -22,6 +22,7 @@ var _info: Label
 var _etat_l: Label
 var _boutons: VBoxContainer
 var _tex: ImageTexture
+var _pas := 1
 var _souris := Vector2.ZERO
 var _bouge := false
 
@@ -116,9 +117,11 @@ func _dire(t: String, c := Color("e8d090")) -> void:
 func _relief() -> void:
 	var m := etat.monde
 	var n := m.taille
-	var img := Image.create(n, n, false, Image.FORMAT_RGB8)
-	for z in n:
-		for x in n:
+	var pas := maxi(1, n / 512)          # sur une grande carte, un point sur deux suffit
+	_pas = pas
+	var img := Image.create(n / pas, n / pas, false, Image.FORMAT_RGB8)
+	for z in range(0, n - pas + 1, pas):
+		for x in range(0, n - pas + 1, pas):
 			var h := m.hauteurs[z * n + x]
 			var c := Color("7f9a5c")
 			if h < m.niveau_eau:
@@ -127,7 +130,7 @@ func _relief() -> void:
 				var gx := m.hauteurs[z * n + mini(x + 1, n - 1)] - h
 				var gz := m.hauteurs[mini(z + 1, n - 1) * n + x] - h
 				c = c.lerp(Color("a08a68"), clampf(Vector2(gx, gz).length() * 2.5, 0.0, 1.0)).darkened(clampf((gx + gz) * 0.5, 0.0, 0.35))
-			img.set_pixel(x, z, c)
+			img.set_pixel(x / pas, z / pas, c)
 	_tex = ImageTexture.create_from_image(img)
 
 
@@ -326,7 +329,7 @@ func _dessiner() -> void:
 	var src := Rect2(_monde(Vector2.ZERO), VUE / _echelle)
 	c.draw_rect(Rect2(Vector2.ZERO, VUE), Color("2a2620"))
 	var esp := etat.monde.espacement
-	c.draw_texture_rect_region(_tex, Rect2(Vector2.ZERO, VUE), Rect2(src.position / esp, src.size / esp))
+	c.draw_texture_rect_region(_tex, Rect2(Vector2.ZERO, VUE), Rect2(src.position / esp / _pas, src.size / esp / _pas))
 	for v in Donnees.parcelles.get("voies", []):
 		var pts := PackedVector2Array(v.points.map(func(q): return _ecran(Vector2(float(q[0]), float(q[1])))))
 		c.draw_polyline(pts, Color("b8a078"), float(v.largeur) * _echelle)

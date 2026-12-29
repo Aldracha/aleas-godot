@@ -128,6 +128,30 @@ func _coups_max(type: String) -> int:
 	return int(Donnees.types_ressources[type].coups)
 
 
+## Les bêtes sauvages loin de tout joueur ne bougent plus : personne ne les voit, et la carte en compte plus de cent.
+func _endormir() -> void:
+	var loin := float(R.get("bete_dort_a", 130.0))
+	var gens := joueurs.values().filter(func(j): return not j.get("pnj", false)).map(func(j): return Vector2(j.pos.x, j.pos.z))
+	for v in joueurs.values():
+		if v.has("bete"):
+			var ici := Vector2(v.pos.x, v.pos.z)
+			v.dort_loin = not v.bete.get("raid", false) and not gens.any(func(q): return absf(q.x - ici.x) < loin and absf(q.y - ici.y) < loin)
+
+
+## Une grotte où l'on entre s'inscrit pour toujours sur sa carte.
+func _decouvertes() -> void:
+	for j in joueurs.values():
+		if int(j.get("etage", 0)) >= 0 or j.get("pnj", false) or j.robot:
+			continue
+		var g := Grottes.ici(Vector2(j.pos.x, j.pos.z))
+		if g.is_empty() or g.nom in j.get("grottes", []):
+			continue
+		if not j.has("grottes"):
+			j.grottes = []
+		j.grottes.append(g.nom)
+		_message(j, "Tu découvres : %s. Elle figure désormais sur ta carte." % g.nom, "voix")
+
+
 # ================================================================ boucle
 func _process(delta: float) -> void:
 	_acc += delta
@@ -144,7 +168,11 @@ func tick() -> void:
 	temps += Regles.PAS
 	_tick += 1
 	stats.ticks = _tick
+	if _tick % 20 == 1:
+		_endormir()
 	for j in joueurs.values():
+		if j.get("dort_loin", false):
+			continue
 		if j.get("pnj", false):
 			_penser_villageois(j)
 		elif j.robot:
@@ -159,6 +187,7 @@ func tick() -> void:
 		village.chaque_seconde()
 		faune.chaque_seconde()
 		_feux()
+		_decouvertes()
 		courrier.chaque_seconde()
 		prevot.chaque_seconde()
 		charge.chaque_seconde()
@@ -246,7 +275,7 @@ func ajouter_joueur(id: int, pseudo: String, skin: String, robot := false, compt
 		j.pos = monde.position_3d(float(sauve.x), float(sauve.z))
 		for k in ["jauges", "inventaire", "connus", "veilleur", "bourse", "karma", "reputation", "talents", "niveaux", "points", "temps_jeu",
 				"equipement", "quetes", "age_creation", "cree_jour", "esperance", "reputations", "foi", "benedictions", "avertissements",
-				"attributs", "temps_actif", "etage"]:
+				"attributs", "temps_actif", "etage", "grottes"]:
 			if sauve.has(k):
 				j[k] = sauve[k]
 		j.bourse = int(j.bourse)
@@ -778,19 +807,24 @@ func _construire(j: Dictionary, id_recette: String, x: float, z: float, angle: f
 		return _refus(j, "Il te faut le talent « %s » (touche K)." % Donnees.nom_talent(rec.talent))
 	if not _a_ingredients(j, rec):
 		return _refus(j, "Il te manque : %s." % _liste_objets(rec.ingredients))
-	var raison := Regles.refus_pose(monde, structures.values(), func(id): return ressources[id].repousse_a < 0.0, j.pos, id_recette, x, z,
-		null if j.robot else prevot.cad, j.cle)
+	var sous_terre := int(j.get("etage", 0)) < 0
+	var raison := Grottes.refus_pose(str(rec.place), j.pos, x, z, structures.values()) if sous_terre else Regles.refus_pose(monde, structures.values(),
+		func(id): return ressources[id].repousse_a < 0.0, j.pos, id_recette, x, z, null if j.robot else prevot.cad, j.cle)
 	if raison != "":
 		return _refus(j, raison)
 	_consommer(j, rec)
 	var s := {"id": prochaine_structure, "type": rec.place, "x": x, "z": z, "angle": angle, "par": j.pseudo, "proprio": j.cle}
 	var dans := batiments.dedans(x, z)
-	if not dans.is_empty():                # un poste de travail dans un bâtiment : sur son plancher
+	if sous_terre:
+		s.y = float(Grottes.ici(Vector2(x, z)).y0)
+		s.etage = -1
+	elif not dans.is_empty():                # un poste de travail dans un bâtiment : sur son plancher
 		var y := batiments.hauteur(x, z, 0)
 		s.y = monde.hauteur(x, z) if is_nan(y) else y
 		s.bat = int(dans.id)
 		s.etage = 0
-	prevot.signaler_pose(s)
+	if not sous_terre:
+		prevot.signaler_pose(s)
 	if rec.place == "reserve":
 		s.contenu = {}
 	if rec.place == "champ":
@@ -1915,7 +1949,8 @@ func _envoyer_perso(j: Dictionary) -> void:
 		"facteur_endurance": facteur_endurance(j), "attributs": Attributs.vue(j),
 		"facteur_vitesse": charge.vitesse(j), "charge": snappedf(float(j.get("charge", 0.0)), 0.1), "capacite": snappedf(float(j.get("capacite", 15.0)), 0.1),
 		"peut_courir": charge.peut_courir(j), "tire": int(j.get("tire", 0)), "mode": eau.mode(j),
-		"reputations": factions.toutes(j), "foi": foi.publique(j), "benedictions": foi.restantes(j), "role": admin.role(j), "prevot": prevot.est_prevot(j)}
+		"reputations": factions.toutes(j), "foi": foi.publique(j), "benedictions": foi.restantes(j), "role": admin.role(j), "prevot": prevot.est_prevot(j),
+		"grottes": j.get("grottes", [])}
 	var cle := str(etat)
 	if cle != j._perso_envoye:
 		j._perso_envoye = cle
@@ -1932,7 +1967,8 @@ func _memoriser(j: Dictionary) -> void:
 		"equipement": j.equipement, "quetes": j.quetes,
 		"age_creation": j.get("age_creation", 25.0), "cree_jour": j.get("cree_jour", 0.0), "esperance": j.get("esperance", 70.0),
 		"reputations": j.reputations, "foi": j.foi, "benedictions": j.benedictions, "avertissements": j.avertissements,
-		"attributs": j.get("attributs", {}), "temps_actif": j.get("temps_actif", 0.0), "apparence": j.get("apparence", {}), "corpulence": j.get("corpulence", 0.0)}
+		"attributs": j.get("attributs", {}), "temps_actif": j.get("temps_actif", 0.0), "apparence": j.get("apparence", {}), "corpulence": j.get("corpulence", 0.0),
+		"grottes": j.get("grottes", [])}
 
 
 func sauvegarder() -> void:

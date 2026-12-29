@@ -650,7 +650,7 @@ func _parcelles() -> void:
 	var ici := Vector2(etat.pos.x, etat.pos.z)
 	ok("L'aperçu refuse hors de sa parcelle", etat.cadastre.refus_batir(etat.cle, [ici.x + 60, ici.y, ici.x + 62, ici.y + 2]) != "")
 	etat.cadastre.obligatoire = false
-	var v: Dictionary = etat.cadastre.parcelles.values().filter(func(x): return x.has("bat") and x.statut == "a_vendre" and str(Donnees.capitale.batiments[int(x.bat)].plan) == "ville_maison_brique")[0]
+	var v: Dictionary = etat.cadastre.parcelles.values().filter(func(x): return x.has("bat") and x.statut == "a_vendre" and str(Donnees.capitale.batiments[int(x.bat)].plan) in ["ville_maison_brique", "rue_brique"])[0]
 	var s: Dictionary = sim.prevot.batiment_ville(sim.prevot.cad.parcelles[v.id])
 	await teleporter(Vector2(float(s.x), float(s.z)))
 	Reseau.action_ext("cad_acheter", [v.id])
@@ -669,7 +669,7 @@ func _parcelles() -> void:
 	jeu.arpenteur._prendre("tracer")
 	for q in [Vector2(290.1, 289.9), Vector2(306.4, 292.2), Vector2(299.8, 306.3)]:
 		jeu.arpenteur._appuyer(jeu.arpenteur._ecran(q))
-	ok("Clic après clic, un terrain à trois bornes, au demi-mètre ou sur la limite du voisin", str(jeu.arpenteur._trace) == "[[290.0, 290.0], [306.4, 292.0], [300.0, 306.5]]", str(jeu.arpenteur._trace))
+	ok("Clic après clic, un terrain à trois bornes, au demi-mètre ou sur la limite du voisin", str(jeu.arpenteur._trace) == "[[290.0, 290.0], [306.5, 292.0], [300.0, 306.5]]", str(jeu.arpenteur._trace))
 	jeu.arpenteur._prendre("")
 	jeu.arpenteur.fermer()
 	await attendre(0.1)

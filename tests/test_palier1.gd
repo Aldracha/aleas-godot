@@ -56,7 +56,7 @@ func _ready() -> void:
 	# --- construction
 	for o in {"Item_Res_Bois": 200, "Item_Res_Pierre": 60, "Item_Res_Corde": 20, "Item_Res_Fibre": 20}.keys():
 		sim.donner_a(j.inventaire, o, {"Item_Res_Bois": 200, "Item_Res_Pierre": 60, "Item_Res_Corde": 20, "Item_Res_Fibre": 20}[o])
-	var site := _trouver_site(Vector2(160, 300), "cabane")
+	var site := _trouver_site(Vector2(160, 300) if Donnees.carte == "vallee" else Vector2(560, 610), "cabane")
 	verifier("Un emplacement constructible existe hors du village", site != Vector2.INF, str(site))
 	_teleporter(j, site + Vector2(0, 5))
 	sim.temps += 2.0
@@ -150,6 +150,7 @@ func _ready() -> void:
 
 	# --- commerce
 	_teleporter(j, m.point("marchande") + Vector2(1.5, 0))
+	j.inventaire = {}                          # sinon trop chargé pour acheter
 	var b0: int = j.bourse
 	sim.donner_a(j.inventaire, "Item_Res_Bois", 10)
 	sim._action_ext(j, "vendre", [Donnees.objets.keys().find("Item_Res_Bois"), 10])

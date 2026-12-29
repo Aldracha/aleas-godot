@@ -267,6 +267,26 @@ func _grottes() -> void:
 		ok("Tous ses filons s'atteignent (%d)" % nb, nb > 5 and loin.is_empty(), "%s ; %d m²" % [str(loin), int(vus.size() * PAS * PAS)])
 		var sort := aller(j, Grottes.bouche(g) - u * 5.0, 400)
 		ok("On en ressort", sort and int(j.etage) == 0)
+	# s'éclairer sous terre
+	var gl: Dictionary = Grottes.toutes()[0]
+	var ul := Grottes.dir(gl)
+	var fl := Grottes.bouche(gl) + ul * (float(gl.rampe) + 6.0)
+	j.pos = Vector3(fl.x, float(gl.y0), fl.y)
+	j.etage = -1
+	sim._decouvertes()
+	ok("La grotte visitée s'inscrit sur sa carte", gl.nom in j.get("grottes", []), str(j.get("grottes", [])))
+	j.inventaire = {}
+	for rec in ["feu_de_camp", "torche_pied", "cabane"]:
+		for o in Donnees.recettes[rec].ingredients:
+			sim.donner_a(j.inventaire, o, int(Donnees.recettes[rec].ingredients[o]))
+	j.talents.append("assemblage_de_charpente")
+	sim.temps += 5.0
+	sim._construire(j, "feu_de_camp", fl.x + ul.x * 1.6, fl.y + ul.y * 1.6, 0.0)
+	var feux: Array = sim.structures.values().filter(func(s): return s.type == "feu_de_camp" and int(s.get("etage", 0)) == -1)
+	ok("On allume un feu dans la grotte", feux.size() == 1 and absf(float(feux[0].y) - float(gl.y0)) < 0.01, str(res.refus(13)))
+	res.vider()
+	sim._construire(j, "cabane", fl.x + ul.x * 1.6, fl.y + ul.y * 1.6, 0.0)
+	ok("Mais on n'y bâtit pas", res.refus(13).size() == 1, str(res.refus(13)))
 	# depuis la montagne au-dessus, on ne mine pas à travers la roche
 	var g0: Dictionary = Grottes.toutes()[0]
 	var f0: Array = m.ressources.filter(func(r): return r.size() > 6 and int(r[6]) < 0 and v2([r[2], r[3]]).distance_to(Grottes.bouche(g0)) < 100.0)[0]
@@ -438,4 +458,6 @@ func _vie() -> void:
 	ok("Ni bête ni garde au fond de l'eau", coinces.is_empty(), str(coinces.slice(0, 5)))
 	var betes: int = sim.joueurs.values().filter(func(x): return x.has("bete") and Capitale.dedans(Vector2(x.pos.x, x.pos.z)) and not x.bete.espece in ["rat", "chat", "chien", "poule", "pigeon"]).size()
 	ok("Pas de bête sauvage en ville", betes == 0, str(betes))
+	var loin := sim.joueurs.values().filter(func(x): return x.has("bete") and x.get("dort_loin", false))
+	ok("Les bêtes loin de tous dorment, les proches non", loin.size() > 60 and not loin.any(func(x): return x.pos.distance_to(j.pos) < 125.0), "%d endormies" % loin.size())
 	ok("Le joueur est toujours en vie", j.jauges.vie > 0.0)

@@ -51,12 +51,15 @@ func ouvrir(quelle: String) -> void:
 	_boutons.add_child(l)
 	if vue == "ville":
 		var c := Capitale.centre()
-		var t: float = float(Donnees.cartes.get("ville", {}).get("taille", 120))
+		var t: float = maxf(float(Donnees.cartes.get("ville", {}).get("taille", 120)), float(Donnees.capitale.rayon) * 2.0 + 24.0)
 		_zone = Rect2(c - Vector2(t, t) * 0.5, Vector2(t, t))
 	else:
 		var m := etat.monde
 		_zone = Rect2(Vector2.ZERO, Vector2(m.taille, m.taille) * m.espacement)
 	queue_redraw()
+
+
+var _pas := 1
 
 
 ## Image du relief : couleurs du sol, eau, ombrage des pentes (calculée une fois).
@@ -65,10 +68,11 @@ func _texture_region() -> ImageTexture:
 		return _tex_region
 	var m := etat.monde
 	var n := m.taille
-	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	_pas = maxi(1, n / 512)              # sur une grande carte, un point sur deux suffit
+	var img := Image.create(n / _pas, n / _pas, false, Image.FORMAT_RGBA8)
 	var hmax: float = float(m.meta.get("hauteur_max", 100.0))
-	for z in n:
-		for x in n:
+	for z in range(0, n - _pas + 1, _pas):
+		for x in range(0, n - _pas + 1, _pas):
 			var h := m.hauteurs[z * n + x]
 			# teintes de carte : prés, bois, coteaux, roche
 			var k := clampf((h - m.niveau_eau) / (hmax * 0.6), 0.0, 1.0)
@@ -88,7 +92,7 @@ func _texture_region() -> ImageTexture:
 					c = c.darkened(0.18)          # courbes de niveau, tous les 10 m
 			# un léger ton parchemin
 			c = c.lerp(Color("e8d9b5"), 0.15)
-			img.set_pixel(x, z, c)
+			img.set_pixel(x / _pas, z / _pas, c)
 	_tex_region = ImageTexture.create_from_image(img)
 	return _tex_region
 
@@ -101,7 +105,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2(-8, -8), Vector2(TAILLE + 16, TAILLE + 16)), Color("4a3a28"))
 	var m := etat.monde
 	var tex := _texture_region()
-	var src := Rect2(_zone.position / m.espacement, _zone.size / m.espacement)
+	var src := Rect2(_zone.position / m.espacement / _pas, _zone.size / m.espacement / _pas)
 	draw_texture_rect_region(tex, Rect2(Vector2.ZERO, Vector2(TAILLE, TAILLE)), src)
 	var police := get_theme_default_font()
 	var echelle := TAILLE / _zone.size.x

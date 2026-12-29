@@ -411,9 +411,13 @@ func _degager_vue(tangage: float, dist: float, delta: float) -> void:
 
 func _distance_libre(tangage: float, dist: float, sauf: int) -> float:
 	var axe := Vector3(sin(_cam_yaw) * cos(tangage), sin(tangage), cos(_cam_yaw) * cos(tangage))
+	# un peu plus loin et plus bas que le regard : l'avancée des toits ne doit pas cacher le personnage non plus
+	var garde := Vector3(sin(_cam_yaw) * 0.7, -1.0, cos(_cam_yaw) * 0.7)
+	var cote := Vector3(cos(_cam_yaw), 0, -sin(_cam_yaw)) * 0.4
 	var d := 1.0
 	while d < dist:
-		if etat.batiments.plein(_cam_cible + axe * d, sauf):
+		var q := _cam_cible + axe * d + garde * minf(1.0, d * 0.4)
+		if etat.batiments.plein(q + cote, sauf) or etat.batiments.plein(q - cote, sauf):
 			return maxf(d - 0.6, 0.0)
 		d += 0.5
 	return dist
@@ -765,7 +769,7 @@ func _chercher_interaction() -> void:
 				and d_s < (A.portee_station + emprise * 0.8 if s.type == "champ" else 2.2):
 			var libelle: String = {"champ": "le champ", "lit": "le lit", "coffre": "le coffre", "table": "la table", "tabouret": "le tabouret",
 				"boite_aux_lettres": "ta boîte aux lettres" if s.get("proprio", "") == etat.cle else ("la boîte aux lettres (logement libre)" if s.get("proprio", "") == "" else "la boîte aux lettres de " + str(s.get("par", "?")))}[s.type]
-			candidats.append([d_s + (1.5 if s.type == "champ" else -0.3), ["examiner", int(s.id), "[E] Voir %s" % libelle]])
+			candidats.append([d_s + (1.5 if s.type == "champ" else (0.7 if s.get("fixe", false) else -0.3)), ["examiner", int(s.id), "[E] Voir %s" % libelle]])
 	# construction : chantiers et bâtiments, escaliers et échelles
 	for b in etat.batiments.tous():
 		var sb: Dictionary = b.s
@@ -1049,6 +1053,8 @@ func _maj_construction() -> void:
 	var y_b := etat.batiments.hauteur(_cons_pos.x, _cons_pos.y, 0)
 	if not is_nan(y_b) and not etat.batiments.dedans(_cons_pos.x, _cons_pos.y).is_empty():
 		f.position.y = y_b                 # un poste de travail dans un bâtiment
+	if etat.etage < 0:
+		f.position.y = etat.pos.y
 	f.rotation.y = _cons_angle
 	# l'ordre des messages : d'abord ce qui ne dépend pas de l'endroit (talent, matériaux), puis l'emplacement
 	var raison := ""
@@ -1060,7 +1066,7 @@ func _maj_construction() -> void:
 				raison = "Il te manque des matériaux (%s)." % Donnees.nom_objet(o).to_lower()
 				break
 	if raison == "":
-		raison = Regles.refus_pose(monde, etat.structures.values(), func(id): return not etat.epuisees.has(id), etat.pos, _construction, _cons_pos.x, _cons_pos.y, etat.cadastre, etat.cle)
+		raison = Grottes.refus_pose(str(rec.place), etat.pos, _cons_pos.x, _cons_pos.y, etat.structures.values()) if etat.etage < 0 else Regles.refus_pose(monde, etat.structures.values(), func(id): return not etat.epuisees.has(id), etat.pos, _construction, _cons_pos.x, _cons_pos.y, etat.cadastre, etat.cle)
 	_cons_ok = raison == ""
 	visuel.fantome_valide(_cons_ok)
 	hud.invite(("[E] Construire : %s   ·   A/R : tourner   ·   Échap : annuler" % rec.nom) if _cons_ok else raison)

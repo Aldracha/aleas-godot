@@ -287,6 +287,8 @@ func ajouter_structure(s: Dictionary) -> void:
 	add_child(n)
 	_structures[id] = n
 	_allumer(s, n)
+	if sous_terre or int(s.get("etage", 0)) < 0:
+		_montrer(n)
 
 
 ## Lumières posées et foyers : une flamme, visible quand ça brûle.

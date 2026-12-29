@@ -233,6 +233,7 @@ func recevoir_perso(d: Dictionary) -> void:
 		jauges[k] = float(d[k])
 	inventaire = d.inventaire
 	assis = d.assis
+	connues = d.get("grottes", [])
 	bourse = int(d.get("bourse", 0))
 	karma = float(d.get("karma", 0.0))
 	reputation = float(d.get("reputation", 0.0))
