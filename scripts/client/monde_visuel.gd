@@ -16,6 +16,7 @@ var environnement: Environment
 var ciel: ProceduralSkyMaterial
 var eau: MeshInstance3D
 var _multimesh := {}          # type -> MultiMeshInstance3D
+var demander_oeuvre: Callable      # EtatClient.demander_oeuvre
 var _index := {}              # id de ressource -> [type, index d'instance, Transform3D]
 var _structures := {}         # id -> Node3D
 var _portes: Array = []             # battants : [{s, m, gond, p, y}]
@@ -258,6 +259,9 @@ func ajouter_structure(s: Dictionary) -> void:
 				_structures[id].position = Vector3(float(s.x), _y_vehicule(s), float(s.z))
 				_structures[id].rotation = Vector3(0, float(s.angle), 0)
 			return
+		if s.type == "chevalet" and str(_structures[id].get_meta("oeuvre", "")) != str(s.get("oeuvre", "")):
+			_structures[id].set_meta("oeuvre", str(s.get("oeuvre", "")))
+			_habiller_oeuvre(_structures[id], s)
 		var existant: MeshInstance3D = _structures[id].get_child(0)
 		existant.mesh = Formes.mesh(type_visuel(s))
 		if s.type == "feu_de_camp":
@@ -273,6 +277,9 @@ func ajouter_structure(s: Dictionary) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = Formes.mesh(type_visuel(s))
 	n.add_child(mi)
+	if s.has("oeuvre"):
+		n.set_meta("oeuvre", str(s.oeuvre))
+		_habiller_oeuvre(n, s)
 	n.position = Vector3(float(s.x), _y_vehicule(s) if Donnees.charges.vehicules.has(s.type) else float(s.get("y", monde.hauteur(float(s.x), float(s.z)))), float(s.z))
 	n.rotation.y = float(s.angle)
 	n.set_meta("bat", int(s.get("bat", -1)))
@@ -289,6 +296,28 @@ func ajouter_structure(s: Dictionary) -> void:
 	_allumer(s, n)
 	if sous_terre or int(s.get("etage", 0)) < 0:
 		_montrer(n)
+
+
+## Le dessin sur un tableau accroché, un tapis, un bas-relief ou un chevalet. Il arrive parfois un peu après la structure.
+func _habiller_oeuvre(n: Node3D, s: Dictionary) -> void:
+	var avant := n.get_node_or_null("dessin")
+	if avant:
+		n.remove_child(avant)
+		avant.queue_free()
+	if str(s.get("oeuvre", "")) == "" or demander_oeuvre.is_null():
+		return
+	var o: Dictionary = demander_oeuvre.call(str(s.oeuvre))
+	if o.is_empty():
+		return
+	var d: Node3D = OeuvresVisuel.sur_chevalet(str(s.oeuvre), o) if s.type == "chevalet" else (OeuvresVisuel.au_mur(str(s.oeuvre), o) if s.get("mur", false) else OeuvresVisuel.au_sol(str(s.oeuvre), o))
+	d.name = "dessin"
+	n.add_child(d)
+
+
+func oeuvre_recue(oid: String, structures: Dictionary) -> void:
+	for id in _structures:
+		if str(_structures[id].get_meta("oeuvre", "")) == oid and structures.has(id):
+			_habiller_oeuvre(_structures[id], structures[id])
 
 
 ## Lumières posées et foyers : une flamme, visible quand ça brûle.
@@ -571,6 +600,18 @@ func masquer_dessus(id: int, etage: int) -> void:
 		if nm.has_meta("bat") and int(nm.get_meta("bat")) >= 0:
 			nm.visible = not (int(nm.get_meta("bat")) == id and int(nm.get_meta("etage")) > etage)
 	_masque = id
+
+
+## Le fantôme d'un cadre à accrocher au mur.
+func fantome_mur(t: Vector2) -> MeshInstance3D:
+	var f := fantome("tableau")
+	var cle := "mur_%.2f_%.2f" % [t.x, t.y]
+	if not Formes._cache.has(cle):
+		var b := BoxMesh.new()
+		b.size = Vector3(t.x, t.y, 0.05)
+		Formes._cache[cle] = b
+	f.mesh = Formes._cache[cle]
+	return f
 
 
 ## Le fantôme d'un plan entier, pour le poser.

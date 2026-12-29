@@ -60,6 +60,7 @@ func ouvrir(quelle: String) -> void:
 
 
 var _pas := 1
+var _places: Array = []              # noms déjà écrits (rectangles) : les suivants les évitent
 
 
 ## Image du relief : couleurs du sol, eau, ombrage des pentes (calculée une fois).
@@ -102,6 +103,7 @@ func vers_ecran(p: Vector2) -> Vector2:
 
 
 func _draw() -> void:
+	_places.clear()
 	draw_rect(Rect2(Vector2(-8, -8), Vector2(TAILLE + 16, TAILLE + 16)), Color("4a3a28"))
 	var m := etat.monde
 	var tex := _texture_region()
@@ -119,9 +121,11 @@ func _draw() -> void:
 		draw_polyline(pts, Color("3b3530"), maxf(2.0, float(Donnees.capitale.epaisseur) * echelle), true)
 		for t in Capitale.tours():
 			draw_circle(vers_ecran(t.c), maxf(2.5, float(t.r) * echelle), Color("4a433c"))
+	var cadre := PackedVector2Array([Vector2.ZERO, Vector2(TAILLE, 0), Vector2(TAILLE, TAILLE), Vector2(0, TAILLE)])
 	for v in Donnees.parcelles.get("voies", []):
 		var trait_ := PackedVector2Array(v.points.map(func(q): return vers_ecran(Vector2(float(q[0]), float(q[1])))))
-		draw_polyline(trait_, Color("cbb692"), maxf(1.5, float(v.largeur) * echelle), true)
+		for bout in Geometry2D.intersect_polyline_with_polygon(trait_, cadre):
+			draw_polyline(bout, Color("cbb692"), maxf(1.5, float(v.largeur) * echelle), true)
 	if Donnees.capitale.has("place"):
 		draw_colored_polygon(PackedVector2Array(Array(Cadastre.poly(Donnees.capitale.place)).map(vers_ecran)), Color("cbb692"))
 	# bâtiments (capitale et joueurs)
@@ -175,6 +179,8 @@ func _draw() -> void:
 		# (les repaires de brigands ne figurent pas sur les cartes vendues…)
 	for l in lieux:
 		var e := vers_ecran(l[1])
+		if not Rect2(Vector2.ZERO, Vector2(TAILLE, TAILLE)).has_point(e):
+			continue
 		draw_circle(e, 3.0, Color("2a2018"))
 		_etiquette(police, e + Vector2(0, -8), l[0])
 	# le joueur
@@ -209,5 +215,14 @@ func _cadastre() -> void:
 
 func _etiquette(police: Font, p: Vector2, texte: String, taille := 13) -> void:
 	var l := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x
-	draw_string_outline(police, p - Vector2(l * 0.5, 0), texte, HORIZONTAL_ALIGNMENT_LEFT, -1, taille, 4, Color("f2e8d0"))
-	draw_string(police, p - Vector2(l * 0.5, 0), texte, HORIZONTAL_ALIGNMENT_LEFT, -1, taille, Color("2a2018"))
+	# là où aucun autre nom n'est déjà écrit : au-dessus, en dessous, à droite, à gauche ; sinon plus haut, plus bas
+	var ou := p
+	for d in [Vector2.ZERO, Vector2(0, 22), Vector2(l * 0.5 + 9, 11), Vector2(-l * 0.5 - 9, 11), Vector2(0, -14), Vector2(0, 36), Vector2(l * 0.4, -16), Vector2(-l * 0.4, 26)]:
+		var r := Rect2(p + d - Vector2(l * 0.5, taille * 0.85), Vector2(l, taille * 1.1))
+		if not _places.any(func(q): return q.intersects(r)):
+			ou = p + d
+			_places.append(r)
+			break
+	ou.x = clampf(ou.x, l * 0.5 + 3.0, TAILLE - l * 0.5 - 3.0)
+	draw_string_outline(police, ou - Vector2(l * 0.5, 0), texte, HORIZONTAL_ALIGNMENT_LEFT, -1, taille, 4, Color("f2e8d0"))
+	draw_string(police, ou - Vector2(l * 0.5, 0), texte, HORIZONTAL_ALIGNMENT_LEFT, -1, taille, Color("2a2018"))

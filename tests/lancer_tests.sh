@@ -24,6 +24,7 @@ lancer "Dépouilles, cimetière, torches (29/12)" "timeout 300 godot --headless 
 lancer "Portes, serrures, clés, enseignes (29/12)" "timeout 300 godot --headless res://tests/test_portes.tscn" "^PORTES"
 lancer "Bornage des terrains, permis, architecte (29/12)" "timeout 300 godot --headless res://tests/test_bornage.tscn" "^BORNAGE"
 lancer "Carte du val, ville, grottes, métaux (29/12)" "timeout 300 godot --headless res://tests/test_carte.tscn" "^CARTE"
+lancer "Tableaux, tapis, bas-reliefs, accroche (29/12)" "timeout 120 godot --headless res://tests/test_art.tscn" "^ART"
 lancer "Éditeur d'architecte : biais, toits, ouvertures (29/12)" "timeout 300 godot --headless res://tests/test_architecte.tscn" "^ARCHITECTE"
 lancer "Modèles 3D à squelette (mannequin)" "timeout 300 godot --headless res://tests/test_modeles.tscn" "^MODELES"
 lancer "Élevage, montures, attelages (lot 7)" "timeout 300 godot --headless res://tests/test_elevage.tscn" "^ELEVAGE"

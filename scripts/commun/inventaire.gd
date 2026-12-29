@@ -60,6 +60,8 @@ static func decrire(e: Dictionary) -> String:
 	if e.has("lettre"):
 		var L: Dictionary = e.lettre
 		return "Lettre de %s pour %s%s" % [str(L.get("de", "?")), str(L.get("a", "?")), " (cachetée)" if L.get("scellee", false) else ""]
+	if e.has("oeuvre"):
+		return "%s, de %s (%d × %d)" % ["« %s »" % e.titre if str(e.get("titre", "")) != "" else Donnees.nom_objet(e.o) + ", inachevé", str(e.get("auteur", "?")), int(e.format[0]), int(e.format[1])]
 	if e.has("num"):
 		return "%s n° %d%s" % [Donnees.nom_objet(e.o), int(e.num), " (%s)" % e.de if e.has("de") else ""]
 	if e.has("plan"):

@@ -136,6 +136,17 @@ static func mesh(type: String) -> Mesh:
 			_prim(st, _boite(Vector3(1.0, 0.3, 2.0)), Transform3D(Basis(), Vector3(0, 0.15, 0)), Color("7a5a3c"))
 			_prim(st, _boite(Vector3(0.9, 0.15, 1.85)), Transform3D(Basis(), Vector3(0, 0.37, 0)), Color("c8b070"))
 			_prim(st, _boite(Vector3(0.6, 0.12, 0.35)), Transform3D(Basis(), Vector3(0, 0.5, -0.7)), Color("e0d8c0"))
+		"chevalet":
+			var cb := Color("7a5836")
+			for sg in [-1.0, 1.0]:
+				_prim(st, _boite(Vector3(0.05, 1.9, 0.05)), Transform3D(Basis(Vector3.BACK, sg * 0.13) * Basis(Vector3.RIGHT, -0.16), Vector3(sg * 0.24, 0.93, 0.0)), cb)
+			_prim(st, _boite(Vector3(0.05, 1.8, 0.05)), Transform3D(Basis(Vector3.RIGHT, 0.36), Vector3(0, 0.86, -0.44)), cb.darkened(0.12))
+			_prim(st, _boite(Vector3(0.85, 0.05, 0.13)), Transform3D(Basis(), Vector3(0, 0.75, 0.1)), cb.lightened(0.08))
+			_prim(st, _boite(Vector3(0.36, 0.05, 0.05)), Transform3D(Basis(), Vector3(0, 1.55, -0.1)), cb)
+			_prim(st, _cyl(0.05, 0.05, 0.09, 8), Transform3D(Basis(), Vector3(0.33, 0.82, 0.11)), Color("b8342a"))
+			_prim(st, _cyl(0.05, 0.05, 0.09, 8), Transform3D(Basis(), Vector3(-0.33, 0.82, 0.11)), Color("2c4a86"))
+		"tableau", "tapis", "relief":
+			_prim(st, _boite(Vector3(0.001, 0.001, 0.001)), Transform3D(), Color("5a3d26"))     # le vrai modèle : OeuvresVisuel
 		"boite_murale":
 			# fixée au mur (dos en z = -0,14), sous un petit toit de planches
 			_prim(st, _boite(Vector3(0.34, 0.42, 0.18)), Transform3D(Basis(), Vector3(0, 1.32, -0.03)), Color("7a5636"))

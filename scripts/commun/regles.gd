@@ -189,6 +189,8 @@ static func refus_meuble(_monde: Monde, structures: Array, pos_joueur: Vector3, 
 		if s.get("type", "") == "batiment" and Batiments.distance(s, x, z) <= 0.01:
 			dedans = Cadastre.maitre_etage(s, etage) == cle or (cad != null and Cadastre.droit(cad.en(Vector2(x, z)), cle, "habiter")) or dedans
 		if (s.has("objet") or s.has("ex")) and int(s.get("etage", 0)) == etage:
+			if s.get("mur", false) or (type == "tapis") != (s.get("type", "") == "tapis"):
+				continue                       # un tapis va sous les meubles ; ce qui est au mur ne gêne pas
 			if d < 0.8:
 				return "Il y a déjà un meuble ici."
 	if not dedans:

@@ -7,6 +7,8 @@ signal interagir
 signal quitter
 signal construire(recette: String)
 signal poser_meuble(uid: int)
+signal accrocher(uid: int)
+signal regarder(id: String)
 
 var carte: Carte                # carte (touche M)
 
@@ -502,7 +504,7 @@ func dialogue_suivant() -> void:
 			b.pressed.connect(func():
 				_dialogue.visible = false
 				_dialogue_options = []
-				Reseau.action_ext(c.type, c.args))
+				_choix_dialogue(c))
 			_dialogue_choix.add_child(b)
 		var fermer := Button.new()
 		fermer.text = "Au revoir"
@@ -867,6 +869,16 @@ static func _couleur_qualite(q: String) -> Color:
 
 
 ## Ouvre la fabrication d'un poste de travail (touche E devant un établi, un billot, un métier à tisser).
+## Un choix de dialogue : presque tous vont au serveur ; quelques-uns n'ouvrent qu'un écran.
+func _choix_dialogue(c: Dictionary) -> void:
+	if c.type == "art_regarder":
+		regarder.emit(str(c.args[0]))
+	elif c.type == "ouvrir_poste":
+		ouvrir_poste(str(c.args[0]))
+	else:
+		Reseau.action_ext(c.type, c.args)
+
+
 func ouvrir_poste(type: String) -> void:
 	fermer_panneau()
 	_mode = "artisanat"

@@ -1,0 +1,647 @@
+{
+ "_note": "Fichier généré par outils/generer_art.py : modifier le script, pas ce fichier. niveau : niveau du talent à partir duquel le format, la couleur ou la profondeur est permis.",
+ "palette": [
+  {
+   "nom": "Noir d'os",
+   "c": "1b1714",
+   "niveau": 0
+  },
+  {
+   "nom": "Gris de cendre",
+   "c": "4a4744",
+   "niveau": 10
+  },
+  {
+   "nom": "Gris de pierre",
+   "c": "807b73",
+   "niveau": 0
+  },
+  {
+   "nom": "Gris clair",
+   "c": "b5afa3",
+   "niveau": 10
+  },
+  {
+   "nom": "Blanc de craie",
+   "c": "efe8d8",
+   "niveau": 0
+  },
+  {
+   "nom": "Brun de noyer",
+   "c": "3a2518",
+   "niveau": 0
+  },
+  {
+   "nom": "Terre brûlée",
+   "c": "6a3f22",
+   "niveau": 0
+  },
+  {
+   "nom": "Terre de Sienne",
+   "c": "9a5f2e",
+   "niveau": 10
+  },
+  {
+   "nom": "Ocre",
+   "c": "c48a3a",
+   "niveau": 0
+  },
+  {
+   "nom": "Ocre clair",
+   "c": "e2b96a",
+   "niveau": 10
+  },
+  {
+   "nom": "Sable",
+   "c": "f0dcaa",
+   "niveau": 20
+  },
+  {
+   "nom": "Garance",
+   "c": "7a1f22",
+   "niveau": 0
+  },
+  {
+   "nom": "Vermillon",
+   "c": "b8342a",
+   "niveau": 10
+  },
+  {
+   "nom": "Corail",
+   "c": "dc6a4a",
+   "niveau": 25
+  },
+  {
+   "nom": "Rose thé",
+   "c": "e8a58c",
+   "niveau": 25
+  },
+  {
+   "nom": "Orangé",
+   "c": "d8792a",
+   "niveau": 20
+  },
+  {
+   "nom": "Jaune d'or",
+   "c": "eac03c",
+   "niveau": 0
+  },
+  {
+   "nom": "Jaune pâle",
+   "c": "f5e58a",
+   "niveau": 20
+  },
+  {
+   "nom": "Vert sombre",
+   "c": "22402c",
+   "niveau": 10
+  },
+  {
+   "nom": "Vert mousse",
+   "c": "3f6a35",
+   "niveau": 0
+  },
+  {
+   "nom": "Vert pré",
+   "c": "6c9a3f",
+   "niveau": 10
+  },
+  {
+   "nom": "Vert tendre",
+   "c": "a8c46a",
+   "niveau": 20
+  },
+  {
+   "nom": "Bleu de nuit",
+   "c": "1c2a48",
+   "niveau": 10
+  },
+  {
+   "nom": "Bleu d'outremer",
+   "c": "2c4a86",
+   "niveau": 0
+  },
+  {
+   "nom": "Azur",
+   "c": "4c82b8",
+   "niveau": 20
+  },
+  {
+   "nom": "Bleu ciel",
+   "c": "8fbfd8",
+   "niveau": 25
+  },
+  {
+   "nom": "Glace",
+   "c": "cfe4e8",
+   "niveau": 35
+  },
+  {
+   "nom": "Violet",
+   "c": "4a2c56",
+   "niveau": 25
+  },
+  {
+   "nom": "Lilas",
+   "c": "85588c",
+   "niveau": 35
+  },
+  {
+   "nom": "Mauve",
+   "c": "b994b8",
+   "niveau": 35
+  },
+  {
+   "nom": "Chair claire",
+   "c": "e9bf98",
+   "niveau": 20
+  },
+  {
+   "nom": "Chair mate",
+   "c": "b57a52",
+   "niveau": 20
+  }
+ ],
+ "genres": {
+  "tableau": {
+   "nom": "Tableau",
+   "objet": "Item_Art_Tableau",
+   "poste": "chevalet",
+   "talent": "illustration",
+   "verbe": "Peindre",
+   "cm_par_point": 1.25,
+   "fond": "e8dcc0",
+   "formats": [
+    {
+     "w": 20,
+     "h": 30,
+     "niveau": 0
+    },
+    {
+     "w": 32,
+     "h": 48,
+     "niveau": 10
+    },
+    {
+     "w": 48,
+     "h": 72,
+     "niveau": 25
+    },
+    {
+     "w": 64,
+     "h": 96,
+     "niveau": 40
+    },
+    {
+     "w": 90,
+     "h": 135,
+     "niveau": 60
+    },
+    {
+     "w": 120,
+     "h": 200,
+     "niveau": 80
+    }
+   ]
+  },
+  "tapis": {
+   "nom": "Tapis",
+   "objet": "Item_Art_Tapis",
+   "poste": "metier_tisser",
+   "talent": "tissage",
+   "verbe": "Tisser",
+   "cm_par_point": 3.5,
+   "fond": "b59c74",
+   "formats": [
+    {
+     "w": 20,
+     "h": 30,
+     "niveau": 0
+    },
+    {
+     "w": 30,
+     "h": 50,
+     "niveau": 15
+    },
+    {
+     "w": 40,
+     "h": 70,
+     "niveau": 30
+    },
+    {
+     "w": 60,
+     "h": 90,
+     "niveau": 50
+    },
+    {
+     "w": 80,
+     "h": 120,
+     "niveau": 75
+    }
+   ]
+  },
+  "relief": {
+   "nom": "Bas-relief",
+   "objet": "Item_Art_Relief",
+   "poste": "billot",
+   "talent": "sculpture",
+   "verbe": "Sculpter",
+   "cm_par_point": 2.5,
+   "fond": "b8b0a0",
+   "profondeurs": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "niveaux_profondeur": [
+    0,
+    15,
+    30,
+    45
+   ],
+   "percer": 5,
+   "cm_par_cran": 1.4,
+   "formats": [
+    {
+     "w": 20,
+     "h": 30,
+     "niveau": 0
+    },
+    {
+     "w": 32,
+     "h": 48,
+     "niveau": 20
+    },
+    {
+     "w": 48,
+     "h": 72,
+     "niveau": 45
+    },
+    {
+     "w": 60,
+     "h": 90,
+     "niveau": 70
+    }
+   ]
+  }
+ },
+ "reglages": {
+  "points_par_pot": 800,
+  "points_par_progres": 150,
+  "progres_max": 12,
+  "titre_max": 40,
+  "accroche_portee": 2.4,
+  "hauteur_centre": 1.55
+ },
+ "postes": {
+  "chevalet": {
+   "nom": "Chevalet",
+   "talent": "illustration"
+  }
+ },
+ "objets": {
+  "Item_Art_Pigments": {
+   "nom": "Pots de couleurs",
+   "type": "Ressource",
+   "stack": 40,
+   "poids": 0.2,
+   "description": "Terres, os brûlé, garance et un peu d'œuf. Un pot couvre 800 points d'un tableau ou teint 800 points d'un tapis."
+  },
+  "Item_Dec_Chevalet": {
+   "nom": "Chevalet",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 5,
+   "meuble": "chevalet",
+   "description": "On y peint, ou on y expose une toile."
+  },
+  "Item_Art_Tableau": {
+   "nom": "Tableau",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 2.0,
+   "meuble": "tableau",
+   "mur": true,
+   "art": "tableau",
+   "description": "S'accroche au mur, chez soi."
+  },
+  "Item_Art_Tapis": {
+   "nom": "Tapis",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 5.0,
+   "meuble": "tapis",
+   "mur": true,
+   "art": "tapis",
+   "description": "Se pose au sol, ou s'accroche au mur comme une tapisserie."
+  },
+  "Item_Art_Relief": {
+   "nom": "Bas-relief",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 14.0,
+   "meuble": "relief",
+   "mur": true,
+   "art": "relief",
+   "description": "S'accroche au mur. Percé, il laisse voir à travers."
+  }
+ },
+ "recettes": {
+  "pigments": {
+   "nom": "Pots de couleurs (deux)",
+   "poste": "billot",
+   "ingredients": {
+    "Item_Ali_Baies": 4,
+    "Item_Res_Pierre": 1,
+    "Item_Res_Fibre": 1
+   },
+   "produit": {
+    "Item_Art_Pigments": 2
+   },
+   "xp": "illustration"
+  },
+  "chevalet": {
+   "nom": "Chevalet",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Res_Bois": 5,
+    "Item_Res_Corde": 1
+   },
+   "produit": {
+    "Item_Dec_Chevalet": 1
+   },
+   "xp": "travail_du_bois"
+  },
+  "art_tableau_20x30": {
+   "nom": "Toile 20 × 30",
+   "poste": "chevalet",
+   "ingredients": {
+    "Item_Res_Toile": 1,
+    "Item_Res_Bois": 1
+   },
+   "produit": {
+    "Item_Art_Tableau": 1
+   },
+   "xp": "illustration",
+   "art": {
+    "genre": "tableau",
+    "w": 20,
+    "h": 30
+   }
+  },
+  "art_tableau_32x48": {
+   "nom": "Toile 32 × 48",
+   "poste": "chevalet",
+   "ingredients": {
+    "Item_Res_Toile": 1,
+    "Item_Res_Bois": 2
+   },
+   "produit": {
+    "Item_Art_Tableau": 1
+   },
+   "xp": "illustration",
+   "art": {
+    "genre": "tableau",
+    "w": 32,
+    "h": 48
+   },
+   "niveau": 10
+  },
+  "art_tableau_48x72": {
+   "nom": "Toile 48 × 72",
+   "poste": "chevalet",
+   "ingredients": {
+    "Item_Res_Toile": 1,
+    "Item_Res_Bois": 2
+   },
+   "produit": {
+    "Item_Art_Tableau": 1
+   },
+   "xp": "illustration",
+   "art": {
+    "genre": "tableau",
+    "w": 48,
+    "h": 72
+   },
+   "niveau": 25
+  },
+  "art_tableau_64x96": {
+   "nom": "Toile 64 × 96",
+   "poste": "chevalet",
+   "ingredients": {
+    "Item_Res_Toile": 2,
+    "Item_Res_Bois": 3
+   },
+   "produit": {
+    "Item_Art_Tableau": 1
+   },
+   "xp": "illustration",
+   "art": {
+    "genre": "tableau",
+    "w": 64,
+    "h": 96
+   },
+   "niveau": 40
+  },
+  "art_tableau_90x135": {
+   "nom": "Toile 90 × 135",
+   "poste": "chevalet",
+   "ingredients": {
+    "Item_Res_Toile": 3,
+    "Item_Res_Bois": 4
+   },
+   "produit": {
+    "Item_Art_Tableau": 1
+   },
+   "xp": "illustration",
+   "art": {
+    "genre": "tableau",
+    "w": 90,
+    "h": 135
+   },
+   "niveau": 60
+  },
+  "art_tableau_120x200": {
+   "nom": "Toile 120 × 200",
+   "poste": "chevalet",
+   "ingredients": {
+    "Item_Res_Toile": 6,
+    "Item_Res_Bois": 6
+   },
+   "produit": {
+    "Item_Art_Tableau": 1
+   },
+   "xp": "illustration",
+   "art": {
+    "genre": "tableau",
+    "w": 120,
+    "h": 200
+   },
+   "niveau": 80
+  },
+  "art_tapis_20x30": {
+   "nom": "Tapis 20 × 30",
+   "poste": "metier_tisser",
+   "ingredients": {
+    "Item_Res_Laine": 2,
+    "Item_Res_Fibre": 4
+   },
+   "produit": {
+    "Item_Art_Tapis": 1
+   },
+   "xp": "tissage",
+   "art": {
+    "genre": "tapis",
+    "w": 20,
+    "h": 30
+   }
+  },
+  "art_tapis_30x50": {
+   "nom": "Tapis 30 × 50",
+   "poste": "metier_tisser",
+   "ingredients": {
+    "Item_Res_Laine": 3,
+    "Item_Res_Fibre": 9
+   },
+   "produit": {
+    "Item_Art_Tapis": 1
+   },
+   "xp": "tissage",
+   "art": {
+    "genre": "tapis",
+    "w": 30,
+    "h": 50
+   },
+   "niveau": 15
+  },
+  "art_tapis_40x70": {
+   "nom": "Tapis 40 × 70",
+   "poste": "metier_tisser",
+   "ingredients": {
+    "Item_Res_Laine": 6,
+    "Item_Res_Fibre": 17
+   },
+   "produit": {
+    "Item_Art_Tapis": 1
+   },
+   "xp": "tissage",
+   "art": {
+    "genre": "tapis",
+    "w": 40,
+    "h": 70
+   },
+   "niveau": 30
+  },
+  "art_tapis_60x90": {
+   "nom": "Tapis 60 × 90",
+   "poste": "metier_tisser",
+   "ingredients": {
+    "Item_Res_Laine": 12,
+    "Item_Res_Fibre": 33
+   },
+   "produit": {
+    "Item_Art_Tapis": 1
+   },
+   "xp": "tissage",
+   "art": {
+    "genre": "tapis",
+    "w": 60,
+    "h": 90
+   },
+   "niveau": 50
+  },
+  "art_tapis_80x120": {
+   "nom": "Tapis 80 × 120",
+   "poste": "metier_tisser",
+   "ingredients": {
+    "Item_Res_Laine": 21,
+    "Item_Res_Fibre": 59
+   },
+   "produit": {
+    "Item_Art_Tapis": 1
+   },
+   "xp": "tissage",
+   "art": {
+    "genre": "tapis",
+    "w": 80,
+    "h": 120
+   },
+   "niveau": 75
+  },
+  "art_relief_20x30": {
+   "nom": "Plaque à sculpter 20 × 30",
+   "poste": "billot",
+   "ingredients": {
+    "Item_Res_Pierre": 6
+   },
+   "produit": {
+    "Item_Art_Relief": 1
+   },
+   "xp": "sculpture",
+   "art": {
+    "genre": "relief",
+    "w": 20,
+    "h": 30
+   }
+  },
+  "art_relief_32x48": {
+   "nom": "Plaque à sculpter 32 × 48",
+   "poste": "billot",
+   "ingredients": {
+    "Item_Res_Pierre": 15
+   },
+   "produit": {
+    "Item_Art_Relief": 1
+   },
+   "xp": "sculpture",
+   "art": {
+    "genre": "relief",
+    "w": 32,
+    "h": 48
+   },
+   "niveau": 20
+  },
+  "art_relief_48x72": {
+   "nom": "Plaque à sculpter 48 × 72",
+   "poste": "billot",
+   "ingredients": {
+    "Item_Res_Pierre": 35
+   },
+   "produit": {
+    "Item_Art_Relief": 1
+   },
+   "xp": "sculpture",
+   "art": {
+    "genre": "relief",
+    "w": 48,
+    "h": 72
+   },
+   "niveau": 45
+  },
+  "art_relief_60x90": {
+   "nom": "Plaque à sculpter 60 × 90",
+   "poste": "billot",
+   "ingredients": {
+    "Item_Res_Pierre": 54
+   },
+   "produit": {
+    "Item_Art_Relief": 1
+   },
+   "xp": "sculpture",
+   "art": {
+    "genre": "relief",
+    "w": 60,
+    "h": 90
+   },
+   "niveau": 70
+  }
+ },
+ "articles": {
+  "Item_Art_Pigments": {
+   "prix": 6,
+   "achete": true,
+   "vend": true
+  }
+ }
+}

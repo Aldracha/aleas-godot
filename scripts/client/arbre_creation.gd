@@ -476,6 +476,8 @@ func _conditions(rec: Dictionary) -> Array:
 		res.append(["Outil : %s" % rec.outil, a_outil])
 	if rec.has("talent"):
 		res.append(["Talent : %s" % Donnees.nom_talent(rec.talent), rec.talent in etat.talents])
+	if rec.has("niveau"):
+		res.append(["Niveau %d en %s" % [int(rec.niveau), Donnees.nom_talent(rec.xp).to_lower()], float(etat.niveaux.get(rec.xp, 0.0)) >= float(rec.niveau)])
 	return res
 
 

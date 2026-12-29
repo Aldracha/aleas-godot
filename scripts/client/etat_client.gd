@@ -9,6 +9,7 @@ signal evenement(ev: Dictionary)
 signal perso_change
 signal joueur_arrive(id: int)
 signal joueur_parti(id: int)
+signal oeuvre_recue(id: String)
 signal teleporte
 
 const ENTETE_INSTANTANE := 8       # temps, ack (2 moitiés), x, y, z, endurance, état
@@ -69,6 +70,8 @@ var epuisees := {}                # id de ressource -> true
 var entamees := {}                # id -> coups restants
 var structures := {}              # id -> dict
 var cadastre := Cadastre.new()    # parcelles (lot 8)
+var oeuvres := {}                 # dessins reçus (tableaux, tapis, bas-reliefs) : id -> œuvre
+var _oeuvres_demandees := {}
 var connues := []                 # grottes déjà visitées (pour la carte)
 var bornage := {}                 # terrain qu'on est en train de borner : {pts, titre} ({} : aucun)
 var prevot := false               # ce joueur tient le registre (prévôt ou MJ)
@@ -262,6 +265,17 @@ func recevoir_perso(d: Dictionary) -> void:
 	perso_change.emit()
 
 
+## Le dessin d'une œuvre, s'il est arrivé ; sinon on le demande (signal oeuvre_recue).
+func demander_oeuvre(oid: String) -> Dictionary:
+	if oeuvres.has(oid):
+		return oeuvres[oid]
+	var t := Time.get_ticks_msec()
+	if t > int(_oeuvres_demandees.get(oid, 0)):
+		_oeuvres_demandees[oid] = t + 4000
+		Reseau.action_ext("art_voir", [oid])
+	return oeuvres.get(oid, {})           # en solo, la réponse est immédiate
+
+
 func recevoir_evenement(ev: Dictionary) -> void:
 	match ev.t:
 		"arrivee":
@@ -290,6 +304,14 @@ func recevoir_evenement(ev: Dictionary) -> void:
 				if not sp.has("portes"):
 					sp.portes = {}
 				sp.portes[str(ev.c)] = ev.e
+		"oeuvre":
+			oeuvres[str(ev.id)] = ev.o
+			OeuvresVisuel.oublier(str(ev.id))
+			oeuvre_recue.emit(str(ev.id))
+		"oeuvre_changee":
+			if oeuvres.has(str(ev.id)):
+				oeuvres.erase(str(ev.id))
+				demander_oeuvre(str(ev.id))
 		"structure_retiree":
 			structures.erase(int(ev.id))
 			batiments.retirer(int(ev.id))

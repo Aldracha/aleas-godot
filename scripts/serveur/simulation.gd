@@ -41,6 +41,7 @@ var chasse: Chasse            # arc, flèches et pièges (lot 6)
 var elevage: Elevage          # bêtes de ferme, enclos, montures et attelages (lot 7)
 var corps: Depouilles         # corps à dépecer, fouiller, enterrer (29/12)
 var boites: Boites
+var art: Art                  # tableaux, tapis, bas-reliefs, et ce qui s'accroche au mur (lot 7 du 29/12)
 var portes: Portes            # portes, serrures, clés, enseignes (29/12)
 var lumieres: Lumieres        # torches, lanternes, foyers (29/12)
 var allure: Allure            # apparence composée : tenue portée, corpulence, âge, barbière (lot 4)
@@ -106,6 +107,7 @@ func _init(p_reseau: Node, p_chemin_sauvegarde := "") -> void:
 	lumieres = Lumieres.new(self)
 	portes = Portes.new(self)
 	boites = Boites.new(self)
+	art = Art.new(self)
 	prevot = Prevot.new(self)
 	_charger()
 	# capitale : enceinte (murs, chemin de ronde, porte) et bâtiments de la ville (jamais sauvegardés)
@@ -353,6 +355,8 @@ func _nom_vu_par(observateur: Dictionary, cible: Dictionary) -> String:
 		return cible.pseudo
 	if cible.has("garde"):
 		return "Garde de la ville"
+	if cible.has("ferme"):                 # une bête dont on ne connaît pas le nom : son espèce
+		return str(Donnees.elevage.especes.get(str(cible.ferme.get("espece", "")), {}).get("nom", "Bête"))
 	return "Inconnu(e)"
 
 
@@ -383,7 +387,12 @@ static func _structure_publique(s: Dictionary) -> Dictionary:
 	if p.has("ex"):
 		p.objet = p.ex.o
 		p.qualite = p.ex.q
+		if p.ex.has("oeuvre"):
+			p.oeuvre = p.ex.oeuvre
 		p.erase("ex")
+	if p.has("expose"):
+		p.oeuvre = p.expose.oeuvre
+		p.erase("expose")
 	return p
 
 
@@ -750,6 +759,8 @@ func _fabriquer(j: Dictionary, id_recette: String) -> void:
 		return _refus(j, "Utilise le mode construction (sac > Construire).")
 	if rec.has("talent") and not rec.talent in j.talents:
 		return _refus(j, "Il te faut le talent « %s » (touche K)." % Donnees.nom_talent(rec.talent))
+	if rec.has("niveau") and float(j.niveaux.get(rec.xp, 0.0)) < float(rec.niveau):
+		return _refus(j, "Il te faut le niveau %d en %s (tu en es à %d)." % [int(rec.niveau), Donnees.nom_talent(rec.xp).to_lower(), int(j.niveaux.get(rec.xp, 0.0))])
 	if not _a_ingredients(j, rec):
 		return _refus(j, "Il te manque : %s." % _liste_objets(rec.ingredients))
 	if rec.has("station") and (_structure_proche(j.pos, rec.station, R.actions.portee_station) < 0 if rec.station != "feu_de_camp" else not lumieres.feu_proche(j.pos, float(R.actions.portee_station) + 0.6)) \
@@ -774,6 +785,8 @@ func _fabriquer(j: Dictionary, id_recette: String) -> void:
 			+ float(Donnees.attributs.effets.dexterite_qualite_niveaux) * Attributs.ecart(j, "dexterite") + prevot.logis.bonus_qualite(j))
 	for objet in rec.produit:
 		donner_a(j.inventaire, objet, int(rec.produit[objet]), q if q != "" else "correcte", j.cle)
+		if rec.has("art"):
+			art.neuve(j, Inventaire.exemplaires(j.inventaire, objet).back(), rec.art)
 	if not outil_requis.is_empty():
 		user(j, outil_requis)
 	_gagner(j, rec.get("xp", ""))
@@ -850,6 +863,8 @@ func _poser_meuble(j: Dictionary, uid: int, x: float, z: float, angle: float) ->
 	var def: Dictionary = Donnees.objets.get(e.o, {})
 	if not def.has("meuble"):
 		return "Ce n'est pas un meuble."
+	if def.get("mur", false) and def.meuble != "tapis":
+		return "Cela s'accroche au mur."
 	if e.get("abime", false):
 		return "Ce meuble est abîmé : répare-le d'abord (sac, « Réparer », à l'établi)."
 	var etage := int(j.get("etage", 0))
@@ -868,8 +883,9 @@ func _poser_meuble(j: Dictionary, uid: int, x: float, z: float, angle: float) ->
 	retirer_exemplaire(j.inventaire, uid)
 	var s := {"id": prochaine_structure, "type": def.meuble, "x": x, "z": z, "angle": angle, "par": j.pseudo, "proprio": j.cle, "ex": e,
 		"etage": etage, "y": y, "bat": int(dans.id) if not dans.is_empty() else -1, "pose_t": temps}
-	if def.meuble == "coffre":
+	if def.meuble == "coffre" or def.get("rangement", false):
 		s.contenu = {}
+	lumieres.poser(s)
 	structures[prochaine_structure] = s
 	prochaine_structure += 1
 	_diffuser_tous({"t": "structure", "s": _structure_publique(s)})
@@ -912,6 +928,8 @@ func _agir_structure(j: Dictionary, type: String, s: Dictionary) -> String:
 				lumieres.dialogue(j, s)
 			elif s.type == "comptoir":
 				prevot.logis.ouvrir_comptoir(j, s)
+			elif s.type in ["chevalet", "tableau", "tapis", "relief"]:
+				art.dialogue(j, s)
 			elif Charge.est_vehicule(s):
 				charge.dialogue(j, s)
 			elif Chasse.est_piege(s):
@@ -941,15 +959,18 @@ func _agir_structure(j: Dictionary, type: String, s: Dictionary) -> String:
 				return "Ce n'est pas à toi."
 			if not s.has("ex"):
 				return "Cela ne se ramasse pas."
-			if s.type == "coffre" and not Inventaire.objets(s.get("contenu", {})).is_empty():
-				return "Vide d'abord le coffre."
+			if s.has("contenu") and not Inventaire.objets(s.get("contenu", {})).is_empty():
+				return "Vide d'abord le coffre." if s.type == "coffre" else "Vide-le d'abord."
+			if s.has("expose"):
+				return "Reprends d'abord la toile."
 			if s.type == "boite_aux_lettres" and not s.get("courrier", []).is_empty():
 				return "Relève d'abord ton courrier."
 			if s.type == "comptoir":
 				if not s.get("vente", []).is_empty() or int(s.get("caisse", 0)) > 0:
 					return "Vide d'abord le comptoir et sa caisse."
 			# un meuble se règle librement quelques minutes après la pose ; ensuite il est fixé : le démonter l'abîme
-			var fixe := temps - float(s.get("pose_t", -INF)) > float(R.village.get("meuble_reglage_s", 180.0))
+			# (ce qui s'accroche et les tapis s'enlèvent sans dommage)
+			var fixe: bool = temps - float(s.get("pose_t", -INF)) > float(R.village.get("meuble_reglage_s", 180.0)) and not s.get("mur", false) and s.type != "tapis"
 			if fixe:
 				s.ex.abime = true
 			ajouter_exemplaire(j.inventaire, s.ex)
@@ -1325,7 +1346,7 @@ func _action_ext(j: Dictionary, type: String, a: Array) -> void:
 			else:
 				erreur = village.changer_metier(j, v, a[1])
 		_:
-			erreur = elevage.action(j, type, a) if type.begins_with("elv_") else prevot.bornage.action(j, type, a) if type.begins_with("bor_") else prevot.action(j, type, a) if type.begins_with("cad_") or type.begins_with("cpt_") else allure.action(j, type, a) if type.begins_with("app_") else "Action inconnue."
+			erreur = elevage.action(j, type, a) if type.begins_with("elv_") else prevot.bornage.action(j, type, a) if type.begins_with("bor_") else prevot.action(j, type, a) if type.begins_with("cad_") or type.begins_with("cpt_") else allure.action(j, type, a) if type.begins_with("app_") else art.action(j, type, a) if type.begins_with("art_") else "Action inconnue."
 	if erreur != "":
 		_refus(j, erreur)
 	else:
@@ -1982,7 +2003,7 @@ func sauvegarder() -> void:
 		if r.repousse_a >= 0.0 or r.coups < _coups_max(r.type):
 			res[str(id)] = [r.coups, r.repousse_a]
 	var data := {"version": 3, "carte": Donnees.carte, "temps": temps, "ressources": res, "structures": structures.values().filter(func(s): return not Capitale.est_ville(s) and s.type != "fleche"),
-		"joueurs": _sauvegardes, "village": village.exporter(), "prochain_uid": prochain_uid, "courrier": courrier.exporter(), "cadastre": prevot.exporter(), "elevage": elevage.exporter(),
+		"joueurs": _sauvegardes, "village": village.exporter(), "prochain_uid": prochain_uid, "courrier": courrier.exporter(), "cadastre": prevot.exporter(), "art": art.exporter(), "elevage": elevage.exporter(),
 		"calendrier": {"debut": calendrier_debut, "decalage_jours": decalage_jours},
 		"meteo": {"actuelle": meteo.actuelle, "jusqu_a": meteo.jusqu_a, "forcee": meteo.forcee, "temperature_forcee": meteo.temperature_forcee},
 		}
@@ -2042,6 +2063,7 @@ func _charger() -> void:
 	courrier.importer(data.get("courrier", {}))
 	prevot.importer(data.get("cadastre", {}))
 	elevage.importer(data.get("elevage", []))
+	art.importer(data.get("art", {}))
 	for s2 in structures.values():
 		for e in s2.get("courrier", []):
 			e.u = int(e.u)

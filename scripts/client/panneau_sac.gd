@@ -286,8 +286,18 @@ func _remplir_fiche() -> void:
 			_bouton("Lire", func():
 				hud.fermer_panneau()
 				Reseau.action_ext("lire_lettre", [uid]))
-		if def.has("meuble"):
-			_bouton("Poser…", func():
+		if e.has("oeuvre"):
+			if not e.get("fini", false):
+				_bouton(str(Donnees.art.genres[def.art].verbe) + "…", func(): Reseau.action_ext("art_ouvrir", [uid]))
+			_bouton("Regarder", func():
+				hud.fermer_panneau()
+				hud.regarder.emit(str(e.oeuvre)))
+		if def.get("mur", false):
+			_bouton("Accrocher au mur…", func():
+				hud.fermer_panneau()
+				hud.accrocher.emit(uid))
+		if def.has("meuble") and (not def.get("mur", false) or def.meuble == "tapis"):
+			_bouton("Poser…" if def.meuble != "tapis" else "Poser au sol…", func():
 				hud.fermer_panneau()
 				hud.poser_meuble.emit(uid))
 		if (float(e.get("m", 0)) > 0 and float(e.d) < float(e.m)) or e.get("abime", false):

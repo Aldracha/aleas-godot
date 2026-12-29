@@ -43,6 +43,7 @@ const NOMS_POSTES := {"etabli": "l'établi", "billot": "le billot", "metier_tiss
 var sons: Sons                      # tout ce qu'on entend
 var arpenteur: Arpenteur            # tracé des parcelles ouvert (chaîne d'arpenteur)
 var parcelles: ParcellesVisuel      # bornes, panneaux et limites (touche P)
+var atelier: AtelierArt              # tableau, tapis ou bas-relief ouvert (lot 7 du 29/12)
 var architecte: Architecte          # éditeur de plans ouvert (table d'architecte, ou agrandir un bâtiment)
 
 
@@ -74,6 +75,10 @@ func _ready() -> void:
 	hud.demande_vue.connect(func(): basculer_vue(not vue_fp))
 	hud.construire.connect(_entrer_construction)
 	hud.poser_meuble.connect(_entrer_pose_meuble)
+	hud.accrocher.connect(_entrer_accroche)
+	hud.regarder.connect(regarder_oeuvre)
+	visuel.demander_oeuvre = etat.demander_oeuvre
+	etat.oeuvre_recue.connect(_sur_oeuvre)
 	hud.arpenter.connect(ouvrir_arpenteur)
 	hud.arpenter_sur.connect(ouvrir_arpenteur)
 	parcelles = ParcellesVisuel.new(etat)
@@ -223,6 +228,7 @@ func _entrees(delta: float) -> void:
 		var rot := (1.0 if Input.is_action_pressed("tourner_g") else 0.0) - (1.0 if Input.is_action_pressed("tourner_d") else 0.0)
 		if _construction != "":
 			_cons_angle += rot * delta * 2.0
+			_mur_h = clampf(_mur_h + rot * delta * 1.2, 0.2, 2.8)
 		else:
 			_cam_yaw += rot * delta * 1.8
 	# l'avant est la direction où regarde la caméra
@@ -485,6 +491,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.button_index == MOUSE_BUTTON_WHEEL_UP and e.pressed:
 			if _construction != "":
 				_cons_angle += PI / 2.0 if _construction.begins_with("plan:") else 0.2
+				_mur_h = minf(_mur_h + 0.1, 2.8)
 			elif not vue_fp:
 				if _cam_dist <= 6.01:
 					basculer_vue(true)          # molette au plus près : on entre dans la tête du personnage
@@ -492,6 +499,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN and e.pressed:
 			if _construction != "":
 				_cons_angle -= PI / 2.0 if _construction.begins_with("plan:") else 0.2
+				_mur_h = maxf(_mur_h - 0.1, 0.2)
 			elif vue_fp:
 				if not vue_imposee():
 					basculer_vue(false)
@@ -763,6 +771,9 @@ func _chercher_interaction() -> void:
 			candidats.append([d_s + 0.2, ["examiner", int(s.id), "[E] %s%s" % [Donnees.charges.vehicules[s.type].nom, "" if s.get("proprio", "") == etat.cle else " de " + str(s.get("par", "?"))]]])
 		elif s.type == "comptoir" and d_s < 2.4 and int(s.get("etage", 0)) == etat.etage:
 			candidats.append([d_s - 0.3, ["examiner", int(s.id), "[E] %s" % ("Ton comptoir" if s.get("proprio", "") == etat.cle else "Acheter au comptoir de " + str(s.get("par", "?")))]])
+		elif s.type in ["chevalet", "tableau", "tapis", "relief"] and int(s.get("etage", 0)) == etat.etage and d_s < (2.0 if s.type != "tapis" else 1.2):
+			candidats.append([d_s + (1.2 if s.type == "tapis" else 0.4), ["examiner", int(s.id), "[E] %s" % {"chevalet": "Le chevalet", "tableau": "Regarder le tableau", "tapis": "Regarder le tapis",
+				"relief": "Regarder le bas-relief"}[s.type]]])
 		elif s.type in NOMS_POSTES and d_s < A.portee_station + emprise:
 			candidats.append([d_s + 0.6, ["poste", s.type, "[E] Travailler à %s" % NOMS_POSTES[s.type]]])
 		elif s.type in ["champ", "lit", "coffre", "table", "tabouret", "boite_aux_lettres"] and int(s.get("etage", 0)) == etat.etage \
@@ -960,7 +971,7 @@ func _interagir() -> void:
 
 
 func _outil_ouvert() -> bool:
-	return architecte != null or arpenteur != null
+	return architecte != null or arpenteur != null or atelier != null
 
 
 func ouvrir_arpenteur(id := "") -> void:
@@ -970,6 +981,35 @@ func ouvrir_arpenteur(id := "") -> void:
 	add_child(arpenteur)
 	arpenteur.ouvrir(etat, id)
 	arpenteur.ferme.connect(func(): arpenteur = null)
+
+
+## Peindre, tisser, sculpter (événement « art_editer » du serveur), ou regarder une œuvre de près.
+func ouvrir_atelier(ev: Dictionary) -> void:
+	if atelier != null:
+		return
+	hud.fermer_panneau()
+	hud._dialogue.visible = false
+	atelier = AtelierArt.new()
+	add_child(atelier)
+	atelier.ouvrir(etat, ev)
+	atelier.ferme.connect(func(): atelier = null)
+
+
+var _a_regarder := ""
+
+func regarder_oeuvre(oid: String) -> void:
+	var o := etat.demander_oeuvre(oid)
+	if o.is_empty():
+		_a_regarder = oid                 # elle arrive
+		return
+	ouvrir_atelier({"id": oid, "o": o})
+
+
+func _sur_oeuvre(oid: String) -> void:
+	visuel.oeuvre_recue(oid, etat.structures)
+	if _a_regarder == oid:
+		_a_regarder = ""
+		regarder_oeuvre(oid)
 
 
 ## L'éditeur de plans : vide (table d'architecte) ou sur un de ses bâtiments (agrandir, modifier).
@@ -1017,7 +1057,48 @@ func _sortir_construction() -> void:
 	hud.invite("")
 
 
+# ---------------------------------------------------------------- accrocher au mur
+var _mur_h := 1.55
+
+func _entrer_accroche(uid: int) -> void:
+	var e := Inventaire.trouver(etat.inventaire, uid)
+	if e.is_empty():
+		return
+	_construction = "mur"
+	_meuble_uid = uid
+	_mur_h = float(Donnees.objets[e.o].get("hauteur_mur", Donnees.art.reglages.hauteur_centre))
+	hud.toast("Regarde le mur : A/R ou la molette pour monter et descendre, E ou clic pour accrocher, Échap pour annuler.")
+
+
+func _maj_accroche() -> void:
+	var e := Inventaire.trouver(etat.inventaire, _meuble_uid)
+	if e.is_empty():
+		_sortir_construction()
+		return
+	var devant := Vector2(-sin(_cam_yaw), -cos(_cam_yaw))
+	_cons_pos = Vector2(etat.pos.x, etat.pos.z) + devant * 1.5
+	var def: Dictionary = Donnees.objets[e.o]
+	var t := Vector2(float(def.get("taille_mur", [0.6, 0.5])[0]), float(def.get("taille_mur", [0.6, 0.5])[1]))
+	if e.has("oeuvre"):
+		t = Vector2(int(e.format[0]), int(e.format[1])) * float(Donnees.art.genres[def.art].cm_par_point) / 100.0
+	var r := Accroche.pour(etat.batiments, etat.structures.values(), _cons_pos, etat.pos, etat.etage, t.x, t.y, _mur_h)
+	var raison: String = r.refus
+	if r.has("bat"):
+		if raison == "":
+			raison = Accroche.refus_droit(etat.structures[int(r.bat)], etat.etage, etat.cle, etat.cadastre)
+		_cons_pos = Vector2(r.x, r.z)
+	var f := visuel.fantome_mur(t) if e.has("oeuvre") else visuel.fantome(str(def.meuble))
+	f.position = Vector3(r.x, r.y, r.z) if r.has("bat") else Vector3(_cons_pos.x, etat.pos.y + _mur_h, _cons_pos.y)
+	f.rotation.y = float(r.get("angle", _cam_yaw))
+	_cons_ok = raison == ""
+	visuel.fantome_valide(_cons_ok)
+	hud.invite("[E] Accrocher   ·   A/R ou molette : plus haut, plus bas (%.1f m)   ·   Échap : annuler" % _mur_h if _cons_ok else raison)
+
+
 func _maj_construction() -> void:
+	if _construction == "mur":
+		_maj_accroche()
+		return
 	if _construction == "meuble":
 		var e := Inventaire.trouver(etat.inventaire, _meuble_uid)
 		if e.is_empty():
@@ -1100,7 +1181,9 @@ func _valider_construction() -> void:
 	if not _cons_ok:
 		hud.toast("Impossible de construire ici.")
 		return
-	if _construction == "meuble":
+	if _construction == "mur":
+		Reseau.action_ext("art_accrocher", [_meuble_uid, _cons_pos.x, _cons_pos.y, _mur_h])
+	elif _construction == "meuble":
 		Reseau.action_ext("poser", [_meuble_uid, _cons_pos.x, _cons_pos.y, _cons_angle])
 	elif _construction.begins_with("plan:"):
 		Reseau.action_ext("poser_plan", [_construction.substr(5), _cons_pos.x, _cons_pos.y, _cons_r])
@@ -1132,6 +1215,11 @@ func _sur_evenement(ev: Dictionary) -> void:
 			visuel.ajouter_structure(ev.s)
 			if str(ev.s.get("type", "")) == "batiment":
 				parcelles._sale = true          # l'enseigne a pu changer
+		"art_editer":
+			ouvrir_atelier(ev)
+		"art_garde", "refus":
+			if atelier != null:
+				atelier.evenement(ev)
 		"architecte":
 			if etat.structures.has(int(ev.id)):
 				ouvrir_architecte(etat.structures[int(ev.id)])
@@ -1186,6 +1274,66 @@ func _captures(args: Dictionary) -> void:
 		print("capture %d : %d i/s, %d appels de dessin" % [i, Engine.get_frames_per_second(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
 	print("structures connues du client : ", etat.structures.values().map(func(s): return s.type))
 	get_tree().quit()
+
+
+## Captures : un paysage, un tapis et un bas-relief d'essai ; dans l'atelier, ou accrochés dans la maison où l'on est.
+func _capture_art(aux_murs: bool) -> void:
+	var sc: Simulation = Reseau.simulation
+	var j: Dictionary = sc.joueurs[etat.id]
+	j.niveaux.illustration = 60.0
+	j.niveaux.sculpture = 60.0
+	j.niveaux.tissage = 60.0
+	var faits := []
+	for d in [["tableau", 72, 48], ["tapis", 60, 90], ["relief", 32, 48], ["tableau", 20, 30]]:
+		var obj: String = Donnees.art.genres[d[0]].objet
+		sc.donner_a(j.inventaire, obj, 1)
+		var e: Dictionary = Inventaire.exemplaires(j.inventaire, obj).back()
+		sc.art.neuve(j, e, {"genre": d[0], "w": d[1], "h": d[2]})
+		var o: Dictionary = sc.art.de(e)
+		var px := Oeuvres.vide(d[1], d[2])
+		for y in int(d[2]):
+			for x in int(d[1]):
+				var u := float(x) / float(d[1])
+				var v := float(y) / float(d[2])
+				var c := 0
+				match d[0]:
+					"tableau":
+						var mont := 0.45 - 0.22 * absf(sin(u * 5.0 + 0.6)) - 0.05 * absf(sin(u * 17.0))
+						c = 25 if v < mont - 0.12 else (26 if v < mont else (2 if v < mont + 0.09 else (18 if v < 0.55 else (19 if v < 0.66 + 0.04 * sin(u * 9.0) else (20 if v < 0.84 else 24)))))
+						if Vector2(u - 0.76, (v - 0.14) * d[2] / d[1]).length() < 0.06:
+							c = 16
+					"tapis":
+						var a := absf(u - 0.5) * 2.0
+						var b := absf(v - 0.5) * 2.0
+						c = 11 if maxf(a, b) > 0.88 else (8 if maxf(a, b) > 0.78 else (22 if (a + b * 1.4) > 1.15 else (12 if (a + b * 1.4) > 0.75 else (9 if (a + b * 1.4) > 0.5 else 11))))
+						if (x + y) % 6 == 0 and c == 22:
+							c = 8
+					"relief":
+						var r := Vector2(u - 0.5, (v - 0.42) * 1.5).length()
+						c = 5 if r < 0.12 else (3 if r < 0.2 else (1 if r < 0.3 else (4 if r < 0.36 else 0)))
+						if v > 0.78 and absf(sin(u * 14.0)) > 0.55:
+							c = 2
+				px[y * int(d[1]) + x] = c if c != 0 or d[0] != "relief" else Oeuvres.NU
+		o.px = Oeuvres.ecrire(px)
+		faits.append(e)
+	if not aux_murs:
+		sc.artisanat.postes_publics.append({"type": "chevalet", "x": j.pos.x, "z": j.pos.z})
+		sc.art.ouvrir(j, int(faits[0].u))
+		return
+	var b := sc.batiments.dedans(j.pos.x, j.pos.z)
+	if b.is_empty():
+		return
+	b.proprio = j.cle
+	for k in faits.size():
+		faits[k].fini = true
+		if k == 1:
+			print("tapis : ", sc._poser_meuble(j, int(faits[k].u), j.pos.x, j.pos.z, float(b.angle)))
+		else:
+			for essai in 24:
+				var a := TAU * (essai * 5 % 24) / 24.0
+				if sc.art.accrocher(j, int(faits[k].u), Vector2(j.pos.x, j.pos.z) + Vector2.from_angle(a) * 2.6, 1.5) == "":
+					break
+	print("aux murs : ", sc.structures.values().filter(func(x): return x.get("mur", false)).size())
 
 
 func _commande_capture(cmd: String) -> void:
@@ -1281,6 +1429,8 @@ func _commande_capture(cmd: String) -> void:
 				var je: Dictionary = Reseau.simulation.joueurs[etat.id]
 				Reseau.simulation.donner_a(je.inventaire, cmd.substr(8), 1)
 				Reseau.simulation.equiper(je, int(Inventaire.exemplaires(je.inventaire, cmd.substr(8)).back().u))
+			elif cmd == "ART_EDITER" or cmd == "ART_MURS":
+				_capture_art(cmd == "ART_MURS")
 			elif cmd == "SOUS_TERRE":
 				var jg: Dictionary = Reseau.simulation.joueurs[etat.id]
 				var gr := Grottes.ici(Vector2(jg.pos.x, jg.pos.z))
@@ -1456,7 +1606,12 @@ func _commande_capture(cmd: String) -> void:
 				Reseau.simulation.donner_a(Reseau.simulation.joueurs[etat.id].inventaire, pd[1], int(pd[2]) if pd.size() > 2 else 1)
 				etat.inventaire[pd[1]] = int(etat.inventaire.get(pd[1], 0)) + (int(pd[2]) if pd.size() > 2 else 1)
 			elif cmd == "CARTE":
-				hud.basculer_carte(_cam_yaw)
+				for oc in ["Item_Carte_Ville", "Item_Carte_Region"]:
+					if Donnees.objets.has(oc):
+						Reseau.simulation.donner_a(Reseau.simulation.joueurs[etat.id].inventaire, oc, 1)
+				get_tree().create_timer(1.2).timeout.connect(func(): hud.basculer_carte(_cam_yaw))
+			elif cmd == "REGION":
+				hud.carte.ouvrir("region")
 			elif cmd == "ECRIRE":
 				hud._ouvrir("ecrire")
 			elif cmd == "DEDANS":

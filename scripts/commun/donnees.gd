@@ -35,6 +35,7 @@ var portes_: Dictionary          # serrures, clés, enseignes (29/12)
 var bornage := {}                  # bornage des terrains (p19_bornage.json)
 var lumieres: Dictionary         # torches, lanternes, foyers de cuisson (29/12)
 var apparence: Dictionary        # corps, coiffures, barbes, vêtements portés, âge et corpulence (lot 4)
+var art: Dictionary             # tableaux, tapis, bas-reliefs : formats, palette (p23_art.json)
 var metaux: Dictionary          # filons, lingots, forge (p20_metaux.json)
 var grottes: Array               # grottes de la carte (outils/generer_val.py)
 var monde: Monde
@@ -123,7 +124,8 @@ func _tout_lire() -> void:
 			["parcelles", "res://donnees/p10_parcelles.json"], ["charges", "res://donnees/p11_charges.json"], ["chasse", "res://donnees/p12_chasse.json"],
 			["elevage", "res://donnees/p13_elevage.json"], ["apparence", "res://donnees/p14_apparence.json"],
 			["vetements", "res://donnees/p15_vetements.json"], ["depouilles", "res://donnees/p16_corps.json"], ["lumieres", "res://donnees/p17_lumieres.json"], ["portes_", "res://donnees/p18_portes.json"],
-			["bornage", "res://donnees/p19_bornage.json"], ["metaux", "res://donnees/p20_metaux.json"]]:
+			["bornage", "res://donnees/p19_bornage.json"], ["metaux", "res://donnees/p20_metaux.json"],
+			["art", "res://donnees/p23_art.json"]]:
 		if FileAccess.file_exists(opt[1]):
 			set(opt[0], lire(opt[1]))
 			objets.merge(get(opt[0]).get("objets", {}))
@@ -131,6 +133,7 @@ func _tout_lire() -> void:
 			commerce.articles.merge(get(opt[0]).get("articles", {}))
 	types_ressources.merge(metaux.get("types", {}))
 	atelier.postes.merge(metaux.get("postes", {}))
+	atelier.postes.merge(art.get("postes", {}))
 
 
 static func lire(chemin: String) -> Dictionary:
