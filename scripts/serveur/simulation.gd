@@ -2017,7 +2017,7 @@ func sauvegarder() -> void:
 		var r: Dictionary = ressources[id]
 		if r.repousse_a >= 0.0 or r.coups < _coups_max(r.type):
 			res[str(id)] = [r.coups, r.repousse_a]
-	var data := {"version": 3, "carte": Donnees.carte, "temps": temps, "ressources": res, "structures": structures.values().filter(func(s): return not Capitale.est_ville(s) and s.type != "fleche"),
+	var data := {"version": 3, "carte": Donnees.edition_carte(), "temps": temps, "ressources": res, "structures": structures.values().filter(func(s): return not Capitale.est_ville(s) and s.type != "fleche"),
 		"joueurs": _sauvegardes, "village": village.exporter(), "prochain_uid": prochain_uid, "courrier": courrier.exporter(), "cadastre": prevot.exporter(), "art": art.exporter(), "elevage": elevage.exporter(),
 		"calendrier": {"debut": calendrier_debut, "decalage_jours": decalage_jours},
 		"meteo": {"actuelle": meteo.actuelle, "jusqu_a": meteo.jusqu_a, "forcee": meteo.forcee, "temperature_forcee": meteo.temperature_forcee},
@@ -2033,7 +2033,7 @@ func _charger() -> void:
 	var data = JSON.parse_string(FileAccess.get_file_as_string(chemin_sauvegarde))
 	if typeof(data) != TYPE_DICTIONARY:
 		return
-	if str(data.get("carte", "vallee")) != Donnees.carte:
+	if str(data.get("carte", "vallee")) != Donnees.edition_carte():
 		data = Demenagement.preparer(data, chemin_sauvegarde, monde)
 		journal.emit(str(data.get("demenagement", "")))
 	temps = float(data.get("temps", 0.0))

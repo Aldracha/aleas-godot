@@ -61,6 +61,8 @@ static func mesh(monde: Monde) -> ArrayMesh:
 			_puits(st, m, monde)
 	for q in C.get("ponts", []):
 		_pont(st, q, monde)
+	for q in C.get("clotures", []):
+		_cloture(st, Vector2(float(q.a[0]), float(q.a[1])), Vector2(float(q.b[0]), float(q.b[1])), monde)
 	st.generate_normals()
 	return st.commit()
 
@@ -279,6 +281,18 @@ static func _palier(st: SurfaceTool, pl: PackedVector2Array, monde: Monde, somme
 	var vide2 := pl[1] if pl[1].distance_to(Capitale.centre()) < pl[2].distance_to(Capitale.centre()) else pl[2]
 	var mv := (vide + vide2) * 0.5
 	_boite_orientee(st, Vector3(mv.x, sommet + 0.45, mv.y), Vector3(vide.distance_to(vide2), 0.9, 0.22), t, PIERRE.darkened(0.05))
+
+
+## Mur de clôture entre deux rangées de maisons : pierre, et un chaperon de tuiles.
+static func _cloture(st: SurfaceTool, a: Vector2, b: Vector2, monde: Monde) -> void:
+	var L := a.distance_to(b)
+	var t := (b - a) / L
+	var sol := minf(monde.hauteur(a.x, a.y), monde.hauteur(b.x, b.y))
+	_mur(st, a, t, -0.1, L + 0.1, sol - 0.4, sol + 2.35, 0.34, Capitale.centre())
+	var mil := (a + b) * 0.5
+	for sg in [-1.0, 1.0]:
+		Formes._prim(st, Formes._boite(Vector3(L + 0.2, 0.06, 0.34)), Transform3D(Basis(Vector3.UP, atan2(-t.y, t.x)) * Basis(Vector3.RIGHT, sg * 0.5), Vector3(mil.x, sol + 2.44, mil.y) + Vector3(-t.y, 0, t.x) * sg * 0.14),
+			(FormesBatiments.COULEURS.tuile as Color).darkened(0.06), 0.0)
 
 
 ## Le clocher : tour carrée, chambre des cloches ouverte, flèche de bardeaux.

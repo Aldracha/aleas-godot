@@ -83,6 +83,12 @@ func _lire_carte(nom: String) -> void:
 	monde = Monde.charger("res://monde/" + nom)
 
 
+## Nom de la carte et de son édition, écrit dans les sauvegardes : quand les maisons de la ville changent de place, on déménage.
+func edition_carte() -> String:
+	var e := int(capitale.get("edition", 1))
+	return carte if e <= 1 else "%s.%d" % [carte, e]
+
+
 ## Remplace dans `a` ce que donne `b` : les dictionnaires se mêlent, le reste (listes, nombres) est remplacé.
 static func _fondre(a: Dictionary, b: Dictionary) -> void:
 	for k in b:

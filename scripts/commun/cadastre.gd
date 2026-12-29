@@ -334,7 +334,32 @@ static func zone_de(p: Vector2) -> String:
 
 
 ## Place du panneau : au milieu du côté le mieux tourné vers la ville, un peu à l'intérieur.
+## Où l'on accroche le panneau d'une maison de ville : au-dessus de sa porte, à plat contre la façade ; sans porte (une
+## grange), au milieu d'un pan de mur plein, à hauteur d'yeux. {ou (axe du mur), n (vers dehors), t (module), haut}
+static func facade(k: int) -> Dictionary:
+	var b: Dictionary = Donnees.capitale.batiments[k]
+	var P: Dictionary = Donnees.construction.plans[b.plan]
+	var s := {"x": float(b.x), "z": float(b.z), "r": int(b.r), "a": float(b.get("a", 0.0)), "w": int(P.w), "d": int(P.d)}
+	var plein := {}
+	for m in P.modules:
+		if int(m.n) != 0 or int(m.get("c", -1)) != 2 or Batiments.def(m.t).get("famille", "") != "mur":
+			continue
+		var o := str(Batiments.def(m.t).get("ouverture", ""))
+		if o == "porte" or (o == "" and plein.is_empty()):
+			var ou := Batiments.position_module(s, m)
+			var r := {"ou": ou, "n": (ou - Batiments.centre_case(s, int(m.i), int(m.j))).normalized(), "t": str(m.t), "haut": 2.64 if o == "porte" else 1.6}
+			if o == "porte":
+				return r
+			plein = r
+	return plein
+
+
+## Où se tient le panneau d'une parcelle (et où l'on doit être pour le lire).
 static func panneau(p: Dictionary) -> Vector2:
+	if p.has("bat"):
+		var f := facade(int(p.bat))
+		if not f.is_empty():
+			return f.ou - f.n * 0.1
 	var but: Vector2 = Capitale.centre() if not Donnees.capitale.is_empty() else Vector2.ZERO
 	var c := contour(p)
 	var vers := (but - centre(p)).normalized()

@@ -1380,6 +1380,13 @@ func _commande_capture(cmd: String) -> void:
 				sc.joueurs[etat.id].karma = 0.0
 			sc.donner_a(sc.joueurs[etat.id].inventaire, "Item_Out_Pelle", 1)
 			sc.corps.enterrer(sc.joueurs[etat.id], int(sc.structures.values().filter(func(x): return x.type == "corps" and x.genre == "humain")[1].id))
+		"SURVOL":                             # caméra libre, 26 m au-dessus, vers le nord (« yaw » la tourne)
+			var cam := Camera3D.new()
+			add_child(cam)
+			cam.position = etat.pos + Vector3(0, _cam_dist, 0) + Vector3(0, 0, _cam_dist * 0.8).rotated(Vector3.UP, _cam_yaw)
+			cam.look_at(etat.pos)
+			cam.fov = 60.0
+			cam.make_current()
 		"AVANCE":
 			Input.action_press("avancer")
 		"STOP":

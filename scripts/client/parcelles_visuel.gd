@@ -206,6 +206,9 @@ func _ruban(st: SurfaceTool, a: Vector2, b: Vector2, c: Color, contour: PackedVe
 
 
 func _panneau(p: Dictionary) -> void:
+	if p.has("bat"):
+		_panneau_mural(p)
+		return
 	var q := Cadastre.panneau(p)
 	var n := Node3D.new()
 	n.position = etat.monde.position_3d(q.x, q.y)
@@ -220,6 +223,28 @@ func _panneau(p: Dictionary) -> void:
 		["ou à louer, par saison", 19, 1.105], [Donnees.monnaie(Cadastre.loyer(p)), 25, 1.0]]
 	for li in lignes:
 		n.add_child(ecrire(li[0], li[1], Vector3(0, li[2], 0.05), 0.94, Color("2a1d10")))
+	add_child(n)
+
+
+## En ville, le panneau est accroché à la façade : jamais dans l'épaisseur du mur, ni sur une fenêtre, ni chez le voisin.
+func _panneau_mural(p: Dictionary) -> void:
+	var f := Cadastre.facade(int(p.bat))
+	if f.is_empty():
+		return
+	var s: Dictionary = etat.structures.get(int(Donnees.capitale.id_premier_batiment) + int(p.bat), {})
+	var sol: float = float(s.base_y) if s.has("base_y") else etat.monde.hauteur(f.ou.x, f.ou.y)
+	var q: Vector2 = f.ou + f.n * (FormesBatiments.epaisseur(f.t) * 0.5 + 0.12)
+	var n := Node3D.new()
+	n.name = "panneau_" + str(p.id)
+	n.position = Vector3(q.x, sol + float(f.haut), q.y)
+	n.rotation.y = atan2(f.n.x, f.n.y)
+	var mi := MeshInstance3D.new()
+	mi.mesh = Formes.mesh("panneau_mural")
+	mi.material_override = Formes.materiau()
+	n.add_child(mi)
+	for li in [["À VENDRE OU À LOUER", 27, 0.155], ["%s · %d m² · %s" % [p.id, int(Cadastre.surface(p)), Donnees.monnaie(int(p.prix))], 22, 0.02],
+			["loyer : %s par saison" % Donnees.monnaie(Cadastre.loyer(p)), 18, -0.11]]:
+		n.add_child(ecrire(li[0], li[1], Vector3(0, li[2], 0.034), 1.12, Color("2a1d10")))
 	add_child(n)
 
 

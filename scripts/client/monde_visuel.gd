@@ -893,6 +893,8 @@ func _ciel_et_lumiere() -> void:
 	soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	soleil.directional_shadow_max_distance = 70.0
 	soleil.shadow_blur = 1.5
+	soleil.shadow_bias = 0.06
+	soleil.shadow_normal_bias = 5.0        # sans cela, les murs éclairés de biais se couvrent de hachures (ombres d'eux-mêmes)
 	add_child(soleil)
 	lune = DirectionalLight3D.new()
 	lune.light_color = Color(0.55, 0.65, 1.0)

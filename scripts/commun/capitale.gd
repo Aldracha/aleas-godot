@@ -185,6 +185,8 @@ static func installer(bat: Batiments) -> void:
 		var r: float = float(m.get("cote", 0.0)) * 0.5 * sqrt(2.0) if m.type == "clocher" else 0.95
 		for k in cotes:
 			segs.append([c + Vector2.from_angle(TAU * k / cotes + PI / cotes) * r, c + Vector2.from_angle(TAU * (k + 1) / cotes + PI / cotes) * r])
+	for q in D().get("clotures", []):
+		segs.append([Vector2(float(q.a[0]), float(q.a[1])), Vector2(float(q.b[0]), float(q.b[1]))])
 	bat.surfaces = bat.surfaces.filter(func(s): return int(s.id) != ID_RAMPE)
 	for q in D().get("ponts", []):
 		var P: Dictionary = q
@@ -283,13 +285,38 @@ static func batiments_ville(monde: Monde) -> Array:
 			"par": "la Capitale", "proprio": "", "contenu": {}, "lits": 0, "ville": true, "modules": []}
 		s.base_y = Batiments.base_y(monde, s)
 		for m in P.modules:
-			var c: Dictionary = m.duplicate()
+			var c := mitoyen(m, P, b.get("mit", []))
 			c.f = Batiments.requis(c)
 			c.m = true
 			s.modules.append(c)
 		res.append(s)
 		id += 1
 	return res
+
+
+## Un module d'une maison collée à ses voisines par les côtés `cotes` (1 est, 3 ouest) : pas de fenêtre dans le mur
+## mitoyen, et le toit s'arrête au mur (ni débord de rive, ni égout chez le voisin).
+static func mitoyen(m: Dictionary, P: Dictionary, cotes: Array) -> Dictionary:
+	var c: Dictionary = m.duplicate()
+	if cotes.is_empty():
+		return c
+	var dm := Batiments.def(m.t)
+	for x in cotes:
+		var k := int(x)
+		var au_bord: bool = int(m.i) == (int(P.w) - 1 if k == 1 else 0)
+		if not au_bord:
+			continue
+		if dm.get("famille", "") == "mur" and int(m.get("c", -1)) == k and str(dm.get("ouverture", "")) == "fenetre":
+			c.t = str(m.t).trim_suffix("_fenetre")
+		elif dm.get("famille", "") == "toit":
+			if (int(m.c) + 2) % 4 == k:
+				c.e = 0                              # égout coupé au nu du mur
+			elif c.has("b"):
+				# rives : [gauche, droite] vues depuis l'égout
+				var bords: Array = (c.b as Array).duplicate()
+				bords[0 if [3, 0, 1, 2][int(m.c)] == k else 1] = 0.0
+				c.b = bords
+	return c
 
 
 static func est_ville(s: Dictionary) -> bool:

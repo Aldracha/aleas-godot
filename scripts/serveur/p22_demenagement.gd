@@ -70,11 +70,11 @@ static func preparer(data: Dictionary, chemin: String, monde: Monde) -> Dictiona
 	var village: Dictionary = data.get("village", {})
 	village.erase("villageois")
 	village.erase("commandes")
-	return {"version": data.get("version", 3), "carte": Donnees.carte, "temps": data.get("temps", 0.0), "prochain_uid": data.get("prochain_uid", 1),
+	return {"version": data.get("version", 3), "carte": Donnees.edition_carte(), "temps": data.get("temps", 0.0), "prochain_uid": data.get("prochain_uid", 1),
 		"joueurs": joueurs, "courrier": cour, "art": data.get("art", {}), "calendrier": data.get("calendrier", {}), "meteo": data.get("meteo", {}), "village": village, "elevage": betes,
 		"cadastre": {"parcelles": {}, "effaces": [], "caisse": cad.get("caisse", 0), "journal": cad.get("journal", []), "prevot": cad.get("prevot", ["", ""]),
 			"consignes": consignes, "saison": cad.get("saison", -1), "obligatoire": cad.get("obligatoire", true)},
-		"demenagement": "nouvelle carte « %s » : %d personnages gardés, %d remboursés ; l'ancien monde est dans %s" % [Donnees.carte, joueurs.size(), rendu.size(), copie.get_file()]}
+		"demenagement": "nouvelle carte « %s » : %d personnages gardés, %d remboursés ; l'ancien monde est dans %s" % [Donnees.edition_carte(), joueurs.size(), rendu.size(), copie.get_file()]}
 
 
 static func _ranger(vers: Dictionary, contenu: Dictionary) -> void:

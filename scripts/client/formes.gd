@@ -475,6 +475,12 @@ static func mesh(type: String) -> Mesh:
 			_prim(st, _boite(Vector3(1.05, 0.72, 0.05)), Transform3D(Basis(), Vector3(0, 1.24, 0.015)), Color("d8c49a"))
 			for y in [0.88, 1.6]:
 				_prim(st, _boite(Vector3(1.13, 0.05, 0.08)), Transform3D(Basis(), Vector3(0, y, 0.015)), Color("6e4b2e"))
+		"panneau_mural":
+			_prim(st, _boite(Vector3(1.2, 0.46, 0.04)), Transform3D(Basis(), Vector3.ZERO), Color("d8c49a"))
+			for y in [-0.24, 0.24]:
+				_prim(st, _boite(Vector3(1.28, 0.05, 0.075)), Transform3D(Basis(), Vector3(0, y, 0)), Color("6e4b2e"))
+			for x in [-0.56, 0.56]:
+				_prim(st, _boite(Vector3(0.035, 0.035, 0.06)), Transform3D(Basis(), Vector3(x, 0.17, 0)), Color("3a3a3e"))
 		"enseigne":
 			_prim(st, _boite(Vector3(1.35, 0.05, 0.05)), Transform3D(Basis(), Vector3(0, 0.36, 0)), Color("3a3a3e"))
 			for x in [-0.4, 0.4]:

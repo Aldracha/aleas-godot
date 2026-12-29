@@ -158,6 +158,32 @@ func _ville() -> void:
 			if dv < -0.2:
 				sur_rue += 1
 	ok("Aucun coin de maison sur une rue", sur_rue == 0, str(sur_rue))
+	var colles := 0
+	var fenetres := 0
+	for b in C().batiments:
+		colles += 1 if not b.mit.is_empty() else 0
+		var s: Dictionary = sim.structures[int(C().id_premier_batiment) + C().batiments.find(b)]
+		for md in s.modules:
+			if int(md.get("c", -1)) in b.mit.map(func(x): return int(x)) and str(md.t).ends_with("_fenetre") and int(md.i) == (int(s.w) - 1 if int(md.c) == 1 else 0):
+				fenetres += 1
+	ok("La moitié des maisons au moins sont mitoyennes", colles * 2 >= C().batiments.size(), "%d sur %d" % [colles, C().batiments.size()])
+	ok("Aucune fenêtre dans un mur mitoyen", fenetres == 0, str(fenetres))
+	# les panneaux « à vendre » : devant la façade de leur maison, jamais dans un mur
+	var dans_mur := []
+	for p in sim.prevot.cad.parcelles.values():
+		if not p.has("bat") or p.statut != "a_vendre":
+			continue
+		var f := Cadastre.facade(int(p.bat))
+		var devant: Vector2 = Vector2.INF if f.is_empty() else f.ou + f.n * (FormesBatiments.epaisseur(f.t) * 0.5 + 0.12)
+		var libre: bool = not f.is_empty()
+		for sg in [-0.62, 0.0, 0.62]:
+			var q: Vector2 = devant + Vector2(-f.n.y, f.n.x) * sg if libre else devant
+			for s in sim.structures.values():
+				if libre and s.has("modules") and Batiments.distance(s, q.x, q.y) < (0.05 if sg == 0.0 else 0.0):
+					libre = false
+		if not libre:
+			dans_mur.append(p.id)
+	ok("Tous les panneaux de vente sont devant leur façade", dans_mur.is_empty(), str(dans_mur))
 	var parc: Array = sim.prevot.cad.parcelles.values()
 	ok("Des parcelles en ville et des faubourgs", parc.size() >= 100, str(parc.size()))
 	var hors := 0

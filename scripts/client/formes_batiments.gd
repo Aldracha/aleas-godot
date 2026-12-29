@@ -53,7 +53,7 @@ static func mesh(m: Dictionary) -> Mesh:
 	elif t.begins_with("pignon_"):
 		_pignon(st, t, float(h[0]), float(h[1]), float(h[2]), demi)
 	elif t.begins_with("toit_"):
-		_toit(st, t, float(h[0]), float(h[1]), float(h[2]), m.get("b", [0.0, 0.0]), m.get("r", []))
+		_toit(st, t, float(h[0]), float(h[1]), float(h[2]), m.get("b", [0.0, 0.0]), m.get("r", []), int(m.get("e", 1)) == 0)
 	else:
 		match t:
 			"sol_terre":
@@ -102,7 +102,7 @@ static func mesh(m: Dictionary) -> Mesh:
 
 
 static func _cle(m: Dictionary) -> String:
-	return ("loin " if _simple else "") + str(m.t) + _cle_variante(m) + (str(m.h) if m.has("h") else "") + ("q%d" % _coin_local(m) if m.has("q") and int(m.get("c", 0)) < 4 else "") + ("b" if int(m.get("c", 0)) >= 4 else "") + (str(m.b) if m.has("b") else "") + (str(m.r) if m.has("r") else "")
+	return ("loin " if _simple else "") + str(m.t) + _cle_variante(m) + (str(m.h) if m.has("h") else "") + ("q%d" % _coin_local(m) if m.has("q") and int(m.get("c", 0)) < 4 else "") + ("b" if int(m.get("c", 0)) >= 4 else "") + (str(m.b) if m.has("b") else "") + (str(m.r) if m.has("r") else "") + ("e" if m.has("e") else "")
 
 
 ## Deux murs voisins ne se ressemblent pas : pans de bois et appareil de pierre changent avec la place dans le bâtiment.
@@ -431,8 +431,8 @@ static func _quad(st: SurfaceTool, p: Array, c: Color) -> void:
 
 
 ## Pan de toit sur une case : du bord bas (z = +1, hauteur h0) au milieu (h1) puis au bord haut (z = -1, h2).
-## `b` : débords de rive à gauche et à droite ; `r` : [côté, cotangente], prolongé jusqu'au versant d'un toit voisin.
-static func _toit(st: SurfaceTool, t: String, h0: float, h1: float, h2: float, b := [0.0, 0.0], r := []) -> void:
+## `coupe` : l'égout s'arrête au nu du mur (maison mitoyenne). `b` : débords de rive à gauche et à droite ; `r` : [côté, cotangente], prolongé jusqu'au versant d'un toit voisin.
+static func _toit(st: SurfaceTool, t: String, h0: float, h1: float, h2: float, b := [0.0, 0.0], r := [], coupe := false) -> void:
 	var chaume := t == "toit_chaume"
 	var ep := 0.32 if chaume else (0.14 if t == "toit_bardeaux" else 0.12)
 	var c: Color = COULEURS.chaume if chaume else (COULEURS.bardeaux if t == "toit_bardeaux" else COULEURS.tuile)
@@ -445,7 +445,7 @@ static func _toit(st: SurfaceTool, t: String, h0: float, h1: float, h2: float, b
 		var y0: float = s[1]
 		var z1: float = s[2]
 		var y1: float = s[3]
-		if k == 0 and h0 <= 0.001 and h1 > h0:
+		if k == 0 and h0 <= 0.001 and h1 > h0 and not coupe:
 			# débord à l'égout : on prolonge la pente de 35 cm
 			var pente := (y1 - y0) / (z0 - z1)
 			z0 += 0.35
@@ -487,7 +487,7 @@ static func _toit(st: SurfaceTool, t: String, h0: float, h1: float, h2: float, b
 					var xq: float = cx - lx * 0.5 + lx * (bords[q] + bords[q + 1]) * 0.5
 					var ton := c.lightened(0.07 * ((g * 5 + q * 3) % 3)).darkened(0.07 * ((g + q) % 2))
 					Formes._prim(st, Formes._boite(Vector3(l - 0.012, 0.055, long / n * 1.12)), Transform3D(Basis(Vector3.RIGHT, ang - 0.09), Vector3(xq, lerpf(y0, y1, f) + ep + 0.018 + 0.008 * ((g + q) % 2), lerpf(z0, z1, f))), ton, 0.0)
-		if k == 0 and h0 <= 0.001 and h1 > h0 and not _simple:
+		if k == 0 and h0 <= 0.001 and h1 > h0 and not _simple and not coupe:
 			# bouts de chevrons sous l'égout
 			for q in 4:
 				Formes._prim(st, Formes._boite(Vector3(0.09, 0.1, 0.42)), Transform3D(Basis(Vector3.RIGHT, ang), Vector3(-0.75 + 0.5 * q, y0 + 0.02, z0 - 0.17)), COULEURS.poteau)

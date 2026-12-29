@@ -35,12 +35,12 @@ CASE = 2.0
 v = lambda x, z: (C[0] + x, C[1] + z)
 # rues : (nom, largeur, points autour du centre). La grande rue va d'une porte à l'autre par la place.
 RUES = [
-    ("Grande Rue, vers le pont", 6.0, [(66, 0), (50, 0), (38, -3), (26, -4), (14, -1)]),
-    ("Grande Rue, vers la mine", 6.0, [(-14, 2), (-26, 5), (-38, 4), (-50, 0), (-66, 0)]),
-    ("Rue Haute", 4.6, [(39, -4), (38, -15), (31, -27), (17, -33), (4, -40), (-11, -37), (-21, -29), (-35, -25), (-42, -11), (-39, 3)]),
-    ("Rue Basse", 4.6, [(39, -2), (43, 12), (32, 23), (25, 36), (8, 38), (-7, 33), (-20, 40), (-35, 28), (-37, 14), (-39, 5)]),
-    ("Ruelle du Clocher", 3.4, [(-3, -13), (-7, -21), (-4, -30), (-3, -39)]),
-    ("Ruelle des Potiers", 3.4, [(5, 14), (8, 22), (3, 29), (4, 38)]),
+    ("Grande Rue, vers le pont", 6.0, [(66, 0), (46, 0), (30, -4), (14, -1)]),
+    ("Grande Rue, vers la mine", 6.0, [(-14, 2), (-30, 5), (-46, 0), (-66, 0)]),
+    ("Rue Haute", 4.6, [(40, -1.5), (38, -17), (24, -33), (2, -39), (-21, -32), (-37, -17), (-38, 2.5)]),
+    ("Rue Basse", 4.6, [(40, -1.5), (40, 14), (27, 30), (6, 38), (-15, 36), (-33, 25), (-38, 2.5)]),
+    ("Ruelle du Clocher", 3.2, [(-4, -13), (-6, -26), (-4, -37)]),
+    ("Ruelle des Potiers", 3.2, [(4, 14), (7, 25), (5, 37)]),
 ]
 PLACE = [(-16, -10), (-6, -15), (9, -14), (17, -6), (17, 7), (8, 15), (-8, 16), (-17, 9)]
 
@@ -219,10 +219,23 @@ def lisser(points, pas=3.0):
     return res
 
 
-rues = [(nom, l, lisser([v(*q) for q in pts])) for nom, l, pts in RUES]
+def arrondir(points, r=2.6):
+    """Une rue garde ses bouts droits (les maisons s'y alignent) ; seuls ses angles sont arrondis."""
+    res = [tuple(points[0])]
+    for k in range(1, len(points) - 1):
+        a, b, c = map(np.array, points[k - 1:k + 2])
+        ra, rc = min(r, np.linalg.norm(a - b) / 2), min(r, np.linalg.norm(c - b) / 2)
+        p, q = b + (a - b) / np.linalg.norm(a - b) * ra, b + (c - b) / np.linalg.norm(c - b) * rc
+        for t in (0, 0.25, 0.5, 0.75, 1):
+            res.append(tuple(float(e) for e in p * (1 - t) ** 2 + 2 * b * t * (1 - t) + q * t * t))
+    return res + [tuple(points[-1])]
+
+
+rues = [(nom, l, arrondir([v(*q) for q in pts])) for nom, l, pts in RUES]
 chemins = [(nom, l, lisser(pts, 6.0)) for nom, l, pts in CHEMINS]
 place = Polygon([v(*q) for q in PLACE])
 sol_rues = unary_union([place] + [LineString(p).buffer(l / 2, cap_style=2) for _, l, p in rues])
+FACADES = [(nom, l, [v(*q) for q in pts]) for nom, l, pts in RUES]          # les bouts droits, où s'alignent les maisons
 
 # ================================================================ remparts : escaliers le long du mur, tours, portes
 sommet = round(max(alt(*pol(RAD(a), R)) for a in range(360)) + 5.0, 2)
@@ -247,7 +260,17 @@ gene_rampes = unary_union([Polygon(r["palier"]).buffer(1.6) for r in rampes] + [
     LineString([(r["centre"][0] - r["axe"][0] * (LONG_R / 2 + 2.5), r["centre"][1] - r["axe"][1] * (LONG_R / 2 + 2.5)),
                 (r["centre"][0] + r["axe"][0] * LONG_R / 2, r["centre"][1] + r["axe"][1] * LONG_R / 2)]).buffer(LARG_R / 2 + 1.4) for r in rampes])
 
-# ================================================================ maisons : le long des rues, façade sur la rue
+# quatre ruelles montent aux escaliers du rempart, à travers les rangées de maisons
+MONTEES = ["Montée du Guet", "Montée des Tisserands", "Montée du Couchant", "Montée de l'Aubier"]
+for nom, r in zip(MONTEES, rampes):
+    pied = Point(r["centre"][0] - r["axe"][0] * (LONG_R / 2 + 1.6), r["centre"][1] - r["axe"][1] * (LONG_R / 2 + 1.6))
+    rue = min((q for q in rues if q[0] in ("Rue Haute", "Rue Basse")), key=lambda q: LineString(q[2]).distance(pied))
+    ligne = LineString(rue[2])
+    q = ligne.interpolate(ligne.project(pied))
+    rues.append((nom, 2.6, [(q.x, q.y), (pied.x, pied.y)]))
+sol_rues = unary_union([sol_rues] + [LineString(p).buffer(l / 2, cap_style=1) for _, l, p in rues[len(RUES):]])
+
+# ================================================================ maisons : en rangées mitoyennes, façade sur la rue
 plans = lire("donnees/construction.json")["plans"]
 clocher = {"type": "clocher", "x": C[0] + 4.4, "z": C[1] - 21.0, "angle": 0.0, "cote": 4.6, "haut": 15.0}
 puits = {"type": "puits", "x": C[0] - 8.5, "z": C[1] + 7.5}
@@ -264,15 +287,34 @@ poses, formes = [], []
 occupe = [Point(clocher["x"], clocher["z"]).buffer(2.45, cap_style=3), gene_rampes, Point(*C).buffer(3)]
 
 
-def poser(plan, cx, cz, ang, nom=None, dur=0.35, forcer=False):
+EPAISSEUR = {"clayonnage": 0.16, "bois": 0.2, "pierre_taille": 0.45, "pierre": 0.4, "colombage": 0.22, "brique": 0.3, "rondins": 0.32}      # comme FormesBatiments
+SEUL = {"rue_grange"}                      # les rondins dépassent aux angles : jamais collée
+
+
+def murs_de(plan):
+    """Épaisseur du mur de côté, étage par étage."""
+    res = {}
+    for m in plans[plan]["modules"]:
+        if m["t"].startswith("mur_") and m.get("c") == 1:
+            res[m["n"]] = next(e for k, e in EPAISSEUR.items() if m["t"].startswith("mur_" + k))
+    return [res[n] for n in sorted(res)]
+
+
+def entre(a, b):
+    """Écart entre deux maisons collées : leurs murs se touchent à chaque étage, sans fente entre elles."""
+    return round(min((x + y) / 2 for x, y in zip(murs_de(a), murs_de(b))), 3)
+
+
+def poser(plan, cx, cz, ang, nom=None, dur=0.35, forcer=False, colle=None):
+    """colle : rang de la maison contre laquelle on s'appuie."""
     P = plans[plan]
     e = emprise(cx, cz, ang, P["w"], P["d"])
     if not forcer:
         if not interieur.contains(e) or e.buffer(-0.05).intersects(sol_rues):
             return False
-        if any(e.buffer(dur, join_style=2).intersects(f) for f in formes) or any(e.intersects(o) for o in occupe):
+        if any(e.buffer(0.02 if i == colle else dur, join_style=2).intersects(f) for i, f in enumerate(formes)) or any(e.intersects(o) for o in occupe):
             return False
-    poses.append({"plan": plan, "x": round(cx, 2), "z": round(cz, 2), "r": 0, "a": round(ang, 4), "nom": nom or P["nom"]})
+    poses.append({"plan": plan, "x": round(cx, 3), "z": round(cz, 3), "r": 0, "a": round(ang, 4), "nom": nom or P["nom"], "mit": []})
     formes.append(e)
     return True
 
@@ -300,7 +342,7 @@ for f in N_FIXES:
     fixe(*f)
 # la halle du marché est sur la place elle-même
 hx, hz = v(0.5, 10.2)
-poses.append({"plan": "rue_halle", "x": hx, "z": hz, "r": 0, "a": 0.0, "nom": "Halle du marché"})
+poses.append({"plan": "rue_halle", "x": hx, "z": hz, "r": 0, "a": 0.0, "nom": "Halle du marché", "mit": []})
 formes.append(emprise(hx, hz, 0.0, 6, 3))
 place_libre = place.difference(formes[-1].buffer(0.6))
 
@@ -311,44 +353,122 @@ ORDRE = {   # quelles maisons, dans quel ordre, le long de chaque rue
     "Rue Basse": ["rue_atelier", "rue_etroite", "rue_grange", "rue_colombage", "rue_echoppe", "rue_etroite", "rue_brique", "rue_atelier"],
     "Ruelle du Clocher": ["rue_etroite", "rue_echoppe"],
     "Ruelle des Potiers": ["rue_etroite", "rue_atelier", "rue_echoppe"],
+    "Place": ["rue_echoppe", "rue_colombage", "rue_boutique", "rue_bourgeoise", "rue_comptoir", "rue_brique"],
 }
+ecarts = {}                                # (a, b) -> distance entre deux maisons collées
 
 
-def border(nom, largeur, points):
-    ligne = LineString(points)
-    for cote in (1, -1):
-        u, k = 2.0, 0 if cote == 1 else 2
-        while u < ligne.length - 2.0:
-            pose = False
-            ordre = ORDRE[nom]
-            for essai in range(len(ordre)):
-                plan = ordre[(k + essai) % len(ordre)]
-                P = plans[plan]
-                L = P["w"] * CASE
-                if u + L > ligne.length:
-                    continue
-                a, b = ligne.interpolate(u), ligne.interpolate(u + L)
-                tx, tz = b.x - a.x, b.y - a.y
-                n_ = math.hypot(tx, tz)
-                tx, tz = tx / n_, tz / n_
-                nx, nz = -tz * cote, tx * cote
-                mil = ligne.interpolate(u + L / 2)
-                recul = max(0.0, max(-((q.x - mil.x) * nx + (q.y - mil.y) * nz) for q in (a, b)))      # dans une courbe, on recule
-                for plus in (0.15, 0.6, 1.2):
-                    dist = largeur / 2 + plus + P["d"] * CASE / 2 + recul * 0.2
-                    if poser(plan, mil.x + nx * dist, mil.y + nz * dist, math.atan2(-nx, -nz)):
-                        pose = True
-                        break
-                if pose:
-                    u += L + (0.7 if k % 3 else 4.5)              # un passage ou un jardin de temps en temps
-                    k += essai + 1
-                    break
-            if not pose:
-                u += 1.0
+def rangee(nom, a, b, cote, recul, debut, fin, suite):
+    """Une rangée de maisons collées le long d'un bout droit de rue, de `debut` à `fin` (mètres depuis a). Rend leurs rangs."""
+    L = math.dist(a, b)
+    tx, tz = (b[0] - a[0]) / L, (b[1] - a[1]) / L
+    nx, nz = -tz * cote, tx * cote
+    ang = math.atan2(-nx, -nz)
+    vers_est = tx * math.cos(ang) - tz * math.sin(ang) > 0             # le bout de la rangée est-il à l'est du plan ?
+    ordre = ORDRE[nom]
+    centre = lambda plan, u, dec: (a[0] + tx * (u + plans[plan]["w"] * CASE / 2) + nx * (recul + dec + plans[plan]["d"] * CASE / 2),
+                                   a[1] + tz * (u + plans[plan]["w"] * CASE / 2) + nz * (recul + dec + plans[plan]["d"] * CASE / 2))
+
+    def essayer(u, reste, k, colle):
+        """La meilleure suite de maisons à partir de u : celle qui laisse le moins de vide."""
+        mieux = (reste, [])
+        if len(mieux[1]) > 5:
+            return mieux
+        vus = set()
+        for e in range(len(ordre)):
+            plan = ordre[(k + e) % len(ordre)]
+            w = plans[plan]["w"] * CASE
+            if plan in SEUL and sum(1 for x in poses if x["plan"] in SEUL) >= 3:
+                continue
+            if plan in vus or w in {x for x in vus if isinstance(x, float)} and e > 2:
+                continue
+            vus |= {plan, w}
+            if colle is not None and (plan in SEUL or poses[colle]["plan"] in SEUL):
+                ec = 0.7
+            else:
+                ec = entre(poses[colle]["plan"], plan) if colle is not None else 0.0
+            if w + ec > reste:
+                continue
+            dec = 0.14 if len(poses) % 2 else 0.0                       # les façades ne sont pas toutes au même nu
+            n0 = len(poses)
+            if not poser(plan, *centre(plan, u + ec, dec), ang, colle=colle if ec < 0.6 else None):
+                continue
+            r_, s_ = essayer(u + ec + w, reste - ec - w, k + e + 1, n0)
+            r_ += 0.35 * (len(s_) + 1 > 1 and s_ and s_[0][0] == plan)  # deux pareilles côte à côte : à éviter
+            if r_ < mieux[0] - 1e-6:
+                mieux = (r_, [(plan, u + ec, dec, ec)] + s_)
+            del poses[n0:], formes[n0:]
+            if mieux[0] < 0.6:
+                break
+        return mieux
+
+    u, res = debut, []
+    while u < fin - 4.0:
+        _, liste = essayer(u, fin - u, len(poses), None)
+        if not liste:
+            u += 0.25
+            continue
+        avant = None
+        for (plan, u_, dec, ec) in liste:
+            assert poser(plan, *centre(plan, u_, dec), ang, colle=avant if ec < 0.6 else None), plan
+            k = len(poses) - 1
+            if avant is not None and ec < 0.6:
+                poses[avant]["mit"].append(1 if vers_est else 3)
+                poses[k]["mit"].append(3 if vers_est else 1)
+                ecarts[(avant, k)] = ec
+            avant = k
+            res.append(k)
+            u = u_ + plans[plan]["w"] * CASE
+        u += 0.6
+    return [(k, vers_est) for k in res]
 
 
-for (nom, l, pts) in rues:
+def border(nom, largeur, points, cotes=(1, -1), ferme=False):
+    """Des rangées sur chaque bout droit ; aux angles, elles vont jusqu'à se toucher (dehors) ou s'arrêtent à temps (dedans)."""
+    n = len(points)
+    bouts = [(points[k], points[(k + 1) % n]) for k in range(n if ferme else n - 1)]
+    recul = largeur / 2 + 0.15
+    for cote in cotes:
+        file = []
+        for k, (a, b) in enumerate(bouts):
+            L = math.dist(a, b)
+
+            def tourne(p, q, r):                                       # angle au sommet q, positif vers la gauche du sens de marche
+                return math.remainder(math.atan2(r[1] - q[1], r[0] - q[0]) - math.atan2(q[1] - p[1], q[0] - p[0]), math.tau)
+            t0 = tourne(bouts[k - 1][0], a, b) if k > 0 or ferme else None
+            t1 = tourne(a, b, bouts[(k + 1) % len(bouts)][1]) if k < len(bouts) - 1 or ferme else None
+            # la normale du côté `cote` est à gauche (sens x vers z) quand cote = 1 : un virage à gauche y rapproche les façades
+            debut = -recul * math.tan(t0 / 2) * -cote if t0 is not None else 0.6
+            fin = L - recul * math.tan(t1 / 2) * cote if t1 is not None else L - 0.6
+            file += rangee(nom, a, b, cote, recul, debut + 0.05, fin - 0.05, file)
+        files.append(file)
+
+
+files = []
+border("Place", 0.0, [v(*q) for q in PLACE], (-1,), True)
+for (nom, l, pts) in FACADES:
     border(nom, l, pts)
+
+
+def coins(k):
+    """Les deux coins de la façade : (côté ouest du plan, côté est)."""
+    b, P = poses[k], plans[poses[k]["plan"]]
+    f, c_ = (math.sin(b["a"]), math.cos(b["a"])), (math.cos(b["a"]), -math.sin(b["a"]))
+    w2, d2 = P["w"] * CASE / 2, P["d"] * CASE / 2
+    return [(b["x"] + c_[0] * a * w2 + f[0] * (d2 - 0.2), b["z"] + c_[1] * a * w2 + f[1] * (d2 - 0.2)) for a in (-1, 1)]
+
+
+# un mur de pierre ferme les petits vides entre deux rangées : la rue garde sa façade continue, les cours sont closes
+clotures = []
+for file in files:
+    for (k, est), (q, est2) in zip(file, file[1:]):
+        if (k, q) in ecarts:
+            continue
+        a, b = coins(k)[1 if est else 0], coins(q)[0 if est2 else 1]
+        g = math.dist(a, b)
+        trait = LineString([a, b])
+        if 0.3 < g < 4.2 and not trait.buffer(0.2).intersects(sol_rues.buffer(-0.35)) and not any(trait.buffer(0.1).intersects(f.buffer(-0.35)) for f in formes) and not trait.intersects(gene_rampes):
+            clotures.append({"a": [round(e, 2) for e in a], "b": [round(e, 2) for e in b]})
 noms_vus = {}
 for b in poses:
     noms_vus[b["nom"]] = noms_vus.get(b["nom"], 0) + 1
@@ -361,18 +481,26 @@ for k, b in enumerate(poses):
     ang = b["a"]
     f = (math.sin(ang), math.cos(ang))
     c_ = (math.cos(ang), -math.sin(ang))
-    w2, d2 = P["w"] * CASE / 2 + 0.3, P["d"] * CASE / 2 + 0.3
+    d2 = P["d"] * CASE / 2 + 0.3
+    demi = {-1: P["w"] * CASE / 2 + 0.3, 1: P["w"] * CASE / 2 + 0.3}     # vers l'ouest et vers l'est du plan
+    voisins = {}
+    for (i, j), ec in ecarts.items():
+        if k in (i, j):
+            o = j if i == k else i
+            sens = 1 if (poses[o]["x"] - b["x"]) * c_[0] + (poses[o]["z"] - b["z"]) * c_[1] > 0 else -1
+            demi[sens] = P["w"] * CASE / 2 + ec / 2
+            voisins[o] = ec
     forme = None
     for cour in (6.0, 5.0, 4.0, 3.0, 2.0, 1.0, 0.0):
-        q = [(b["x"] + c_[0] * a * w2 + f[0] * e, b["z"] + c_[1] * a * w2 + f[1] * e) for (a, e) in ((-1, d2 - 0.15), (1, d2 - 0.15), (1, -d2 - cour), (-1, -d2 - cour))]
+        q = [(b["x"] + c_[0] * a * demi[a] + f[0] * e, b["z"] + c_[1] * a * demi[a] + f[1] * e) for (a, e) in ((-1, d2 - 0.15), (1, d2 - 0.15), (1, -d2 - cour), (-1, -d2 - cour))]
         p = Polygon(q)
-        autres = [formes[i].buffer(0.3, join_style=2) for i in range(len(poses)) if i != k] + cours
+        autres = [formes[i].buffer(0.0 if i in voisins else 0.3, join_style=2) for i in range(len(poses)) if i != k] + cours
         if cour == 0.0 or (libre.buffer(0.3).contains(p) and not any(p.buffer(-0.12).intersects(o) for o in autres)):
             forme = p
             break
     cours.append(forme)
     b["bornes"] = [[round(a, 2), round(e, 2)] for a, e in list(forme.exterior.coords)[:-1]]
-print("maisons :", len(poses), "rues :", len(rues))
+print("maisons :", len(poses), "rues :", len(rues), "mitoyennes :", sum(1 for b in poses if b["mit"]), "murs de clôture :", len(clotures))
 
 # ================================================================ sol : herbe, roche, terre, sable, pavés
 HERBE, ROCHE, TERRE, SABLE, PAVE = 0, 1, 2, 3, 4
@@ -689,6 +817,7 @@ lieux = {
         "centre": list(C), "rayon": R, "cotes": COTES, "epaisseur": EP, "sommet": sommet, "sommets": [[round(a_, 3), round(b_, 3)] for a_, b_ in SOMMETS],
         "porte": {k_: portes[0][k_] for k_ in ("exterieur", "interieur")}, "portes": portes, "rampes": rampes, "batiments": poses, "gardes": gardes, "ronde": ronde, "rues": tour_rues,
         "place": [[round(a_, 2), round(b_, 2)] for a_, b_ in place.exterior.coords[:-1]], "voies": voies[:len(rues)], "monuments": monuments, "ponts": [PONT],
+        "clotures": clotures, "edition": 2,          # édition : +1 quand les maisons changent de place (les sauvegardes sont alors déménagées)
         "boites": True,
         "postes": [{"type": t_, **ici(halle_at, av, co), "angle": round(halle_at["a"] + tourne, 3)} for (t_, av, co, tourne) in
                    (("forge", -1.6, 5.0, 0.0), ("bas_fourneau", -7.0, 4.6, 0.0), ("charbonniere", -7.6, -1.6, 0.0), ("chevalet", 1.9, 3.4, 0.0))]},
@@ -772,6 +901,8 @@ dr.line([P_(q) for q in SOMMETS + SOMMETS[:1]], fill=(92, 86, 78), width=int(EP 
 for q in SOMMETS:
     a_ = P_(q)
     dr.ellipse([a_[0] - 28, a_[1] - 28, a_[0] + 28, a_[1] + 28], fill=(110, 103, 94), outline=(60, 54, 48), width=3)
+for q in clotures:
+    dr.line([P_(q["a"]), P_(q["b"])], fill=(70, 64, 58), width=5)
 for p in portes:
     a_, b_ = P_(p["interieur"]), P_(p["exterieur"])
     dr.line([a_, b_], fill=(196, 188, 174), width=36)
