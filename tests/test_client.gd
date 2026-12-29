@@ -383,9 +383,14 @@ func _ready() -> void:
 	ok("Mode pose d'un plan, avec un fantôme", jeu._construction == "plan:remise" and jeu.visuel._fantome.visible)
 	ok("L'invite dit si l'on peut poser ici", hud._invite.text != "", hud._invite.text)
 	var r0: int = jeu._cons_r
+	var a0: float = jeu._cons_a
 	jeu._unhandled_input(_molette(true))
 	jeu._maj_construction()
-	ok("La molette tourne le plan d'un quart de tour", jeu._cons_r == posmod(r0 + 1, 4))
+	ok("Un cran de molette : 15°", absf(angle_difference(r0 * PI / 2.0 + a0, jeu._cons_r * PI / 2.0 + jeu._cons_a) - PI / 12.0) < 0.01)
+	for k in 5:
+		jeu._unhandled_input(_molette(true))
+	jeu._maj_construction()
+	ok("Six crans : un quart de tour", jeu._cons_r == posmod(r0 + 1, 4) and absf(jeu._cons_a - a0) < 0.01)
 	jeu._sortir_construction()
 	# un chantier posé par le serveur (là où c'est permis), puis fini
 	var moi_c: Dictionary = sim.joueurs[etat.id]
