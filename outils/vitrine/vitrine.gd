@@ -273,6 +273,37 @@ func volumes() -> void:
 	cam.look_at(Vector3(0, 0.62, 0))
 
 
+## Bâtiments d'essai du lot 4 : --jeu architecture (biais, ailes, vitrines, terrasses)
+func architecture() -> void:
+	attente = 0.4
+	var T := load("res://tests/test_architecte.gd")
+	var x := -13.5
+	for d in [[["###", "###", "##0"], "mur_colombage", {"0,2,2": "mur_colombage_vitrine", "1,2,2": "mur_colombage_porte", "2,2,b": "mur_colombage_fenetre", "2,0,1": "mur_colombage_fenetre", "2,1,1": "mur_colombage_fenetre"}, "toit_tuile", 40.0],
+			[["####", "####", "##..", "##.."], "mur_pierre_taille", {"2,1,2": "mur_pierre_taille_comptoir", "3,1,2": "mur_pierre_taille_comptoir", "0,3,2": "mur_pierre_taille_porte", "1,3,2": "mur_pierre_taille_fenetre", "3,0,1": "mur_pierre_taille_fenetre"}, "toit_bardeaux", 38.0],
+			[["####", "####"], "portique", {"0,1,2": "portique_garde", "3,1,2": "portique_garde", "3,0,1": "portique_garde", "3,1,1": "portique_garde"}, "toit_chaume", 45.0]]:
+		var P: Dictionary = T.plan(d[0], d[1], d[2])
+		if d[0].size() == 3:
+			for q in [[0, 0], [1, 0], [0, 1], [1, 1]]:
+				P.modules.append({"t": "plancher", "i": q[0], "j": q[1], "n": 1})
+			for q in [[0, 0, 0], [1, 0, 0], [0, 0, 3], [0, 1, 3], [1, 0, 1], [1, 1, 1], [0, 1, 2], [1, 1, 2]]:
+				P.modules.append({"t": "mur_colombage_fenetre" if q[2] == 2 else "mur_colombage", "i": q[0], "j": q[1], "n": 1, "c": q[2]})
+		T.couvrir(P, d[3], d[4])
+		var mi := MeshInstance3D.new()
+		mi.mesh = FormesBatiments.assembler({"w": P.w, "d": P.d}, P.modules)
+		mi.material_override = Formes.materiau()
+		var f := MeshInstance3D.new()
+		f.mesh = FormesBatiments.fondation(P, 0.4)
+		f.material_override = Formes.materiau()
+		mi.add_child(f)
+		mi.position = Vector3(x + float(P.w), 0.7, 0)
+		mi.rotation.y = 0.35
+		add_child(mi)
+		x += float(P.w) * 2.0 + 2.8
+	cam.fov = 38
+	cam.position = Vector3(0, 10.5, 24.0)
+	cam.look_at(Vector3(0, 1.6, 0))
+
+
 ## Styles, motifs et couleurs d'enseignes : --jeu enseignes
 func enseignes() -> void:
 	attente = 0.4

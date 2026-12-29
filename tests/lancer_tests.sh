@@ -23,6 +23,7 @@ lancer "Apparence, tenue, âge, barbière (lot 4)" "timeout 300 godot --headless
 lancer "Dépouilles, cimetière, torches (29/12)" "timeout 300 godot --headless res://tests/test_corps.tscn" "^CORPS"
 lancer "Portes, serrures, clés, enseignes (29/12)" "timeout 300 godot --headless res://tests/test_portes.tscn" "^PORTES"
 lancer "Bornage des terrains, permis, architecte (29/12)" "timeout 300 godot --headless res://tests/test_bornage.tscn" "^BORNAGE"
+lancer "Éditeur d'architecte : biais, toits, ouvertures (29/12)" "timeout 300 godot --headless res://tests/test_architecte.tscn" "^ARCHITECTE"
 lancer "Modèles 3D à squelette (mannequin)" "timeout 300 godot --headless res://tests/test_modeles.tscn" "^MODELES"
 lancer "Élevage, montures, attelages (lot 7)" "timeout 300 godot --headless res://tests/test_elevage.tscn" "^ELEVAGE"
 lancer "Chasse, pêche, eau, chutes (lot 6)" "timeout 300 godot --headless res://tests/test_chasse.tscn" "^CHASSE"

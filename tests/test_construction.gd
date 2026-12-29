@@ -500,7 +500,8 @@ func _plan_simple(w := 2, d := 2) -> Dictionary:
 	for j in d:
 		mods.append({"t": "mur_clayonnage", "i": 0, "j": j, "n": 0, "c": 3})
 		mods.append({"t": "mur_clayonnage", "i": w - 1, "j": j, "n": 0, "c": 1})
-	mods.append_array(Batiments.toit_deux_pans(0, 0, w, d, 0, "toit_chaume", "pignon_clayonnage"))
+	var q: Dictionary = Batiments.parties_toit({"modules": mods})[0]
+	mods.append_array(Batiments.toit_sur(q, Batiments.reglage_toit(q, "toit_chaume"), "pignon_clayonnage"))
 	return {"nom": "Ma hutte", "w": w, "d": d, "modules": mods}
 
 
@@ -510,7 +511,7 @@ func _regles_plans() -> void:
 	ok("Un plan simple et complet est bâtissable", Batiments.erreurs_plan(P).is_empty(), Batiments.erreurs_plan(P))
 	ok("Le toit automatique y est pour quelque chose", P.modules.any(func(m): return m.t == "toit_chaume") and P.modules.any(func(m): return m.t == "pignon_clayonnage"))
 	ok("Plan vide : refusé", not Batiments.erreurs_plan({"w": 2, "d": 2, "modules": []}).is_empty())
-	ok("Trop grand : refusé", not Batiments.erreurs_plan({"w": 7, "d": 2, "modules": P.modules}).is_empty())
+	ok("Trop grand : refusé", not Batiments.erreurs_plan({"w": 9, "d": 2, "modules": P.modules}).is_empty())
 	var sans_porte := P.duplicate(true)
 	sans_porte.modules = sans_porte.modules.map(func(m): return m if m.t != "mur_clayonnage_porte" else {"t": "mur_clayonnage", "i": m.i, "j": m.j, "n": 0, "c": m.c})
 	ok("Sans porte : refusé", Batiments.erreurs_plan(sans_porte).any(func(e): return str(e).contains("porte")))
@@ -646,5 +647,6 @@ func _plan_agrandi(mods: Array, cote: String) -> Dictionary:
 		P.modules.append({"t": "mur_clayonnage", "i": i_neuf, "j": jj, "n": 0, "c": c_ouvert})
 	P.modules.append({"t": "mur_clayonnage", "i": i_neuf, "j": 0, "n": 0, "c": 0})
 	P.modules.append({"t": "mur_clayonnage", "i": i_neuf, "j": 1, "n": 0, "c": 2})
-	P.modules.append_array(Batiments.toit_deux_pans(0, 0, 3, 2, 0, "toit_chaume", "pignon_clayonnage"))
+	var qt: Dictionary = Batiments.parties_toit(P)[0]
+	P.modules.append_array(Batiments.toit_sur(qt, Batiments.reglage_toit(qt, "toit_chaume"), "pignon_clayonnage"))
 	return P

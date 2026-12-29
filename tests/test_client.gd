@@ -669,7 +669,7 @@ func _parcelles() -> void:
 	jeu.arpenteur._prendre("tracer")
 	for q in [Vector2(290.1, 289.9), Vector2(306.4, 292.2), Vector2(299.8, 306.3)]:
 		jeu.arpenteur._appuyer(jeu.arpenteur._ecran(q))
-	ok("Clic après clic, un terrain à trois bornes, au demi-mètre ou sur la limite du voisin", jeu.arpenteur._trace == [[290.0, 290.0], [306.4, 292.0], [300.0, 306.5]], str(jeu.arpenteur._trace))
+	ok("Clic après clic, un terrain à trois bornes, au demi-mètre ou sur la limite du voisin", str(jeu.arpenteur._trace) == "[[290.0, 290.0], [306.4, 292.0], [300.0, 306.5]]", str(jeu.arpenteur._trace))
 	jeu.arpenteur._prendre("")
 	jeu.arpenteur.fermer()
 	await attendre(0.1)

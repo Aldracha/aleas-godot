@@ -13,27 +13,30 @@ const COULEURS := {
 	"tuile": Color("a4502f"), "volet": Color("4f6b4a"), "porte": Color("5a3d26"), "fondation": Color("7b766c"),
 	"colombage": Color("e2d6bb"), "pan_bois": Color("4a3424"), "brique": Color("9c4a32"), "joint": Color("cfc3a8"),
 	"pierre_taille": Color("b9b09d"), "rondins": Color("7a5636"), "bardeaux": Color("6d4a32"), "dalle": Color("9a968c"),
-	"pave": Color("817c72"),
+	"pave": Color("817c72"), "cloison": Color("b08a5c"),
 }
+## Ouverture d'un mur : [demi-largeur, bas, haut].
+const OUVERTURES := {"porte": [0.5, 0.0, 2.2], "fenetre": [0.4, 1.0, 2.0], "vitrine": [0.8, 0.65, 2.35], "baie": [0.75, 0.0, 2.45], "comptoir": [0.8, 1.0, 2.35]}
+const COIN := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]      # coin gardé d'une demi-case (x, z)
 
 static var _cache := {}
 static var _memoire := {}
 
 
 static func matiere(t: String) -> String:
-	for m in ["clayonnage", "colombage", "brique", "pierre_taille", "rondins", "pierre", "bois"]:
+	for m in ["cloison", "clayonnage", "colombage", "brique", "pierre_taille", "rondins", "pierre", "bois"]:
 		if t.contains(m):
 			return m
 	return "bois"
 
 
 static func epaisseur(t: String) -> float:
-	return {"clayonnage": 0.16, "bois": 0.2, "pierre": 0.4, "colombage": 0.22, "brique": 0.3, "pierre_taille": 0.45, "rondins": 0.32}[matiere(t)]
+	return {"cloison": 0.1, "clayonnage": 0.16, "bois": 0.2, "pierre": 0.4, "colombage": 0.22, "brique": 0.3, "pierre_taille": 0.45, "rondins": 0.32}[matiere(t)]
 
 
 ## Le modèle d'un module (mis en cache : un toit ou un pignon dépend aussi de ses hauteurs).
 static func mesh(m: Dictionary) -> Mesh:
-	var cle: String = str(m.t) + (str(m.h) if m.has("h") else "")
+	var cle := _cle(m)
 	if _cache.has(cle):
 		return _cache[cle]
 	var st := SurfaceTool.new()
@@ -41,12 +44,15 @@ static func mesh(m: Dictionary) -> Mesh:
 	st.set_smooth_group(-1)
 	var t: String = m.t
 	var h: Array = m.get("h", [0.0, 0.0, 0.0])
+	var demi := sqrt(2.0) if int(m.get("c", 0)) >= 4 else 1.0       # demi-longueur d'un côté : un biais est plus long
 	if t.begins_with("mur_"):
-		_mur(st, t)
+		_mur(st, t, demi)
+	elif t.begins_with("portique") or t == "garde_corps":
+		_portique(st, t, demi)
 	elif t.begins_with("pignon_"):
-		_pignon(st, t, float(h[0]), float(h[1]), float(h[2]))
+		_pignon(st, t, float(h[0]), float(h[1]), float(h[2]), demi)
 	elif t.begins_with("toit_"):
-		_toit(st, t, float(h[0]), float(h[1]), float(h[2]))
+		_toit(st, t, float(h[0]), float(h[1]), float(h[2]), m.get("b", [0.0, 0.0]), m.get("r", []))
 	else:
 		match t:
 			"sol_terre":
@@ -85,6 +91,8 @@ static func mesh(m: Dictionary) -> Mesh:
 					Formes._prim(st, Formes._boite(Vector3(0.07, 3.3, 0.07)), _tr(x, 1.65, -0.85), COULEURS.poteau)
 				for k in 10:
 					Formes._prim(st, Formes._boite(Vector3(0.56, 0.05, 0.05)), _tr(0, 0.3 + 0.3 * k, -0.85), COULEURS.bois)
+	if m.has("q") and demi == 1.0:
+		st = _demi_case(st, m)
 	st.generate_normals()
 	_memoire[cle] = FormeMemoire.new(st.commit_to_arrays())
 	var res := st.commit()
@@ -92,9 +100,68 @@ static func mesh(m: Dictionary) -> Mesh:
 	return res
 
 
+static func _cle(m: Dictionary) -> String:
+	return str(m.t) + (str(m.h) if m.has("h") else "") + ("q%d" % _coin_local(m) if m.has("q") and int(m.get("c", 0)) < 4 else "") + ("b" if int(m.get("c", 0)) >= 4 else "") + (str(m.b) if m.has("b") else "") + (str(m.r) if m.has("r") else "")
+
+
+## Coin gardé, vu depuis le module (un pan de toit est tourné vers son côté haut).
+static func _coin_local(m: Dictionary) -> int:
+	return posmod(int(m.q) - int(m.get("c", 0)), 4)
+
+
+## Coupe un module « case » en diagonale : on garde le triangle du coin q, et l'on ferme la tranche.
+static func _demi_case(st: SurfaceTool, m: Dictionary) -> SurfaceTool:
+	st.index()
+	st.deindex()
+	var tab := st.commit_to_arrays()
+	var pts: PackedVector3Array = tab[Mesh.ARRAY_VERTEX]
+	var cols: PackedColorArray = tab[Mesh.ARRAY_COLOR]
+	var n2: Vector2 = COIN[_coin_local(m)].normalized()
+	var toit := str(m.t).begins_with("toit_")
+	var bord := 0.12 if toit else 0.0                   # le toit déborde un peu du mur en biais
+	var res := SurfaceTool.new()
+	res.begin(Mesh.PRIMITIVE_TRIANGLES)
+	res.set_smooth_group(-1)
+	var f := func(p: Vector3) -> float: return p.x * n2.x + p.z * n2.y + bord
+	for k in range(0, pts.size(), 3):
+		var garde := []
+		for a in 3:
+			var p := pts[k + a]
+			var q := pts[k + (a + 1) % 3]
+			var dp: float = f.call(p)
+			var dq: float = f.call(q)
+			if dp >= 0.0:
+				garde.append(p)
+			if (dp >= 0.0) != (dq >= 0.0):
+				garde.append(p.lerp(q, dp / (dp - dq)))
+		for a in range(1, garde.size() - 1):
+			for v in [garde[0], garde[a], garde[a + 1]]:
+				res.set_color(cols[k])
+				res.add_vertex(v)
+	# la tranche : une planche de rive le long du biais, qui suit la pente du toit (ou ferme l'épaisseur du sol)
+	var u := Vector2(-n2.y, n2.x) * sqrt(2.0)
+	var h: Array = m.get("h", [0.0, 0.0, 0.0])
+	var haut := func(q: Vector2) -> float:
+		return lerpf(float(h[0]), float(h[1]), 1.0 - q.y) if q.y > 0.0 else lerpf(float(h[1]), float(h[2]), -q.y)
+	var ep := 0.34 if m.t == "toit_chaume" else (0.2 if toit else 0.3 if str(m.t).begins_with("sol_") else 0.12)
+	var c := Color("5e4430") if toit else (COULEURS.plancher as Color).darkened(0.15) if m.t == "plancher" else (COULEURS.fondation as Color)
+	var milieux := [-u, Vector2.ZERO, u]
+	for k in 2:
+		var a: Vector2 = milieux[k] - n2 * bord
+		var b: Vector2 = milieux[k + 1] - n2 * bord
+		var ya: float = (haut.call(milieux[k]) + ep * 0.95) if toit else 0.0
+		var yb: float = (haut.call(milieux[k + 1]) + ep * 0.95) if toit else 0.0
+		var A := Vector3(a.x, ya, a.y)
+		var B := Vector3(b.x, yb, b.y)
+		var D := Vector3(0, ep, 0)
+		_quad(res, [A, B, B - D, A - D], c)
+		_quad(res, [B, A, A - D, B - D], c)
+	return res
+
+
 ## Le même modèle, en mémoire seulement : pour l'assemblage.
 static func en_memoire(m: Dictionary) -> FormeMemoire:
-	var cle: String = str(m.t) + (str(m.h) if m.has("h") else "")
+	var cle := _cle(m)
 	if not _memoire.has(cle):
 		mesh(m)
 	return _memoire[cle]
@@ -104,22 +171,30 @@ static func _tr(x: float, y: float, z: float) -> Transform3D:
 	return Transform3D(Basis(), Vector3(x, y, z))
 
 
-static func _mur(st: SurfaceTool, t: String) -> void:
+static func ouverture(t: String) -> String:
+	for o in OUVERTURES:
+		if t.ends_with("_" + o):
+			return o
+	return ""
+
+
+static func _mur(st: SurfaceTool, t: String, demi := 1.0) -> void:
 	var mat := matiere(t)
 	var ep := epaisseur(t)
 	var c: Color = COULEURS[mat]
-	var L := 2.0 + ep            # dépasse d'une demi-épaisseur aux deux bouts : les angles se ferment
+	var L := 2.0 * demi + ep     # dépasse d'une demi-épaisseur aux deux bouts : les angles se ferment
+	var o := ouverture(t)
 	var pieces := []             # [taille, centre]
-	if t.ends_with("_fenetre"):
-		pieces = [[Vector3(L, 1.0, ep), Vector3(0, 0.5, 0)], [Vector3(L, 1.0, ep), Vector3(0, 2.5, 0)],
-			[Vector3(L / 2.0 - 0.4, 1.0, ep), Vector3(-(0.4 + (L / 2.0 - 0.4) / 2.0), 1.5, 0)],
-			[Vector3(L / 2.0 - 0.4, 1.0, ep), Vector3(0.4 + (L / 2.0 - 0.4) / 2.0, 1.5, 0)]]
-	elif t.ends_with("_porte"):
-		pieces = [[Vector3(L / 2.0 - 0.5, 3.0, ep), Vector3(-(0.5 + (L / 2.0 - 0.5) / 2.0), 1.5, 0)],
-			[Vector3(L / 2.0 - 0.5, 3.0, ep), Vector3(0.5 + (L / 2.0 - 0.5) / 2.0, 1.5, 0)],
-			[Vector3(1.0, 0.8, ep), Vector3(0, 2.6, 0)]]
-	else:
+	var O: Array = OUVERTURES.get(o, [0.0, 0.0, 0.0])
+	if o == "":
 		pieces = [[Vector3(L, 3.0, ep), Vector3(0, 1.5, 0)]]
+	else:
+		var lx: float = L / 2.0 - O[0]
+		for sg in [-1.0, 1.0]:
+			pieces.append([Vector3(lx, 3.0, ep), Vector3(sg * (O[0] + lx / 2.0), 1.5, 0)])
+		pieces.append([Vector3(O[0] * 2.0, 3.0 - O[2], ep), Vector3(0, (3.0 + O[2]) / 2.0, 0)])
+		if O[1] > 0.0:
+			pieces.append([Vector3(O[0] * 2.0, O[1], ep), Vector3(0, O[1] / 2.0, 0)])
 	for p in pieces:
 		Formes._prim(st, Formes._boite(p[0]), Transform3D(Basis(), p[1]), c, 0.0)
 		_decor_piece(st, mat, p[0], p[1], ep)
@@ -129,41 +204,102 @@ static func _mur(st: SurfaceTool, t: String) -> void:
 			for k in 6:
 				var x := -0.8 + 0.32 * k
 				var y := 0.3 + fmod(k * 1.37, 2.4)
-				if t.ends_with("_fenetre") and absf(x) < 0.55 and y > 0.9 and y < 2.1:
-					continue
-				if t.ends_with("_porte") and absf(x) < 0.65 and y < 2.3:
+				if o != "" and absf(x) < O[0] + 0.15 and y > O[1] - 0.1 and y < O[2] + 0.1:
 					continue
 				Formes._prim(st, Formes._boite(Vector3(0.3, 0.2, ep + 0.02)), _tr(x, y, 0), COULEURS.pierre_sombre)
 		"colombage":
 			# pans de bois : poteaux, sablière, lisse, et croix de Saint-André dans les panneaux pleins
-			for x in [-1.0, 1.0]:
+			for x in [-demi, demi]:
 				Formes._prim(st, Formes._boite(Vector3(0.18, 3.0, ep + 0.04)), _tr(x, 1.5, 0), COULEURS.pan_bois)
-			for y in [0.08, 1.5, 2.92]:
-				Formes._prim(st, Formes._boite(Vector3(L, 0.14, ep + 0.04)), _tr(0, y, 0), COULEURS.pan_bois)
-			if not t.ends_with("_fenetre") and not t.ends_with("_porte"):
+			for y in ([0.08, 1.5, 2.92] if o == "" else [0.08, 2.92]):
+				Formes._prim(st, Formes._boite(Vector3(L if y > 1.0 or O[1] > 0.0 or o == "" else 0.02, 0.14, ep + 0.04)), _tr(0, y, 0), COULEURS.pan_bois)
+			if o == "":
 				for s in [-1.0, 1.0]:
 					for haut in [0.79, 2.21]:
-						Formes._prim(st, Formes._boite(Vector3(1.6, 0.12, ep + 0.03)), Transform3D(Basis(Vector3.BACK, s * 0.72), Vector3(0, haut, 0)), COULEURS.pan_bois)
+						Formes._prim(st, Formes._boite(Vector3(1.6 * demi, 0.12, ep + 0.03)), Transform3D(Basis(Vector3.BACK, s * 0.72 / demi), Vector3(0, haut, 0)), COULEURS.pan_bois)
 			else:
-				for x in [-0.55, 0.55]:
+				for x in [-O[0] - 0.05, O[0] + 0.05]:
 					Formes._prim(st, Formes._boite(Vector3(0.14, 3.0, ep + 0.03)), _tr(x, 1.5, 0), COULEURS.pan_bois)
+				if O[1] > 0.0:
+					Formes._prim(st, Formes._boite(Vector3(L, 0.12, ep + 0.035)), _tr(0, O[1] - 0.06, 0), COULEURS.pan_bois)
 		"rondins":
 			# bouts de rondins croisés aux angles
-			for x in [-1.0 - ep * 0.3, 1.0 + ep * 0.3]:
+			for x in [-demi - ep * 0.3, demi + ep * 0.3]:
 				for k in 9:
 					Formes._prim(st, Formes._cyl(0.16, 0.16, ep + 0.25, 6), Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(x, 0.17 + 0.33 * k, 0)), COULEURS.rondins.lightened(0.1))
 		"bois", "clayonnage":
-			for x in [-1.0, 1.0]:
+			for x in [-demi, demi]:
 				Formes._prim(st, Formes._boite(Vector3(0.2, 3.0, ep + 0.06)), _tr(x, 1.5, 0), COULEURS.poteau)
 			Formes._prim(st, Formes._boite(Vector3(L, 0.16, ep + 0.06)), _tr(0, 2.92, 0), COULEURS.poteau)
-	if t.ends_with("_fenetre"):
-		Formes._prim(st, Formes._boite(Vector3(0.9, 0.06, ep + 0.14)), _tr(0, 1.0, 0), COULEURS.poteau)       # appui
-		for s in [-1.0, 1.0]:
-			Formes._prim(st, Formes._boite(Vector3(0.4, 0.95, 0.04)), _tr(s * 0.62, 1.5, ep / 2.0 + 0.04), COULEURS.volet)
-	elif t.ends_with("_porte"):
-		for x in [-0.53, 0.53]:             # l'huisserie
-			Formes._prim(st, Formes._boite(Vector3(0.08, 2.2, ep + 0.05)), _tr(x, 1.1, 0), COULEURS.poteau)
-		Formes._prim(st, Formes._boite(Vector3(1.14, 0.09, ep + 0.05)), _tr(0, 2.22, 0), COULEURS.poteau)
+		"cloison":
+			for y in [0.06, 2.94]:
+				Formes._prim(st, Formes._boite(Vector3(L if y > 1.0 or o == "" else 0.02, 0.12, ep + 0.03)), _tr(0, y, 0), COULEURS.poteau)
+			for k in 9:                       # joints des planches
+				var x := (-0.8 + 0.2 * k) * demi
+				if o == "" or absf(x) > 0.55:
+					Formes._prim(st, Formes._boite(Vector3(0.015, 2.8, ep + 0.008)), _tr(x, 1.5, 0), COULEURS.cloison.darkened(0.3))
+	match o:
+		"fenetre":
+			Formes._prim(st, Formes._boite(Vector3(0.9, 0.06, ep + 0.14)), _tr(0, 1.0, 0), COULEURS.poteau)       # appui
+			for s in [-1.0, 1.0]:
+				Formes._prim(st, Formes._boite(Vector3(0.4, 0.95, 0.04)), _tr(s * 0.62, 1.5, ep / 2.0 + 0.04), COULEURS.volet)
+		"porte":
+			for x in [-0.53, 0.53]:             # l'huisserie
+				Formes._prim(st, Formes._boite(Vector3(0.08, 2.2, ep + 0.05)), _tr(x, 1.1, 0), COULEURS.poteau)
+			Formes._prim(st, Formes._boite(Vector3(1.14, 0.09, ep + 0.05)), _tr(0, 2.22, 0), COULEURS.poteau)
+		"baie":
+			for x in [-0.78, 0.78]:
+				Formes._prim(st, Formes._boite(Vector3(0.12, 2.45, ep + 0.07)), _tr(x, 1.225, 0), COULEURS.poteau)
+				Formes._prim(st, Formes._boite(Vector3(0.09, 0.62, 0.1)), Transform3D(Basis(Vector3.BACK, signf(x) * 0.78), Vector3(x * 0.72, 2.2, 0)), COULEURS.poteau)
+			Formes._prim(st, Formes._boite(Vector3(1.86, 0.18, ep + 0.09)), _tr(0, 2.5, 0), COULEURS.poteau)
+		"vitrine":
+			# un grand châssis à croisillons, un appui large pour montrer la marchandise, un petit toit au-dessus
+			for x in [-0.8, 0.8]:
+				Formes._prim(st, Formes._boite(Vector3(0.1, 1.8, ep + 0.08)), _tr(x, 1.5, 0), COULEURS.poteau)
+			for y in [0.62, 2.38]:
+				Formes._prim(st, Formes._boite(Vector3(1.74, 0.1, ep + 0.08)), _tr(0, y, 0), COULEURS.poteau)
+			for x in [-0.48, -0.16, 0.16, 0.48]:
+				Formes._prim(st, Formes._boite(Vector3(0.035, 1.7, 0.05)), _tr(x, 1.5, ep * 0.2), COULEURS.pan_bois)
+			for y in [1.07, 1.5, 1.93]:
+				Formes._prim(st, Formes._boite(Vector3(1.6, 0.035, 0.05)), _tr(0, y, ep * 0.2), COULEURS.pan_bois)
+			Formes._prim(st, Formes._boite(Vector3(1.8, 0.06, 0.34)), _tr(0, 0.68, ep / 2.0 + 0.12), COULEURS.plancher)
+			_auvent(st, 2.62, ep, 0.45)
+		"comptoir":
+			# le volet du bas sert de comptoir, celui du haut est relevé en auvent
+			Formes._prim(st, Formes._boite(Vector3(1.84, 0.08, ep + 0.62)), _tr(0, 1.02, 0.2), COULEURS.plancher)
+			for x in [-0.72, 0.72]:
+				Formes._prim(st, Formes._boite(Vector3(0.07, 0.5, 0.07)), Transform3D(Basis(Vector3.RIGHT, 0.78), Vector3(x, 0.8, ep / 2.0 + 0.2)), COULEURS.poteau)
+				Formes._prim(st, Formes._boite(Vector3(0.1, 1.4, ep + 0.06)), _tr(signf(x) * 0.8, 1.7, 0), COULEURS.poteau)
+			_auvent(st, 2.42, ep, 0.85)
+
+
+## Un auvent de planches au-dessus d'une ouverture, soutenu par deux jambes de force.
+static func _auvent(st: SurfaceTool, y: float, ep: float, avance: float) -> void:
+	var ang := 0.42
+	for k in 4:
+		var l := avance / 4.0
+		Formes._prim(st, Formes._boite(Vector3(1.95, 0.05, l + 0.03)), Transform3D(Basis(Vector3.RIGHT, ang), Vector3(0, y - (k + 0.5) * l * sin(ang), ep / 2.0 + (k + 0.5) * l * cos(ang))),
+			(COULEURS.bardeaux as Color).lightened(0.08 * (k % 2)))
+	for x in [-0.85, 0.85]:
+		Formes._prim(st, Formes._boite(Vector3(0.05, 0.05, avance * 1.0)), Transform3D(Basis(Vector3.RIGHT, -0.55), Vector3(x, y - 0.32, ep / 2.0 + avance * 0.4)), COULEURS.poteau)
+
+
+## Terrasses et halles : deux poteaux et une poutre (portique), un garde-corps, ou les deux.
+static func _portique(st: SurfaceTool, t: String, demi: float) -> void:
+	if t != "garde_corps":
+		for x in [-demi, demi]:
+			Formes._prim(st, Formes._boite(Vector3(0.2, 2.86, 0.2)), _tr(x, 1.43, 0), COULEURS.poteau, 0.02)
+			Formes._prim(st, Formes._boite(Vector3(0.28, 0.16, 0.28)), _tr(x, 0.08, 0), COULEURS.pierre_sombre)
+			Formes._prim(st, Formes._boite(Vector3(0.1, 0.8, 0.1)), Transform3D(Basis(Vector3.BACK, signf(x) * 0.78), Vector3(x - signf(x) * 0.27, 2.55, 0)), COULEURS.poteau)
+		Formes._prim(st, Formes._boite(Vector3(demi * 2.0 + 0.2, 0.2, 0.2)), _tr(0, 2.9, 0), COULEURS.poteau)
+	if t != "portique":
+		for x in ([-demi, demi] if t == "garde_corps" else []):
+			Formes._prim(st, Formes._boite(Vector3(0.12, 1.08, 0.12)), _tr(x, 0.54, 0), COULEURS.poteau)
+		Formes._prim(st, Formes._boite(Vector3(demi * 2.0, 0.08, 0.13)), _tr(0, 1.0, 0), COULEURS.poteau)
+		Formes._prim(st, Formes._boite(Vector3(demi * 2.0, 0.07, 0.07)), _tr(0, 0.16, 0), COULEURS.poteau)
+		var n := roundi(demi * 7.0)
+		for k in n:
+			Formes._prim(st, Formes._boite(Vector3(0.05, 0.82, 0.05)), _tr(-demi + demi * 2.0 * (k + 0.5) / n, 0.58, 0), COULEURS.bois)
 
 
 ## Motif d'une matière sur un morceau de mur plein (taille t, centre c) : joints de briques ou de pierre, rainures des rondins.
@@ -202,10 +338,10 @@ static func _decor_piece(st: SurfaceTool, mat: String, t: Vector3, c: Vector3, e
 
 
 ## Pignon : mur triangulaire (ou en trapèze) au-dessus du haut du mur, hauteurs h0, h1, h2 en x = -1, 0, +1.
-static func _pignon(st: SurfaceTool, t: String, h0: float, h1: float, h2: float) -> void:
+static func _pignon(st: SurfaceTool, t: String, h0: float, h1: float, h2: float, demi := 1.0) -> void:
 	var c: Color = COULEURS[matiere(t)]
 	var e := epaisseur(t) / 2.0
-	var xs := [-1.0, 0.0, 1.0]
+	var xs := [-demi, 0.0, demi]
 	var hs := [h0, h1, h2]
 	for k in 2:
 		var a := Vector2(xs[k], 0)
@@ -230,11 +366,14 @@ static func _quad(st: SurfaceTool, p: Array, c: Color) -> void:
 
 
 ## Pan de toit sur une case : du bord bas (z = +1, hauteur h0) au milieu (h1) puis au bord haut (z = -1, h2).
-static func _toit(st: SurfaceTool, t: String, h0: float, h1: float, h2: float) -> void:
+## `b` : débords de rive à gauche et à droite ; `r` : [côté, cotangente], prolongé jusqu'au versant d'un toit voisin.
+static func _toit(st: SurfaceTool, t: String, h0: float, h1: float, h2: float, b := [0.0, 0.0], r := []) -> void:
 	var chaume := t == "toit_chaume"
 	var ep := 0.32 if chaume else (0.14 if t == "toit_bardeaux" else 0.12)
 	var c: Color = COULEURS.chaume if chaume else (COULEURS.bardeaux if t == "toit_bardeaux" else COULEURS.tuile)
 	var segs := [[1.0, h0, 0.0, h1], [0.0, h1, -1.0, h2]]
+	var lx: float = 2.04 + b[0] + b[1]
+	var cx: float = (b[1] - b[0]) * 0.5
 	for k in 2:
 		var s: Array = segs[k]
 		var z0: float = s[0]
@@ -248,27 +387,45 @@ static func _toit(st: SurfaceTool, t: String, h0: float, h1: float, h2: float) -
 			y0 -= 0.35 * pente
 		var long := Vector2(z0 - z1, y1 - y0).length()
 		var ang := atan2(y1 - y0, z0 - z1)
-		var mil := Vector3(0, (y0 + y1) / 2.0 + ep / 2.0, (z0 + z1) / 2.0)
-		Formes._prim(st, Formes._boite(Vector3(2.04, ep, long + 0.02)), Transform3D(Basis(Vector3.RIGHT, ang), mil), c, 0.0)
+		var mil := Vector3(cx, (y0 + y1) / 2.0 + ep / 2.0, (z0 + z1) / 2.0)
+		Formes._prim(st, Formes._boite(Vector3(lx, ep, long + 0.02)), Transform3D(Basis(Vector3.RIGHT, ang), mil), c, 0.0)
+		if not r.is_empty():
+			# raccord : le versant se prolonge jusqu'à toucher celui du corps principal
+			var sg := float(r[0])
+			var A := Vector3(sg, maxf(y0, 0.0) + ep, z0)
+			var B := Vector3(sg, y1 + ep, z1)
+			var C := Vector3(sg * (1.0 + (y1 + ep) * float(r[1])), y1 + ep, z1)
+			var D := Vector3(sg * (1.0 + (maxf(y0, 0.0) + ep) * float(r[1])), maxf(y0, 0.0) + ep, z0)
+			_quad(st, [A, B, C, D] if sg > 0.0 else [D, C, B, A], c.darkened(0.06))
+			_quad(st, [D, C, B, A] if sg > 0.0 else [A, B, C, D], c.darkened(0.3))
+			for x in 5:
+				var f := (x + 0.5) / 5.0
+				var y := lerpf(maxf(y0, 0.0), y1, f)
+				var l: float = (y + ep) * float(r[1])
+				Formes._prim(st, Formes._boite(Vector3(l, 0.03, 0.05)), Transform3D(Basis(Vector3.RIGHT, ang), Vector3(sg * (1.0 + l * 0.5), y + ep + 0.012, lerpf(z0, z1, f))), c.darkened(0.25))
 		if chaume:
 			# bottes de chaume : des bourrelets irréguliers le long de la pente
 			var nb := int(long / 0.45)
-			for r in nb:
-				var f := (r + 0.5) / float(nb)
-				var p := Vector3(0, lerpf(y0, y1, f) + ep * 0.95, lerpf(z0, z1, f))
-				Formes._prim(st, Formes._boite(Vector3(2.04, 0.1, 0.3)), Transform3D(Basis(Vector3.RIGHT, ang), p), c.lightened(0.08 if r % 2 == 0 else -0.05), 0.06)
+			for rg in nb:
+				var f := (rg + 0.5) / float(nb)
+				var p := Vector3(cx, lerpf(y0, y1, f) + ep * 0.95, lerpf(z0, z1, f))
+				Formes._prim(st, Formes._boite(Vector3(lx, 0.1, 0.3)), Transform3D(Basis(Vector3.RIGHT, ang), p), c.lightened(0.08 if rg % 2 == 0 else -0.05), 0.06)
 		else:
 			# rangs de tuiles : de fines lignes plus sombres
 			var n := int(long / 0.33)
-			for r in n:
-				var f := (r + 0.5) / float(n)
-				var p := Vector3(0, lerpf(y0, y1, f) + ep + 0.015, lerpf(z0, z1, f))
-				Formes._prim(st, Formes._boite(Vector3(2.04, 0.03, 0.05)), Transform3D(Basis(Vector3.RIGHT, ang), p), c.darkened(0.25))
+			for rg in n:
+				var f := (rg + 0.5) / float(n)
+				var p := Vector3(cx, lerpf(y0, y1, f) + ep + 0.015, lerpf(z0, z1, f))
+				Formes._prim(st, Formes._boite(Vector3(lx, 0.03, 0.05)), Transform3D(Basis(Vector3.RIGHT, ang), p), c.darkened(0.25))
+	if not r.is_empty():
+		var l_f: float = (maxf(h1, h2) + ep) * float(r[1])
+		if (h1 > h0 + 0.01 and h1 > h2 + 0.01) or (h2 >= h1 and h2 > h0):
+			Formes._prim(st, Formes._boite(Vector3(l_f, ep * 0.9, 0.3)), _tr(float(r[0]) * (1.0 + l_f * 0.5), maxf(h1, h2) + ep, 0.0 if h1 > h2 + 0.01 else -1.0), c.darkened(0.15))
 	# faîtage : au point le plus haut s'il est au milieu de la case, ou au bord haut
 	if h1 > h0 + 0.01 and h1 > h2 + 0.01:
-		Formes._prim(st, Formes._boite(Vector3(2.04, ep * 0.9, 0.3)), _tr(0, h1 + ep, 0), c.darkened(0.15))
+		Formes._prim(st, Formes._boite(Vector3(lx, ep * 0.9, 0.3)), _tr(cx, h1 + ep, 0), c.darkened(0.15))
 	elif h2 >= h1 and h2 > h0:
-		Formes._prim(st, Formes._boite(Vector3(2.04, ep * 0.9, 0.3)), _tr(0, h2 + ep, -1.0), c.darkened(0.15))
+		Formes._prim(st, Formes._boite(Vector3(lx, ep * 0.9, 0.3)), _tr(cx, h2 + ep, -1.0), c.darkened(0.15))
 
 
 # ================================================================ placement des modules dans le bâtiment
@@ -284,7 +441,10 @@ static func transformation(s: Dictionary, m: Dictionary) -> Transform3D:
 	if dm.get("place", "case") == "bord":
 		var b := Batiments.bord_plan(int(m.i), int(m.j), int(m.c))
 		var mil: Vector2 = (b[0] + b[1]) * 0.5
-		var rot := 0.0 if int(m.c) % 2 == 0 else -PI / 2.0
+		var rot: float = [0.0, -PI / 2.0, 0.0, -PI / 2.0, -PI / 4.0, PI / 4.0][int(m.c)]
+		# volets, auvents et comptoirs regardent dehors
+		if dm.get("ouverture", "") in ["fenetre", "vitrine", "comptoir"] and (int(m.c) in [0, 1] or (int(m.c) >= 4 and int(m.get("q", 0)) in [2, 3])):
+			rot += PI
 		if dm.get("famille", "") == "pignon":
 			y += et
 		return Transform3D(Basis(Vector3.UP, rot), Vector3(mil.x - ox, y, mil.y - oz))
@@ -307,15 +467,49 @@ static func assembler(s: Dictionary, modules: Array, battants := true) -> Mesh:
 	return st.commit()
 
 
-## Soubassement de pierre sous le sol fini (le terrain n'est jamais tout à fait plat).
+## Soubassement de pierre sous le sol fini (le terrain n'est jamais tout à fait plat) : une case à la fois, en suivant les
+## biais et les creux du plan.
 static func fondation(s: Dictionary, profondeur: float) -> Mesh:
-	var C: Dictionary = Donnees.construction.reglages
+	var k: float = float(Donnees.construction.reglages.case)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var taille := Vector3(float(s.w) * float(C.case) + 0.3, profondeur, float(s.d) * float(C.case) + 0.3)
-	Formes._prim(st, Formes._boite(taille), _tr(0, -0.3 - profondeur / 2.0 + 0.01, 0), COULEURS.fondation, 0.0)
+	var cases := {}
+	for m in s.get("modules", []):
+		if int(m.n) == 0 and Batiments.def(m.t).get("famille", "") in ["sol", "acces"]:
+			cases[Vector2i(int(m.i), int(m.j))] = int(m.get("q", -1))
+	if cases.is_empty():
+		for i in int(s.w):
+			for j in int(s.d):
+				cases[Vector2i(i, j)] = -1
+	for c in cases:
+		var o := Vector2((c.x + 0.5) * k - float(s.w) * k * 0.5, (c.y + 0.5) * k - float(s.d) * k * 0.5)
+		var r := k * 0.5 + 0.15
+		var poly := PackedVector2Array([Vector2(-r, -r), Vector2(r, -r), Vector2(r, r), Vector2(-r, r)])
+		if cases[c] >= 0:
+			var n2: Vector2 = COIN[cases[c]].normalized()
+			var u := Vector2(-n2.y, n2.x)
+			var coupe := Geometry2D.intersect_polygons(poly, PackedVector2Array([-n2 * 0.15 - u * 9.0, -n2 * 0.15 + u * 9.0, n2 * 9.0 + u * 9.0, n2 * 9.0 - u * 9.0]))
+			if not coupe.is_empty():
+				poly = coupe[0]
+		_prisme(st, poly, o, -0.29 - profondeur, -0.29)
 	st.generate_normals()
 	return st.commit()
+
+
+## Un socle : contour au sol (sens quelconque), du bas y0 au dessus y1.
+static func _prisme(st: SurfaceTool, poly: PackedVector2Array, o: Vector2, y0: float, y1: float) -> void:
+	var p := poly.duplicate()
+	if not Geometry2D.is_polygon_clockwise(p):
+		p.reverse()
+	var c: Color = COULEURS.fondation
+	for i in p.size():
+		var a := p[i] + o
+		var b := p[(i + 1) % p.size()] + o
+		_quad(st, [Vector3(a.x, y1, a.y), Vector3(b.x, y1, b.y), Vector3(b.x, y0, b.y), Vector3(a.x, y0, a.y)], c)
+	for i in range(1, p.size() - 1):
+		for q in [p[0], p[i + 1], p[i]]:
+			st.set_color(c)
+			st.add_vertex(Vector3(q.x + o.x, y1, q.y + o.y))
 
 
 ## Battant de porte : planches, pentures de fer et anneau. L'origine est au gond : il tourne autour de son bord gauche.

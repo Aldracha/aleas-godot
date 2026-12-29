@@ -50,6 +50,8 @@ func poser(j: Dictionary, plan: String, x: float, z: float, r: int) -> String:
 		"angle": float(r) * PI * 0.5, "w": int(P.w), "d": int(P.d), "par": j.pseudo, "proprio": j.cle, "contenu": {},
 		"debut": sim.temps, "lits": int(P.get("lits", _lits_estimes(P))), "modules": []}
 	s.base_y = Batiments.base_y(sim.monde, s)
+	if P.has("toits"):
+		s.toits = P.toits
 	for m in P.modules:
 		var c: Dictionary = m.duplicate()
 		c.f = 0.0
@@ -185,6 +187,8 @@ func agrandir(j: Dictionary, s: Dictionary, brut: Dictionary, di: int, dj: int) 
 	s.w = int(P.w)
 	s.d = int(P.d)
 	s.modules = mods
+	if P.has("toits"):
+		s.toits = P.toits
 	s.etages = 1 + mods.map(func(m): return int(m.n)).max()
 	s.lits = maxi(int(s.get("lits", 0)), _lits_estimes(P))
 	if nouveaux > 0:
@@ -202,7 +206,7 @@ func agrandir(j: Dictionary, s: Dictionary, brut: Dictionary, di: int, dj: int) 
 
 
 static func _signature(m: Dictionary) -> String:
-	return "%s|%d|%d|%d|%d|%s" % [m.t, int(m.i), int(m.j), int(m.n), int(m.get("c", -1)), str(m.get("h", []))]
+	return "%s|%d|%d|%d|%d|%s|%d" % [m.t, int(m.i), int(m.j), int(m.n), int(m.get("c", -1)), str(m.get("h", []).map(func(v): return snappedf(float(v), 0.01))), int(m.get("q", -1))] + (str(m.get("b", "")) + str(m.get("r", "")) if m.has("b") or m.has("r") else "")
 
 
 # ================================================================ étapes et modules

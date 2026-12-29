@@ -1324,6 +1324,18 @@ func _commande_capture(cmd: String) -> void:
 			elif cmd == "ARCHITECTE":
 				Architecte.brouillon = {}
 				ouvrir_architecte({})
+			elif cmd == "ARCHI_ESSAI":
+				# capture : une maison en L avec un angle coupé, dans l'éditeur
+				Architecte.brouillon = load("res://tests/test_architecte.gd").plan(["#####", "#####", "##...", "#0..."], "mur_colombage",
+					{"2,1,2": "mur_colombage_comptoir", "3,1,2": "mur_colombage_vitrine", "0,3,2": "mur_colombage_porte", "4,0,1": "mur_colombage_fenetre", "4,1,2": "mur_colombage_baie", "0,1,3": "mur_colombage_fenetre"})
+				Architecte.brouillon.modules.append({"t": "mur_cloison_porte", "i": 1, "j": 0, "n": 0, "c": 1})
+				Architecte.brouillon.modules.append({"t": "mur_cloison", "i": 1, "j": 1, "n": 0, "c": 1})
+				etat.talents.append("architecture")
+				ouvrir_architecte({})
+				architecte.toit = "toit_tuile"
+				architecte.partie = 1
+				architecte._changer()
+				architecte._choisir("mur_colombage_vitrine")
 			elif cmd.begins_with("ARCHI_POSE:"):
 				# capture : ARCHI_POSE:type:i:j:c (c = -1 : la case)
 				var a2: PackedStringArray = cmd.split(":")

@@ -253,11 +253,11 @@ static func surface_etage(s: Dictionary, n: int) -> float:
 	var cases := {}
 	for m in s.get("modules", []):
 		if int(m.n) == n and Batiments.def(m.t).get("famille", "") in ["sol", "acces"]:
-			cases[Vector2i(int(m.i), int(m.j))] = true
+			cases[Vector2i(int(m.i), int(m.j))] = 0.5 if m.has("q") else 1.0
 	var c: float = float(Donnees.construction.reglages.case)
 	if cases.is_empty():
 		return float(s.w) * float(s.d) * c * c if n == 0 else 0.0
-	return cases.size() * c * c
+	return cases.values().reduce(func(a, b): return a + b, 0.0) * c * c
 
 
 static func usage(s: Dictionary, n: int) -> String:

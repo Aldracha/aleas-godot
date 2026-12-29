@@ -6,9 +6,14 @@ extends RefCounted
 ##
 ## Un bâtiment (structure « chantier » ou « batiment ») : {x, z (centre), r (0-3 quarts de tour), w, d (cases),
 ## base_y (hauteur du sol fini), modules: [{t, i, j, n, c?, h?, f (heures faites), m (matériaux pris)}]}.
+## Demi-case (lot 4 du 29/12) : un sol ou un toit avec « q » n'occupe que le triangle du coin q (0 nord-ouest,
+## 1 nord-est, 2 sud-est, 3 sud-ouest) ; le mur en biais est sur le « côté » 4 (nord-ouest / sud-est) ou 5 (nord-est /
+## sud-ouest), avec le même q.
 ## Un module est BÂTI quand f >= son travail requis ; seuls les modules bâtis arrêtent et portent.
 
 const DIRS := [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)]
+const COTES_Q := [[0, 3], [0, 1], [1, 2], [2, 3]]     # côtés droits de la demi-case du coin q
+const DIAG_Q := [5, 4, 5, 4]                          # son côté en biais
 const ANGLE_C := [0.0, -PI / 2.0, PI, PI / 2.0]      # rotation d'un module « case » orienté vers c (repère du plan)
 
 var passant := "*"            # clé de celui qui se déplace ; « * » : ouvre toutes les portes (PNJ) ; « ! » : aucune (bêtes, brigands)
@@ -111,7 +116,24 @@ static func bord_plan(i: int, j: int, c: int) -> Array:
 		0: return [Vector2(i * k, j * k), Vector2((i + 1) * k, j * k)]
 		1: return [Vector2((i + 1) * k, j * k), Vector2((i + 1) * k, (j + 1) * k)]
 		2: return [Vector2(i * k, (j + 1) * k), Vector2((i + 1) * k, (j + 1) * k)]
+		4: return [Vector2(i * k, j * k), Vector2((i + 1) * k, (j + 1) * k)]
+		5: return [Vector2(i * k, (j + 1) * k), Vector2((i + 1) * k, j * k)]
 		_: return [Vector2(i * k, j * k), Vector2(i * k, (j + 1) * k)]
+
+
+## Ce point de la case (fx, fz de 0 à 1) est-il dans la demi-case du coin q ? (q < 0 : case entière)
+static func dans_demi(q: int, fx: float, fz: float) -> bool:
+	match q:
+		0: return fx + fz <= 1.02
+		1: return fx >= fz - 0.02
+		2: return fx + fz >= 0.98
+		3: return fx <= fz + 0.02
+	return true
+
+
+## Demi-largeur du passage laissé par une ouverture (0 : on ne passe pas).
+static func passage(t: String) -> float:
+	return {"porte": 0.5, "baie": 0.75}.get(str(def(t).get("ouverture", "")), 0.0)
 
 
 ## Où travaille-t-on sur ce module ? (monde) Le centre de la case, ou le milieu du côté.
@@ -225,7 +247,7 @@ static func base_y(monde: Monde, s: Dictionary) -> float:
 
 
 # ================================================================ plans dessinés (atelier d'architecte, agrandissements)
-const TAILLE_MAX := 6         # cases de côté
+const TAILLE_MAX := 8         # cases de côté
 const ETAGES_MAX := 3
 
 
@@ -238,6 +260,8 @@ static func emplacement(m: Dictionary) -> String:
 		var i := int(m.i)
 		var j := int(m.j)
 		var c := int(m.c)
+		if c >= 4:
+			return "%s:%d:%d:%d:4" % ["pignon" if f == "pignon" else "bord", i, j, int(m.n)]     # un seul biais par case
 		if c == 1:
 			i += 1
 			c = 3
@@ -259,11 +283,12 @@ static func erreurs_plan(P: Dictionary) -> Array:
 	var mods: Array = P.get("modules", [])
 	if mods.is_empty():
 		return ["Le plan est vide."]
-	if mods.size() > 300:
+	if mods.size() > 700:
 		return ["Trop de modules."]
 	var vus := {}
 	var sols := {}        # "i:j:n" -> type du sol (sol_terre, plancher, trappe) ou de l'accès
 	var acces := {}
+	var demis := {}       # "i:j:n" -> coin gardé
 	var portes_rdc := 0
 	for m in mods:
 		if typeof(m) != TYPE_DICTIONARY or not Donnees.construction.modules.has(str(m.get("t", ""))):
@@ -272,8 +297,10 @@ static func erreurs_plan(P: Dictionary) -> Array:
 		if int(m.get("i", -1)) < 0 or int(m.get("i", 0)) >= w or int(m.get("j", -1)) < 0 or int(m.get("j", 0)) >= d or n < 0 or n >= ETAGES_MAX:
 			return ["Un module sort du plan."]
 		var dm := def(m.t)
-		if (dm.get("place", "") == "bord" or dm.get("famille", "") in ["acces", "toit"]) and not int(m.get("c", -1)) in [0, 1, 2, 3]:
+		if (dm.get("place", "") == "bord" or dm.get("famille", "") in ["acces", "toit"]) and not int(m.get("c", -1)) in ([0, 1, 2, 3, 4, 5] if dm.get("place", "") == "bord" else [0, 1, 2, 3]):
 			return ["Un module n'a pas d'orientation."]
+		if m.has("q") and (not int(m.q) in [0, 1, 2, 3] or dm.famille == "acces" or m.t == "trappe"):
+			return ["Ce module ne se coupe pas en deux."]
 		var e := emplacement(m)
 		if vus.has(e):
 			err.append("Deux modules au même endroit (%s)." % str(dm.nom).to_lower())
@@ -281,9 +308,11 @@ static func erreurs_plan(P: Dictionary) -> Array:
 		var k := "%d:%d:%d" % [int(m.i), int(m.j), n]
 		if dm.famille == "sol":
 			sols[k] = m.t
+			if m.has("q"):
+				demis[k] = int(m.q)
 		elif dm.famille == "acces":
 			acces[k] = m
-		if dm.get("ouverture", "") == "porte" and n == 0:
+		if dm.get("ouverture", "") in ["porte", "baie", "libre"] and n == 0 and not dm.get("interieur", false):
 			portes_rdc += 1
 	# cage d'escalier : la case au-dessus d'un escalier est vide, mais elle fait partie de l'étage (murs, toit)
 	var cage := {}
@@ -291,6 +320,11 @@ static func erreurs_plan(P: Dictionary) -> Array:
 		if m.t == "escalier":
 			cage["%d:%d:%d" % [int(m.i), int(m.j), int(m.n) + 1]] = true
 	var cle := func(i: int, j: int, n: int) -> String: return "%d:%d:%d" % [i, j, n]
+	# la case k offre-t-elle du sol le long de son côté c ?
+	var borde := func(k: String, c: int) -> bool:
+		if not (sols.has(k) or acces.has(k) or cage.has(k)):
+			return false
+		return not demis.has(k) or c in COTES_Q[demis[k]] or c == DIAG_Q[demis[k]]
 	for m in mods:
 		var dm := def(m.t)
 		var i := int(m.i)
@@ -299,15 +333,26 @@ static func erreurs_plan(P: Dictionary) -> Array:
 		var k: String = cle.call(i, j, n)
 		match dm.famille:
 			"mur", "pignon":
-				var dv: Vector2 = DIRS[int(m.c)]
-				var voisin: String = cle.call(i + int(dv.x), j + int(dv.y), n)
-				var porte := sols.has(k) or acces.has(k) or cage.has(k) or sols.has(voisin) or acces.has(voisin) or cage.has(voisin)
-				if dm.famille == "mur" and not porte:
+				if dm.famille == "pignon":
+					continue
+				var c := int(m.c)
+				var ici: bool = borde.call(k, c)
+				var la: bool = ici and not demis.has(k)
+				if c < 4:
+					var dv: Vector2 = DIRS[c]
+					la = borde.call(cle.call(i + int(dv.x), j + int(dv.y), n), (c + 2) % 4)
+				if not ici and not la:
 					err.append("Un mur (étage %d) ne borde aucun sol." % n)
+					break
+				if dm.get("interieur", false) and not (ici and la):
+					err.append("Une cloison se pose à l'intérieur, entre deux sols.")
 					break
 			"sol":
 				if n > 0 and not (sols.has(cle.call(i, j, n - 1)) or acces.has(cle.call(i, j, n - 1))):
 					err.append("Un plancher de l'étage %d n'a rien en dessous." % n)
+					break
+				if n > 0 and demis.has(cle.call(i, j, n - 1)) and demis.get(k, -1) != demis[cle.call(i, j, n - 1)]:
+					err.append("À l'étage %d, une case dépasse de la demi-case du dessous." % n)
 					break
 			"acces":
 				if not sols.has(k) and n > 0:
@@ -332,6 +377,13 @@ static func erreurs_plan(P: Dictionary) -> Array:
 				if not (sols.has(k) or acces.has(k) or cage.has(k)):
 					err.append("Un toit (étage %d) couvre une case sans sol." % n)
 					break
+				var pente := pente_module(m)
+				if pente < float(dm.get("pente_min", 0)) - 1.0:
+					err.append("%s : la pluie passe à %d°, il faut au moins %d°." % [dm.nom, roundi(pente), int(dm.pente_min)])
+					break
+				if pente > float(R().pente_max_toit) + 1.5:
+					err.append("Un toit ne dépasse pas %d°." % int(R().pente_max_toit))
+					break
 	if portes_rdc == 0:
 		err.append("Il faut au moins une porte au rez-de-chaussée.")
 	return err
@@ -345,6 +397,8 @@ static func plan_complexe(P: Dictionary) -> bool:
 		etages = maxi(etages, int(m.n) + 1)
 		if def(m.t).get("famille", "") == "sol":
 			cases["%d:%d" % [int(m.i), int(m.j)]] = true
+		if m.has("q"):
+			return true                # les biais demandent un architecte
 	return etages > 1 or cases.size() > 6
 
 
@@ -360,37 +414,181 @@ static func bilan(P: Dictionary) -> Dictionary:
 	return {"materiaux": mats, "travail": travail}
 
 
-## Toit automatique à deux pans sur un rectangle de cases (i0, j0, larg x prof) à l'étage n.
-## sens "x" : faîtage le long de x (pans vers le nord et le sud, pignons à l'ouest et à l'est) ; "z" : l'inverse.
-static func toit_deux_pans(i0: int, j0: int, larg: int, prof: int, n: int, toit: String, pignon: String, sens := "x", pente := -1.0) -> Array:
-	if pente < 0.0:
-		pente = 1.3 if toit == "toit_chaume" else 1.0
+# ---------------------------------------------------------------- toits
+## Pente d'un module de toit, en degrés (d'après ses hauteurs).
+static func pente_module(m: Dictionary) -> float:
+	var h: Array = m.get("h", [0.0, 0.0, 0.0])
+	return rad_to_deg(atan(maxf(absf(float(h[1]) - float(h[0])), absf(float(h[2]) - float(h[1]))) / (float(R().case) * 0.5)))
+
+
+## Les parties d'un bâtiment à couvrir : pour chaque étage, les cases que rien ne surmonte, découpées en rectangles
+## (les plus grands d'abord ; `long` : à taille égale, on préfère les rectangles couchés le long de « x » ou de « z »).
+## [{cle, n, i, j, w, d, contre (côté d'un corps plus haut, ou -1), voisin ([côté, rang] d'une partie de même hauteur contre
+## laquelle elle bute, ou []), libres (côtés où rien ne touche), demis: {Vector2i: q}}]
+static func parties_toit(P: Dictionary, long := "x") -> Array:
+	var plein := []           # par étage : {case: coin gardé, ou -1}
+	for n in ETAGES_MAX + 1:
+		plein.append({})
+	for m in P.modules:
+		var f: String = def(m.t).get("famille", "")
+		var k := Vector2i(int(m.i), int(m.j))
+		if f in ["sol", "acces"]:
+			plein[int(m.n)][k] = int(m.get("q", -1))
+		if m.t == "escalier":
+			plein[int(m.n) + 1][k] = -1         # la cage d'escalier fait partie de l'étage
 	var res := []
-	var portee := prof if sens == "x" else larg      # nombre de cases dans le sens de la pente
-	var long := larg if sens == "x" else prof
-	var hauteurs := []
-	for k in portee + 1:
-		hauteurs.append(mini(k, portee - k) * pente)
-	for a in portee:
-		var h0: float = hauteurs[a]
-		var h1: float = hauteurs[a + 1]
-		var faite := absf(a + 0.5 - portee / 2.0) < 0.01
-		var mil: float = (h0 + h1) / 2.0 if not faite else maxf(h0, h1) + pente / 2.0
-		var monte := h1 > h0 or (h1 == h0 and a < portee / 2.0)
-		for b in long:
-			var i := i0 + (b if sens == "x" else a)
-			var j := j0 + (a if sens == "x" else b)
-			if sens == "x":
-				res.append({"t": toit, "i": i, "j": j, "n": n, "c": 2 if monte else 0, "h": [h0, mil, h1] if monte else [h1, mil, h0]})
-			else:
-				res.append({"t": toit, "i": i, "j": j, "n": n, "c": 1 if monte else 3, "h": [h0, mil, h1] if monte else [h1, mil, h0]})
-		# pignons aux deux bouts : hauteurs dans le sens croissant du côté
-		if sens == "x":
-			res.append({"t": pignon, "i": i0, "j": j0 + a, "n": n, "c": 3, "h": [h0, mil, h1]})
-			res.append({"t": pignon, "i": i0 + larg - 1, "j": j0 + a, "n": n, "c": 1, "h": [h0, mil, h1]})
-		else:
-			res.append({"t": pignon, "i": i0 + a, "j": j0, "n": n, "c": 0, "h": [h0, mil, h1]})
-			res.append({"t": pignon, "i": i0 + a, "j": j0 + prof - 1, "n": n, "c": 2, "h": [h0, mil, h1]})
+	for n in ETAGES_MAX:
+		var reste := {}
+		for k in plein[n]:
+			if not plein[n + 1].has(k):
+				reste[k] = true
+		while not reste.is_empty():
+			var mieux := Rect2i()
+			var note := -1.0
+			for k in reste:
+				var larg_max := TAILLE_MAX
+				for b in TAILLE_MAX:
+					if not reste.has(Vector2i(k.x, k.y + b)):
+						break
+					var l := 0
+					while l < larg_max and reste.has(Vector2i(k.x + l, k.y + b)):
+						l += 1
+					larg_max = l
+					var x: float = l * (b + 1) + (0.4 if (l >= b + 1) == (long == "x") else 0.0) - 0.001 * (k.x + k.y * 9)
+					if x > note:
+						note = x
+						mieux = Rect2i(k, Vector2i(l, b + 1))
+			var q := {"cle": "%d:%d:%d:%d:%d" % [n, mieux.position.x, mieux.position.y, mieux.size.x, mieux.size.y], "n": n, "i": mieux.position.x, "j": mieux.position.y,
+				"w": mieux.size.x, "d": mieux.size.y, "contre": -1, "demis": {}}
+			var haut := [0, 0, 0, 0]
+			for i in range(mieux.position.x, mieux.end.x):
+				for j in range(mieux.position.y, mieux.end.y):
+					var k := Vector2i(i, j)
+					reste.erase(k)
+					if plein[n][k] >= 0:
+						q.demis[k] = plein[n][k]
+					for c in 4:
+						if plein[n + 1].has(k + Vector2i(DIRS[c])):
+							haut[c] += 1
+			var c_haut := haut.find(haut.max())
+			if haut[c_haut] > 0:
+				q.contre = c_haut
+			res.append(q)
+	for a in res.size():
+		var q: Dictionary = res[a]
+		q.voisin = []
+		q.libres = [true, true, true, true]
+		var r := Rect2i(q.i, q.j, q.w, q.d)
+		for c in 4:
+			var bande := Rect2i(r.position + Vector2i(DIRS[c]), r.size)      # la même, décalée d'une case de ce côté
+			for k in plein[q.n]:
+				if bande.has_point(k) and not r.has_point(k):
+					q.libres[c] = false
+			for b in a:
+				var v: Dictionary = res[b]
+				var rv := Rect2i(v.i, v.j, v.w, v.d)
+				if v.n != q.n or not q.voisin.is_empty():
+					continue
+				# toute la largeur doit buter contre l'autre partie
+				var touche := bande.intersection(rv)
+				if touche.has_area() and (touche.size.x == r.size.x if c % 2 == 0 else touche.size.y == r.size.y):
+					q.voisin = [c, b]
+	return res
+
+
+## Réglage de départ du toit d'une partie : un pan contre un corps plus haut ; une aile de même hauteur a son faîtage
+## perpendiculaire au corps principal ; sinon deux pans, faîtage dans la longueur.
+static func reglage_toit(q: Dictionary, t: String) -> Dictionary:
+	if int(q.contre) >= 0:
+		return {"t": t, "forme": "un", "c": int(q.contre), "pente": float(def(t).get("pente", 35))}
+	if not q.get("voisin", []).is_empty():
+		return {"t": t, "forme": "deux", "c": 1 if int(q.voisin[0]) % 2 == 0 else 2, "pente": float(def(t).get("pente", 35))}
+	return {"t": t, "forme": "deux", "c": 2 if int(q.w) >= int(q.d) else 1, "pente": float(def(t).get("pente", 35))}
+
+
+## Les toits de toutes les parties, raccordés entre eux. `reglage` : Callable(partie) -> réglage ; `pignon` : Callable(partie) -> module.
+static func toits(parties: Array, reglage: Callable, pignon: Callable) -> Array:
+	var res := []
+	for q in parties:
+		var r: Dictionary = reglage.call(q)
+		var raccord := {}
+		if not q.voisin.is_empty() and r.forme == "deux" and int(r.c) % 2 != int(q.voisin[0]) % 2:
+			var v: Dictionary = parties[q.voisin[1]]
+			var rv: Dictionary = reglage.call(v)
+			# le toit de l'aile se prolonge jusqu'au versant du corps principal, s'il lui fait face et monte au moins aussi haut
+			if str(rv.t) != "" and rv.forme == "deux" and int(rv.c) % 2 == int(q.voisin[0]) % 2:
+				var portee: int = q.w if int(r.c) % 2 == 1 else q.d
+				var portee_v: int = v.w if int(rv.c) % 2 == 1 else v.d
+				if portee * tan(deg_to_rad(float(r.pente))) <= portee_v * tan(deg_to_rad(float(rv.pente))) + 0.01:
+					raccord = {"cote": int(q.voisin[0]), "cot": 1.0 / tan(deg_to_rad(float(rv.pente)))}
+		res.append_array(toit_sur(q, r, pignon.call(q), raccord))
+	return res
+
+
+## Le toit d'une partie. reglage : {t (matière), forme « deux » (deux pans, le faîtage est en travers de c) ou « un »
+## (un seul pan, qui monte vers c), c, pente en degrés}. Rend les pans et les pignons. Un pan de rive déborde (« b » :
+## [à gauche, à droite] en mètres, vu depuis l'égout) ; « r » : [côté, cotangente] le prolonge jusqu'au versant voisin.
+static func toit_sur(q: Dictionary, reglage: Dictionary, pignon: String, raccord := {}) -> Array:
+	var res := []
+	if str(reglage.get("t", "")) == "":
+		return res
+	var c := int(reglage.c)
+	var en_z := c % 2 == 0                       # la pente suit z
+	var portee := int(q.d) if en_z else int(q.w)
+	var monte := tan(deg_to_rad(float(reglage.pente))) * float(R().case)
+	var un: bool = reglage.forme == "un"
+	var H := func(u: float) -> float:
+		if un:
+			return snappedf((u if c in [1, 2] else portee - u) * monte, 0.001)
+		return snappedf(minf(u, portee - u) * monte, 0.001)
+	for a in int(q.w):
+		for b in int(q.d):
+			var i := int(q.i) + a
+			var j := int(q.j) + b
+			var u := float(b if en_z else a)
+			var h0: float = H.call(u)
+			var h1: float = H.call(u + 0.5)
+			var h2: float = H.call(u + 1.0)
+			var vers_plus := h2 > h0 + 0.0001 or (absf(h2 - h0) < 0.0001 and u < portee * 0.5)
+			var coin: int = q.demis.get(Vector2i(i, j), -1)
+			var pan := {"t": reglage.t, "i": i, "j": j, "n": int(q.n), "c": (2 if vers_plus else 0) if en_z else (1 if vers_plus else 3), "h": [h0, h1, h2] if vers_plus else [h2, h1, h0]}
+			if coin >= 0:
+				pan.q = coin
+			# rives : les deux bouts du faîtage
+			var gauche: int = [3, 0, 1, 2][int(pan.c)]
+			var bords := [0.0, 0.0]
+			for k in 2:
+				var cote: int = gauche if k == 0 else (gauche + 2) % 4
+				if not [b == 0, a == int(q.w) - 1, b == int(q.d) - 1, a == 0][cote]:
+					continue
+				if raccord.get("cote", -1) == cote:
+					pan.r = [-1.0 if k == 0 else 1.0, snappedf(float(raccord.cot), 0.001)]
+				elif q.get("libres", [true, true, true, true])[cote] and (coin < 0 or cote in COTES_Q[coin]):
+					bords[k] = 0.3
+			if bords[0] + bords[1] > 0.0:
+				pan.b = bords
+			res.append(pan)
+			for cote in 4:
+				if coin >= 0 and not cote in COTES_Q[coin]:
+					continue
+				var dehors: bool = [b == 0, a == int(q.w) - 1, b == int(q.d) - 1, a == 0][cote]
+				if not dehors or raccord.get("cote", -1) == cote:
+					continue
+				var h: Array
+				if (cote % 2 == 0) == en_z:
+					var v: float = h0 if cote in [0, 3] else h2         # côté égout ou côté haut : une hauteur
+					h = [v, v, v]
+				else:
+					h = [h0, h1, h2]                                     # pignon : suit la pente
+				if h.max() > 0.05:
+					res.append({"t": pignon, "i": i, "j": j, "n": int(q.n), "c": cote, "h": h})
+			if coin >= 0:
+				# le biais : hauteurs à ses deux bouts (d'ouest en est) et au milieu
+				var ouest := 0.0 if DIAG_Q[coin] == 4 else 1.0
+				var ho: float = H.call(float(b) + ouest if en_z else float(a))
+				var he: float = H.call(float(b) + 1.0 - ouest if en_z else float(a) + 1.0)
+				if maxf(maxf(ho, he), h1) > 0.05:
+					res.append({"t": pignon, "i": i, "j": j, "n": int(q.n), "c": DIAG_Q[coin], "q": coin, "h": [ho, h1, he]})
 	return res
 
 
@@ -404,9 +602,25 @@ static func plan_propre(P: Dictionary) -> Dictionary:
 		if m.has("c"):
 			c.c = int(m.c)
 		if m.has("h") and typeof(m.h) == TYPE_ARRAY and m.h.size() == 3:
-			c.h = [clampf(float(m.h[0]), 0.0, 6.0), clampf(float(m.h[1]), 0.0, 6.0), clampf(float(m.h[2]), 0.0, 6.0)]
+			c.h = [clampf(float(m.h[0]), 0.0, 12.0), clampf(float(m.h[1]), 0.0, 12.0), clampf(float(m.h[2]), 0.0, 12.0)]
+		if m.has("q"):
+			c.q = int(m.q)
+		for x in [["b", 0.0, 0.6], ["r", -4.0, 4.0]]:
+			if m.has(x[0]) and typeof(m[x[0]]) == TYPE_ARRAY and m[x[0]].size() == 2:
+				c[x[0]] = [clampf(float(m[x[0]][0]), x[1], x[2]), clampf(float(m[x[0]][1]), x[1], x[2])]
 		mods.append(c)
-	return {"nom": str(P.get("nom", "Plan")).strip_edges().left(40), "w": int(P.get("w", 0)), "d": int(P.get("d", 0)), "modules": mods}
+	var res := {"nom": str(P.get("nom", "Plan")).strip_edges().left(40), "w": int(P.get("w", 0)), "d": int(P.get("d", 0)), "modules": mods}
+	# les réglages de toit choisis, pour les retrouver en agrandissant
+	var toits := {}
+	if typeof(P.get("toits")) == TYPE_DICTIONARY:
+		for k in P.toits.keys().slice(0, 24):
+			var r: Variant = P.toits[k]
+			if typeof(r) == TYPE_DICTIONARY and (str(r.get("t", "")) == "" or def(str(r.t)).get("famille", "") == "toit"):
+				toits[str(k).left(24)] = {"t": str(r.get("t", "")), "forme": "un" if r.get("forme") == "un" else "deux", "c": posmod(int(r.get("c", 0)), 4),
+					"pente": clampf(float(r.get("pente", 35)), 5.0, float(R().pente_max_toit))}
+	if not toits.is_empty():
+		res.toits = toits
+	return res
 
 
 # ================================================================ index : murs bâtis, planchers bâtis
@@ -497,19 +711,22 @@ func maj(s: Dictionary) -> void:
 			var z := vers_monde(s, b[1].x, b[1].y)
 			if not segs.has(n):
 				segs[n] = []
-			if dm.get("ouverture", "") == "porte":
-				# la porte laisse un passage de 1 m au milieu du mur
-				segs[n].append([a, a.lerp(z, 0.25)])
-				segs[n].append([a.lerp(z, 0.75), z])
-				if not portes_b.has(n):
-					portes_b[n] = []
-				portes_b[n].append([a.lerp(z, 0.25), a.lerp(z, 0.75), Portes.nom_porte(m)])
+			var demi := passage(m.t)
+			if demi > 0.0:
+				# la porte laisse un passage de 1 m au milieu du mur (la grande ouverture : 1,5 m, sans battant)
+				var f := demi / a.distance_to(z)
+				segs[n].append([a, a.lerp(z, 0.5 - f)])
+				segs[n].append([a.lerp(z, 0.5 + f), z])
+				if dm.ouverture == "porte":
+					if not portes_b.has(n):
+						portes_b[n] = []
+					portes_b[n].append([a.lerp(z, 0.5 - f), a.lerp(z, 0.5 + f), Portes.nom_porte(m)])
 			else:
 				segs[n].append([a, z])
 		elif dm.get("famille", "") in ["sol", "acces"]:
 			if not sols.has(n):
 				sols[n] = {}
-			sols[n][Vector2i(int(m.i), int(m.j))] = true
+			sols[n][Vector2i(int(m.i), int(m.j))] = int(m.get("q", -1))
 	_liste[id] = {"s": s, "segments": segs, "sols": sols, "portes": portes_b, "rayon": rayon(s)}
 
 
@@ -583,6 +800,11 @@ func hauteur(x: float, z: float, etage: int) -> float:
 			continue
 		var k := case_de(s, x, z)
 		if k.x >= 0 and b.sols.get(etage, {}).has(k):
+			var coin: int = b.sols[etage][k]
+			if coin >= 0:
+				var pl := vers_plan(s, x, z) / float(R().case)
+				if not dans_demi(coin, pl.x - k.x, pl.y - k.y):
+					continue
 			return float(s.base_y) + float(etage) * float(R().etage)
 	return NAN
 
