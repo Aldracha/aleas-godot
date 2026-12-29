@@ -11,7 +11,7 @@ func _ready() -> void:
 	preparer()
 	nom_test = "CARTE"
 	var t0 := Time.get_ticks_msec()
-	for f in [_donnees, _ville, _portes, _rempart, _pont, _grottes, _metaux, _vie]:
+	for f in [_donnees, _ville, _portes, _rempart, _pont, _grottes, _metaux, _boites, _demenagement, _vie]:
 		nouvelle_sim()
 		await f.call()
 	bilan(t0)
@@ -122,7 +122,7 @@ func _ville() -> void:
 	var fermees := []
 	var sans_porte := []
 	for s in sim.structures.values():
-		if not Capitale.est_ville(s):
+		if not Capitale.est_ville(s) or not s.has("modules"):
 			continue
 		var n := 0
 		for md in s.modules:
@@ -351,6 +351,76 @@ func _metaux() -> void:
 			if not Donnees.objets.has(o):
 				cr[o] = rid
 	ok("Tous les objets des recettes existent", cr.is_empty(), str(cr))
+
+
+func _boites() -> void:
+	titre("Boîtes aux lettres de la ville")
+	var boites: Array = sim.structures.values().filter(func(s): return Boites.fixe(s))
+	ok("Une boîte au mur par maison", boites.size() >= 65, str(boites.size()))
+	var mal := 0
+	for s in boites:
+		var b: Dictionary = sim.structures[int(s.bat_rue)]
+		if Batiments.distance(b, float(s.x), float(s.z)) > 0.4 or Batiments.distance(b, float(s.x), float(s.z)) <= 0.0:
+			mal += 1
+	ok("Toutes au mur, côté rue", mal == 0, str(mal))
+	var j := joueur(20, "Proprio", m.point("feu_village"))
+	var k := joueur(21, "Locataire", m.point("feu_village") + Vector2(1, 0))
+	var p: Dictionary = sim.prevot.cad.parcelles.values().filter(func(q): return q.statut == "a_vendre" and q.has("bat") and int(Donnees.construction.plans[C().batiments[int(q.bat)].plan].get("etages", 1)) > 1)[0]
+	var bat: Dictionary = sim.prevot.batiment_ville(p)
+	var a_lui: Dictionary = boites.filter(func(s): return int(s.bat_rue) == int(bat.id))[0]
+	ok("Logement libre : pas de nom", a_lui.proprio == "" and a_lui.par == "")
+	sim.prevot._attribuer(p, j.cle, j.pseudo, "vendue")
+	ok("Maison achetée : la boîte porte son nom", a_lui.proprio == j.cle and a_lui.par == "Proprio", str(a_lui.par))
+	bat.a_louer = {"1": 20}
+	k.bourse = 500
+	placer(k, Vector2(float(bat.x), float(bat.z)))
+	sim.prevot.logis.louer(k, int(bat.id), 1)
+	var sienne: Dictionary = sim.courrier.boite_de(k.cle)
+	ok("Le locataire de l'étage a la sienne", not sienne.is_empty() and sienne.par == "Locataire" and int(sienne.bat_rue) == int(bat.id), str(sienne.get("par", "")))
+	sim.courrier.officielle(k.cle, k.pseudo, "Le prévôt", "Bonjour")
+	avancer(8.0)
+	ok("Le relais y dépose le courrier", sienne.courrier.size() == 1, str(sienne.courrier.size()))
+	var chemin := "user://test_carte_monde.json"
+	for f in ["user://test_carte_monde.json", "user://test_carte_monde.vallee.json"]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(f))
+	sim.chemin_sauvegarde = chemin
+	sim.sauvegarder()
+	nouvelle_sim(chemin)
+	sienne = sim.courrier.boite_de("locataire")
+	ok("Après un redémarrage : même nom, même courrier", not sienne.is_empty() and sienne.par == "Locataire" and sienne.courrier.size() == 1, str(sienne))
+	bat = sim.structures[int(sienne.bat_rue)]
+	sim.prevot.logis._partir(bat, 1)
+	ok("Il part : sa boîte disparaît, son courrier l'attend en poste restante", sim.courrier.boite_de("locataire").is_empty() and sim.courrier.poste_restante.get("locataire", []).size() >= 1,
+		str(sim.courrier.poste_restante.keys()))
+
+
+func _demenagement() -> void:
+	titre("Une sauvegarde de l'ancienne carte")
+	var chemin := "user://test_carte_monde.json"
+	var hache := {"u": 41, "o": "Item_Out_Hache", "q": "bonne", "d": 10.0, "m": 84.0}
+	var ancien := {"version": 3, "temps": 5000.0, "prochain_uid": 60, "ressources": {"3": [0, 900.0]},
+		"joueurs": {"ancien": {"x": 210.0, "z": 240.0, "etage": 2, "pseudo": "Ancien", "bourse": 30, "inventaire": {"Item_Res_Bois": 4}, "equipement": {}, "talents": ["minage"], "niveaux": {}}},
+		"structures": [{"id": 7, "type": "coffre", "x": 200.0, "z": 200.0, "proprio": "ancien", "contenu": {"Item_Res_Pierre": 12, "Item_Out_Hache": 1, "_ex": [hache]},
+			"ex": {"u": 42, "o": "Item_Meu_Coffre", "q": "correcte", "d": 0, "m": 0}}],
+		"cadastre": {"parcelles": {"V03": {"id": "V03", "proprio": "ancien", "nom": "Ancien", "statut": "vendue", "prix": 400, "bat": 2, "bornes": [[0, 0], [5, 0], [5, 5]]}}, "caisse": 77, "prevot": ["ancien", "Ancien"]},
+		"courrier": {"en_route": [], "poste_restante": {}}, "elevage": [], "village": {"bourse_marchande": 90}}
+	var f := FileAccess.open(chemin, FileAccess.WRITE)
+	f.store_string(JSON.stringify(ancien))
+	f.close()
+	nouvelle_sim(chemin)
+	var g: Dictionary = sim._sauvegardes.get("ancien", {})
+	ok("Le personnage est gardé, avec son sac et ses talents", int(g.get("inventaire", {}).get("Item_Res_Bois", 0)) == 4 and "minage" in g.get("talents", []))
+	ok("Il arrive sur la place de la nouvelle ville", Vector2(float(g.x), float(g.z)).distance_to(m.point("apparition")) < 3.0 and int(g.etage) == 0)
+	ok("Sa parcelle est remboursée", int(g.bourse) == 430, str(g.bourse))
+	ok("Son coffre et ce qu'il contenait l'attendent en consigne", int(sim.prevot.consignes.ancien.get("Item_Res_Pierre", 0)) == 12 and Inventaire.exemplaires(sim.prevot.consignes.ancien).size() == 2, str(sim.prevot.consignes.get("ancien", {})))
+	ok("La terre V03 de la nouvelle ville est libre", sim.prevot.cad.parcelles.V03.proprio == "")
+	ok("La caisse de la ville et le prévôt restent", sim.prevot.caisse == 77 and sim.prevot.prevot_nom == "Ancien")
+	ok("L'ancien monde est mis de côté", FileAccess.file_exists("user://test_carte_monde.vallee.json"))
+	ok("Aucun ancien bâtiment", not sim.structures.values().any(func(s): return s.type == "coffre"))
+	sim.sauvegarder()
+	nouvelle_sim(chemin)
+	ok("Au démarrage suivant, on ne déménage plus", int(sim._sauvegardes.ancien.bourse) == 430)
+	nouvelle_sim()
 
 
 func _vie() -> void:

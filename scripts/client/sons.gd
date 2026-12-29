@@ -199,6 +199,8 @@ static func geste(p: Node3D, nom: String, t: float, faits: int) -> int:
 
 ## Sur quoi l'on marche ici : herbe, terre, pierre, bois, neige ou eau.
 func surface(p: Vector3) -> String:
+	if etat.etage < 0:
+		return "pierre"
 	var b: Dictionary = etat.batiments.dedans(p.x, p.z)
 	if not b.is_empty():
 		var c := Batiments.case_de(b, p.x, p.z)
@@ -211,6 +213,9 @@ func surface(p: Vector3) -> String:
 		return "eau"
 	var C: Dictionary = Donnees.capitale
 	if not C.is_empty():
+		for pt in C.get("ponts", []):
+			if absf(p.x - float(pt.x)) < float(pt.long) * 0.5 and absf(p.z - float(pt.z)) < float(pt.larg) * 0.5:
+				return "pierre"
 		var d := Vector2(p.x - float(C.centre[0]), p.z - float(C.centre[1])).length()
 		if d < float(C.rayon) + 6.0 and (p.y > etat.monde.hauteur(p.x, p.z) + 1.2 or FormesCapitale.pave(Vector2(p.x, p.z))):
 			return "pierre"
@@ -219,7 +224,7 @@ func surface(p: Vector3) -> String:
 	if bool(Donnees.saisons.saisons.get(str(etat.climat.get("saison", "")), {}).get("neige_sol", false)):
 		return "neige"
 	var id: Vector3 = visuel.terrain.get_data().get_texture_id(p) if visuel.terrain else Vector3.ZERO
-	return ["herbe", "pierre", "terre", "terre"][clampi(int(id.x), 0, 3)] if is_finite(id.x) else "herbe"
+	return ["herbe", "pierre", "terre", "terre", "pierre"][clampi(int(id.x), 0, 4)] if is_finite(id.x) else "herbe"
 
 
 # ================================================================ interface et vie du personnage
@@ -311,9 +316,13 @@ func _process(delta: float) -> void:
 func _sonner(coups: int) -> void:
 	if Donnees.capitale.is_empty():
 		return
-	var x := float(Donnees.capitale.centre[0])
-	var z := float(Donnees.capitale.centre[1])
-	var ou := Vector3(x, etat.monde.hauteur(x, z) + 14.0, z)
+	# la cloche est celle du clocher : sans clocher, pas de cloche
+	var clochers: Array = Donnees.capitale.get("monuments", []).filter(func(m): return m.type == "clocher")
+	if clochers.is_empty():
+		return
+	var x := float(clochers[0].x)
+	var z := float(clochers[0].z)
+	var ou := Vector3(x, etat.monde.hauteur(x, z) + float(clochers[0].haut) - 1.0, z)
 	for k in coups:
 		get_tree().create_timer(k * 2.6 + 0.01).timeout.connect(func(): _jouer("cloche", ou, -4.0, 0.0))
 

@@ -17,7 +17,7 @@ FILONS = {   # id : (nom, coups, dureté, minerai, combien, repousse en s, prix 
     "filon_or": ("Filon d'or", 16, 2, "Item_Min_Or", 1, 7200, 45),
 }
 res = lambda nom, poids, desc, **o: {"nom": nom, "type": "Ressource", "stack": 60, "poids": poids, "description": desc, **o}
-outil = lambda nom, genre, force, dur, palier, desc, **o: {"nom": nom, "type": "Outil", "stack": 1, "unique": True, "emplacement": "main", "poids": 2.0, "outil": genre,
+outil = lambda nom, genre, force, dur, palier, desc, **o: {"nom": nom, "type": "Outil", "stack": 1, "emplacement": "main", "poids": 2.0, "outil": genre,
                                                          "force": force, "durabilite": dur, "palier": palier, "description": desc, **o}
 objets = {
     "Item_Min_Cuivre": res("Minerai de cuivre", 1.4, "Une pierre verdie. On la fond au bas fourneau."),
@@ -40,11 +40,11 @@ objets = {
     "Item_Out_ScieFer": outil("Scie de fer", "scie", 3, 360, 3, "Des dents qui ne s'usent guère.", poids=1.2),
     "Item_Out_FaucilleFer": outil("Faucille de fer", "faucille", 3, 340, 3, "La moisson va plus vite.", poids=0.9),
     "Item_Out_CouteauFer": outil("Couteau de fer", "couteau", 2, 380, 3, "Pour dépecer et sculpter.", poids=0.4),
-    "Item_Arm_EpeeBronze": {"nom": "Épée de bronze", "type": "Arme", "stack": 1, "unique": True, "emplacement": "main", "poids": 1.6, "outil": "epee", "degats": 15, "durabilite": 200,
+    "Item_Arm_EpeeBronze": {"nom": "Épée de bronze", "type": "Arme", "stack": 1, "emplacement": "main", "poids": 1.6, "outil": "epee", "degats": 15, "durabilite": 200,
                             "description": "Courte et lourde."},
-    "Item_Arm_EpeeFer": {"nom": "Épée de fer", "type": "Arme", "stack": 1, "unique": True, "emplacement": "main", "poids": 1.5, "outil": "epee", "degats": 21, "durabilite": 360,
+    "Item_Arm_EpeeFer": {"nom": "Épée de fer", "type": "Arme", "stack": 1, "emplacement": "main", "poids": 1.5, "outil": "epee", "degats": 21, "durabilite": 360,
                          "description": "Forgée, trempée, affûtée."},
-    "Item_Arm_LanceFer": {"nom": "Lance à pointe de fer", "type": "Arme", "stack": 1, "unique": True, "emplacement": "main", "poids": 2.0, "outil": "lance", "degats": 17, "durabilite": 260,
+    "Item_Arm_LanceFer": {"nom": "Lance à pointe de fer", "type": "Arme", "stack": 1, "emplacement": "main", "poids": 2.0, "outil": "lance", "degats": 17, "durabilite": 260,
                           "description": "De quoi tenir un loup à distance."},
     "Item_Bij_AnneauArgent": {"nom": "Anneau d'argent", "type": "Bijou", "stack": 5, "poids": 0.02, "description": "Fin et poli."},
     "Item_Bij_AnneauOr": {"nom": "Anneau d'or", "type": "Bijou", "stack": 5, "poids": 0.03, "description": "Un bijou de bourgeois."},

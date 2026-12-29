@@ -214,7 +214,7 @@ func _attribuer(p: Dictionary, cle: String, nom: String, statut: String) -> void
 	var ville := batiment_ville(p)
 	for s in structures_sur(p):
 		var a: String = s.get("proprio", "")
-		if a == cle and s != ville:
+		if (a == cle and s != ville) or Boites.fixe(s):
 			continue
 		if s == ville or a == Cadastre.VILLE or (avant != "" and a == avant):
 			s.proprio = cle
@@ -233,7 +233,7 @@ func _attribuer(p: Dictionary, cle: String, nom: String, statut: String) -> void
 func _reprendre(p: Dictionary, cle: String) -> void:
 	var valeur := 0
 	for s in structures_sur(p):
-		if s.get("proprio", "") != cle:
+		if s.get("proprio", "") != cle or Boites.fixe(s):
 			continue
 		if s.has("contenu") and not Capitale.est_ville(s) and not Inventaire.objets(s.contenu).is_empty():
 			if not consignes.has(cle):

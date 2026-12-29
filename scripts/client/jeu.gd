@@ -764,7 +764,7 @@ func _chercher_interaction() -> void:
 		elif s.type in ["champ", "lit", "coffre", "table", "tabouret", "boite_aux_lettres"] and int(s.get("etage", 0)) == etat.etage \
 				and d_s < (A.portee_station + emprise * 0.8 if s.type == "champ" else 2.2):
 			var libelle: String = {"champ": "le champ", "lit": "le lit", "coffre": "le coffre", "table": "la table", "tabouret": "le tabouret",
-				"boite_aux_lettres": "la boîte aux lettres" if s.get("proprio", "") == etat.cle else "la boîte aux lettres de " + str(s.get("par", "?"))}[s.type]
+				"boite_aux_lettres": "ta boîte aux lettres" if s.get("proprio", "") == etat.cle else ("la boîte aux lettres (logement libre)" if s.get("proprio", "") == "" else "la boîte aux lettres de " + str(s.get("par", "?")))}[s.type]
 			candidats.append([d_s + (1.5 if s.type == "champ" else -0.3), ["examiner", int(s.id), "[E] Voir %s" % libelle]])
 	# construction : chantiers et bâtiments, escaliers et échelles
 	for b in etat.batiments.tous():

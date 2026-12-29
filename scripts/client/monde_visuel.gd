@@ -239,6 +239,8 @@ static func type_visuel(s: Dictionary) -> String:
 		return "champ_%d_%s" % [Agriculture.stade(s), s.culture]
 	if Chasse.est_piege(s) and str(s.get("prise", "")) != "":
 		return str(s.type) + "_pris"
+	if s.type == "boite_aux_lettres" and s.get("fixe", false):
+		return "boite_murale"
 	return s.type
 
 

@@ -136,6 +136,12 @@ static func mesh(type: String) -> Mesh:
 			_prim(st, _boite(Vector3(1.0, 0.3, 2.0)), Transform3D(Basis(), Vector3(0, 0.15, 0)), Color("7a5a3c"))
 			_prim(st, _boite(Vector3(0.9, 0.15, 1.85)), Transform3D(Basis(), Vector3(0, 0.37, 0)), Color("c8b070"))
 			_prim(st, _boite(Vector3(0.6, 0.12, 0.35)), Transform3D(Basis(), Vector3(0, 0.5, -0.7)), Color("e0d8c0"))
+		"boite_murale":
+			# fixée au mur (dos en z = -0,14), sous un petit toit de planches
+			_prim(st, _boite(Vector3(0.34, 0.42, 0.18)), Transform3D(Basis(), Vector3(0, 1.32, -0.03)), Color("7a5636"))
+			_prim(st, _boite(Vector3(0.42, 0.04, 0.28)), Transform3D(Basis(Vector3.RIGHT, 0.28), Vector3(0, 1.57, -0.01)), Color("4a3b36"))
+			_prim(st, _boite(Vector3(0.22, 0.03, 0.02)), Transform3D(Basis(), Vector3(0, 1.42, 0.065)), Color("1f1a15"))
+			_prim(st, _boite(Vector3(0.24, 0.1, 0.015)), Transform3D(Basis(), Vector3(0, 1.24, 0.065)), Color("d8c79a"))
 		"boite_aux_lettres":
 			_prim(st, _boite(Vector3(0.12, 1.1, 0.12)), Transform3D(Basis(), Vector3(0, 0.55, 0)), Color("5a3d26"))
 			_prim(st, _boite(Vector3(0.5, 0.36, 0.34)), Transform3D(Basis(), Vector3(0, 1.25, 0)), Color("7a5636"))

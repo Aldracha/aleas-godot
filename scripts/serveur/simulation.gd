@@ -40,6 +40,7 @@ var eau: Eau                  # nager, ramer, pêcher, sauter et tomber (lot 6)
 var chasse: Chasse            # arc, flèches et pièges (lot 6)
 var elevage: Elevage          # bêtes de ferme, enclos, montures et attelages (lot 7)
 var corps: Depouilles         # corps à dépecer, fouiller, enterrer (29/12)
+var boites: Boites
 var portes: Portes            # portes, serrures, clés, enseignes (29/12)
 var lumieres: Lumieres        # torches, lanternes, foyers (29/12)
 var allure: Allure            # apparence composée : tenue portée, corpulence, âge, barbière (lot 4)
@@ -104,6 +105,7 @@ func _init(p_reseau: Node, p_chemin_sauvegarde := "") -> void:
 	corps = Depouilles.new(self)
 	lumieres = Lumieres.new(self)
 	portes = Portes.new(self)
+	boites = Boites.new(self)
 	prevot = Prevot.new(self)
 	_charger()
 	# capitale : enceinte (murs, chemin de ronde, porte) et bâtiments de la ville (jamais sauvegardés)
@@ -111,6 +113,7 @@ func _init(p_reseau: Node, p_chemin_sauvegarde := "") -> void:
 	for s in Capitale.batiments_ville(monde):
 		structures[int(s.id)] = s
 	prevot.demarrer()
+	boites.installer()
 	for s in structures.values():
 		portes.convertir(s)
 	batiments.reconstruire(structures)
@@ -851,6 +854,7 @@ func retirer_structure(s: Dictionary) -> void:
 func maj_structure(s: Dictionary) -> void:
 	if Batiments.est_batiment(s):
 		batiments.maj(s)
+		boites.accorder(s)
 	_diffuser_tous({"t": "structure", "s": _structure_publique(s)})
 
 
@@ -1941,7 +1945,7 @@ func sauvegarder() -> void:
 		var r: Dictionary = ressources[id]
 		if r.repousse_a >= 0.0 or r.coups < _coups_max(r.type):
 			res[str(id)] = [r.coups, r.repousse_a]
-	var data := {"version": 3, "temps": temps, "ressources": res, "structures": structures.values().filter(func(s): return not Capitale.est_ville(s) and s.type != "fleche"),
+	var data := {"version": 3, "carte": Donnees.carte, "temps": temps, "ressources": res, "structures": structures.values().filter(func(s): return not Capitale.est_ville(s) and s.type != "fleche"),
 		"joueurs": _sauvegardes, "village": village.exporter(), "prochain_uid": prochain_uid, "courrier": courrier.exporter(), "cadastre": prevot.exporter(), "elevage": elevage.exporter(),
 		"calendrier": {"debut": calendrier_debut, "decalage_jours": decalage_jours},
 		"meteo": {"actuelle": meteo.actuelle, "jusqu_a": meteo.jusqu_a, "forcee": meteo.forcee, "temperature_forcee": meteo.temperature_forcee},
@@ -1957,6 +1961,9 @@ func _charger() -> void:
 	var data = JSON.parse_string(FileAccess.get_file_as_string(chemin_sauvegarde))
 	if typeof(data) != TYPE_DICTIONARY:
 		return
+	if str(data.get("carte", "vallee")) != Donnees.carte:
+		data = Demenagement.preparer(data, chemin_sauvegarde, monde)
+		journal.emit(str(data.get("demenagement", "")))
 	temps = float(data.get("temps", 0.0))
 	prochain_uid = maxi(prochain_uid, int(data.get("prochain_uid", 1)))
 	var cal: Dictionary = data.get("calendrier", {})

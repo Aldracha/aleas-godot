@@ -33,10 +33,13 @@ func cle_de(nom: String) -> String:
 
 
 func boite_de(cle: String) -> Dictionary:
+	var au_mur := {}
 	for s in sim.structures.values():
 		if s.type == "boite_aux_lettres" and s.get("proprio", "") == cle:
-			return s
-	return {}
+			if not Boites.fixe(s):
+				return s                      # celle qu'on a posée soi-même d'abord
+			au_mur = s
+	return au_mur
 
 
 func ecrire(j: Dictionary, destinataire: String, texte: String, cacheter: bool) -> String:
@@ -100,7 +103,10 @@ func dialogue(j: Dictionary, s: Dictionary) -> void:
 			choix.append({"texte": "Relever le courrier (%d)" % lettres.size(), "type": "relever_courrier", "args": [int(s.id)]})
 		for e in mes_lettres:
 			choix.append({"texte": "Envoyer : lettre pour %s" % e.lettre.a, "type": "poster_lettre", "args": [int(s.id), int(e.u)]})
-		choix.append({"texte": "Reprendre la boîte (dans le sac)", "type": "ramasser", "args": [int(s.id)]})
+		if not Boites.fixe(s):
+			choix.append({"texte": "Reprendre la boîte (dans le sac)", "type": "ramasser", "args": [int(s.id)]})
+	elif str(s.get("proprio", "")) == "":
+		lignes.append("Aucun nom sur cette boîte : le logement est à la ville. Le nom s'écrira tout seul quand quelqu'un l'achètera ou le louera.")
 	else:
 		lignes.append("La boîte aux lettres de %s." % s.get("par", "?"))
 		for e in mes_lettres:
@@ -114,6 +120,8 @@ func poster(j: Dictionary, s: Dictionary, uid: int) -> String:
 	var e := Inventaire.trouver(j.inventaire, uid)
 	if e.is_empty() or not e.has("lettre"):
 		return "Tu n'as pas cette lettre."
+	if str(s.get("proprio", "")) == "":
+		return "Personne n'habite ici."
 	if s.get("proprio", "") != j.cle:
 		# glissée directement dans la boîte de quelqu'un
 		if s.get("courrier", []).size() >= int(R().lettres_par_boite):
@@ -183,12 +191,17 @@ func _prevenir(cle: String, texte: String) -> void:
 
 
 func exporter() -> Dictionary:
-	return {"en_route": en_route, "poste_restante": poste_restante}
+	return {"en_route": en_route, "poste_restante": poste_restante, "boites": sim.boites.exporter()}
 
 
 func importer(d: Dictionary) -> void:
 	en_route = d.get("en_route", [])
 	poste_restante = d.get("poste_restante", {})
+	sim.boites.gardees = d.get("boites", {})
+	for id in sim.boites.gardees:
+		for e in sim.boites.gardees[id]:
+			e.u = int(e.u)
+			sim.prochain_uid = maxi(sim.prochain_uid, int(e.u) + 1)
 	for r in en_route:
 		r.lettre.u = int(r.lettre.u)
 	for cle in poste_restante:

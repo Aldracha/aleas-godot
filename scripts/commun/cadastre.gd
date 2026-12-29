@@ -47,7 +47,7 @@ func creer_lots() -> void:
 		var r := [snappedf(float(b.x) - e.x * 0.5 - marge, 0.5), snappedf(float(b.z) - e.y * 0.5 - marge, 0.5),
 			snappedf(float(b.x) + e.x * 0.5 + marge, 0.5), snappedf(float(b.z) + e.y * 0.5 + marge, 0.5)]
 		var publique: bool = b.plan in V.publics_plans or k == int(V.maison_prevot)
-		var p := {"id": id, "zone": "ville", "bornes": rect(r[0], r[1], r[2], r[3]), "statut": "publique" if publique else ("reservee" if k in pnj else "a_vendre"),
+		var p := {"id": id, "zone": "ville", "bornes": b.bornes.duplicate(true) if b.has("bornes") else rect(r[0], r[1], r[2], r[3]), "statut": "publique" if publique else ("reservee" if k in pnj else "a_vendre"),
 			"proprio": "", "nom": "", "droits": {}, "bat": k}
 		p.prix = prix_terrain(p) + valeur_plan(P)
 		if k in pnj:
@@ -68,7 +68,7 @@ static func batiments_pnj() -> Array:
 	var n := ceili(B.size() * float(reg("part_pnj")))
 	var maisons := []
 	for k in B.size():
-		if str(B[k].plan).begins_with("ville_maison") and k != int(D().ville.maison_prevot):
+		if (str(B[k].plan).begins_with("ville_maison") or B[k].plan in ["rue_etroite", "rue_colombage", "rue_brique", "rue_bourgeoise"]) and k != int(D().ville.maison_prevot):
 			maisons.append(k)
 	var res := []
 	for i in mini(n, maisons.size()):
