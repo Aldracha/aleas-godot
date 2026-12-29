@@ -578,7 +578,7 @@ func _sons() -> void:
 		if Sons.flux(Sons.GESTES[g][2]).is_empty():
 			manque.append(g)
 	for x in ["pas_herbe", "pas_terre", "pas_pierre", "pas_bois", "pas_neige", "pas_eau", "clic", "ouvrir", "fabrique", "talent", "refus", "pieces", "papier",
-			"coffre", "coup", "fleche", "arbre_tombe", "cloche", "oiseau", "chouette", "tonnerre", "vent", "pluie", "grillons", "feu", "riviere"]:
+			"coffre", "coup", "chute", "plouf", "porte_ouvre", "porte_ferme", "fleche", "arbre_tombe", "cloche", "oiseau", "chouette", "tonnerre", "vent", "pluie", "grillons", "feu", "riviere"]:
 		if Sons.flux(x).is_empty():
 			manque.append(x)
 	ok("Tous les sons ont leur fichier", manque.is_empty(), str(manque))
@@ -609,6 +609,16 @@ func _sons() -> void:
 		faits += 1 if m > n else 0
 		n = m
 	ok("Trois secondes de hache : trois coups", faits == 3 and int(S.joues.get("hache", 0)) == 3, "%d" % faits)
+	S.joues.clear()
+	var sol := monde_3d(c.x + 3.0, c.y + 3.0)
+	S.evenement({"t": "chute", "id": etat.id, "de": sol + Vector3(0, 5, 0), "a": sol, "duree": 0.1})
+	S._vie = 100.0
+	etat.jauges["vie"] = 80.0
+	S._sur_perso()
+	S.evenement({"t": "chute", "id": -5, "de": monde_3d(e.x, e.y) + Vector3(0, 5, 0), "a": monde_3d(e.x, e.y), "duree": 0.1})
+	await get_tree().create_timer(0.3).timeout
+	ok("Tomber : le bruit d'un corps au sol, ou un plouf, et pas en plus celui d'un coup", int(S.joues.get("chute", 0)) == 1 and int(S.joues.get("plouf", 0)) == 1 and not S.joues.has("coup"), str(S.joues))
+	etat.jauges["vie"] = 100.0
 	Sons.regler("Effets", 0.0, false)
 	ok("Le curseur du menu coupe les bruits", AudioServer.is_bus_mute(AudioServer.get_bus_index("Effets")))
 	Sons.regler("Effets", 0.8, false)

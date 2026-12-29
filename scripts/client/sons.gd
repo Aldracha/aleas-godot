@@ -43,6 +43,7 @@ var _heure := -1.0
 var _bourse := -1
 var _talents := -1
 var _vie := -1.0
+var _chute_fin := 0.0                # tant qu'on tombe, la vie perdue ne fait pas un second bruit de coup
 
 
 func _init(p_etat: EtatClient, p_visuel: MondeVisuel) -> void:
@@ -242,7 +243,7 @@ func _sur_perso() -> void:
 		_jouer("talent", null, -6.0, 0.0)
 	_talents = etat.talents.size()
 	var vie := float(etat.jauges.get("vie", 100.0))
-	if _vie >= 0.0 and vie < _vie - 2.5:
+	if _vie >= 0.0 and vie < _vie - 2.5 and Time.get_ticks_msec() * 0.001 > _chute_fin:
 		_jouer("coup", null, -3.0, 0.08)
 	_vie = vie
 
@@ -259,7 +260,12 @@ func evenement(ev: Dictionary) -> void:
 			bout.y = etat.monde.hauteur(bout.x, bout.z) + 0.5
 			get_tree().create_timer(float(ev.duree)).timeout.connect(func(): _jouer("fleche", bout, -4.0, 0.06))
 		"chute":
-			get_tree().create_timer(float(ev.duree)).timeout.connect(func(): _jouer("coup", ev.a, -6.0, 0.06))
+			if int(ev.id) == etat.id:
+				_chute_fin = Time.get_ticks_msec() * 0.001 + float(ev.duree) + 0.8
+			var bas: Vector3 = ev.a
+			var nom := "plouf" if surface(bas) == "eau" else "chute"
+			var db := remap(clampf((ev.de as Vector3).y - bas.y, 1.0, 7.0), 1.0, 7.0, -12.0, -2.0)
+			get_tree().create_timer(float(ev.duree)).timeout.connect(func(): _jouer(nom, bas, db, 0.06))
 		"reserve":
 			_jouer("coffre", null, -8.0, 0.04)
 		"cadastre":

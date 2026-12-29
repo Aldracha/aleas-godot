@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Fabrique tous les sons du jeu par synthèse (aucun enregistrement, aucun droit à demander) dans sons/*.ogg.
+"""Fabrique par synthèse une partie des sons du jeu (aucun enregistrement) dans sons/*.ogg.
+Les autres viennent de vrais enregistrements libres de droits : outils/sons_libres.py.
 
 Usage : python3 outils/generer_sons.py [nom…]        (sans nom : tous)
         python3 outils/generer_sons.py --ecoute f.mp3 (les met bout à bout, pour les juger à l'oreille)
 
 Chaque son est une fonction rendant un tableau numpy ; « SONS » dit combien de variantes en tirer, et leur niveau.
-Pour remplacer un son par un vrai enregistrement : déposer un .ogg du même nom dans sons/ et l'ajouter à GARDER.
+Pour remplacer un son par un enregistrement à vous : déposer un .ogg du même nom dans sons/ et l'ajouter à GARDER.
 """
 import pathlib
 import subprocess
@@ -154,20 +155,6 @@ def pas_herbe():
     return _pas((160, 1.0), m)
 
 
-def pas_terre():
-    def m(x, q, g):
-        poser(x, filtre(bruit(0.1), 300, 1800) * env(0.1, 0.004, 0.08), q, 0.30 * g)
-        poser(x, grains(0.12, 110, 900, 4500, 0.003), q, 0.35 * g)
-    return _pas((220, 1.4), m)
-
-
-def pas_pierre():
-    def m(x, q, g):
-        poser(x, modes(0.08, [(rnd.uniform(900, 1200), 0.5, 0.03), (rnd.uniform(2100, 2600), 0.35, 0.02), (4100, 0.2, 0.012)]), q, 0.5 * g)
-        poser(x, filtre(bruit(0.06), 1500, 7000) * env(0.06, 0.001, 0.045), q, 0.30 * g)
-    return reverb(_pas((260, 0.9), m), 0.25, 0.08)
-
-
 def pas_bois():
     def m(x, q, g):
         f = rnd.uniform(135, 175)
@@ -178,16 +165,9 @@ def pas_bois():
 
 def pas_neige():
     def m(x, q, g):
-        poser(x, grains(0.2, 420, 1200, 5200, 0.004, 1.0, lambda s: np.sin(np.pi * min(s / 0.2, 1)) * rnd.uniform(0.3, 1.0)), q, 0.5 * g)
+        # des grains plus graves, plus longs et plus fondus : la neige se tasse, elle ne crisse pas
+        poser(x, filtre(grains(0.2, 420, 750, 3300, 0.006, 1.0, lambda s: np.sin(np.pi * min(s / 0.2, 1)) * rnd.uniform(0.45, 0.85)), 250, 4200), q, 0.5 * g)
     return _pas((140, 0.6), m)
-
-
-def pas_eau():
-    x = np.zeros(int(0.55 * R))
-    poser(x, filtre(bruit(0.3), 400, 5000) * env(0.3, 0.02, 0.24), 0.0, 0.4)
-    for _ in range(9):
-        poser(x, _bulle(rnd.uniform(500, 1500), 0.06), rnd.uniform(0.03, 0.35), rnd.uniform(0.1, 0.5))
-    return x
 
 
 def _bulle(f, d):
@@ -196,47 +176,6 @@ def _bulle(f, d):
 
 
 # ------------------------------------------------------------------ gestes de travail
-def hache():
-    f = rnd.uniform(170, 215)
-    x = modes(0.4, [(f, 1.0, 0.16), (f * 2.4, 0.7, 0.10), (f * 4.3, 0.45, 0.06), (f * 7.1, 0.25, 0.035)])
-    poser(x, filtre(bruit(0.05), 900, 7000) * env(0.05, 0.0006, 0.035), 0, 0.9)
-    poser(x, filtre(bruit(0.03), 60, 200) * env(0.03, 0.001, 0.03), 0, 1.0)
-    poser(x, grains(0.2, 60, 1500, 6000, 0.004), 0.04, 0.12)
-    return reverb(x, 0.5, 0.12, 3000)
-
-
-def pioche():
-    f = rnd.uniform(1900, 2300)
-    x = modes(0.5, [(f, 0.45, 0.22), (f * 1.52, 0.35, 0.16), (f * 2.31, 0.25, 0.10), (f * 3.4, 0.15, 0.06), (340, 0.7, 0.05)])
-    poser(x, filtre(bruit(0.06), 1200, 9000) * env(0.06, 0.0005, 0.04), 0, 0.9)
-    poser(x, grains(0.35, 70, 1200, 6500, 0.004), 0.05, 0.25)
-    return reverb(x, 0.5, 0.10)
-
-
-def burin():
-    f = rnd.uniform(2700, 3200)
-    x = modes(0.22, [(f, 0.5, 0.12), (f * 1.47, 0.35, 0.08), (f * 2.1, 0.2, 0.05)])
-    poser(x, filtre(bruit(0.03), 1500, 9000) * env(0.03, 0.0005, 0.02), 0, 0.8)
-    poser(x, grains(0.15, 60, 2000, 8000, 0.003), 0.02, 0.2)
-    return x
-
-
-def marteau():
-    f = rnd.uniform(330, 400)
-    x = modes(0.3, [(f, 0.9, 0.09), (f * 2.6, 0.5, 0.05), (3100, 0.22, 0.09), (4700, 0.14, 0.06)])
-    poser(x, filtre(bruit(0.03), 1000, 8000) * env(0.03, 0.0005, 0.02), 0, 0.8)
-    return reverb(x, 0.3, 0.10)
-
-
-def scie():
-    d = 0.42
-    t = T(d)
-    dents = 0.5 + 0.5 * np.sign(np.sin(2 * np.pi * np.cumsum(70 + 60 * np.sin(np.pi * t / d)) / R))
-    x = filtre(bruit(d), 700, 6000) * (0.35 + 0.65 * dents)
-    x += 0.8 * filtre(bruit(d) * dents, 350, 900)
-    return x * np.sin(np.pi * t / d) ** 0.7
-
-
 def rabot():
     d = 0.8
     e = np.interp(np.linspace(0, 1, int(d * R)), [0, 0.12, 0.75, 1], [0, 1, 0.8, 0])
@@ -250,75 +189,15 @@ def faux():
     return x
 
 
-def feuilles():
-    d = 0.5
-    g = grains(d, 260, 1800, 9000, 0.006, 1.0, lambda s: np.sin(np.pi * min(s / d, 1)) * rnd.uniform(0.2, 1.0))
-    return g + 0.12 * filtre(bruit(d), 2500, 8000) * cloche_env(d)
-
-
-def creuse():
-    x = np.zeros(int(0.6 * R))
-    poser(x, filtre(bruit(0.16), 250, 3500) * env(0.16, 0.01, 0.14), 0, 0.8)
-    poser(x, filtre(bruit(0.07), 60, 220) * env(0.07, 0.002, 0.07), 0, 1.3)
-    poser(x, grains(0.35, 130, 600, 4000, 0.005), 0.18, 0.5)
-    return x
-
-
 def graines():
     return grains(0.4, 90, 1500, 6000, 0.003, 1.0, lambda s: np.exp(-s * 5) * rnd.uniform(0.3, 1))
 
 
-def navette():
-    x = np.zeros(int(0.35 * R))
-    poser(x, filtre(bruit(0.16), 900, 4000) * cloche_env(0.16), 0, 0.12)
-    f = rnd.uniform(420, 520)
-    poser(x, modes(0.15, [(f, 1, 0.07), (f * 2.5, 0.5, 0.04), (f * 4.4, 0.3, 0.03)]), 0.15, 0.7)
-    return x
-
-
-def arrose():
+def arrose():                    # une couche du son de l'arrosoir (sons_libres.py)
     d = 1.8
     x = filtre(bruit(d), 1200, 7000) * np.interp(np.linspace(0, 1, int(d * R)), [0, .15, .8, 1], [0, 1, .8, 0]) * 0.25
     for _ in range(90):
         poser(x, _bulle(rnd.uniform(900, 2600), 0.03), rnd.uniform(0.1, 1.6), rnd.uniform(0.05, 0.35))
-    return x
-
-
-def boire():
-    x = np.zeros(int(1.3 * R))
-    for k in range(3):
-        q = 0.05 + k * 0.4 + rnd.uniform(-0.03, 0.03)
-        t = T(0.16)
-        f = 230 + 160 * t / 0.16
-        poser(x, np.sin(2 * np.pi * np.cumsum(f) / R) * cloche_env(0.16), q, 0.8)
-        poser(x, _bulle(rnd.uniform(420, 620), 0.07), q + 0.11, 0.5)
-        poser(x, filtre(bruit(0.1), 800, 3000) * cloche_env(0.1), q, 0.05)
-    return x
-
-
-def manger():
-    x = np.zeros(int(0.32 * R))
-    poser(x, grains(0.16, 260, 700, 5000, 0.006, 1.0, lambda s: np.exp(-s * 12) * rnd.uniform(0.3, 1)), 0, 0.8)
-    poser(x, filtre(bruit(0.09), 200, 900) * env(0.09, 0.004, 0.08), 0, 0.5)
-    return x
-
-
-def lait():
-    d = 0.28
-    return filtre(bruit(d), 1500, 6500) * env(d, 0.02, 0.24) + 0.2 * filtre(bruit(d), 300, 700) * cloche_env(d)
-
-
-def ramasse():
-    x = np.zeros(int(0.3 * R))
-    poser(x, filtre(bruit(0.14), 700, 4500) * cloche_env(0.14), 0, 0.3)
-    poser(x, modes(0.1, [(260, 1, 0.06), (610, 0.4, 0.04)]), 0.1, 0.5)
-    return x
-
-
-def arc():
-    x = corde(rnd.uniform(95, 115), 0.45, 0.3, 0.97) * 1.2
-    poser(x, filtre(bruit(0.2), 900, 5000) * env(0.2, 0.005, 0.16), 0.0, 0.25)
-    poser(x, modes(0.08, [(420, 1, 0.05), (980, 0.4, 0.03)]), 0, 0.5)
     return x
 
 
@@ -338,69 +217,12 @@ def coup():
     return x
 
 
-def lame():
-    d = 0.32
-    t = T(d)
-    c = 900 + 2400 * np.sin(np.pi * t / d)
-    return filtre(bruit(d), 700, 5200) * np.sin(np.pi * t / d) ** 3 * (0.6 + 0.4 * np.sin(2 * np.pi * np.cumsum(c) / R) ** 2)
-
-
-def arbre_tombe():
-    d = 4.2
-    x = np.zeros(int(d * R))
-    q = 0.0
-    while q < 1.5:                      # les fibres qui cèdent
-        f = rnd.uniform(180, 520)
-        poser(x, modes(0.12, [(f, 1, 0.06), (f * 2.7, 0.6, 0.035), (f * 5.2, 0.4, 0.02)]) + 0.5 * filtre(bruit(0.12), 1500, 7000) * env(0.12, 0.0006, 0.02), q, rnd.uniform(0.15, 0.6))
-        q += rnd.exponential(0.13)
-    e = np.interp(T(1.9) / 1.9, [0, 0.7, 1], [0, 0.6, 1])
-    poser(x, filtre(rose(1.9), 900, 6000) * e, 0.9, 0.16)      # le houppier dans l'air
-    t = T(0.8)
-    poser(x, np.sin(2 * np.pi * np.cumsum(70 * np.exp(-t * 5) + 34) / R) * np.exp(-t * 7), 2.75, 2.2)
-    poser(x, filtre(bruit(0.4), 60, 500) * env(0.4, 0.004, 0.35), 2.75, 1.5)
-    poser(x, grains(1.1, 240, 900, 6500, 0.008, 1.0, lambda s: np.exp(-s * 3.5) * rnd.uniform(0.2, 1)), 2.76, 0.9)
-    return reverb(x, 1.0, 0.12, 3000)
-
-
 # ------------------------------------------------------------------ objets, maisons, ville
-def porte_ouvre():
-    d = 1.1
-    t = T(d)
-    x = np.zeros(int(d * R))
-    poser(x, modes(0.12, [(700, 0.7, 0.05), (1900, 0.4, 0.04), (3300, 0.2, 0.03)]), 0, 0.6)      # le loquet
-    f = 45 + 75 * np.sin(np.pi * t / d) ** 1.5 + 14 * np.sin(2 * np.pi * 2.3 * t)          # le grincement : frottement saccadé
-    ph = np.cumsum(f) / R
-    dent = np.exp(-((ph % 1.0) * 9.0))
-    g = sum(filtre(dent, c * 0.94, c * 1.06) * a for c, a in [(520, 1), (1130, 0.8), (1840, 0.45), (2900, 0.2)])
-    return poser(x, g * np.sin(np.pi * np.clip((t - 0.08) / (d - 0.1), 0, 1)) ** 1.2, 0.0, 1.1)
-
-
 def porte_ferme():
     x = modes(0.6, [(92, 1.3, 0.22), (178, 0.8, 0.14), (365, 0.5, 0.08), (820, 0.25, 0.04)])
     poser(x, filtre(bruit(0.05), 200, 2500) * env(0.05, 0.001, 0.045), 0, 0.7)
     poser(x, modes(0.1, [(760, 0.7, 0.04), (2100, 0.4, 0.03)]), 0.07, 0.45)
     return reverb(x, 0.5, 0.14, 2500)
-
-
-def coffre():
-    x = np.zeros(int(0.7 * R))
-    poser(x, porte_ouvre()[int(0.08 * R):int(0.5 * R)] * cloche_env(0.42), 0, 0.5)
-    poser(x, modes(0.25, [(150, 1, 0.12), (390, 0.5, 0.06), (900, 0.3, 0.03)]), 0.42, 0.8)
-    return x
-
-
-def pieces():
-    x = np.zeros(int(0.7 * R))
-    for k in range(4):
-        f = rnd.uniform(3600, 5200)
-        poser(x, modes(0.35, [(f, 0.5, 0.22), (f * 1.41, 0.35, 0.16), (f * 1.93, 0.25, 0.10), (f * 2.6, 0.12, 0.06)]), k * 0.065 + rnd.uniform(0, 0.03), rnd.uniform(0.4, 1.0))
-    return x
-
-
-def papier():
-    d = 0.55
-    a = 0.3 + 0.7 * np.abs(lent(d, 14, -1, 1))
-    return filtre(bruit(d), 1800, 9500) * a * cloche_env(d) * 0.6 + 0.5 * grains(d, 90, 2500, 9000, 0.004)
 
 
 def cloche():
@@ -523,35 +345,17 @@ def oiseau():
     return reverb(c, 1.6, 0.35, 2500)
 
 
-def chouette():
-    x = np.zeros(int(2.4 * R))
-    poser(x, _siffle(390, 370, 0.55, 1.0, 5, 6), 0, 0.8)
-    poser(x, _siffle(400, 395, 0.12), 1.0, 0.5)
-    poser(x, _siffle(400, 350, 0.95, 1.0, 14, 11), 1.2, 1.0)
-    return reverb(x, 1.8, 0.35, 2000)
-
-
-def tonnerre():
-    d = 6.0
-    x = filtre(brun(d), 25, 260) * (np.exp(-T(d) * 0.75) * lent(d, 5, 0.3, 1.0)) * np.minimum(T(d) / 0.05, 1)
-    poser(x, filtre(bruit(0.5), 200, 3000) * env(0.5, 0.01, 0.4), 0.03, 0.35)
-    return x
-
-
 # nom : (fonction, variantes, crête visée, qualité ogg)
 SONS = {
-    "pas_herbe": (pas_herbe, 4, 0.55), "pas_terre": (pas_terre, 4, 0.6), "pas_pierre": (pas_pierre, 4, 0.6), "pas_bois": (pas_bois, 4, 0.6),
-    "pas_neige": (pas_neige, 4, 0.55), "pas_eau": (pas_eau, 3, 0.6),
-    "hache": (hache, 3, 0.9), "pioche": (pioche, 3, 0.8), "burin": (burin, 3, 0.6), "marteau": (marteau, 3, 0.8), "scie": (scie, 2, 0.6),
-    "rabot": (rabot, 2, 0.5), "faux": (faux, 2, 0.6), "feuilles": (feuilles, 3, 0.55), "creuse": (creuse, 2, 0.75), "graines": (graines, 2, 0.4),
-    "navette": (navette, 2, 0.6), "arrose": (arrose, 1, 0.5), "boire": (boire, 1, 0.6), "manger": (manger, 3, 0.5), "lait": (lait, 2, 0.4),
-    "ramasse": (ramasse, 2, 0.5), "arc": (arc, 2, 0.8), "fleche": (fleche, 2, 0.8), "coup": (coup, 3, 0.9), "lame": (lame, 2, 0.5),
-    "arbre_tombe": (arbre_tombe, 1, 0.95),
-    "porte_ouvre": (porte_ouvre, 2, 0.6), "porte_ferme": (porte_ferme, 2, 0.8), "coffre": (coffre, 1, 0.6), "pieces": (pieces, 2, 0.5),
-    "papier": (papier, 2, 0.5), "cloche": (cloche, 1, 0.85),
+    "pas_herbe": (pas_herbe, 4, 0.55), "pas_bois": (pas_bois, 4, 0.6),
+    "pas_neige": (pas_neige, 4, 0.55),
+    "rabot": (rabot, 2, 0.5), "faux": (faux, 2, 0.6), "graines": (graines, 2, 0.4),
+    "fleche": (fleche, 2, 0.8), "coup": (coup, 3, 0.9),
+    "porte_ferme": (porte_ferme, 2, 0.8),
+    "cloche": (cloche, 1, 0.85),
     "clic": (clic, 1, 0.35), "ouvrir": (ouvrir, 1, 0.35), "fabrique": (fabrique, 1, 0.5), "talent": (talent, 1, 0.6), "refus": (refus, 1, 0.45),
     "feu": (feu, 1, 0.8), "pluie": (pluie, 1, 0.7), "vent": (vent, 1, 0.8), "riviere": (riviere, 1, 0.8), "grillons": (grillons, 1, 0.6),
-    "oiseau": (oiseau, 5, 0.5), "chouette": (chouette, 1, 0.5), "tonnerre": (tonnerre, 2, 0.95),
+    "oiseau": (oiseau, 5, 0.5),
 }
 BOUCLES = {"feu", "pluie", "vent", "riviere", "grillons"}
 

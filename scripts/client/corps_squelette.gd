@@ -78,7 +78,7 @@ static func _simple(nom: String) -> String:
 	var n := nom
 	if n.contains(":"):
 		n = n.get_slice(":", n.get_slice_count(":") - 1)
-	return n.replace("mixamorig", "")
+	return n.replace("mixamorig", "").trim_prefix("DEF-")          # Mixamo ; Rigify (Blender)
 
 
 static func cote_de(nom: String) -> String:
