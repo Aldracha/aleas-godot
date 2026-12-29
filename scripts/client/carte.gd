@@ -115,6 +115,11 @@ func _draw() -> void:
 		draw_polyline(pts, Color("3b3530"), maxf(2.0, float(Donnees.capitale.epaisseur) * echelle), true)
 		for t in Capitale.tours():
 			draw_circle(vers_ecran(t.c), maxf(2.5, float(t.r) * echelle), Color("4a433c"))
+	for v in Donnees.parcelles.get("voies", []):
+		var trait_ := PackedVector2Array(v.points.map(func(q): return vers_ecran(Vector2(float(q[0]), float(q[1])))))
+		draw_polyline(trait_, Color("cbb692"), maxf(1.5, float(v.largeur) * echelle), true)
+	if Donnees.capitale.has("place"):
+		draw_colored_polygon(PackedVector2Array(Array(Cadastre.poly(Donnees.capitale.place)).map(vers_ecran)), Color("cbb692"))
 	# bâtiments (capitale et joueurs)
 	for s in etat.structures.values():
 		if not Batiments.est_batiment(s):
@@ -130,7 +135,7 @@ func _draw() -> void:
 		draw_colored_polygon(coins, col)
 		coins.append(coins[0])
 		draw_polyline(coins, Color("2a2018"), 1.0)
-		if vue == "ville" and s.get("plan", "") in ["ville_taverne", "ville_chapelle", "ville_corps_de_garde"]:
+		if vue == "ville" and s.get("plan", "") in ["ville_taverne", "ville_chapelle", "ville_corps_de_garde", "rue_taverne", "rue_chapelle", "rue_garde", "rue_prevote", "rue_halle", "rue_halle_ateliers"]:
 			_etiquette(police, vers_ecran(Vector2(s.x, s.z)) + Vector2(0, -10), str(s.nom))
 	_cadastre()
 	# lieux
@@ -140,16 +145,27 @@ func _draw() -> void:
 		lieux.append(["Éleveuse", Vector2(float(Donnees.elevage.eleveuse.x), float(Donnees.elevage.eleveuse.z))])
 		lieux.append(["Barbière", Vector2(float(Donnees.apparence.barbier.x), float(Donnees.apparence.barbier.z))])
 	if vue == "ville":
-		lieux.append(["Porte", Vector2(float(Donnees.capitale.porte.exterieur[0]), float(Donnees.capitale.porte.exterieur[1]))])
+		for q in Capitale.portes():
+			lieux.append([q.nom, q.e])
+		for mo in Donnees.capitale.get("monuments", []):
+			lieux.append([str(mo.type).capitalize(), Vector2(float(mo.x), float(mo.z))])
 		for r in Capitale.rampes():
 			lieux.append(["Escalier", Vector2(r.centre)])
 		lieux.append(["Le Veilleur", m.point("veilleur")])
 		lieux.append(["Marchande", m.point("marchande")])
 		lieux.append(["Intendant", m.point("intendant")])
 		lieux.append(["Architecte", Vector2(float(Donnees.construction.architecte.x), float(Donnees.construction.architecte.z))])
-		lieux.append(["Autel", Vector2(217.4, 270.6)])
+		for l_s in Donnees.foi.lieux_sacres.values():
+			lieux.append(["Autel", Vector2(float(l_s.x), float(l_s.z))])
 	else:
-		lieux.append(["Capitale", Capitale.centre() + Vector2(0, -50)])
+		lieux.append(["Capitale", Capitale.centre() + Vector2(0, -float(Donnees.capitale.rayon) - 6.0)])
+		for q in Donnees.capitale.get("ponts", []):
+			lieux.append(["Pont", Vector2(float(q.x), float(q.z))])
+		if not Donnees.depouilles.is_empty():
+			lieux.append(["Cimetière", Vector2(float(Donnees.depouilles.cimetiere.x), float(Donnees.depouilles.cimetiere.z))])
+		for g in Donnees.grottes:
+			if Grottes.bouche(g).distance_to(Vector2(etat.pos.x, etat.pos.z)) < 60.0 or g.nom in etat.connues:
+				lieux.append([str(g.nom), Grottes.bouche(g)])
 		for g in m.meta.get("gues", []):
 			lieux.append(["Gué", Vector2(float(g.x), float(g.z))])
 		# (les repaires de brigands ne figurent pas sur les cartes vendues…)

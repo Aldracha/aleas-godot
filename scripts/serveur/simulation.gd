@@ -76,7 +76,7 @@ func _init(p_reseau: Node, p_chemin_sauvegarde := "") -> void:
 	chemin_sauvegarde = p_chemin_sauvegarde
 	for r in monde.ressources:
 		var id := int(r[0])
-		ressources[id] = {"type": r[1], "x": float(r[2]), "z": float(r[3]), "coups": float(_coups_max(r[1])), "repousse_a": -1.0}
+		ressources[id] = {"type": r[1], "x": float(r[2]), "z": float(r[3]), "coups": float(_coups_max(r[1])), "repousse_a": -1.0, "etage": int(r[6]) if r.size() > 6 else 0}
 		var c := Vector2i(int(r[2]) >> 4, int(r[3]) >> 4)
 		if not _grille.has(c):
 			_grille[c] = []
@@ -249,7 +249,7 @@ func ajouter_joueur(id: int, pseudo: String, skin: String, robot := false, compt
 		j.bourse = int(j.bourse)
 		j.points = int(j.points)
 		j.etage = int(j.get("etage", 0))
-		if j.etage > 0:
+		if j.etage != 0:
 			j.pos = Regles._poser(monde, j.pos.x, j.pos.z, batiments, j.etage)
 	migrer_inventaire(j.inventaire)
 	j.temps_actif = float(j.get("temps_actif", 0.0))
@@ -652,6 +652,9 @@ func _recolter(j: Dictionary, cible: int) -> bool:
 	if Vector2(j.pos.x, j.pos.z).distance_to(Vector2(r.x, r.z)) > A.portee_recolte + 0.8:
 		_refus(j, "C'est trop loin.")
 		return false
+	if int(r.get("etage", 0)) != mini(int(j.get("etage", 0)), 0):
+		_refus(j, "C'est trop loin.")
+		return false
 	if j.jauges.energie < R.jauges.energie_par_action:
 		_refus(j, "Tu es épuisé. Assieds-toi pour reprendre des forces.")
 		return false
@@ -662,6 +665,9 @@ func _recolter(j: Dictionary, cible: int) -> bool:
 		outil = outil_en_main(j, def.outil)
 		if not outil.is_empty():
 			force = float(Donnees.objets[outil.o].get("force", 2)) * Inventaire.effet(outil.q, "force")
+		if def.has("durete") and (outil.is_empty() or int(Donnees.objets[outil.o].get("palier", 1)) < int(def.durete)):
+			_refus(j, "Il te faut une pioche en main." if int(def.durete) <= 1 else "Cette roche est trop dure : il te faut une pioche de bronze, ou de fer.")
+			return false
 		force *= foi.facteur_force(j)
 	force *= Attributs.facteur(j, "force_recolte", "force")
 	var talent: String = def.get("talent", "")

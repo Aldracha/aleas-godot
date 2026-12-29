@@ -25,6 +25,7 @@ static func mesh(monde: Monde) -> ArrayMesh:
 	var ext := Capitale.decale(ep * 0.5)
 	var n := p.size()
 	var demi_porte: float = float(C.largeur_porte) * 0.5
+	var cotes_porte := Capitale.portes().map(func(q): return q.cote)
 	for k in n:
 		var a := p[k]
 		var b := p[(k + 1) % n]
@@ -35,18 +36,31 @@ static func mesh(monde: Monde) -> ArrayMesh:
 			var pq := a.lerp(b, q / 4.0)
 			bas = minf(bas, monde.hauteur(pq.x, pq.y) - 1.2)
 		var pieces := [[0.0, L]]
-		if k == 0:
+		var est_porte: bool = k in cotes_porte
+		if est_porte:
 			pieces = [[0.0, L * 0.5 - demi_porte], [L * 0.5 + demi_porte, L]]
 		for pc in pieces:
 			_mur(st, a, t, pc[0], pc[1], bas, sommet, ep, Capitale.centre())
-		if k == 0:
+		if est_porte:
 			_porte(st, a, t, L, bas, sommet, ep, demi_porte, monde, Capitale.centre())
 		_parapet(st, ext[k], ext[(k + 1) % n], sommet, Capitale.centre())
 	for tr in Capitale.tours():
 		_tour(st, tr, monde, sommet)
-	for r in Capitale.rampes():
-		_rampe(st, r, monde)
-	_place(st, monde)
+	var rps := Capitale.rampes()
+	for i in rps.size():
+		var pl := Capitale.palier(i)
+		_rampe(st, rps[i], monde, -1.0 if pl.is_empty() else signf((Capitale.centre() - Vector2(rps[i].centre)).dot(Vector2(-rps[i].axe.y, rps[i].axe.x))))
+		if not pl.is_empty():
+			_palier(st, pl, monde, sommet)
+	if not C.has("voies"):
+		_place(st, monde)                   # (sur la carte « val », les pavés sont dans la texture du sol)
+	for m in C.get("monuments", []):
+		if m.type == "clocher":
+			_clocher(st, m, monde)
+		else:
+			_puits(st, m, monde)
+	for q in C.get("ponts", []):
+		_pont(st, q, monde)
 	st.generate_normals()
 	return st.commit()
 
@@ -230,7 +244,7 @@ static func _porte(st: SurfaceTool, a: Vector2, t: Vector2, L: float, bas: float
 
 
 ## Escalier de pierre adossé au mur, côté ville : une marche tous les 50 cm, plein dessous.
-static func _rampe(st: SurfaceTool, r: Dictionary, monde: Monde) -> void:
+static func _rampe(st: SurfaceTool, r: Dictionary, monde: Monde, cote_vide := 1.0) -> void:
 	var nb := int(float(r.long) / 0.5)
 	var axe: Vector2 = r.axe
 	var t := Vector2(-axe.y, axe.x)
@@ -242,8 +256,8 @@ static func _rampe(st: SurfaceTool, r: Dictionary, monde: Monde) -> void:
 		var c := PIERRE.darkened(0.08 + 0.04 * (k % 2))
 		Formes._prim(st, Formes._boite(Vector3(float(r.larg), y1 - y0, float(r.long) / nb + 0.01)),
 			Transform3D(Basis(Vector3.UP, atan2(axe.x, axe.y)), Vector3(q.x, (y0 + y1) * 0.5, q.y)), c, 0.0)
-	# garde-corps côté vide (le côté gauche en montant)
-	for sg in [1.0]:
+	# garde-corps côté vide
+	for sg in ([1.0] if cote_vide < -0.5 and Capitale.palier(0).is_empty() else [cote_vide]):
 		for k in range(2, nb, 3):
 			var u2 := -float(r.long) * 0.5 + (k + 0.5) * float(r.long) / nb
 			var q2: Vector2 = r.centre + axe * u2 + t * sg * (float(r.larg) * 0.5 - 0.1)
@@ -251,10 +265,129 @@ static func _rampe(st: SurfaceTool, r: Dictionary, monde: Monde) -> void:
 			Formes._prim(st, Formes._boite(Vector3(0.18, 0.9, 0.18)), Transform3D(Basis(), Vector3(q2.x, y2 + 0.45, q2.y)), PIERRE.darkened(0.15), 0.0)
 
 
-## Ce point est-il pavé ? (place centrale et rue vers la porte)
+## Massif de pierre en haut d'un escalier qui longe le mur.
+static func _palier(st: SurfaceTool, pl: PackedVector2Array, monde: Monde, sommet: float) -> void:
+	var c := (pl[0] + pl[2]) * 0.5
+	var t := (pl[1] - pl[0]).normalized()
+	var bas := monde.hauteur(c.x, c.y) - 0.8
+	_boite_orientee(st, Vector3(c.x, (bas + sommet) * 0.5, c.y), Vector3(pl[0].distance_to(pl[1]), sommet - bas, pl[1].distance_to(pl[2])), t, PIERRE.darkened(0.1))
+	_boite_orientee(st, Vector3(c.x, sommet + 0.03, c.y), Vector3(pl[0].distance_to(pl[1]) - 0.04, 0.05, pl[1].distance_to(pl[2])), t, DALLE)
+	# parapet au bout et côté ville
+	var bout := (pl[1] + pl[2]) * 0.5
+	_boite_orientee(st, Vector3(bout.x, sommet + 0.45, bout.y), Vector3(0.22, 0.9, pl[1].distance_to(pl[2])), t, PIERRE.darkened(0.05))
+	var vide := pl[0] if pl[0].distance_to(Capitale.centre()) < pl[3].distance_to(Capitale.centre()) else pl[3]
+	var vide2 := pl[1] if pl[1].distance_to(Capitale.centre()) < pl[2].distance_to(Capitale.centre()) else pl[2]
+	var mv := (vide + vide2) * 0.5
+	_boite_orientee(st, Vector3(mv.x, sommet + 0.45, mv.y), Vector3(vide.distance_to(vide2), 0.9, 0.22), t, PIERRE.darkened(0.05))
+
+
+## Le clocher : tour carrée, chambre des cloches ouverte, flèche de bardeaux.
+static func _clocher(st: SurfaceTool, m: Dictionary, monde: Monde) -> void:
+	var y := monde.hauteur(float(m.x), float(m.z))
+	var c := Vector3(float(m.x), y, float(m.z))
+	var l := float(m.cote)
+	var H := float(m.haut)
+	var bloc := func(t: Vector3, p: Vector3, col: Color) -> void: Formes._prim(st, Formes._boite(t), Transform3D(Basis(), c + p), col, 0.0)
+	bloc.call(Vector3(l, H * 0.72 + 1.0, l), Vector3(0, H * 0.36 - 0.5, 0), PIERRE)
+	# assises, chaînes d'angle, bandeaux
+	var k := 0
+	var yy := 0.35
+	while yy < H * 0.72:
+		bloc.call(Vector3(l + 0.03, 0.05, l + 0.03), Vector3(0, yy, 0), JOINT)
+		for sx in [-1.0, 1.0]:
+			for sz in [-1.0, 1.0]:
+				var g := 0.62 if k % 2 == 0 else 0.42
+				bloc.call(Vector3(g, 0.5, 1.04 - g), Vector3(sx * (l * 0.5 - g * 0.5 + 0.04), yy + 0.3, sz * (l * 0.5 - (1.04 - g) * 0.5 + 0.04)), PIERRE.lightened(0.1))
+		yy += 0.62
+		k += 1
+	for h in [0.0, H * 0.4, H * 0.72]:
+		bloc.call(Vector3(l + 0.34, 0.3, l + 0.34), Vector3(0, h + 0.1, 0), PIERRE.darkened(0.12))
+	# porte basse, fenêtres étroites
+	for q in 4:
+		var d := Vector2.from_angle(q * PI / 2)
+		var t := Vector3(0.1 if absf(d.x) > 0.5 else 0.5, 1.6, 0.1 if absf(d.y) > 0.5 else 0.5)
+		bloc.call(t, Vector3(d.x * l * 0.505, H * 0.52, d.y * l * 0.505), Color("1f1c1a"))
+	bloc.call(Vector3(1.0, 2.1, 0.12), Vector3(0, 1.05, l * 0.5 + 0.02), BOIS)
+	bloc.call(Vector3(1.3, 0.25, 0.2), Vector3(0, 2.22, l * 0.5 + 0.04), PIERRE.lightened(0.08))
+	# chambre des cloches : quatre piles, abat-sons, la cloche de bronze
+	var y1 := H * 0.72 + 0.25
+	var hc := H * 0.28
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			bloc.call(Vector3(0.75, hc, 0.75), Vector3(sx * (l * 0.5 - 0.38), y1 + hc * 0.5, sz * (l * 0.5 - 0.38)), PIERRE)
+	bloc.call(Vector3(l - 0.1, 0.16, l - 0.1), Vector3(0, y1, 0), DALLE)
+	bloc.call(Vector3(l + 0.2, 0.36, l + 0.2), Vector3(0, y1 + hc + 0.1, 0), PIERRE.darkened(0.1))
+	bloc.call(Vector3(l - 1.2, 0.16, 0.16), Vector3(0, y1 + hc - 0.5, 0), BOIS)
+	var bronze := Color("a07a34")
+	Formes._prim(st, Formes._cyl(0.34, 0.5, 0.75, 12), Transform3D(Basis(), c + Vector3(0, y1 + hc - 1.05, 0)), bronze, 0.0)
+	Formes._prim(st, Formes._cyl(0.5, 0.72, 0.32, 12), Transform3D(Basis(), c + Vector3(0, y1 + hc - 1.55, 0)), bronze.darkened(0.08), 0.0)
+	Formes._prim(st, Formes._cyl(0.12, 0.34, 0.2, 10), Transform3D(Basis(), c + Vector3(0, y1 + hc - 0.6, 0)), bronze, 0.0)
+	# la flèche
+	var r := (l + 0.7) * 0.5 * sqrt(2.0)
+	Formes._prim(st, Formes._cyl(r * 0.62, r, 1.1, 4), Transform3D(Basis(Vector3.UP, PI / 4), c + Vector3(0, y1 + hc + 0.8, 0)), TOIT, 0.0)
+	Formes._prim(st, Formes._cyl(0.02, r * 0.63, 6.6, 4), Transform3D(Basis(Vector3.UP, PI / 4), c + Vector3(0, y1 + hc + 4.6, 0)), TOIT.lightened(0.05), 0.0)
+	bloc.call(Vector3(0.07, 1.3, 0.07), Vector3(0, y1 + hc + 8.3, 0), Color("2f2b28"))
+	bloc.call(Vector3(0.62, 0.36, 0.05), Vector3(0.3, y1 + hc + 8.6, 0), Color("c9a240"))
+
+
+static func _puits(st: SurfaceTool, m: Dictionary, monde: Monde) -> void:
+	var c := monde.position_3d(float(m.x), float(m.z))
+	for k in 10:
+		var a := TAU * k / 10.0
+		for h in 2:
+			var a2 := a + 0.31 * h
+			Formes._prim(st, Formes._boite(Vector3(0.6, 0.44, 0.3)), Transform3D(Basis(Vector3.UP, -a2 + PI / 2), c + Vector3(cos(a2) * 0.82, 0.18 + 0.43 * h, sin(a2) * 0.82)), PIERRE.darkened(0.12 * ((k + h) % 3) / 2.0), 0.03)
+	Formes._prim(st, Formes._cyl(0.7, 0.7, 0.1, 12), Transform3D(Basis(), c + Vector3(0, 0.3, 0)), Color("20303a"), 0.0)
+	for sg in [-1.0, 1.0]:
+		Formes._prim(st, Formes._boite(Vector3(0.14, 2.3, 0.14)), Transform3D(Basis(), c + Vector3(sg * 0.95, 1.2, 0)), BOIS, 0.0)
+	Formes._prim(st, Formes._cyl(0.09, 0.09, 1.9, 8), Transform3D(Basis(Vector3.BACK, PI / 2), c + Vector3(0, 1.85, 0)), BOIS.lightened(0.15), 0.0)
+	Formes._prim(st, Formes._cyl(0.02, 0.02, 0.7, 4), Transform3D(Basis(), c + Vector3(0, 1.5, 0)), Color("b09a70"), 0.0)
+	Formes._prim(st, Formes._cyl(0.17, 0.13, 0.28, 8), Transform3D(Basis(), c + Vector3(0, 1.05, 0)), BOIS.lightened(0.25), 0.0)
+	for sg in [-1.0, 1.0]:
+		Formes._prim(st, Formes._boite(Vector3(2.5, 0.09, 1.05)), Transform3D(Basis(Vector3.RIGHT, sg * 0.68), c + Vector3(0, 2.62, sg * 0.4)), TOIT, 0.0)
+
+
+## Pont de pierre en dos d'âne : tablier, parapets, piles et becs.
+static func _pont(st: SurfaceTool, P: Dictionary, monde: Monde) -> void:
+	var n := 18
+	var lo := float(P.long)
+	var la := float(P.larg)
+	for k in n:
+		var x0 := float(P.x) - lo * 0.5 + lo * k / n
+		var x1 := x0 + lo / n
+		var y0 := Capitale.hauteur_pont(P, x0)
+		var y1 := Capitale.hauteur_pont(P, x1)
+		var mil := Vector3((x0 + x1) * 0.5, (y0 + y1) * 0.5, float(P.z))
+		var b := Basis(Vector3.BACK, atan2(y1 - y0, x1 - x0))
+		var long := Vector2(x1 - x0, y1 - y0).length() + 0.02
+		Formes._prim(st, Formes._boite(Vector3(long, 0.12, la)), Transform3D(b, mil + Vector3(0, -0.05, 0)), DALLE.darkened(0.06 * (k % 2)), 0.0)
+		# le corps du pont, ajouré par deux arches
+		var u := ((x0 + x1) * 0.5 - float(P.x)) / (lo * 0.5)
+		var arche := maxf(0.0, 1.0 - pow((absf(u) - 0.34) / 0.27, 2.0))
+		var bas := lerpf(monde.niveau_eau - 2.2, mil.y - 0.75, sqrt(arche))
+		Formes._prim(st, Formes._boite(Vector3(long, mil.y - 0.1 - bas, la - 0.1)), Transform3D(Basis(), Vector3(mil.x, (mil.y - 0.1 + bas) * 0.5, mil.z)), PIERRE.darkened(0.05 * (k % 3)), 0.0)
+		for sg in [-1.0, 1.0]:
+			Formes._prim(st, Formes._boite(Vector3(long, 0.95, 0.34)), Transform3D(b, mil + Vector3(0, 0.42, sg * (la * 0.5 + 0.12))), PIERRE.darkened(0.04 * (k % 2)), 0.0)
+			Formes._prim(st, Formes._boite(Vector3(long, 0.12, 0.46)), Transform3D(b, mil + Vector3(0, 0.94, sg * (la * 0.5 + 0.12))), PIERRE.lightened(0.08), 0.0)
+	for sg in [-1.0, 1.0]:
+		Formes._prim(st, Formes._cyl(0.9, 1.0, 4.4, 6), Transform3D(Basis(), Vector3(float(P.x), monde.niveau_eau - 0.2, float(P.z) + sg * la * 0.5)), PIERRE.darkened(0.1), 0.0)
+
+
+## Ce point est-il pavé ? (place et rues)
 static func pave(q: Vector2) -> bool:
+	var C: Dictionary = Donnees.capitale
+	if C.has("voies"):
+		if Geometry2D.is_point_in_polygon(q, Cadastre.poly(C.place)):
+			return true
+		for v in C.voies:
+			for k in v.points.size() - 1:
+				var a := Vector2(float(v.points[k][0]), float(v.points[k][1]))
+				var b := Vector2(float(v.points[k + 1][0]), float(v.points[k + 1][1]))
+				if Geometry2D.get_closest_point_to_segment(q, a, b).distance_to(q) < float(v.largeur) * 0.5:
+					return true
+		return false
 	var c := Capitale.centre()
-	var pe := Vector2(float(Donnees.capitale.porte.interieur[0]), float(Donnees.capitale.porte.interieur[1]))
+	var pe := Vector2(float(C.porte.interieur[0]), float(C.porte.interieur[1]))
 	return q.distance_to(c) < 15.0 or Geometry2D.get_closest_point_to_segment(q, c, pe).distance_to(q) < 2.6
 
 

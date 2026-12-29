@@ -69,6 +69,7 @@ var epuisees := {}                # id de ressource -> true
 var entamees := {}                # id -> coups restants
 var structures := {}              # id -> dict
 var cadastre := Cadastre.new()    # parcelles (lot 8)
+var connues := []                 # grottes déjà visitées (pour la carte)
 var bornage := {}                 # terrain qu'on est en train de borner : {pts, titre} ({} : aucun)
 var prevot := false               # ce joueur tient le registre (prévôt ou MJ)
 var temps_serveur := 0.0
@@ -154,7 +155,7 @@ func recevoir_instantane(data: PackedFloat32Array) -> void:
 	var serveur_pos := Vector3(data[3], data[4], data[5])
 	etat = int(data[7]) % 64
 	haut = int(data[7]) / 1024
-	var etage_serveur := (int(data[7]) / 64) % 16
+	var etage_serveur := Gestes.etage_du_code(int(data[7]))
 	# recalage : on repart de la position du serveur et on rejoue ce qu'il n'a pas encore vu
 	while not en_attente.is_empty() and en_attente[0][0] <= ack:
 		en_attente.pop_front()
@@ -182,7 +183,7 @@ func recevoir_instantane(data: PackedFloat32Array) -> void:
 		if autres.has(oid):
 			var tampon: Array = autres[oid].tampon
 			var ef := int(data[i + 5])        # état + 64 x étage + 1024 x haut du corps (Gestes.code)
-			tampon.append([t, data[i + 2], data[i + 3], data[i + 4], ef % 64, (ef / 64) % 16])
+			tampon.append([t, data[i + 2], data[i + 3], data[i + 4], ef % 64, Gestes.etage_du_code(ef)])
 			autres[oid].haut = ef / 1024
 			while tampon.size() > 20:
 				tampon.pop_front()
@@ -206,7 +207,7 @@ func position_autre(oid: int) -> Array:
 	var tampon: Array = a.tampon
 	var dernier: Array = tampon[-1]
 	if t >= dernier[0] or tampon.size() == 1:
-		return [_pos_autre(dernier[1], dernier[2], _etage_de(dernier), int(dernier[4])), dernier[3], dernier[4]]
+		return [_pos_autre(dernier[1], dernier[2], _etage_de(dernier), int(dernier[4])), dernier[3], dernier[4], _etage_de(dernier)]
 	for k in range(tampon.size() - 1, 0, -1):
 		var b: Array = tampon[k]
 		var av: Array = tampon[k - 1]
@@ -214,9 +215,9 @@ func position_autre(oid: int) -> Array:
 			var f := clampf((t - av[0]) / maxf(b[0] - av[0], 0.001), 0.0, 1.0)
 			var x := lerpf(av[1], b[1], f)
 			var z := lerpf(av[2], b[2], f)
-			return [_pos_autre(x, z, _etage_de(b), int(b[4])), lerp_angle(av[3], b[3], f), b[4]]
+			return [_pos_autre(x, z, _etage_de(b), int(b[4])), lerp_angle(av[3], b[3], f), b[4], _etage_de(b)]
 	var premier: Array = tampon[0]
-	return [_pos_autre(premier[1], premier[2], _etage_de(premier), int(premier[4])), premier[3], premier[4]]
+	return [_pos_autre(premier[1], premier[2], _etage_de(premier), int(premier[4])), premier[3], premier[4], _etage_de(premier)]
 
 
 static func _etage_de(e: Array) -> int:

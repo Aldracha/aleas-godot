@@ -153,7 +153,7 @@ static func refus_pose(monde: Monde, structures: Array, ressource_presente: Call
 	return ""
 
 
-const POSTES_INTERIEUR := ["etabli", "billot", "metier_tisser", "torche_pied", "lanterne", "brasero", "four_pain", "fourneau"]
+const POSTES_INTERIEUR := ["etabli", "billot", "metier_tisser", "torche_pied", "lanterne", "brasero", "four_pain", "fourneau", "charbonniere", "bas_fourneau", "forge"]
 const BATIMENTS_HABITES := ["cabane", "abri", "atelier"]
 
 

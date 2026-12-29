@@ -4,17 +4,18 @@ extends Node3D
 ## village-base, ciel et cycle jour/nuit. Ne contient aucune règle : il affiche l'EtatClient.
 
 const TYPES := ["pin", "chene", "rocher", "buisson_baies"]
+const TRONCON := 128.0          # la végétation est rangée par carrés : on ne dessine que les proches
 
 var monde: Monde
 var terrain: Node3D           # Terrain3D (extension)
+var grottes: GrottesVisuel
+var sous_terre := false        # on est dans une grotte : le dehors ne s'affiche plus
 var soleil: DirectionalLight3D
 var lune: DirectionalLight3D
 var environnement: Environment
 var ciel: ProceduralSkyMaterial
 var eau: MeshInstance3D
 var _multimesh := {}          # type -> MultiMeshInstance3D
-var _souches: MultiMeshInstance3D
-var _baies: MultiMeshInstance3D
 var _index := {}              # id de ressource -> [type, index d'instance, Transform3D]
 var _structures := {}         # id -> Node3D
 var _portes: Array = []             # battants : [{s, m, gond, p, y}]
@@ -42,6 +43,8 @@ func _ready() -> void:
 	_ciel_et_lumiere()
 	_relief()
 	_eau()
+	grottes = GrottesVisuel.new(monde)
+	add_child(grottes)
 	_vegetation()
 	_village()
 
@@ -52,12 +55,12 @@ func _relief() -> void:
 	terrain = t
 	t.name = "Relief"
 	var assets: Resource = ClassDB.instantiate("Terrain3DAssets")
-	var noms := ["herbe", "roche", "terre", "sable"]
+	var noms := ["herbe", "roche", "terre", "sable", "pave"]
 	for i in noms.size():
 		var ta: Resource = ClassDB.instantiate("Terrain3DTextureAsset")
 		ta.set_name(noms[i])
 		ta.set_albedo_texture(load("res://monde/textures/%s.png" % noms[i]))
-		ta.set_uv_scale([0.12, 0.08, 0.15, 0.15][i])
+		ta.set_uv_scale([0.12, 0.08, 0.15, 0.15, 0.3][i])
 		ta.set_roughness(0.0)
 		assets.set_texture_asset(i, ta)
 		if i == 0:
@@ -73,9 +76,9 @@ func _relief() -> void:
 	add_child(t)
 	var n := monde.taille
 	var images := [
-		Image.create_from_data(n, n, false, Image.FORMAT_RF, FileAccess.get_file_as_bytes("res://monde/vallee_hauteurs.bin")),
-		Image.create_from_data(n, n, false, Image.FORMAT_RF, FileAccess.get_file_as_bytes("res://monde/vallee_controle.bin")),
-		Image.create_from_data(n, n, false, Image.FORMAT_RGBA8, FileAccess.get_file_as_bytes("res://monde/vallee_couleur.bin")),
+		Image.create_from_data(n, n, false, Image.FORMAT_RF, monde.octets("hauteurs")),
+		Image.create_from_data(n, n, false, Image.FORMAT_RF, monde.octets("controle")),
+		Image.create_from_data(n, n, false, Image.FORMAT_RGBA8, monde.octets("couleur")),
 	]
 	t.get_data().import_images(images, Vector3.ZERO, 0.0, 1.0)
 
@@ -127,54 +130,60 @@ void fragment() {
 
 # ================================================================ végétation et rochers
 func _vegetation() -> void:
-	var listes := {}
-	for t in TYPES:
-		listes[t] = []
+	# {Vector2i carré: {type: [ressources]}} ; les filons sous terre sont rangés avec les grottes
+	var carres := {}
 	for r in monde.ressources:
-		listes[r[1]].append(r)
-	for t in TYPES:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = Formes.mesh(t)
-		mm.instance_count = listes[t].size()
-		for i in listes[t].size():
-			var r: Array = listes[t][i]
-			var x: float = r[2]
-			var z: float = r[3]
-			var tr := Transform3D(Basis(Vector3.UP, r[4]).scaled(Vector3.ONE * float(r[5])), Vector3(x, monde.hauteur(x, z) - 0.15, z))
-			mm.set_instance_transform(i, tr)
-			_index[int(r[0])] = [t, i, tr]
-		var mi := MultiMeshInstance3D.new()
-		mi.multimesh = mm
-		mi.name = t
-		if t == "buisson_baies" or t == "rocher":
-			mi.visibility_range_end = 140.0
-		add_child(mi)
-		_multimesh[t] = mi
-	# souches (arbres abattus) et baies (buissons non cueillis)
-	var arbres: Array = listes.pin + listes.chene
-	_souches = _mm_secondaire(Formes.mesh("souche"), arbres.size())
-	_baies = _mm_secondaire(Formes.mesh("baies"), listes.buisson_baies.size())
-	for i in arbres.size():
-		_index[int(arbres[i][0])].append(i)        # index de souche
-	for i in listes.buisson_baies.size():
-		var r: Array = listes.buisson_baies[i]
-		var e: Array = _index[int(r[0])]
-		_baies.multimesh.set_instance_transform(i, e[2])
-		e.append(i)
+		var sous: bool = r.size() > 6 and int(r[6]) < 0
+		var c := Vector3i(int(float(r[2]) / TRONCON), int(float(r[3]) / TRONCON), -1 if sous else 0)
+		if not carres.has(c):
+			carres[c] = {}
+		if not carres[c].has(r[1]):
+			carres[c][r[1]] = []
+		carres[c][r[1]].append(r)
+	for c in carres:
+		var parent: Node3D = grottes.dedans if c.z < 0 else self
+		for t in carres[c]:
+			var l: Array = carres[c][t]
+			var filon: bool = str(t).begins_with("filon_")
+			var loin := 430.0 if t in ["pin", "chene"] else 210.0
+			var trs := []
+			for r in l:
+				var x: float = r[2]
+				var z: float = r[3]
+				var y := monde.hauteur(x, z) - 0.15
+				if c.z < 0:
+					y = float(Grottes.ici(Vector2(x, z)).get("y0", y))
+				trs.append(Transform3D(Basis(Vector3.UP, r[4]).scaled(Vector3.ONE * float(r[5])), Vector3(x, y, z)))
+			var plein := _troncon(parent, Formes.mesh(t), trs, loin)
+			if not _multimesh.has(t):
+				_multimesh[t] = []
+			_multimesh[t].append(plein)
+			# ce qui change quand c'est épuisé : souche, baies cueillies, roche sans minerai
+			var second: MultiMeshInstance3D = null
+			if t in ["pin", "chene"]:
+				second = _troncon(parent, Formes.mesh("souche"), trs.map(func(tr): return Transform3D(Basis().scaled(Vector3.ZERO), tr.origin)), 210.0)
+			elif t == "buisson_baies":
+				second = _troncon(parent, Formes.mesh("baies"), trs, 210.0)
+			elif filon:
+				second = _troncon(parent, Formes.mesh("filon_vide"), trs, loin)
+			for i in l.size():
+				_index[int(l[i][0])] = [t, i, trs[i], plein, second]
 
 
-func _mm_secondaire(mesh: Mesh, n: int) -> MultiMeshInstance3D:
+func _troncon(parent: Node3D, mesh: Mesh, trs: Array, loin: float) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
-	mm.instance_count = n
-	for i in n:
-		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), Vector3.ZERO))
+	mm.instance_count = trs.size()
+	var boite := AABB(trs[0].origin, Vector3.ZERO)
+	for i in trs.size():
+		mm.set_instance_transform(i, trs[i])
+		boite = boite.expand(trs[i].origin)
+	mm.custom_aabb = boite.grow(9.0)            # sinon, cachés par une taille nulle quand tout est coupé
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
-	mi.visibility_range_end = 140.0
-	add_child(mi)
+	mi.visibility_range_end = loin
+	parent.add_child(mi)
 	return mi
 
 
@@ -186,12 +195,12 @@ func ressource_epuisee(id: int, epuisee: bool) -> void:
 	var cache := Transform3D(Basis().scaled(Vector3.ZERO), tr.origin)
 	match e[0]:
 		"pin", "chene":
-			_multimesh[e[0]].multimesh.set_instance_transform(e[1], cache if epuisee else tr)
-			_souches.multimesh.set_instance_transform(e[3], tr if epuisee else cache)
-		"rocher":
-			_multimesh.rocher.multimesh.set_instance_transform(e[1], cache if epuisee else tr)
+			e[3].multimesh.set_instance_transform(e[1], cache if epuisee else tr)
+			e[4].multimesh.set_instance_transform(e[1], tr if epuisee else cache)
 		"buisson_baies":
-			_baies.multimesh.set_instance_transform(e[3], cache if epuisee else tr)
+			e[4].multimesh.set_instance_transform(e[1], cache if epuisee else tr)
+		_:
+			e[3].multimesh.set_instance_transform(e[1], cache if epuisee else tr)
 
 
 func position_ressource(id: int) -> Vector3:
@@ -408,6 +417,7 @@ func suivre_vehicules(qui: Callable, structures: Dictionary, delta: float) -> vo
 # ================================================================ construction : chantiers et bâtiments
 var _mat_prevu: StandardMaterial3D
 var _mat_en_cours: StandardMaterial3D
+var vue_fp := false
 var _masque := -1            # bâtiment dont on cache les étages du dessus et le toit (on est dedans)
 
 
@@ -667,7 +677,7 @@ func _village() -> void:
 			var lan := MeshInstance3D.new()
 			lan.mesh = Formes.mesh("lanterne")
 			lan.material_override = Formes.materiau()
-			lan.position = monde.position_3d(q.x, q.y)
+			lan.position = _sol_ville(q.x, q.y)
 			lan.rotation.y = atan2(-(Capitale.centre().y - q.y), Capitale.centre().x - q.x)      # le bras vers la rue
 			add_child(lan)
 			var fv := Flamme.creer(8.5, 0.75)
@@ -683,11 +693,11 @@ func _village() -> void:
 		var decor := MeshInstance3D.new()
 		decor.mesh = Formes.mesh("etal" if qui == "marchande" else "panneau")
 		var dir := (v - pq).normalized()
-		decor.position = monde.position_3d(pq.x - dir.x * 1.6, pq.y - dir.y * 1.6)
+		decor.position = _sol_ville(pq.x - dir.x * 1.6, pq.y - dir.y * 1.6)
 		decor.rotation.y = atan2(dir.x, dir.y)
 		add_child(decor)
 		var p := Personnage.creer(pnj[qui].skin, pnj[qui].nom)
-		p.position = monde.position_3d(pq.x, pq.y)
+		p.position = _sol_ville(pq.x, pq.y)
 		p.rotation.y = atan2(dir.x, dir.y)
 		p.etiquette.modulate = Color("f0e0b0")
 		add_child(p)
@@ -696,14 +706,14 @@ func _village() -> void:
 		var dp: Dictionary = Donnees.parcelles.prevot
 		var pp := Vector2(float(dp.x), float(dp.z))
 		var prevot := Personnage.creer(str(dp.skin), str(dp.nom))
-		prevot.position = monde.position_3d(pp.x, pp.y)
+		prevot.position = _sol_ville(pp.x, pp.y)
 		prevot.rotation.y = atan2(v.x - pp.x, v.y - pp.y)
 		prevot.etiquette.modulate = Color("f0e0b0")
 		add_child(prevot)
 		var de: Dictionary = Donnees.elevage.eleveuse
 		var pe := Vector2(float(de.x), float(de.z))
 		var eleveuse := Personnage.creer(str(de.skin), str(de.nom))
-		eleveuse.position = monde.position_3d(pe.x, pe.y)
+		eleveuse.position = _sol_ville(pe.x, pe.y)
 		eleveuse.rotation.y = atan2(v.x - pe.x, v.y - pe.y)
 		eleveuse.etiquette.modulate = Color("f0e0b0")
 		add_child(eleveuse)
@@ -711,22 +721,22 @@ func _village() -> void:
 		var db: Dictionary = Donnees.apparence.barbier
 		var pb := Vector2(float(db.x), float(db.z))
 		var barbiere := Personnage.creer(Apparence.encoder(db.apparence, {"tenue": db.tenue}), str(db.nom))
-		barbiere.position = monde.position_3d(pb.x, pb.y)
+		barbiere.position = _sol_ville(pb.x, pb.y)
 		barbiere.rotation.y = atan2(v.x - pb.x, v.y - pb.y)
 		barbiere.etiquette.modulate = Color("f0e0b0")
 		add_child(barbiere)
 		var tab := MeshInstance3D.new()
 		tab.mesh = Formes.mesh("tabouret")
-		tab.position = monde.position_3d(pb.x - 1.1, pb.y + 0.3)
+		tab.position = _sol_ville(pb.x - 1.1, pb.y + 0.3)
 		add_child(tab)
 		var enseigne := MeshInstance3D.new()
 		enseigne.mesh = Formes.mesh("enseigne_barbier")
-		enseigne.position = monde.position_3d(pb.x + 1.0, pb.y - 0.4)
+		enseigne.position = _sol_ville(pb.x + 1.0, pb.y - 0.4)
 		add_child(enseigne)
 		var pr := Vector2(float(Donnees.parcelles.registre.x), float(Donnees.parcelles.registre.z))
 		var lutrin := MeshInstance3D.new()
 		lutrin.mesh = Formes.mesh("lutrin_registre")
-		lutrin.position = monde.position_3d(pr.x, pr.y)
+		lutrin.position = _sol_ville(pr.x, pr.y)
 		lutrin.rotation.y = atan2(v.x - pr.x, v.y - pr.y)
 		add_child(lutrin)
 	# palier 2 : les maîtres, et leur poste de travail en accès libre
@@ -736,14 +746,14 @@ func _village() -> void:
 			continue
 		var pm := Vector2(float(m.pos[0]), float(m.pos[1]))
 		var maitre := Personnage.creer(m.get("skin", "robot_0"), m.nom)
-		maitre.position = monde.position_3d(pm.x, pm.y)
+		maitre.position = _sol_ville(pm.x, pm.y)
 		maitre.rotation.y = atan2(v.x - pm.x, v.y - pm.y)
 		maitre.etiquette.modulate = Color("e0d0ff")
 		add_child(maitre)
 	for p in Artisanat.postes_du_village(monde):
 		var poste := MeshInstance3D.new()
 		poste.mesh = Formes.mesh(p.type)
-		poste.position = monde.position_3d(p.x, p.z)
+		poste.position = _sol_ville(p.x, p.z)
 		poste.rotation.y = p.angle
 		add_child(poste)
 	# palier 4 : l'autel
@@ -751,16 +761,46 @@ func _village() -> void:
 		var ls: Dictionary = Donnees.foi.lieux_sacres[lieu]
 		var autel := MeshInstance3D.new()
 		autel.mesh = Formes.mesh("autel")
-		autel.position = monde.position_3d(float(ls.x), float(ls.z))
+		autel.position = _sol_ville(float(ls.x), float(ls.z))
 		autel.rotation.y = atan2(v.x - float(ls.x), v.y - float(ls.z))
 		add_child(autel)
 	var veilleur := Personnage.creer("veilleur", "Le Veilleur")
 	var pv := monde.point("veilleur")
-	veilleur.position = monde.position_3d(pv.x, pv.y)
+	veilleur.position = _sol_ville(pv.x, pv.y)
 	veilleur.rotation.y = atan2(v.x - pv.x, v.y - pv.y) + 0.6
 	veilleur.etiquette.modulate = Color("c8d0ff")
 	veilleur.name = "Veilleur"
 	add_child(veilleur)
+
+
+## Là où l'on pose un PNJ ou un meuble de la ville : sur le pavé d'une halle, sinon sur le sol.
+func _sol_ville(x: float, z: float) -> Vector3:
+	return Vector3(x, Capitale.sol(monde, x, z) if not Donnees.capitale.is_empty() else monde.hauteur(x, z), z)
+
+
+# ================================================================ sous terre
+## Entrer dans une grotte ou en sortir : tout ce qui est dehors se cache, et l'inverse.
+func passer_sous_terre(oui: bool) -> void:
+	if oui == sous_terre:
+		return
+	sous_terre = oui
+	for c in get_children():
+		_montrer(c)
+
+
+func _montrer(c: Node) -> void:
+	if not c is Node3D or c == grottes or c is Light3D or c is WorldEnvironment:
+		return
+	if c.has_meta("etage") and int(c.get_meta("etage")) < 0:
+		c.visible = sous_terre
+		return
+	if sous_terre:
+		if not c.has_meta("vu_dehors"):
+			c.set_meta("vu_dehors", c.visible)
+		c.visible = false
+	elif c.has_meta("vu_dehors"):
+		c.visible = bool(c.get_meta("vu_dehors"))
+		c.remove_meta("vu_dehors")
 
 
 # ================================================================ ciel et jour/nuit
@@ -833,6 +873,18 @@ func regler_heure(heure: float, lever := 6.0, coucher := 18.0) -> void:
 			_eclair_t = randf_range(4.0, 14.0)
 		if _eclair_t > randf_range(0.0, 1.0) and _eclair_t < 0.25 + randf() * 0.1:
 			environnement.ambient_light_energy = 2.5
+	environnement.background_mode = Environment.BG_COLOR if sous_terre else Environment.BG_SKY
+	environnement.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR if sous_terre else Environment.AMBIENT_SOURCE_SKY
+	if sous_terre:
+		environnement.background_color = Color("050505")
+		environnement.ambient_light_color = Color("8a8fa8")
+		environnement.ambient_light_energy = 0.3
+		environnement.fog_light_color = Color("050505")
+		environnement.fog_density = 0.012
+		soleil.visible = false
+		lune.visible = false
+	grottes.regler(sous_terre, vue_fp, jour)
+	Flamme.sous_terre = sous_terre
 	var cam := get_viewport().get_camera_3d()
 	Flamme.gerer(cam.global_position if cam else Vector3.ZERO, jour, get_process_delta_time())
 	# les lanternes de la ville s'allument au coucher du soleil
@@ -861,7 +913,8 @@ func regler_saison(saison: String) -> void:
 		if _multimesh.has(t):
 			var m: StandardMaterial3D = Formes.materiau().duplicate()
 			m.albedo_color = Color(float(tf[0]), float(tf[1]), float(tf[2]))
-			_multimesh[t].material_override = m
+			for mi in _multimesh[t]:
+				mi.material_override = m
 
 
 func regler_meteo(type: String) -> void:

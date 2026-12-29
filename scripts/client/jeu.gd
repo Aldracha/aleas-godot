@@ -2,7 +2,8 @@ extends Node3D
 ## La partie : relie l'état reçu du serveur (EtatClient) à l'affichage (MondeVisuel, Personnage, Hud),
 ## lit les commandes du joueur et gère la caméra en vue de 3/4.
 
-const NOMS_ACTIONS := {"pin": "Abattre le pin", "chene": "Abattre le chêne", "rocher": "Casser le rocher", "buisson_baies": "Cueillir les baies"}
+const NOMS_ACTIONS := {"pin": "Abattre le pin", "chene": "Abattre le chêne", "rocher": "Casser le rocher", "buisson_baies": "Cueillir les baies",
+	"filon_cuivre": "Extraire le cuivre", "filon_etain": "Extraire l'étain", "filon_fer": "Extraire le fer", "filon_charbon": "Extraire le charbon", "filon_argent": "Extraire l'argent", "filon_or": "Extraire l'or"}
 
 var etat: EtatClient
 var monde: Monde
@@ -38,7 +39,7 @@ var _cons_pos := Vector2.ZERO
 var _cons_ok := false
 var _meuble_uid := -1          # mode construction pour poser un meuble (palier 2) : _construction == "meuble"
 const NOMS_POSTES := {"etabli": "l'établi", "billot": "le billot", "metier_tisser": "le métier à tisser", "atelier": "l'atelier",
-	"table_architecte": "la table d'architecte"}
+	"table_architecte": "la table d'architecte", "charbonniere": "la meule à charbon", "bas_fourneau": "le bas fourneau", "forge": "la forge"}
 var sons: Sons                      # tout ce qu'on entend
 var arpenteur: Arpenteur            # tracé des parcelles ouvert (chaîne d'arpenteur)
 var parcelles: ParcellesVisuel      # bornes, panneaux et limites (touche P)
@@ -179,7 +180,7 @@ func _process(delta: float) -> void:
 	for oid in _autres:
 		var pa := etat.position_autre(oid)
 		var perso: Personnage = _autres[oid]
-		perso.visible = not pa.is_empty()
+		perso.visible = not pa.is_empty() and (int(pa[3]) < 0) == (etat.etage < 0)
 		if perso.visible:
 			perso.position = pa[0]
 			perso.rotation.y = lerp_angle(perso.rotation.y, pa[1], 1.0 - exp(-delta * 10.0))
@@ -192,6 +193,9 @@ func _process(delta: float) -> void:
 	_gerer_souris()
 	_camera(delta)
 	var c := etat.climat
+	visuel.vue_fp = vue_fp
+	visuel.passer_sous_terre(etat.etage < 0)
+	parcelles.visible = etat.etage >= 0
 	visuel.regler_heure(_heure_forcee if _heure_forcee >= 0.0 else fmod(8.0 + etat.temps_estime() / etat.duree_jour * 24.0, 24.0),
 		float(c.get("lever", 6.0)), float(c.get("coucher", 18.0)))
 	if visuel.precipitations:
@@ -349,6 +353,12 @@ func _echap() -> void:
 		hud.basculer("menu")
 
 
+var _cam_leve := 0.0                # ce que la caméra ajoute à son inclinaison pour voir par-dessus les toits
+var _cam_part := 1.0                # part de la distance voulue
+var _cam_voulu := [0.0, 1.0]
+var _cam_attente := 0.0
+
+
 func _camera(delta: float) -> void:
 	if vue_fp:
 		# les yeux suivent la posture : plus bas assis ou à genoux, à la tête quand on est allongé
@@ -360,12 +370,53 @@ func _camera(delta: float) -> void:
 		camera.look_at(oeil + devant, Vector3.UP)
 		return
 	_cam_cible = _cam_cible.lerp(moi.position + Vector3(0, 1.4, 0), 1.0 - exp(-delta * 8.0))
-	var tangage := deg_to_rad(lerpf(22.0, 50.0, inverse_lerp(6.0, 40.0, _cam_dist)))
-	var offset := Vector3(sin(_cam_yaw) * cos(tangage), sin(tangage), cos(_cam_yaw) * cos(tangage)) * _cam_dist
+	var dist := _cam_dist if etat.etage >= 0 else minf(_cam_dist, 11.0)          # sous terre, on voit la galerie d'en haut
+	var tangage := deg_to_rad(lerpf(22.0, 50.0, inverse_lerp(6.0, 40.0, _cam_dist)) if etat.etage >= 0 else 52.0)
+	if etat.etage >= 0:
+		_degager_vue(tangage, dist, delta)
+		tangage += _cam_leve
+		dist *= _cam_part
+	var offset := Vector3(sin(_cam_yaw) * cos(tangage), sin(tangage), cos(_cam_yaw) * cos(tangage)) * dist
 	var pos := _cam_cible + offset
-	pos.y = maxf(pos.y, monde.hauteur(pos.x, pos.z) + 1.2)
+	if etat.etage >= 0:
+		pos.y = maxf(pos.y, monde.hauteur(pos.x, pos.z) + 1.2)
 	camera.position = pos
 	camera.look_at(_cam_cible, Vector3.UP)
+
+
+## Entre les maisons, la caméra se relève pour voir par-dessus les toits ; si cela ne suffit pas, elle se rapproche.
+func _degager_vue(tangage: float, dist: float, delta: float) -> void:
+	_cam_attente -= delta
+	if _cam_attente <= 0.0:
+		_cam_attente = 0.12
+		var chez: Dictionary = etat.batiments.dedans(moi.position.x, moi.position.z)
+		var sauf := int(chez.id) if not chez.is_empty() else -1
+		var mieux := -1.0
+		var voulu := [0.0, 1.0]
+		var plus := 0.0
+		while tangage + plus < deg_to_rad(76.0) or plus == 0.0:
+			var libre := _distance_libre(tangage + plus, dist, sauf)
+			var note := minf(libre / dist, 0.96) - plus * 0.35
+			if note > mieux:
+				mieux = note
+				voulu = [plus, clampf(libre / dist, 2.4 / dist, 1.0)]
+			if libre >= dist:
+				break
+			plus += deg_to_rad(8.0)
+		_cam_voulu = voulu
+	var f := 1.0 - exp(-delta * 5.0)
+	_cam_leve = lerpf(_cam_leve, float(_cam_voulu[0]), f)
+	_cam_part = lerpf(_cam_part, float(_cam_voulu[1]), f)
+
+
+func _distance_libre(tangage: float, dist: float, sauf: int) -> float:
+	var axe := Vector3(sin(_cam_yaw) * cos(tangage), sin(tangage), cos(_cam_yaw) * cos(tangage))
+	var d := 1.0
+	while d < dist:
+		if etat.batiments.plein(_cam_cible + axe * d, sauf):
+			return maxf(d - 0.6, 0.0)
+		d += 0.5
+	return dist
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -816,7 +867,7 @@ func _chercher_interaction() -> void:
 					if r.is_empty():
 						continue
 					var d := Vector2(p.x, p.z).distance_to(Vector2(r[2], r[3]))
-					if d < meilleur:
+					if d < meilleur and (int(r[6]) if r.size() > 6 else 0) == mini(etat.etage, 0):
 						meilleur = d
 						var reste := ""
 						if etat.entamees.has(id):
@@ -1114,6 +1165,7 @@ func _captures(args: Dictionary) -> void:
 		if v.size() > 4 and v[3] != "" and Reseau.simulation:
 			var j: Dictionary = Reseau.simulation.joueurs[etat.id]
 			j.pos = monde.position_3d(float(v[3]), float(v[4]))
+			j.etage = 0
 			etat.recevoir_teleporte(j.pos, j.dernier_seq)
 			_cam_cible = j.pos
 		if v.size() > 5 and v[5] != "":
@@ -1223,6 +1275,14 @@ func _commande_capture(cmd: String) -> void:
 				var je: Dictionary = Reseau.simulation.joueurs[etat.id]
 				Reseau.simulation.donner_a(je.inventaire, cmd.substr(8), 1)
 				Reseau.simulation.equiper(je, int(Inventaire.exemplaires(je.inventaire, cmd.substr(8)).back().u))
+			elif cmd == "SOUS_TERRE":
+				var jg: Dictionary = Reseau.simulation.joueurs[etat.id]
+				var gr := Grottes.ici(Vector2(jg.pos.x, jg.pos.z))
+				jg.etage = -1
+				jg.pos.y = float(gr.y0)
+				etat.recevoir_teleporte(jg.pos, jg.dernier_seq, -1)
+				_cam_cible = jg.pos
+				Reseau.simulation.donner_a(jg.inventaire, "Item_Out_Torche", 1) if Donnees.objets.has("Item_Out_Torche") else null
 			elif cmd == "BANDER":
 				_clic(true)
 			elif cmd == "LACHER":

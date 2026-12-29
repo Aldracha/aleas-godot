@@ -28,6 +28,22 @@ static func mesh(type: String) -> Mesh:
 		"rocher":
 			_prim(st, _boule(1.0, 7, 4), Transform3D(Basis().scaled(Vector3(1.3, 0.8, 1.0)), Vector3(0, 0.45, 0)), Color("8a8780"), 0.28)
 			_prim(st, _boule(0.55, 6, 3), Transform3D(Basis(), Vector3(0.9, 0.25, 0.5)), Color("7d7a73"), 0.2)
+		"filon_vide":
+			for q in [[Vector3(0, 0.4, 0), 0.75, 0.0], [Vector3(0.62, 0.22, 0.28), 0.42, 1.0], [Vector3(-0.55, 0.25, 0.32), 0.46, 2.1], [Vector3(-0.1, 0.95, -0.12), 0.42, 3.3]]:
+				_prim(st, _boule(q[1], 6, 3), Transform3D(Basis(Vector3.UP, q[2]), q[0]), Color("76726b").darkened(0.06 * q[2]), 0.26)
+		"filon_cuivre", "filon_etain", "filon_fer", "filon_charbon", "filon_argent", "filon_or":
+			var F: Dictionary = {"filon_cuivre": [Color("3f9a78"), Color("c0703a")], "filon_etain": [Color("a9adb8"), Color("5d6270")], "filon_fer": [Color("a0502e"), Color("6d3a2a")],
+				"filon_charbon": [Color("1d1c20"), Color("2e2c32")], "filon_argent": [Color("dfe6ee"), Color("aab4c2")], "filon_or": [Color("e8b93a"), Color("c08a22")]}
+			for k in 13:
+				var a := k * 2.4
+				var y := 0.15 + 0.095 * k
+				var r := 0.82 * sqrt(maxf(0.08, 1.0 - pow(y / 1.45, 2.0)))
+				var t := 0.13 + 0.07 * ((k * 7) % 4) / 3.0
+				_prim(st, _boite(Vector3(t, t * 1.3, t * 0.9)), Transform3D(Basis(Vector3(0.3, 1, 0.5).normalized(), a * 1.7), Vector3(cos(a) * r, y, sin(a) * r)), F[type][k % 2], 0.05)
+			for k in 4:
+				# les veines
+				var a := k * 1.7 + 0.4
+				_prim(st, _boite(Vector3(0.07, 0.75, 0.1)), Transform3D(Basis(Vector3.UP, -a) * Basis(Vector3.BACK, 0.5 - 0.3 * k), Vector3(cos(a) * 0.68, 0.55, sin(a) * 0.68)), F[type][0], 0.0)
 		"buisson_baies":
 			for b in [[Vector3(0, 0.55, 0), 0.75], [Vector3(0.5, 0.4, 0.3), 0.55], [Vector3(-0.45, 0.45, -0.2), 0.6]]:
 				_prim(st, _boule(b[1], 6, 3), Transform3D(Basis(), b[0]), Color("3d6b30"), 0.12)
@@ -193,6 +209,40 @@ static func mesh(type: String) -> Mesh:
 			_prim(st, _boite(Vector3(0.46, 0.34, 0.03)), Transform3D(Basis(), Vector3(0, 0.36, 0.43)), Color("1c1612"))
 			_prim(st, _cyl(0.17, 0.2, 0.2, 9), Transform3D(Basis(), Vector3(-0.3, 1.02, 0.05)), Color("2e2b28"))
 			_prim(st, _boite(Vector3(0.36, 1.5, 0.36)), Transform3D(Basis(), Vector3(0.38, 1.55, -0.24)), Color("80796d"), 0.03)
+		"charbonniere":
+			_prim(st, _boule(1.25, 12, 6), Transform3D(Basis().scaled(Vector3(1, 0.82, 1)), Vector3(0, 0.25, 0)), Color("4a3d30"), 0.05)
+			_prim(st, _boule(0.9, 9, 5), Transform3D(Basis().scaled(Vector3(1, 0.7, 1)), Vector3(0, 0.72, 0)), Color("5c4c39"), 0.07)
+			_prim(st, _cyl(0.16, 0.2, 0.2, 7), Transform3D(Basis(), Vector3(0, 1.32, 0)), Color("1b1714"))
+			for k in 9:
+				var a := TAU * k / 9.0
+				_prim(st, _cyl(0.07, 0.08, 0.7, 6), Transform3D(Basis(Vector3(-sin(a), 0, cos(a)), 0.95), Vector3(cos(a) * 1.18, 0.2, sin(a) * 1.18)), Color("6b4f38"))
+			_prim(st, _boite(Vector3(0.34, 0.3, 0.08)), Transform3D(Basis(), Vector3(0, 0.2, 1.22)), Color("1b1714"))
+		"bas_fourneau":
+			_prim(st, _cyl(0.42, 0.78, 1.7, 10), Transform3D(Basis(), Vector3(0, 0.85, 0)), Color("8c6a4e"), 0.05)
+			_prim(st, _cyl(0.46, 0.44, 0.16, 10), Transform3D(Basis(), Vector3(0, 1.74, 0)), Color("5a4636"))
+			_prim(st, _cyl(0.32, 0.32, 0.04, 10), Transform3D(Basis(), Vector3(0, 1.82, 0)), Color("1b1210"))
+			_prim(st, _boite(Vector3(0.44, 0.42, 0.2)), Transform3D(Basis(), Vector3(0, 0.24, 0.68)), Color("1b1210"))
+			_prim(st, _boite(Vector3(0.5, 0.08, 0.6)), Transform3D(Basis(), Vector3(0, 0.04, 1.0)), Color("3a322c"))
+			for sg in [-1.0, 1.0]:
+				_prim(st, _boule(0.3, 7, 4), Transform3D(Basis(), Vector3(sg * 0.62, 0.16, 0.42)), Color("7d7a73"), 0.2)
+			# le soufflet
+			_prim(st, _boite(Vector3(0.5, 0.28, 0.42)), Transform3D(Basis(Vector3.BACK, 0.12), Vector3(-1.05, 0.42, 0)), Color("6b4a2e"))
+			_prim(st, _cyl(0.04, 0.09, 0.4, 6), Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(-0.72, 0.4, 0)), Color("8a8f96"))
+		"forge":
+			_prim(st, _boite(Vector3(1.3, 0.8, 0.95)), Transform3D(Basis(), Vector3(-0.45, 0.4, -0.35)), Color("857f74"), 0.04)
+			_prim(st, _boite(Vector3(1.4, 0.1, 1.05)), Transform3D(Basis(), Vector3(-0.45, 0.84, -0.35)), Color("5c5852"))
+			_prim(st, _boite(Vector3(0.7, 0.07, 0.5)), Transform3D(Basis(), Vector3(-0.5, 0.9, -0.3)), Color("1d1a18"))
+			for k in 6:
+				_prim(st, _boite(Vector3(0.13, 0.1, 0.13)), Transform3D(Basis(Vector3.UP, k), Vector3(-0.72 + 0.1 * k, 0.95, -0.3 + 0.1 * sin(k * 2.0))), Color("e0662a") if k % 2 == 0 else Color("3a2a24"))
+			_prim(st, _boite(Vector3(1.25, 0.5, 0.4)), Transform3D(Basis(), Vector3(-0.45, 1.9, -0.68)), Color("76706a"), 0.03)
+			_prim(st, _boite(Vector3(0.5, 1.0, 0.36)), Transform3D(Basis(), Vector3(-0.45, 2.55, -0.7)), Color("80796d"), 0.03)
+			# enclume sur son billot, marteau
+			_prim(st, _cyl(0.26, 0.29, 0.52, 9), Transform3D(Basis(), Vector3(0.75, 0.26, 0.4)), Color("6b4f38"))
+			_prim(st, _boite(Vector3(0.24, 0.16, 0.2)), Transform3D(Basis(), Vector3(0.75, 0.6, 0.4)), Color("4a4d54"))
+			_prim(st, _boite(Vector3(0.5, 0.13, 0.22)), Transform3D(Basis(), Vector3(0.75, 0.73, 0.4)), Color("5c6068"))
+			_prim(st, _cyl(0.01, 0.09, 0.26, 7), Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(0.38, 0.73, 0.4)), Color("5c6068"))
+			_prim(st, _cyl(0.3, 0.26, 0.5, 9), Transform3D(Basis(), Vector3(0.65, 0.25, -0.6)), Color("7a5636"))
+			_prim(st, _cyl(0.25, 0.25, 0.03, 9), Transform3D(Basis(), Vector3(0.65, 0.47, -0.6)), Color("2f4a58"))
 		"outil_torche":
 			_prim(st, _cyl(0.022, 0.028, 0.62, 6), Transform3D(Basis(), Vector3(0, 0.12, 0)), Color("5e4430"))
 			_prim(st, _cyl(0.05, 0.036, 0.16, 7), Transform3D(Basis(), Vector3(0, 0.44, 0)), Color("2e2620"))

@@ -25,7 +25,7 @@ static func code(j: Dictionary) -> int:
 	var e: int = ETATS.get(j.etat, 0)
 	if j.etat == "action":
 		e = BASE + maxi(0, LISTE.find(str(j.get("geste", "frappe"))))
-	return e + 64 * int(j.get("etage", 0)) + 1024 * int(HAUTS.get(str(j.get("haut", "")), 0))
+	return e + 64 * posmod(int(j.get("etage", 0)), 16) + 1024 * int(HAUTS.get(str(j.get("haut", "")), 0))
 
 
 static func est_geste(etat: int) -> bool:
@@ -59,8 +59,10 @@ static func de_recette(rec: Dictionary) -> String:
 			return "tissage"
 		"billot":
 			return "scie"
-		"etabli":
+		"etabli", "forge":
 			return "marteau"
+		"bas_fourneau", "charbonniere":
+			return "cuisine"
 	return "mains"
 
 
@@ -76,3 +78,9 @@ static func de_module(module: String) -> String:
 ## Le geste d'une ressource que l'on récolte, d'après son outil.
 static func de_ressource(outil: String) -> String:
 	return {"hache": "hache", "pioche": "pioche"}.get(outil, "cueille")
+
+
+## L'étage rangé dans un code d'état (quatre bits : 0 à 11, et −1 à −4 pour le sous-sol).
+static func etage_du_code(code: int) -> int:
+	var e := (code / 64) % 16
+	return e - 16 if e >= 12 else e

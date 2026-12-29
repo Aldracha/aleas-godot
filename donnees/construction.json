@@ -5361,6 +5361,8137 @@
     "Item_Res_Seigle": 36
    },
    "travail": 182.0
+  },
+  "rue_etroite": {
+   "nom": "Maison étroite",
+   "description": "Quatre mètres de façade : une pièce en bas, une chambre dessous le toit.",
+   "w": 2,
+   "d": 3,
+   "etages": 2,
+   "lits": 0,
+   "ville": true,
+   "modules": [
+    {
+     "t": "sol_dalles",
+     "i": 0,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "escalier",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 0,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 1,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 1,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 1,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "mur_pierre",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_pierre_fenetre",
+     "i": 0,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_pierre_porte",
+     "i": 1,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_pierre_porte",
+     "i": 1,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_pierre",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_pierre",
+     "i": 1,
+     "j": 0,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "mur_pierre",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_pierre",
+     "i": 1,
+     "j": 1,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "mur_pierre",
+     "i": 0,
+     "j": 2,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_pierre",
+     "i": 1,
+     "j": 2,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 0,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 2,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 0,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 1,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 2,
+     "n": 1
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "c": 2
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 1,
+     "j": 0,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 1,
+     "j": 2,
+     "n": 1,
+     "c": 2
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "c": 3
+    },
+    {
+     "t": "mur_colombage",
+     "i": 1,
+     "j": 0,
+     "n": 1,
+     "c": 1
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 1,
+     "n": 1,
+     "c": 3
+    },
+    {
+     "t": "mur_colombage",
+     "i": 1,
+     "j": 1,
+     "n": 1,
+     "c": 1
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "c": 3
+    },
+    {
+     "t": "mur_colombage",
+     "i": 1,
+     "j": 2,
+     "n": 1,
+     "c": 1
+    },
+    {
+     "t": "toit_tuile",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "h": [
+      0.0,
+      1.1105,
+      2.221
+     ],
+     "c": 1,
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 0,
+     "j": 1,
+     "n": 1,
+     "h": [
+      0.0,
+      1.1105,
+      2.221
+     ],
+     "c": 1
+    },
+    {
+     "t": "toit_tuile",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "h": [
+      0.0,
+      1.1105,
+      2.221
+     ],
+     "c": 1,
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "h": [
+      0.0,
+      1.1105,
+      2.221
+     ],
+     "c": 0
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "h": [
+      0.0,
+      1.1105,
+      2.221
+     ],
+     "c": 2
+    },
+    {
+     "t": "toit_tuile",
+     "i": 1,
+     "j": 0,
+     "n": 1,
+     "h": [
+      0.0,
+      1.1105,
+      2.221
+     ],
+     "c": 3,
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 1,
+     "j": 1,
+     "n": 1,
+     "h": [
+      0.0,
+      1.1105,
+      2.221
+     ],
+     "c": 3
+    },
+    {
+     "t": "toit_tuile",
+     "i": 1,
+     "j": 2,
+     "n": 1,
+     "h": [
+      0.0,
+      1.1105,
+      2.221
+     ],
+     "c": 3,
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 1,
+     "j": 0,
+     "n": 1,
+     "h": [
+      2.221,
+      1.1105,
+      0.0
+     ],
+     "c": 0
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 1,
+     "j": 2,
+     "n": 1,
+     "h": [
+      2.221,
+      1.1105,
+      0.0
+     ],
+     "c": 2
+    }
+   ],
+   "materiaux": {
+    "Item_Res_Fibre": 38,
+    "Item_Res_Pierre": 208,
+    "Item_Res_Planche": 32,
+    "Item_Res_Poutre": 63,
+    "Item_Res_Tuile": 60
+   },
+   "travail": 520.0
+  },
+  "rue_echoppe": {
+   "nom": "Échoppe à étage",
+   "description": "Une échoppe avec sa vitrine sur la rue, le logement au-dessus.",
+   "w": 2,
+   "d": 3,
+   "etages": 2,
+   "lits": 0,
+   "ville": true,
+   "modules": [
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "escalier",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_colombage_vitrine",
+     "i": 0,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_colombage_porte",
+     "i": 1,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_colombage_porte",
+     "i": 1,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_colombage",
+     "i": 1,
+     "j": 0,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_colombage",
+     "i": 1,
+     "j": 1,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 2,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_colombage",
+     "i": 1,
+     "j": 2,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 0,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 2,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 0,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 1,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 2,
+     "n": 1
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "c": 2
+    },
+    {
+     "t": "mur_colombage",
+     "i": 1,
+     "j": 0,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 1,
+     "j": 2,
+     "n": 1,
+     "c": 2
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "c": 3
+    },
+    {
+     "t": "mur_colombage",
+     "i": 1,
+     "j": 0,
+     "n": 1,
+     "c": 1
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 1,
+     "n": 1,
+     "c": 3
+    },
+    {
+     "t": "mur_colombage",
+     "i": 1,
+     "j": 1,
+     "n": 1,
+     "c": 1
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "c": 3
+    },
+    {
+     "t": "mur_colombage",
+     "i": 1,
+     "j": 2,
+     "n": 1,
+     "c": 1
+    },
+    {
+     "t": "toit_tuile",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "h": [
+      0.0,
+      1.1105,
+      2.221
+     ],
+     "c": 1,
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 0,
+     "j": 1,
+     "n": 1,
+     "h": [
+      0.0,
+      1.1105,
+      2.221
+     ],
+     "c": 1
+    },
+    {
+     "t": "toit_tuile",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "h": [
+      0.0,
+      1.1105,
+      2.221
+     ],
+     "c": 1,
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "h": [
+      0.0,
+      1.1105,
+      2.221
+     ],
+     "c": 0
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "h": [
+      0.0,
+      1.1105,
+      2.221
+     ],
+     "c": 2
+    },
+    {
+     "t": "toit_tuile",
+     "i": 1,
+     "j": 0,
+     "n": 1,
+     "h": [
+      0.0,
+      1.1105,
+      2.221
+     ],
+     "c": 3,
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 1,
+     "j": 1,
+     "n": 1,
+     "h": [
+      0.0,
+      1.1105,
+      2.221
+     ],
+     "c": 3
+    },
+    {
+     "t": "toit_tuile",
+     "i": 1,
+     "j": 2,
+     "n": 1,
+     "h": [
+      0.0,
+      1.1105,
+      2.221
+     ],
+     "c": 3,
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 1,
+     "j": 0,
+     "n": 1,
+     "h": [
+      2.221,
+      1.1105,
+      0.0
+     ],
+     "c": 0
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 1,
+     "j": 2,
+     "n": 1,
+     "h": [
+      2.221,
+      1.1105,
+      0.0
+     ],
+     "c": 2
+    }
+   ],
+   "materiaux": {
+    "Item_Res_Fibre": 67,
+    "Item_Res_Pierre": 86,
+    "Item_Res_Planche": 55,
+    "Item_Res_Poutre": 86,
+    "Item_Res_Tuile": 60
+   },
+   "travail": 482.0
+  },
+  "rue_comptoir": {
+   "nom": "Échoppe à comptoir",
+   "description": "Le volet se rabat en comptoir : on vend sans faire entrer.",
+   "w": 3,
+   "d": 3,
+   "etages": 2,
+   "lits": 0,
+   "ville": true,
+   "modules": [
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "escalier",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "mur_bois",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_bois_porte",
+     "i": 0,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_bois",
+     "i": 1,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_bois_comptoir",
+     "i": 1,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_bois_porte",
+     "i": 2,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_bois_comptoir",
+     "i": 2,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_bois",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_bois",
+     "i": 2,
+     "j": 0,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "mur_bois",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_bois",
+     "i": 2,
+     "j": 1,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "mur_bois",
+     "i": 0,
+     "j": 2,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_bois",
+     "i": 2,
+     "j": 2,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 0,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 2,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 0,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 1,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 2,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 0,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 1,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 2,
+     "n": 1
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "c": 2
+    },
+    {
+     "t": "mur_colombage",
+     "i": 1,
+     "j": 0,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "mur_colombage",
+     "i": 1,
+     "j": 2,
+     "n": 1,
+     "c": 2
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 2,
+     "j": 0,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 2,
+     "j": 2,
+     "n": 1,
+     "c": 2
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "c": 3
+    },
+    {
+     "t": "mur_colombage",
+     "i": 2,
+     "j": 0,
+     "n": 1,
+     "c": 1
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 1,
+     "n": 1,
+     "c": 3
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 2,
+     "j": 1,
+     "n": 1,
+     "c": 1
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "c": 3
+    },
+    {
+     "t": "mur_colombage",
+     "i": 2,
+     "j": 2,
+     "n": 1,
+     "c": 1
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 1,
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 0,
+     "j": 1,
+     "n": 1,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 1
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 1,
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 0
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 2
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 1,
+     "j": 0,
+     "n": 1,
+     "h": [
+      2.0,
+      3.0,
+      2.0
+     ],
+     "c": 1,
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 1,
+     "j": 1,
+     "n": 1,
+     "h": [
+      2.0,
+      3.0,
+      2.0
+     ],
+     "c": 1
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 1,
+     "j": 2,
+     "n": 1,
+     "h": [
+      2.0,
+      3.0,
+      2.0
+     ],
+     "c": 1,
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 1,
+     "j": 0,
+     "n": 1,
+     "h": [
+      2.0,
+      3.0,
+      2.0
+     ],
+     "c": 0
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 1,
+     "j": 2,
+     "n": 1,
+     "h": [
+      2.0,
+      3.0,
+      2.0
+     ],
+     "c": 2
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 2,
+     "j": 0,
+     "n": 1,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 3,
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 2,
+     "j": 1,
+     "n": 1,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 3
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 2,
+     "j": 2,
+     "n": 1,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 3,
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 2,
+     "j": 0,
+     "n": 1,
+     "h": [
+      2.0,
+      1.0,
+      0.0
+     ],
+     "c": 0
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 2,
+     "j": 2,
+     "n": 1,
+     "h": [
+      2.0,
+      1.0,
+      0.0
+     ],
+     "c": 2
+    }
+   ],
+   "materiaux": {
+    "Item_Res_Fibre": 48,
+    "Item_Res_Pierre": 60,
+    "Item_Res_Planche": 147,
+    "Item_Res_Poutre": 99
+   },
+   "travail": 605.0
+  },
+  "rue_colombage": {
+   "nom": "Maison à colombage",
+   "description": "Rez-de-chaussée de pierre, deux étages à colombage.",
+   "w": 3,
+   "d": 3,
+   "etages": 3,
+   "lits": 0,
+   "ville": true,
+   "modules": [
+    {
+     "t": "sol_dalles",
+     "i": 0,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "escalier",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 0,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 1,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 1,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 1,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 2,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 2,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 2,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "mur_pierre",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_pierre_fenetre",
+     "i": 0,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_pierre",
+     "i": 1,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_pierre_porte",
+     "i": 1,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_pierre_porte",
+     "i": 2,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_pierre_fenetre",
+     "i": 2,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_pierre",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_pierre",
+     "i": 2,
+     "j": 0,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "mur_pierre",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_pierre",
+     "i": 2,
+     "j": 1,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "mur_pierre",
+     "i": 0,
+     "j": 2,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_pierre",
+     "i": 2,
+     "j": 2,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 0,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 2,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 0,
+     "n": 1
+    },
+    {
+     "t": "escalier",
+     "i": 1,
+     "j": 1,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 2,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 0,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 1,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 2,
+     "n": 1
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "c": 2
+    },
+    {
+     "t": "mur_colombage",
+     "i": 1,
+     "j": 0,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 1,
+     "j": 2,
+     "n": 1,
+     "c": 2
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 2,
+     "j": 0,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 2,
+     "j": 2,
+     "n": 1,
+     "c": 2
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "c": 3
+    },
+    {
+     "t": "mur_colombage",
+     "i": 2,
+     "j": 0,
+     "n": 1,
+     "c": 1
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 1,
+     "n": 1,
+     "c": 3
+    },
+    {
+     "t": "mur_colombage",
+     "i": 2,
+     "j": 1,
+     "n": 1,
+     "c": 1
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "c": 3
+    },
+    {
+     "t": "mur_colombage",
+     "i": 2,
+     "j": 2,
+     "n": 1,
+     "c": 1
+    },
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 0,
+     "n": 2
+    },
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 1,
+     "n": 2
+    },
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 2,
+     "n": 2
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 0,
+     "n": 2
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 2,
+     "n": 2
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 0,
+     "n": 2
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 1,
+     "n": 2
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 2,
+     "n": 2
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 0,
+     "n": 2,
+     "c": 0
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 0,
+     "j": 2,
+     "n": 2,
+     "c": 2
+    },
+    {
+     "t": "mur_colombage",
+     "i": 1,
+     "j": 0,
+     "n": 2,
+     "c": 0
+    },
+    {
+     "t": "mur_colombage",
+     "i": 1,
+     "j": 2,
+     "n": 2,
+     "c": 2
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 2,
+     "j": 0,
+     "n": 2,
+     "c": 0
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 2,
+     "j": 2,
+     "n": 2,
+     "c": 2
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 0,
+     "n": 2,
+     "c": 3
+    },
+    {
+     "t": "mur_colombage",
+     "i": 2,
+     "j": 0,
+     "n": 2,
+     "c": 1
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 1,
+     "n": 2,
+     "c": 3
+    },
+    {
+     "t": "mur_colombage",
+     "i": 2,
+     "j": 1,
+     "n": 2,
+     "c": 1
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 2,
+     "n": 2,
+     "c": 3
+    },
+    {
+     "t": "mur_colombage",
+     "i": 2,
+     "j": 2,
+     "n": 2,
+     "c": 1
+    },
+    {
+     "t": "toit_tuile",
+     "i": 0,
+     "j": 0,
+     "n": 2,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 1,
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 0,
+     "j": 1,
+     "n": 2,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 1
+    },
+    {
+     "t": "toit_tuile",
+     "i": 0,
+     "j": 2,
+     "n": 2,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 1,
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 0,
+     "j": 0,
+     "n": 2,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 0
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 0,
+     "j": 2,
+     "n": 2,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 2
+    },
+    {
+     "t": "toit_tuile",
+     "i": 1,
+     "j": 0,
+     "n": 2,
+     "h": [
+      2.0,
+      3.0,
+      2.0
+     ],
+     "c": 1,
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 1,
+     "j": 1,
+     "n": 2,
+     "h": [
+      2.0,
+      3.0,
+      2.0
+     ],
+     "c": 1
+    },
+    {
+     "t": "toit_tuile",
+     "i": 1,
+     "j": 2,
+     "n": 2,
+     "h": [
+      2.0,
+      3.0,
+      2.0
+     ],
+     "c": 1,
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 1,
+     "j": 0,
+     "n": 2,
+     "h": [
+      2.0,
+      3.0,
+      2.0
+     ],
+     "c": 0
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 1,
+     "j": 2,
+     "n": 2,
+     "h": [
+      2.0,
+      3.0,
+      2.0
+     ],
+     "c": 2
+    },
+    {
+     "t": "toit_tuile",
+     "i": 2,
+     "j": 0,
+     "n": 2,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 3,
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 2,
+     "j": 1,
+     "n": 2,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 3
+    },
+    {
+     "t": "toit_tuile",
+     "i": 2,
+     "j": 2,
+     "n": 2,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 3,
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 2,
+     "j": 0,
+     "n": 2,
+     "h": [
+      2.0,
+      1.0,
+      0.0
+     ],
+     "c": 0
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 2,
+     "j": 2,
+     "n": 2,
+     "h": [
+      2.0,
+      1.0,
+      0.0
+     ],
+     "c": 2
+    }
+   ],
+   "materiaux": {
+    "Item_Res_Fibre": 84,
+    "Item_Res_Pierre": 312,
+    "Item_Res_Planche": 81,
+    "Item_Res_Poutre": 126,
+    "Item_Res_Tuile": 90
+   },
+   "travail": 928.0
+  },
+  "rue_brique": {
+   "nom": "Maison de briques",
+   "description": "Tout en briques, deux niveaux.",
+   "w": 3,
+   "d": 3,
+   "etages": 2,
+   "lits": 0,
+   "ville": true,
+   "modules": [
+    {
+     "t": "sol_dalles",
+     "i": 0,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "escalier",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 0,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 1,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 1,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 1,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 2,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 2,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 2,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "mur_brique",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_brique_fenetre",
+     "i": 0,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_brique",
+     "i": 1,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_brique_porte",
+     "i": 1,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_brique_porte",
+     "i": 2,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_brique_fenetre",
+     "i": 2,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_brique",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_brique",
+     "i": 2,
+     "j": 0,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "mur_brique",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_brique",
+     "i": 2,
+     "j": 1,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "mur_brique",
+     "i": 0,
+     "j": 2,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_brique",
+     "i": 2,
+     "j": 2,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 0,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 2,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 0,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 1,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 2,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 0,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 1,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 2,
+     "n": 1
+    },
+    {
+     "t": "mur_brique",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "mur_brique_fenetre",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "c": 2
+    },
+    {
+     "t": "mur_brique",
+     "i": 1,
+     "j": 0,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "mur_brique",
+     "i": 1,
+     "j": 2,
+     "n": 1,
+     "c": 2
+    },
+    {
+     "t": "mur_brique_fenetre",
+     "i": 2,
+     "j": 0,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "mur_brique_fenetre",
+     "i": 2,
+     "j": 2,
+     "n": 1,
+     "c": 2
+    },
+    {
+     "t": "mur_brique",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "c": 3
+    },
+    {
+     "t": "mur_brique",
+     "i": 2,
+     "j": 0,
+     "n": 1,
+     "c": 1
+    },
+    {
+     "t": "mur_brique",
+     "i": 0,
+     "j": 1,
+     "n": 1,
+     "c": 3
+    },
+    {
+     "t": "mur_brique",
+     "i": 2,
+     "j": 1,
+     "n": 1,
+     "c": 1
+    },
+    {
+     "t": "mur_brique",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "c": 3
+    },
+    {
+     "t": "mur_brique",
+     "i": 2,
+     "j": 2,
+     "n": 1,
+     "c": 1
+    },
+    {
+     "t": "toit_tuile",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "h": [
+      0.0,
+      0.9005,
+      1.801
+     ],
+     "c": 1,
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 0,
+     "j": 1,
+     "n": 1,
+     "h": [
+      0.0,
+      0.9005,
+      1.801
+     ],
+     "c": 1
+    },
+    {
+     "t": "toit_tuile",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "h": [
+      0.0,
+      0.9005,
+      1.801
+     ],
+     "c": 1,
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "pignon_brique",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "h": [
+      0.0,
+      0.9005,
+      1.801
+     ],
+     "c": 0
+    },
+    {
+     "t": "pignon_brique",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "h": [
+      0.0,
+      0.9005,
+      1.801
+     ],
+     "c": 2
+    },
+    {
+     "t": "toit_tuile",
+     "i": 1,
+     "j": 0,
+     "n": 1,
+     "h": [
+      1.801,
+      2.7015,
+      1.801
+     ],
+     "c": 1,
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 1,
+     "j": 1,
+     "n": 1,
+     "h": [
+      1.801,
+      2.7015,
+      1.801
+     ],
+     "c": 1
+    },
+    {
+     "t": "toit_tuile",
+     "i": 1,
+     "j": 2,
+     "n": 1,
+     "h": [
+      1.801,
+      2.7015,
+      1.801
+     ],
+     "c": 1,
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "pignon_brique",
+     "i": 1,
+     "j": 0,
+     "n": 1,
+     "h": [
+      1.801,
+      2.7015,
+      1.801
+     ],
+     "c": 0
+    },
+    {
+     "t": "pignon_brique",
+     "i": 1,
+     "j": 2,
+     "n": 1,
+     "h": [
+      1.801,
+      2.7015,
+      1.801
+     ],
+     "c": 2
+    },
+    {
+     "t": "toit_tuile",
+     "i": 2,
+     "j": 0,
+     "n": 1,
+     "h": [
+      0.0,
+      0.9005,
+      1.801
+     ],
+     "c": 3,
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 2,
+     "j": 1,
+     "n": 1,
+     "h": [
+      0.0,
+      0.9005,
+      1.801
+     ],
+     "c": 3
+    },
+    {
+     "t": "toit_tuile",
+     "i": 2,
+     "j": 2,
+     "n": 1,
+     "h": [
+      0.0,
+      0.9005,
+      1.801
+     ],
+     "c": 3,
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "pignon_brique",
+     "i": 2,
+     "j": 0,
+     "n": 1,
+     "h": [
+      1.801,
+      0.9005,
+      0.0
+     ],
+     "c": 0
+    },
+    {
+     "t": "pignon_brique",
+     "i": 2,
+     "j": 2,
+     "n": 1,
+     "h": [
+      1.801,
+      0.9005,
+      0.0
+     ],
+     "c": 2
+    }
+   ],
+   "materiaux": {
+    "Item_Res_Brique": 648,
+    "Item_Res_Pierre": 48,
+    "Item_Res_Planche": 47,
+    "Item_Res_Poutre": 43,
+    "Item_Res_Tuile": 90
+   },
+   "travail": 680.0
+  },
+  "rue_bourgeoise": {
+   "nom": "Maison bourgeoise",
+   "description": "Pierre de taille et colombage, trois niveaux, large façade.",
+   "w": 4,
+   "d": 3,
+   "etages": 3,
+   "lits": 0,
+   "ville": true,
+   "modules": [
+    {
+     "t": "sol_dalles",
+     "i": 0,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "escalier",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 0,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 1,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 1,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 1,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 2,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 2,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 2,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 3,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 3,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 3,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_pierre_taille_fenetre",
+     "i": 0,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 1,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_pierre_taille_porte",
+     "i": 1,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 2,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_pierre_taille_fenetre",
+     "i": 2,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_pierre_taille_porte",
+     "i": 3,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_pierre_taille_fenetre",
+     "i": 3,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 3,
+     "j": 0,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 3,
+     "j": 1,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 0,
+     "j": 2,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 3,
+     "j": 2,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 0,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 2,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 0,
+     "n": 1
+    },
+    {
+     "t": "escalier",
+     "i": 1,
+     "j": 1,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 2,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 0,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 1,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 2,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 3,
+     "j": 0,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 3,
+     "j": 1,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 3,
+     "j": 2,
+     "n": 1
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "mur_pierre_taille_fenetre",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "c": 2
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 1,
+     "j": 0,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "mur_pierre_taille_fenetre",
+     "i": 1,
+     "j": 2,
+     "n": 1,
+     "c": 2
+    },
+    {
+     "t": "mur_pierre_taille_fenetre",
+     "i": 2,
+     "j": 0,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "mur_pierre_taille_fenetre",
+     "i": 2,
+     "j": 2,
+     "n": 1,
+     "c": 2
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 3,
+     "j": 0,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "mur_pierre_taille_fenetre",
+     "i": 3,
+     "j": 2,
+     "n": 1,
+     "c": 2
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "c": 3
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 3,
+     "j": 0,
+     "n": 1,
+     "c": 1
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 0,
+     "j": 1,
+     "n": 1,
+     "c": 3
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 3,
+     "j": 1,
+     "n": 1,
+     "c": 1
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "c": 3
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 3,
+     "j": 2,
+     "n": 1,
+     "c": 1
+    },
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 0,
+     "n": 2
+    },
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 1,
+     "n": 2
+    },
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 2,
+     "n": 2
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 0,
+     "n": 2
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 2,
+     "n": 2
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 0,
+     "n": 2
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 1,
+     "n": 2
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 2,
+     "n": 2
+    },
+    {
+     "t": "plancher",
+     "i": 3,
+     "j": 0,
+     "n": 2
+    },
+    {
+     "t": "plancher",
+     "i": 3,
+     "j": 1,
+     "n": 2
+    },
+    {
+     "t": "plancher",
+     "i": 3,
+     "j": 2,
+     "n": 2
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 0,
+     "n": 2,
+     "c": 0
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 0,
+     "j": 2,
+     "n": 2,
+     "c": 2
+    },
+    {
+     "t": "mur_colombage",
+     "i": 1,
+     "j": 0,
+     "n": 2,
+     "c": 0
+    },
+    {
+     "t": "mur_colombage",
+     "i": 1,
+     "j": 2,
+     "n": 2,
+     "c": 2
+    },
+    {
+     "t": "mur_colombage",
+     "i": 2,
+     "j": 0,
+     "n": 2,
+     "c": 0
+    },
+    {
+     "t": "mur_colombage",
+     "i": 2,
+     "j": 2,
+     "n": 2,
+     "c": 2
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 3,
+     "j": 0,
+     "n": 2,
+     "c": 0
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 3,
+     "j": 2,
+     "n": 2,
+     "c": 2
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 0,
+     "n": 2,
+     "c": 3
+    },
+    {
+     "t": "mur_colombage",
+     "i": 3,
+     "j": 0,
+     "n": 2,
+     "c": 1
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 1,
+     "n": 2,
+     "c": 3
+    },
+    {
+     "t": "mur_colombage",
+     "i": 3,
+     "j": 1,
+     "n": 2,
+     "c": 1
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 2,
+     "n": 2,
+     "c": 3
+    },
+    {
+     "t": "mur_colombage",
+     "i": 3,
+     "j": 2,
+     "n": 2,
+     "c": 1
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 0,
+     "j": 0,
+     "n": 2,
+     "c": 2,
+     "h": [
+      0.0,
+      0.9005,
+      1.801
+     ],
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 1,
+     "j": 0,
+     "n": 2,
+     "c": 2,
+     "h": [
+      0.0,
+      0.9005,
+      1.801
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 2,
+     "j": 0,
+     "n": 2,
+     "c": 2,
+     "h": [
+      0.0,
+      0.9005,
+      1.801
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 3,
+     "j": 0,
+     "n": 2,
+     "c": 2,
+     "h": [
+      0.0,
+      0.9005,
+      1.801
+     ],
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 0,
+     "j": 0,
+     "n": 2,
+     "c": 3,
+     "h": [
+      0.0,
+      0.9005,
+      1.801
+     ]
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 3,
+     "j": 0,
+     "n": 2,
+     "c": 1,
+     "h": [
+      0.0,
+      0.9005,
+      1.801
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 0,
+     "j": 1,
+     "n": 2,
+     "c": 2,
+     "h": [
+      1.801,
+      2.7015,
+      1.801
+     ],
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 1,
+     "j": 1,
+     "n": 2,
+     "c": 2,
+     "h": [
+      1.801,
+      2.7015,
+      1.801
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 2,
+     "j": 1,
+     "n": 2,
+     "c": 2,
+     "h": [
+      1.801,
+      2.7015,
+      1.801
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 3,
+     "j": 1,
+     "n": 2,
+     "c": 2,
+     "h": [
+      1.801,
+      2.7015,
+      1.801
+     ],
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 0,
+     "j": 1,
+     "n": 2,
+     "c": 3,
+     "h": [
+      1.801,
+      2.7015,
+      1.801
+     ]
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 3,
+     "j": 1,
+     "n": 2,
+     "c": 1,
+     "h": [
+      1.801,
+      2.7015,
+      1.801
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 0,
+     "j": 2,
+     "n": 2,
+     "c": 0,
+     "h": [
+      0.0,
+      0.9005,
+      1.801
+     ],
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 1,
+     "j": 2,
+     "n": 2,
+     "c": 0,
+     "h": [
+      0.0,
+      0.9005,
+      1.801
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 2,
+     "j": 2,
+     "n": 2,
+     "c": 0,
+     "h": [
+      0.0,
+      0.9005,
+      1.801
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 3,
+     "j": 2,
+     "n": 2,
+     "c": 0,
+     "h": [
+      0.0,
+      0.9005,
+      1.801
+     ],
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 0,
+     "j": 2,
+     "n": 2,
+     "c": 3,
+     "h": [
+      1.801,
+      0.9005,
+      0.0
+     ]
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 3,
+     "j": 2,
+     "n": 2,
+     "c": 1,
+     "h": [
+      1.801,
+      0.9005,
+      0.0
+     ]
+    }
+   ],
+   "materiaux": {
+    "Item_Res_Fibre": 54,
+    "Item_Res_Pierre": 638,
+    "Item_Res_Planche": 132,
+    "Item_Res_Poutre": 119
+   },
+   "travail": 1282.0
+  },
+  "rue_atelier": {
+   "nom": "Atelier",
+   "description": "Une grande ouverture sur la rue pour travailler au jour ; logement à l'étage.",
+   "w": 3,
+   "d": 3,
+   "etages": 2,
+   "lits": 0,
+   "ville": true,
+   "modules": [
+    {
+     "t": "sol_paves",
+     "i": 0,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "escalier",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 0,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 1,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 1,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 1,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 2,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 2,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 2,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "mur_bois",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_bois_porte",
+     "i": 0,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_bois",
+     "i": 1,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_bois_baie",
+     "i": 1,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_bois_porte",
+     "i": 2,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_bois_baie",
+     "i": 2,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_bois",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_bois",
+     "i": 2,
+     "j": 0,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "mur_bois",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_bois",
+     "i": 2,
+     "j": 1,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "mur_bois",
+     "i": 0,
+     "j": 2,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_bois",
+     "i": 2,
+     "j": 2,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 0,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 2,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 0,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 1,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 2,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 0,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 1,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 2,
+     "n": 1
+    },
+    {
+     "t": "mur_bois",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "mur_bois",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "c": 2
+    },
+    {
+     "t": "mur_bois",
+     "i": 1,
+     "j": 0,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "mur_bois_fenetre",
+     "i": 1,
+     "j": 2,
+     "n": 1,
+     "c": 2
+    },
+    {
+     "t": "mur_bois_fenetre",
+     "i": 2,
+     "j": 0,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "mur_bois",
+     "i": 2,
+     "j": 2,
+     "n": 1,
+     "c": 2
+    },
+    {
+     "t": "mur_bois",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "c": 3
+    },
+    {
+     "t": "mur_bois",
+     "i": 2,
+     "j": 0,
+     "n": 1,
+     "c": 1
+    },
+    {
+     "t": "mur_bois",
+     "i": 0,
+     "j": 1,
+     "n": 1,
+     "c": 3
+    },
+    {
+     "t": "mur_bois_fenetre",
+     "i": 2,
+     "j": 1,
+     "n": 1,
+     "c": 1
+    },
+    {
+     "t": "mur_bois",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "c": 3
+    },
+    {
+     "t": "mur_bois",
+     "i": 2,
+     "j": 2,
+     "n": 1,
+     "c": 1
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 1,
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 0,
+     "j": 1,
+     "n": 1,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 1
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 1,
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "pignon_bois",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 0
+    },
+    {
+     "t": "pignon_bois",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 2
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 1,
+     "j": 0,
+     "n": 1,
+     "h": [
+      2.0,
+      3.0,
+      2.0
+     ],
+     "c": 1,
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 1,
+     "j": 1,
+     "n": 1,
+     "h": [
+      2.0,
+      3.0,
+      2.0
+     ],
+     "c": 1
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 1,
+     "j": 2,
+     "n": 1,
+     "h": [
+      2.0,
+      3.0,
+      2.0
+     ],
+     "c": 1,
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "pignon_bois",
+     "i": 1,
+     "j": 0,
+     "n": 1,
+     "h": [
+      2.0,
+      3.0,
+      2.0
+     ],
+     "c": 0
+    },
+    {
+     "t": "pignon_bois",
+     "i": 1,
+     "j": 2,
+     "n": 1,
+     "h": [
+      2.0,
+      3.0,
+      2.0
+     ],
+     "c": 2
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 2,
+     "j": 0,
+     "n": 1,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 3,
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 2,
+     "j": 1,
+     "n": 1,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 3
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 2,
+     "j": 2,
+     "n": 1,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 3,
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "pignon_bois",
+     "i": 2,
+     "j": 0,
+     "n": 1,
+     "h": [
+      2.0,
+      1.0,
+      0.0
+     ],
+     "c": 0
+    },
+    {
+     "t": "pignon_bois",
+     "i": 2,
+     "j": 2,
+     "n": 1,
+     "h": [
+      2.0,
+      1.0,
+      0.0
+     ],
+     "c": 2
+    }
+   ],
+   "materiaux": {
+    "Item_Res_Pierre": 32,
+    "Item_Res_Planche": 172,
+    "Item_Res_Poutre": 73
+   },
+   "travail": 563.0
+  },
+  "rue_boutique": {
+   "nom": "Boutique de briques",
+   "description": "Deux vitrines, une réserve derrière, un logement au-dessus.",
+   "w": 3,
+   "d": 4,
+   "etages": 2,
+   "lits": 0,
+   "ville": true,
+   "modules": [
+    {
+     "t": "sol_dalles",
+     "i": 0,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "escalier",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 0,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 0,
+     "j": 3,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 1,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 1,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 1,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 1,
+     "j": 3,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 2,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 2,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 2,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 2,
+     "j": 3,
+     "n": 0
+    },
+    {
+     "t": "mur_brique",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_brique_vitrine",
+     "i": 0,
+     "j": 3,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_brique",
+     "i": 1,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_brique_porte",
+     "i": 1,
+     "j": 3,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_brique_porte",
+     "i": 2,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_brique_vitrine",
+     "i": 2,
+     "j": 3,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_brique",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_brique",
+     "i": 2,
+     "j": 0,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "mur_brique",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_brique",
+     "i": 2,
+     "j": 1,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "mur_brique",
+     "i": 0,
+     "j": 2,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_brique",
+     "i": 2,
+     "j": 2,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "mur_brique",
+     "i": 0,
+     "j": 3,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_brique",
+     "i": 2,
+     "j": 3,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 0,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 2,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 3,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 0,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 1,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 2,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 3,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 0,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 1,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 2,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 3,
+     "n": 1
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 0,
+     "j": 3,
+     "n": 1,
+     "c": 2
+    },
+    {
+     "t": "mur_colombage",
+     "i": 1,
+     "j": 0,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 1,
+     "j": 3,
+     "n": 1,
+     "c": 2
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 2,
+     "j": 0,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 2,
+     "j": 3,
+     "n": 1,
+     "c": 2
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "c": 3
+    },
+    {
+     "t": "mur_colombage",
+     "i": 2,
+     "j": 0,
+     "n": 1,
+     "c": 1
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 1,
+     "n": 1,
+     "c": 3
+    },
+    {
+     "t": "mur_colombage",
+     "i": 2,
+     "j": 1,
+     "n": 1,
+     "c": 1
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "c": 3
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 2,
+     "j": 2,
+     "n": 1,
+     "c": 1
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 3,
+     "n": 1,
+     "c": 3
+    },
+    {
+     "t": "mur_colombage",
+     "i": 2,
+     "j": 3,
+     "n": 1,
+     "c": 1
+    },
+    {
+     "t": "toit_tuile",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 1,
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 0,
+     "j": 1,
+     "n": 1,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 1
+    },
+    {
+     "t": "toit_tuile",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 1
+    },
+    {
+     "t": "toit_tuile",
+     "i": 0,
+     "j": 3,
+     "n": 1,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 1,
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 0
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 0,
+     "j": 3,
+     "n": 1,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 2
+    },
+    {
+     "t": "toit_tuile",
+     "i": 1,
+     "j": 0,
+     "n": 1,
+     "h": [
+      2.0,
+      3.0,
+      2.0
+     ],
+     "c": 1,
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 1,
+     "j": 1,
+     "n": 1,
+     "h": [
+      2.0,
+      3.0,
+      2.0
+     ],
+     "c": 1
+    },
+    {
+     "t": "toit_tuile",
+     "i": 1,
+     "j": 2,
+     "n": 1,
+     "h": [
+      2.0,
+      3.0,
+      2.0
+     ],
+     "c": 1
+    },
+    {
+     "t": "toit_tuile",
+     "i": 1,
+     "j": 3,
+     "n": 1,
+     "h": [
+      2.0,
+      3.0,
+      2.0
+     ],
+     "c": 1,
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 1,
+     "j": 0,
+     "n": 1,
+     "h": [
+      2.0,
+      3.0,
+      2.0
+     ],
+     "c": 0
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 1,
+     "j": 3,
+     "n": 1,
+     "h": [
+      2.0,
+      3.0,
+      2.0
+     ],
+     "c": 2
+    },
+    {
+     "t": "toit_tuile",
+     "i": 2,
+     "j": 0,
+     "n": 1,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 3,
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 2,
+     "j": 1,
+     "n": 1,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 3
+    },
+    {
+     "t": "toit_tuile",
+     "i": 2,
+     "j": 2,
+     "n": 1,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 3
+    },
+    {
+     "t": "toit_tuile",
+     "i": 2,
+     "j": 3,
+     "n": 1,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "c": 3,
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 2,
+     "j": 0,
+     "n": 1,
+     "h": [
+      2.0,
+      1.0,
+      0.0
+     ],
+     "c": 0
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 2,
+     "j": 3,
+     "n": 1,
+     "h": [
+      2.0,
+      1.0,
+      0.0
+     ],
+     "c": 2
+    }
+   ],
+   "materiaux": {
+    "Item_Res_Brique": 320,
+    "Item_Res_Fibre": 54,
+    "Item_Res_Pierre": 134,
+    "Item_Res_Planche": 68,
+    "Item_Res_Poutre": 93,
+    "Item_Res_Tuile": 120
+   },
+   "travail": 802.0
+  },
+  "rue_grange": {
+   "nom": "Grange",
+   "description": "Grange de rondins, haute porte ouverte.",
+   "w": 3,
+   "d": 3,
+   "etages": 1,
+   "lits": 0,
+   "ville": true,
+   "modules": [
+    {
+     "t": "sol_terre",
+     "i": 0,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_terre",
+     "i": 0,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_terre",
+     "i": 0,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_terre",
+     "i": 1,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_terre",
+     "i": 1,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_terre",
+     "i": 1,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_terre",
+     "i": 2,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_terre",
+     "i": 2,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_terre",
+     "i": 2,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "mur_rondins",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_rondins",
+     "i": 0,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_rondins",
+     "i": 1,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_rondins_baie",
+     "i": 1,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_rondins",
+     "i": 2,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_rondins",
+     "i": 2,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_rondins",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_rondins",
+     "i": 2,
+     "j": 0,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "mur_rondins",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_rondins",
+     "i": 2,
+     "j": 1,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "mur_rondins",
+     "i": 0,
+     "j": 2,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_rondins",
+     "i": 2,
+     "j": 2,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "toit_chaume",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 2,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "toit_chaume",
+     "i": 1,
+     "j": 0,
+     "n": 0,
+     "c": 2,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ]
+    },
+    {
+     "t": "toit_chaume",
+     "i": 2,
+     "j": 0,
+     "n": 0,
+     "c": 2,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "pignon_rondins",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 3,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ]
+    },
+    {
+     "t": "pignon_rondins",
+     "i": 2,
+     "j": 0,
+     "n": 0,
+     "c": 1,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ]
+    },
+    {
+     "t": "toit_chaume",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 2,
+     "h": [
+      2.0,
+      3.0,
+      2.0
+     ],
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "toit_chaume",
+     "i": 1,
+     "j": 1,
+     "n": 0,
+     "c": 2,
+     "h": [
+      2.0,
+      3.0,
+      2.0
+     ]
+    },
+    {
+     "t": "toit_chaume",
+     "i": 2,
+     "j": 1,
+     "n": 0,
+     "c": 2,
+     "h": [
+      2.0,
+      3.0,
+      2.0
+     ],
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "pignon_rondins",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 3,
+     "h": [
+      2.0,
+      3.0,
+      2.0
+     ]
+    },
+    {
+     "t": "pignon_rondins",
+     "i": 2,
+     "j": 1,
+     "n": 0,
+     "c": 1,
+     "h": [
+      2.0,
+      3.0,
+      2.0
+     ]
+    },
+    {
+     "t": "toit_chaume",
+     "i": 0,
+     "j": 2,
+     "n": 0,
+     "c": 0,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "toit_chaume",
+     "i": 1,
+     "j": 2,
+     "n": 0,
+     "c": 0,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ]
+    },
+    {
+     "t": "toit_chaume",
+     "i": 2,
+     "j": 2,
+     "n": 0,
+     "c": 0,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "pignon_rondins",
+     "i": 0,
+     "j": 2,
+     "n": 0,
+     "c": 3,
+     "h": [
+      2.0,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "t": "pignon_rondins",
+     "i": 2,
+     "j": 2,
+     "n": 0,
+     "c": 1,
+     "h": [
+      2.0,
+      1.0,
+      0.0
+     ]
+    }
+   ],
+   "materiaux": {
+    "Item_Res_Bois": 148,
+    "Item_Res_Fibre": 18,
+    "Item_Res_Poutre": 9,
+    "Item_Res_Seigle": 54
+   },
+   "travail": 244.0
+  },
+  "rue_taverne": {
+   "nom": "Taverne",
+   "description": "La taverne de la ville : grande salle, comptoir sur la place, chambres à l'étage.",
+   "w": 5,
+   "d": 4,
+   "etages": 2,
+   "lits": 0,
+   "ville": true,
+   "modules": [
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "escalier",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 3,
+     "n": 0
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 3,
+     "n": 0
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 3,
+     "n": 0
+    },
+    {
+     "t": "plancher",
+     "i": 3,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "plancher",
+     "i": 3,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "plancher",
+     "i": 3,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "plancher",
+     "i": 3,
+     "j": 3,
+     "n": 0
+    },
+    {
+     "t": "plancher",
+     "i": 4,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "plancher",
+     "i": 4,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "plancher",
+     "i": 4,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "plancher",
+     "i": 4,
+     "j": 3,
+     "n": 0
+    },
+    {
+     "t": "mur_pierre",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_pierre_fenetre",
+     "i": 0,
+     "j": 3,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_pierre",
+     "i": 1,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_pierre_fenetre",
+     "i": 1,
+     "j": 3,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_pierre",
+     "i": 2,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_pierre_porte",
+     "i": 2,
+     "j": 3,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_pierre",
+     "i": 3,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_pierre_comptoir",
+     "i": 3,
+     "j": 3,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_pierre_porte",
+     "i": 4,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_pierre_comptoir",
+     "i": 4,
+     "j": 3,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_pierre",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_pierre",
+     "i": 4,
+     "j": 0,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "mur_pierre",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_pierre",
+     "i": 4,
+     "j": 1,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "mur_pierre",
+     "i": 0,
+     "j": 2,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_pierre_fenetre",
+     "i": 4,
+     "j": 2,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "mur_pierre",
+     "i": 0,
+     "j": 3,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_pierre",
+     "i": 4,
+     "j": 3,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 0,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 2,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 3,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 0,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 1,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 2,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 3,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 0,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 1,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 2,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 3,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 3,
+     "j": 0,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 3,
+     "j": 1,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 3,
+     "j": 2,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 3,
+     "j": 3,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 4,
+     "j": 0,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 4,
+     "j": 1,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 4,
+     "j": 2,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 4,
+     "j": 3,
+     "n": 1
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 0,
+     "j": 3,
+     "n": 1,
+     "c": 2
+    },
+    {
+     "t": "mur_colombage",
+     "i": 1,
+     "j": 0,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 1,
+     "j": 3,
+     "n": 1,
+     "c": 2
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 2,
+     "j": 0,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 2,
+     "j": 3,
+     "n": 1,
+     "c": 2
+    },
+    {
+     "t": "mur_colombage",
+     "i": 3,
+     "j": 0,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 3,
+     "j": 3,
+     "n": 1,
+     "c": 2
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 4,
+     "j": 0,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 4,
+     "j": 3,
+     "n": 1,
+     "c": 2
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "c": 3
+    },
+    {
+     "t": "mur_colombage",
+     "i": 4,
+     "j": 0,
+     "n": 1,
+     "c": 1
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 1,
+     "n": 1,
+     "c": 3
+    },
+    {
+     "t": "mur_colombage",
+     "i": 4,
+     "j": 1,
+     "n": 1,
+     "c": 1
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "c": 3
+    },
+    {
+     "t": "mur_colombage_fenetre",
+     "i": 4,
+     "j": 2,
+     "n": 1,
+     "c": 1
+    },
+    {
+     "t": "mur_colombage",
+     "i": 0,
+     "j": 3,
+     "n": 1,
+     "c": 3
+    },
+    {
+     "t": "mur_colombage",
+     "i": 4,
+     "j": 3,
+     "n": 1,
+     "c": 1
+    },
+    {
+     "t": "toit_tuile",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "c": 2,
+     "h": [
+      0.0,
+      0.839,
+      1.678
+     ],
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 1,
+     "j": 0,
+     "n": 1,
+     "c": 2,
+     "h": [
+      0.0,
+      0.839,
+      1.678
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 2,
+     "j": 0,
+     "n": 1,
+     "c": 2,
+     "h": [
+      0.0,
+      0.839,
+      1.678
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 3,
+     "j": 0,
+     "n": 1,
+     "c": 2,
+     "h": [
+      0.0,
+      0.839,
+      1.678
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 4,
+     "j": 0,
+     "n": 1,
+     "c": 2,
+     "h": [
+      0.0,
+      0.839,
+      1.678
+     ],
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "c": 3,
+     "h": [
+      0.0,
+      0.839,
+      1.678
+     ]
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 4,
+     "j": 0,
+     "n": 1,
+     "c": 1,
+     "h": [
+      0.0,
+      0.839,
+      1.678
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 0,
+     "j": 1,
+     "n": 1,
+     "c": 2,
+     "h": [
+      1.678,
+      2.517,
+      3.356
+     ],
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 1,
+     "j": 1,
+     "n": 1,
+     "c": 2,
+     "h": [
+      1.678,
+      2.517,
+      3.356
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 2,
+     "j": 1,
+     "n": 1,
+     "c": 2,
+     "h": [
+      1.678,
+      2.517,
+      3.356
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 3,
+     "j": 1,
+     "n": 1,
+     "c": 2,
+     "h": [
+      1.678,
+      2.517,
+      3.356
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 4,
+     "j": 1,
+     "n": 1,
+     "c": 2,
+     "h": [
+      1.678,
+      2.517,
+      3.356
+     ],
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 0,
+     "j": 1,
+     "n": 1,
+     "c": 3,
+     "h": [
+      1.678,
+      2.517,
+      3.356
+     ]
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 4,
+     "j": 1,
+     "n": 1,
+     "c": 1,
+     "h": [
+      1.678,
+      2.517,
+      3.356
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "c": 0,
+     "h": [
+      1.678,
+      2.517,
+      3.356
+     ],
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 1,
+     "j": 2,
+     "n": 1,
+     "c": 0,
+     "h": [
+      1.678,
+      2.517,
+      3.356
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 2,
+     "j": 2,
+     "n": 1,
+     "c": 0,
+     "h": [
+      1.678,
+      2.517,
+      3.356
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 3,
+     "j": 2,
+     "n": 1,
+     "c": 0,
+     "h": [
+      1.678,
+      2.517,
+      3.356
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 4,
+     "j": 2,
+     "n": 1,
+     "c": 0,
+     "h": [
+      1.678,
+      2.517,
+      3.356
+     ],
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "c": 3,
+     "h": [
+      3.356,
+      2.517,
+      1.678
+     ]
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 4,
+     "j": 2,
+     "n": 1,
+     "c": 1,
+     "h": [
+      3.356,
+      2.517,
+      1.678
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 0,
+     "j": 3,
+     "n": 1,
+     "c": 0,
+     "h": [
+      0.0,
+      0.839,
+      1.678
+     ],
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 1,
+     "j": 3,
+     "n": 1,
+     "c": 0,
+     "h": [
+      0.0,
+      0.839,
+      1.678
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 2,
+     "j": 3,
+     "n": 1,
+     "c": 0,
+     "h": [
+      0.0,
+      0.839,
+      1.678
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 3,
+     "j": 3,
+     "n": 1,
+     "c": 0,
+     "h": [
+      0.0,
+      0.839,
+      1.678
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 4,
+     "j": 3,
+     "n": 1,
+     "c": 0,
+     "h": [
+      0.0,
+      0.839,
+      1.678
+     ],
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 0,
+     "j": 3,
+     "n": 1,
+     "c": 3,
+     "h": [
+      1.678,
+      0.839,
+      0.0
+     ]
+    },
+    {
+     "t": "pignon_colombage",
+     "i": 4,
+     "j": 3,
+     "n": 1,
+     "c": 1,
+     "h": [
+      1.678,
+      0.839,
+      0.0
+     ]
+    }
+   ],
+   "materiaux": {
+    "Item_Res_Fibre": 70,
+    "Item_Res_Pierre": 316,
+    "Item_Res_Planche": 184,
+    "Item_Res_Poutre": 150,
+    "Item_Res_Tuile": 200
+   },
+   "travail": 1194.0
+  },
+  "rue_prevote": {
+   "nom": "Maison de la prévôté",
+   "description": "On y tient le registre des terres.",
+   "w": 4,
+   "d": 3,
+   "etages": 2,
+   "lits": 0,
+   "ville": true,
+   "modules": [
+    {
+     "t": "sol_dalles",
+     "i": 0,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "escalier",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 0,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 1,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 1,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 1,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 2,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 2,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 2,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 3,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 3,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 3,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_pierre_taille_fenetre",
+     "i": 0,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 1,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_pierre_taille_porte",
+     "i": 1,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 2,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_pierre_taille_fenetre",
+     "i": 2,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_pierre_taille_porte",
+     "i": 3,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_pierre_taille_fenetre",
+     "i": 3,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 3,
+     "j": 0,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 3,
+     "j": 1,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 0,
+     "j": 2,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 3,
+     "j": 2,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 0,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 0,
+     "j": 2,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 0,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 1,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 1,
+     "j": 2,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 0,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 1,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 2,
+     "j": 2,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 3,
+     "j": 0,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 3,
+     "j": 1,
+     "n": 1
+    },
+    {
+     "t": "plancher",
+     "i": 3,
+     "j": 2,
+     "n": 1
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "mur_pierre_taille_fenetre",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "c": 2
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 1,
+     "j": 0,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "mur_pierre_taille_fenetre",
+     "i": 1,
+     "j": 2,
+     "n": 1,
+     "c": 2
+    },
+    {
+     "t": "mur_pierre_taille_fenetre",
+     "i": 2,
+     "j": 0,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "mur_pierre_taille_fenetre",
+     "i": 2,
+     "j": 2,
+     "n": 1,
+     "c": 2
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 3,
+     "j": 0,
+     "n": 1,
+     "c": 0
+    },
+    {
+     "t": "mur_pierre_taille_fenetre",
+     "i": 3,
+     "j": 2,
+     "n": 1,
+     "c": 2
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "c": 3
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 3,
+     "j": 0,
+     "n": 1,
+     "c": 1
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 0,
+     "j": 1,
+     "n": 1,
+     "c": 3
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 3,
+     "j": 1,
+     "n": 1,
+     "c": 1
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "c": 3
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 3,
+     "j": 2,
+     "n": 1,
+     "c": 1
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "c": 2,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 1,
+     "j": 0,
+     "n": 1,
+     "c": 2,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 2,
+     "j": 0,
+     "n": 1,
+     "c": 2,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 3,
+     "j": 0,
+     "n": 1,
+     "c": 2,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "pignon_pierre_taille",
+     "i": 0,
+     "j": 0,
+     "n": 1,
+     "c": 3,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ]
+    },
+    {
+     "t": "pignon_pierre_taille",
+     "i": 3,
+     "j": 0,
+     "n": 1,
+     "c": 1,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 0,
+     "j": 1,
+     "n": 1,
+     "c": 2,
+     "h": [
+      2.0,
+      3.0,
+      2.0
+     ],
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 1,
+     "j": 1,
+     "n": 1,
+     "c": 2,
+     "h": [
+      2.0,
+      3.0,
+      2.0
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 2,
+     "j": 1,
+     "n": 1,
+     "c": 2,
+     "h": [
+      2.0,
+      3.0,
+      2.0
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 3,
+     "j": 1,
+     "n": 1,
+     "c": 2,
+     "h": [
+      2.0,
+      3.0,
+      2.0
+     ],
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "pignon_pierre_taille",
+     "i": 0,
+     "j": 1,
+     "n": 1,
+     "c": 3,
+     "h": [
+      2.0,
+      3.0,
+      2.0
+     ]
+    },
+    {
+     "t": "pignon_pierre_taille",
+     "i": 3,
+     "j": 1,
+     "n": 1,
+     "c": 1,
+     "h": [
+      2.0,
+      3.0,
+      2.0
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "c": 0,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 1,
+     "j": 2,
+     "n": 1,
+     "c": 0,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 2,
+     "j": 2,
+     "n": 1,
+     "c": 0,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 3,
+     "j": 2,
+     "n": 1,
+     "c": 0,
+     "h": [
+      0.0,
+      1.0,
+      2.0
+     ],
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "pignon_pierre_taille",
+     "i": 0,
+     "j": 2,
+     "n": 1,
+     "c": 3,
+     "h": [
+      2.0,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "t": "pignon_pierre_taille",
+     "i": 3,
+     "j": 2,
+     "n": 1,
+     "c": 1,
+     "h": [
+      2.0,
+      1.0,
+      0.0
+     ]
+    }
+   ],
+   "materiaux": {
+    "Item_Res_Pierre": 630,
+    "Item_Res_Planche": 86,
+    "Item_Res_Poutre": 53
+   },
+   "travail": 1008.0
+  },
+  "rue_garde": {
+   "nom": "Corps de garde",
+   "description": "Poste des gardes, près de la porte.",
+   "w": 3,
+   "d": 2,
+   "etages": 1,
+   "lits": 0,
+   "ville": true,
+   "modules": [
+    {
+     "t": "sol_dalles",
+     "i": 0,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 0,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 1,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 1,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 2,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 2,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "mur_pierre",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_pierre_fenetre",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_pierre",
+     "i": 1,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_pierre_porte",
+     "i": 1,
+     "j": 1,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_pierre",
+     "i": 2,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_pierre_fenetre",
+     "i": 2,
+     "j": 1,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_pierre",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_pierre",
+     "i": 2,
+     "j": 0,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "mur_pierre",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_pierre",
+     "i": 2,
+     "j": 1,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 2,
+     "h": [
+      0.0,
+      0.839,
+      1.678
+     ],
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 1,
+     "j": 0,
+     "n": 0,
+     "c": 2,
+     "h": [
+      0.0,
+      0.839,
+      1.678
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 2,
+     "j": 0,
+     "n": 0,
+     "c": 2,
+     "h": [
+      0.0,
+      0.839,
+      1.678
+     ],
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "pignon_pierre",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 3,
+     "h": [
+      0.0,
+      0.839,
+      1.678
+     ]
+    },
+    {
+     "t": "pignon_pierre",
+     "i": 2,
+     "j": 0,
+     "n": 0,
+     "c": 1,
+     "h": [
+      0.0,
+      0.839,
+      1.678
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 0,
+     "h": [
+      0.0,
+      0.839,
+      1.678
+     ],
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 1,
+     "j": 1,
+     "n": 0,
+     "c": 0,
+     "h": [
+      0.0,
+      0.839,
+      1.678
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 2,
+     "j": 1,
+     "n": 0,
+     "c": 0,
+     "h": [
+      0.0,
+      0.839,
+      1.678
+     ],
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "pignon_pierre",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 3,
+     "h": [
+      1.678,
+      0.839,
+      0.0
+     ]
+    },
+    {
+     "t": "pignon_pierre",
+     "i": 2,
+     "j": 1,
+     "n": 0,
+     "c": 1,
+     "h": [
+      1.678,
+      0.839,
+      0.0
+     ]
+    }
+   ],
+   "materiaux": {
+    "Item_Res_Pierre": 200,
+    "Item_Res_Planche": 18,
+    "Item_Res_Poutre": 17
+   },
+   "travail": 328.0
+  },
+  "rue_chapelle": {
+   "nom": "Chapelle",
+   "description": "La chapelle, au pied du clocher.",
+   "w": 3,
+   "d": 5,
+   "etages": 1,
+   "lits": 0,
+   "ville": true,
+   "modules": [
+    {
+     "t": "sol_dalles",
+     "i": 0,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 0,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 0,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 0,
+     "j": 3,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 0,
+     "j": 4,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 1,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 1,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 1,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 1,
+     "j": 3,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 1,
+     "j": 4,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 2,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 2,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 2,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 2,
+     "j": 3,
+     "n": 0
+    },
+    {
+     "t": "sol_dalles",
+     "i": 2,
+     "j": 4,
+     "n": 0
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 0,
+     "j": 4,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_pierre_taille_fenetre",
+     "i": 1,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_pierre_taille_porte",
+     "i": 1,
+     "j": 4,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 2,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 2,
+     "j": 4,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 2,
+     "j": 0,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "mur_pierre_taille_fenetre",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_pierre_taille_fenetre",
+     "i": 2,
+     "j": 1,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 0,
+     "j": 2,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 2,
+     "j": 2,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "mur_pierre_taille_fenetre",
+     "i": 0,
+     "j": 3,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_pierre_taille_fenetre",
+     "i": 2,
+     "j": 3,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 0,
+     "j": 4,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "mur_pierre_taille",
+     "i": 2,
+     "j": 4,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "h": [
+      0.0,
+      1.28,
+      2.56
+     ],
+     "c": 1,
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "h": [
+      0.0,
+      1.28,
+      2.56
+     ],
+     "c": 1
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 0,
+     "j": 2,
+     "n": 0,
+     "h": [
+      0.0,
+      1.28,
+      2.56
+     ],
+     "c": 1
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 0,
+     "j": 3,
+     "n": 0,
+     "h": [
+      0.0,
+      1.28,
+      2.56
+     ],
+     "c": 1
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 0,
+     "j": 4,
+     "n": 0,
+     "h": [
+      0.0,
+      1.28,
+      2.56
+     ],
+     "c": 1,
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "pignon_pierre_taille",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "h": [
+      0.0,
+      1.28,
+      2.56
+     ],
+     "c": 0
+    },
+    {
+     "t": "pignon_pierre_taille",
+     "i": 0,
+     "j": 4,
+     "n": 0,
+     "h": [
+      0.0,
+      1.28,
+      2.56
+     ],
+     "c": 2
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 1,
+     "j": 0,
+     "n": 0,
+     "h": [
+      2.56,
+      3.84,
+      2.56
+     ],
+     "c": 1,
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 1,
+     "j": 1,
+     "n": 0,
+     "h": [
+      2.56,
+      3.84,
+      2.56
+     ],
+     "c": 1
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 1,
+     "j": 2,
+     "n": 0,
+     "h": [
+      2.56,
+      3.84,
+      2.56
+     ],
+     "c": 1
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 1,
+     "j": 3,
+     "n": 0,
+     "h": [
+      2.56,
+      3.84,
+      2.56
+     ],
+     "c": 1
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 1,
+     "j": 4,
+     "n": 0,
+     "h": [
+      2.56,
+      3.84,
+      2.56
+     ],
+     "c": 1,
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "pignon_pierre_taille",
+     "i": 1,
+     "j": 0,
+     "n": 0,
+     "h": [
+      2.56,
+      3.84,
+      2.56
+     ],
+     "c": 0
+    },
+    {
+     "t": "pignon_pierre_taille",
+     "i": 1,
+     "j": 4,
+     "n": 0,
+     "h": [
+      2.56,
+      3.84,
+      2.56
+     ],
+     "c": 2
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 2,
+     "j": 0,
+     "n": 0,
+     "h": [
+      0.0,
+      1.28,
+      2.56
+     ],
+     "c": 3,
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 2,
+     "j": 1,
+     "n": 0,
+     "h": [
+      0.0,
+      1.28,
+      2.56
+     ],
+     "c": 3
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 2,
+     "j": 2,
+     "n": 0,
+     "h": [
+      0.0,
+      1.28,
+      2.56
+     ],
+     "c": 3
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 2,
+     "j": 3,
+     "n": 0,
+     "h": [
+      0.0,
+      1.28,
+      2.56
+     ],
+     "c": 3
+    },
+    {
+     "t": "toit_bardeaux",
+     "i": 2,
+     "j": 4,
+     "n": 0,
+     "h": [
+      0.0,
+      1.28,
+      2.56
+     ],
+     "c": 3,
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "pignon_pierre_taille",
+     "i": 2,
+     "j": 0,
+     "n": 0,
+     "h": [
+      2.56,
+      1.28,
+      0.0
+     ],
+     "c": 0
+    },
+    {
+     "t": "pignon_pierre_taille",
+     "i": 2,
+     "j": 4,
+     "n": 0,
+     "h": [
+      2.56,
+      1.28,
+      0.0
+     ],
+     "c": 2
+    }
+   ],
+   "materiaux": {
+    "Item_Res_Pierre": 438,
+    "Item_Res_Planche": 45,
+    "Item_Res_Poutre": 31
+   },
+   "travail": 691.0
+  },
+  "rue_halle": {
+   "nom": "Halle du marché",
+   "description": "Un grand toit sur des poteaux : on y vend les jours de marché.",
+   "w": 6,
+   "d": 3,
+   "etages": 1,
+   "lits": 0,
+   "ville": true,
+   "modules": [
+    {
+     "t": "sol_paves",
+     "i": 0,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 0,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 0,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 1,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 1,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 1,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 2,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 2,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 2,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 3,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 3,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 3,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 4,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 4,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 4,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 5,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 5,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 5,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "portique",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "portique",
+     "i": 0,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "portique",
+     "i": 1,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "portique",
+     "i": 1,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "portique",
+     "i": 2,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "portique",
+     "i": 2,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "portique",
+     "i": 3,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "portique",
+     "i": 3,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "portique",
+     "i": 4,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "portique",
+     "i": 4,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "portique",
+     "i": 5,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "portique",
+     "i": 5,
+     "j": 2,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "portique",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "portique",
+     "i": 5,
+     "j": 0,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "portique",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "portique",
+     "i": 5,
+     "j": 1,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "portique",
+     "i": 0,
+     "j": 2,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "portique",
+     "i": 5,
+     "j": 2,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "toit_tuile",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 2,
+     "h": [
+      0.0,
+      0.7815,
+      1.563
+     ],
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 1,
+     "j": 0,
+     "n": 0,
+     "c": 2,
+     "h": [
+      0.0,
+      0.7815,
+      1.563
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 2,
+     "j": 0,
+     "n": 0,
+     "c": 2,
+     "h": [
+      0.0,
+      0.7815,
+      1.563
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 3,
+     "j": 0,
+     "n": 0,
+     "c": 2,
+     "h": [
+      0.0,
+      0.7815,
+      1.563
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 4,
+     "j": 0,
+     "n": 0,
+     "c": 2,
+     "h": [
+      0.0,
+      0.7815,
+      1.563
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 5,
+     "j": 0,
+     "n": 0,
+     "c": 2,
+     "h": [
+      0.0,
+      0.7815,
+      1.563
+     ],
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "pignon_bois",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 3,
+     "h": [
+      0.0,
+      0.7815,
+      1.563
+     ]
+    },
+    {
+     "t": "pignon_bois",
+     "i": 5,
+     "j": 0,
+     "n": 0,
+     "c": 1,
+     "h": [
+      0.0,
+      0.7815,
+      1.563
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 2,
+     "h": [
+      1.563,
+      2.3445,
+      1.563
+     ],
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 1,
+     "j": 1,
+     "n": 0,
+     "c": 2,
+     "h": [
+      1.563,
+      2.3445,
+      1.563
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 2,
+     "j": 1,
+     "n": 0,
+     "c": 2,
+     "h": [
+      1.563,
+      2.3445,
+      1.563
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 3,
+     "j": 1,
+     "n": 0,
+     "c": 2,
+     "h": [
+      1.563,
+      2.3445,
+      1.563
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 4,
+     "j": 1,
+     "n": 0,
+     "c": 2,
+     "h": [
+      1.563,
+      2.3445,
+      1.563
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 5,
+     "j": 1,
+     "n": 0,
+     "c": 2,
+     "h": [
+      1.563,
+      2.3445,
+      1.563
+     ],
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "pignon_bois",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 3,
+     "h": [
+      1.563,
+      2.3445,
+      1.563
+     ]
+    },
+    {
+     "t": "pignon_bois",
+     "i": 5,
+     "j": 1,
+     "n": 0,
+     "c": 1,
+     "h": [
+      1.563,
+      2.3445,
+      1.563
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 0,
+     "j": 2,
+     "n": 0,
+     "c": 0,
+     "h": [
+      0.0,
+      0.7815,
+      1.563
+     ],
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 1,
+     "j": 2,
+     "n": 0,
+     "c": 0,
+     "h": [
+      0.0,
+      0.7815,
+      1.563
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 2,
+     "j": 2,
+     "n": 0,
+     "c": 0,
+     "h": [
+      0.0,
+      0.7815,
+      1.563
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 3,
+     "j": 2,
+     "n": 0,
+     "c": 0,
+     "h": [
+      0.0,
+      0.7815,
+      1.563
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 4,
+     "j": 2,
+     "n": 0,
+     "c": 0,
+     "h": [
+      0.0,
+      0.7815,
+      1.563
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 5,
+     "j": 2,
+     "n": 0,
+     "c": 0,
+     "h": [
+      0.0,
+      0.7815,
+      1.563
+     ],
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "pignon_bois",
+     "i": 0,
+     "j": 2,
+     "n": 0,
+     "c": 3,
+     "h": [
+      1.563,
+      0.7815,
+      0.0
+     ]
+    },
+    {
+     "t": "pignon_bois",
+     "i": 5,
+     "j": 2,
+     "n": 0,
+     "c": 1,
+     "h": [
+      1.563,
+      0.7815,
+      0.0
+     ]
+    }
+   ],
+   "materiaux": {
+    "Item_Res_Pierre": 72,
+    "Item_Res_Planche": 36,
+    "Item_Res_Poutre": 78,
+    "Item_Res_Tuile": 180
+   },
+   "travail": 444.0
+  },
+  "rue_halle_ateliers": {
+   "nom": "Halle des ateliers",
+   "description": "Établi, billot, métier à tisser, forge : en accès libre, à l'abri.",
+   "w": 7,
+   "d": 4,
+   "etages": 1,
+   "lits": 0,
+   "ville": true,
+   "modules": [
+    {
+     "t": "sol_paves",
+     "i": 0,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 0,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 0,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 0,
+     "j": 3,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 1,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 1,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 1,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 1,
+     "j": 3,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 2,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 2,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 2,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 2,
+     "j": 3,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 3,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 3,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 3,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 3,
+     "j": 3,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 4,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 4,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 4,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 4,
+     "j": 3,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 5,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 5,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 5,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 5,
+     "j": 3,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 6,
+     "j": 0,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 6,
+     "j": 1,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 6,
+     "j": 2,
+     "n": 0
+    },
+    {
+     "t": "sol_paves",
+     "i": 6,
+     "j": 3,
+     "n": 0
+    },
+    {
+     "t": "portique",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "portique",
+     "i": 0,
+     "j": 3,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "portique",
+     "i": 1,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "portique",
+     "i": 1,
+     "j": 3,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "portique",
+     "i": 2,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "portique",
+     "i": 2,
+     "j": 3,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "portique",
+     "i": 3,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "portique",
+     "i": 3,
+     "j": 3,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "portique",
+     "i": 4,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "portique",
+     "i": 4,
+     "j": 3,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "portique",
+     "i": 5,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "portique",
+     "i": 5,
+     "j": 3,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "portique",
+     "i": 6,
+     "j": 0,
+     "n": 0,
+     "c": 0
+    },
+    {
+     "t": "portique",
+     "i": 6,
+     "j": 3,
+     "n": 0,
+     "c": 2
+    },
+    {
+     "t": "portique",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "portique",
+     "i": 6,
+     "j": 0,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "portique",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "portique",
+     "i": 6,
+     "j": 1,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "portique",
+     "i": 0,
+     "j": 2,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "portique",
+     "i": 6,
+     "j": 2,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "portique",
+     "i": 0,
+     "j": 3,
+     "n": 0,
+     "c": 3
+    },
+    {
+     "t": "portique",
+     "i": 6,
+     "j": 3,
+     "n": 0,
+     "c": 1
+    },
+    {
+     "t": "toit_tuile",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 2,
+     "h": [
+      0.0,
+      0.7265,
+      1.453
+     ],
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 1,
+     "j": 0,
+     "n": 0,
+     "c": 2,
+     "h": [
+      0.0,
+      0.7265,
+      1.453
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 2,
+     "j": 0,
+     "n": 0,
+     "c": 2,
+     "h": [
+      0.0,
+      0.7265,
+      1.453
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 3,
+     "j": 0,
+     "n": 0,
+     "c": 2,
+     "h": [
+      0.0,
+      0.7265,
+      1.453
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 4,
+     "j": 0,
+     "n": 0,
+     "c": 2,
+     "h": [
+      0.0,
+      0.7265,
+      1.453
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 5,
+     "j": 0,
+     "n": 0,
+     "c": 2,
+     "h": [
+      0.0,
+      0.7265,
+      1.453
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 6,
+     "j": 0,
+     "n": 0,
+     "c": 2,
+     "h": [
+      0.0,
+      0.7265,
+      1.453
+     ],
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "pignon_bois",
+     "i": 0,
+     "j": 0,
+     "n": 0,
+     "c": 3,
+     "h": [
+      0.0,
+      0.7265,
+      1.453
+     ]
+    },
+    {
+     "t": "pignon_bois",
+     "i": 6,
+     "j": 0,
+     "n": 0,
+     "c": 1,
+     "h": [
+      0.0,
+      0.7265,
+      1.453
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 2,
+     "h": [
+      1.453,
+      2.1795,
+      2.906
+     ],
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 1,
+     "j": 1,
+     "n": 0,
+     "c": 2,
+     "h": [
+      1.453,
+      2.1795,
+      2.906
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 2,
+     "j": 1,
+     "n": 0,
+     "c": 2,
+     "h": [
+      1.453,
+      2.1795,
+      2.906
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 3,
+     "j": 1,
+     "n": 0,
+     "c": 2,
+     "h": [
+      1.453,
+      2.1795,
+      2.906
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 4,
+     "j": 1,
+     "n": 0,
+     "c": 2,
+     "h": [
+      1.453,
+      2.1795,
+      2.906
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 5,
+     "j": 1,
+     "n": 0,
+     "c": 2,
+     "h": [
+      1.453,
+      2.1795,
+      2.906
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 6,
+     "j": 1,
+     "n": 0,
+     "c": 2,
+     "h": [
+      1.453,
+      2.1795,
+      2.906
+     ],
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "pignon_bois",
+     "i": 0,
+     "j": 1,
+     "n": 0,
+     "c": 3,
+     "h": [
+      1.453,
+      2.1795,
+      2.906
+     ]
+    },
+    {
+     "t": "pignon_bois",
+     "i": 6,
+     "j": 1,
+     "n": 0,
+     "c": 1,
+     "h": [
+      1.453,
+      2.1795,
+      2.906
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 0,
+     "j": 2,
+     "n": 0,
+     "c": 0,
+     "h": [
+      1.453,
+      2.1795,
+      2.906
+     ],
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 1,
+     "j": 2,
+     "n": 0,
+     "c": 0,
+     "h": [
+      1.453,
+      2.1795,
+      2.906
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 2,
+     "j": 2,
+     "n": 0,
+     "c": 0,
+     "h": [
+      1.453,
+      2.1795,
+      2.906
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 3,
+     "j": 2,
+     "n": 0,
+     "c": 0,
+     "h": [
+      1.453,
+      2.1795,
+      2.906
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 4,
+     "j": 2,
+     "n": 0,
+     "c": 0,
+     "h": [
+      1.453,
+      2.1795,
+      2.906
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 5,
+     "j": 2,
+     "n": 0,
+     "c": 0,
+     "h": [
+      1.453,
+      2.1795,
+      2.906
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 6,
+     "j": 2,
+     "n": 0,
+     "c": 0,
+     "h": [
+      1.453,
+      2.1795,
+      2.906
+     ],
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "pignon_bois",
+     "i": 0,
+     "j": 2,
+     "n": 0,
+     "c": 3,
+     "h": [
+      2.906,
+      2.1795,
+      1.453
+     ]
+    },
+    {
+     "t": "pignon_bois",
+     "i": 6,
+     "j": 2,
+     "n": 0,
+     "c": 1,
+     "h": [
+      2.906,
+      2.1795,
+      1.453
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 0,
+     "j": 3,
+     "n": 0,
+     "c": 0,
+     "h": [
+      0.0,
+      0.7265,
+      1.453
+     ],
+     "b": [
+      0.3,
+      0.0
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 1,
+     "j": 3,
+     "n": 0,
+     "c": 0,
+     "h": [
+      0.0,
+      0.7265,
+      1.453
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 2,
+     "j": 3,
+     "n": 0,
+     "c": 0,
+     "h": [
+      0.0,
+      0.7265,
+      1.453
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 3,
+     "j": 3,
+     "n": 0,
+     "c": 0,
+     "h": [
+      0.0,
+      0.7265,
+      1.453
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 4,
+     "j": 3,
+     "n": 0,
+     "c": 0,
+     "h": [
+      0.0,
+      0.7265,
+      1.453
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 5,
+     "j": 3,
+     "n": 0,
+     "c": 0,
+     "h": [
+      0.0,
+      0.7265,
+      1.453
+     ]
+    },
+    {
+     "t": "toit_tuile",
+     "i": 6,
+     "j": 3,
+     "n": 0,
+     "c": 0,
+     "h": [
+      0.0,
+      0.7265,
+      1.453
+     ],
+     "b": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "t": "pignon_bois",
+     "i": 0,
+     "j": 3,
+     "n": 0,
+     "c": 3,
+     "h": [
+      1.453,
+      0.7265,
+      0.0
+     ]
+    },
+    {
+     "t": "pignon_bois",
+     "i": 6,
+     "j": 3,
+     "n": 0,
+     "c": 1,
+     "h": [
+      1.453,
+      0.7265,
+      0.0
+     ]
+    }
+   ],
+   "materiaux": {
+    "Item_Res_Pierre": 112,
+    "Item_Res_Planche": 52,
+    "Item_Res_Poutre": 102,
+    "Item_Res_Tuile": 280
+   },
+   "travail": 644.0
   }
  }
 }

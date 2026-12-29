@@ -1,0 +1,684 @@
+{
+ "_note": "Fichier généré par outils/generer_metaux.py : modifier le script, pas ce fichier. coups : à multiplier par la force de la pioche ; durete : palier de pioche minimal (1 pierre, 2 bronze, 3 fer) ; repousse en secondes.",
+ "types": {
+  "filon_cuivre": {
+   "nom": "Filon de cuivre",
+   "coups": 8,
+   "durete": 1,
+   "outil": "pioche",
+   "butin": {
+    "Item_Min_Cuivre": 3
+   },
+   "repousse": 2400,
+   "talent": "minage"
+  },
+  "filon_etain": {
+   "nom": "Filon d'étain",
+   "coups": 8,
+   "durete": 1,
+   "outil": "pioche",
+   "butin": {
+    "Item_Min_Etain": 3
+   },
+   "repousse": 2400,
+   "talent": "minage"
+  },
+  "filon_charbon": {
+   "nom": "Veine de charbon",
+   "coups": 6,
+   "durete": 1,
+   "outil": "pioche",
+   "butin": {
+    "Item_Min_Charbon": 4
+   },
+   "repousse": 1800,
+   "talent": "minage"
+  },
+  "filon_fer": {
+   "nom": "Filon de fer",
+   "coups": 12,
+   "durete": 2,
+   "outil": "pioche",
+   "butin": {
+    "Item_Min_Fer": 3
+   },
+   "repousse": 3000,
+   "talent": "minage"
+  },
+  "filon_argent": {
+   "nom": "Filon d'argent",
+   "coups": 14,
+   "durete": 2,
+   "outil": "pioche",
+   "butin": {
+    "Item_Min_Argent": 2
+   },
+   "repousse": 5400,
+   "talent": "minage"
+  },
+  "filon_or": {
+   "nom": "Filon d'or",
+   "coups": 16,
+   "durete": 2,
+   "outil": "pioche",
+   "butin": {
+    "Item_Min_Or": 1
+   },
+   "repousse": 7200,
+   "talent": "minage"
+  }
+ },
+ "postes": {
+  "charbonniere": {
+   "nom": "Meule à charbon",
+   "talent": "abattage"
+  },
+  "bas_fourneau": {
+   "nom": "Bas fourneau",
+   "talent": "forge"
+  },
+  "forge": {
+   "nom": "Forge",
+   "talent": "forge"
+  }
+ },
+ "objets": {
+  "Item_Min_Cuivre": {
+   "nom": "Minerai de cuivre",
+   "type": "Ressource",
+   "stack": 60,
+   "poids": 1.4,
+   "description": "Une pierre verdie. On la fond au bas fourneau."
+  },
+  "Item_Min_Etain": {
+   "nom": "Minerai d'étain",
+   "type": "Ressource",
+   "stack": 60,
+   "poids": 1.4,
+   "description": "Gris et lourd. Avec le cuivre, il donne le bronze."
+  },
+  "Item_Min_Fer": {
+   "nom": "Minerai de fer",
+   "type": "Ressource",
+   "stack": 60,
+   "poids": 1.6,
+   "description": "Rouille et noir. Il demande beaucoup de charbon."
+  },
+  "Item_Min_Argent": {
+   "nom": "Minerai d'argent",
+   "type": "Ressource",
+   "stack": 60,
+   "poids": 1.4,
+   "description": "Des filets clairs dans la roche."
+  },
+  "Item_Min_Or": {
+   "nom": "Minerai d'or",
+   "type": "Ressource",
+   "stack": 60,
+   "poids": 1.4,
+   "description": "Quelques paillettes dans le quartz."
+  },
+  "Item_Min_Charbon": {
+   "nom": "Charbon de terre",
+   "type": "Ressource",
+   "stack": 60,
+   "poids": 0.8,
+   "description": "Il se trie à la meule, et brûle comme le charbon de bois."
+  },
+  "Item_Res_Charbon": {
+   "nom": "Charbon",
+   "type": "Ressource",
+   "stack": 60,
+   "poids": 0.3,
+   "description": "Il chauffe assez pour fondre les métaux."
+  },
+  "Item_Lin_Cuivre": {
+   "nom": "Lingot de cuivre",
+   "type": "Ressource",
+   "stack": 60,
+   "poids": 1.6,
+   "description": "Rouge et tendre."
+  },
+  "Item_Lin_Etain": {
+   "nom": "Lingot d'étain",
+   "type": "Ressource",
+   "stack": 60,
+   "poids": 1.5,
+   "description": "Blanc et mou."
+  },
+  "Item_Lin_Bronze": {
+   "nom": "Lingot de bronze",
+   "type": "Ressource",
+   "stack": 60,
+   "poids": 1.6,
+   "description": "Trois parts de cuivre, une d'étain."
+  },
+  "Item_Lin_Fer": {
+   "nom": "Lingot de fer",
+   "type": "Ressource",
+   "stack": 60,
+   "poids": 1.8,
+   "description": "Une loupe martelée jusqu'à ce qu'elle soit nette."
+  },
+  "Item_Lin_Argent": {
+   "nom": "Lingot d'argent",
+   "type": "Ressource",
+   "stack": 60,
+   "poids": 1.8,
+   "description": "Pour les bijoux et les belles pièces."
+  },
+  "Item_Lin_Or": {
+   "nom": "Lingot d'or",
+   "type": "Ressource",
+   "stack": 60,
+   "poids": 2.2,
+   "description": "On ne le laisse pas traîner."
+  },
+  "Item_Res_Clou": {
+   "nom": "Clous",
+   "type": "Ressource",
+   "stack": 200,
+   "poids": 0.02,
+   "description": "Pour les charpentes et les coffres."
+  },
+  "Item_Out_PiocheBronze": {
+   "nom": "Pioche de bronze",
+   "type": "Outil",
+   "stack": 1,
+   "unique": true,
+   "emplacement": "main",
+   "poids": 2.0,
+   "outil": "pioche",
+   "force": 3,
+   "durabilite": 260,
+   "palier": 2,
+   "description": "Elle entame le fer, l'argent et l'or."
+  },
+  "Item_Out_PiocheFer": {
+   "nom": "Pioche de fer",
+   "type": "Outil",
+   "stack": 1,
+   "unique": true,
+   "emplacement": "main",
+   "poids": 2.0,
+   "outil": "pioche",
+   "force": 5,
+   "durabilite": 480,
+   "palier": 3,
+   "description": "La meilleure pioche."
+  },
+  "Item_Out_HacheBronze": {
+   "nom": "Hache de bronze",
+   "type": "Outil",
+   "stack": 1,
+   "unique": true,
+   "emplacement": "main",
+   "poids": 2.0,
+   "outil": "hache",
+   "force": 3,
+   "durabilite": 200,
+   "palier": 2,
+   "description": "Plus solide que la pierre."
+  },
+  "Item_Out_ScieFer": {
+   "nom": "Scie de fer",
+   "type": "Outil",
+   "stack": 1,
+   "unique": true,
+   "emplacement": "main",
+   "poids": 1.2,
+   "outil": "scie",
+   "force": 3,
+   "durabilite": 360,
+   "palier": 3,
+   "description": "Des dents qui ne s'usent guère."
+  },
+  "Item_Out_FaucilleFer": {
+   "nom": "Faucille de fer",
+   "type": "Outil",
+   "stack": 1,
+   "unique": true,
+   "emplacement": "main",
+   "poids": 0.9,
+   "outil": "faucille",
+   "force": 3,
+   "durabilite": 340,
+   "palier": 3,
+   "description": "La moisson va plus vite."
+  },
+  "Item_Out_CouteauFer": {
+   "nom": "Couteau de fer",
+   "type": "Outil",
+   "stack": 1,
+   "unique": true,
+   "emplacement": "main",
+   "poids": 0.4,
+   "outil": "couteau",
+   "force": 2,
+   "durabilite": 380,
+   "palier": 3,
+   "description": "Pour dépecer et sculpter."
+  },
+  "Item_Arm_EpeeBronze": {
+   "nom": "Épée de bronze",
+   "type": "Arme",
+   "stack": 1,
+   "unique": true,
+   "emplacement": "main",
+   "poids": 1.6,
+   "outil": "epee",
+   "degats": 15,
+   "durabilite": 200,
+   "description": "Courte et lourde."
+  },
+  "Item_Arm_EpeeFer": {
+   "nom": "Épée de fer",
+   "type": "Arme",
+   "stack": 1,
+   "unique": true,
+   "emplacement": "main",
+   "poids": 1.5,
+   "outil": "epee",
+   "degats": 21,
+   "durabilite": 360,
+   "description": "Forgée, trempée, affûtée."
+  },
+  "Item_Arm_LanceFer": {
+   "nom": "Lance à pointe de fer",
+   "type": "Arme",
+   "stack": 1,
+   "unique": true,
+   "emplacement": "main",
+   "poids": 2.0,
+   "outil": "lance",
+   "degats": 17,
+   "durabilite": 260,
+   "description": "De quoi tenir un loup à distance."
+  },
+  "Item_Bij_AnneauArgent": {
+   "nom": "Anneau d'argent",
+   "type": "Bijou",
+   "stack": 5,
+   "poids": 0.02,
+   "description": "Fin et poli."
+  },
+  "Item_Bij_AnneauOr": {
+   "nom": "Anneau d'or",
+   "type": "Bijou",
+   "stack": 5,
+   "poids": 0.03,
+   "description": "Un bijou de bourgeois."
+  }
+ },
+ "recettes": {
+  "charbonniere": {
+   "nom": "Meule à charbon",
+   "ingredients": {
+    "Item_Res_Bois": 8,
+    "Item_Res_Pierre": 4
+   },
+   "place": "charbonniere",
+   "emprise": 1.3,
+   "xp": "abattage"
+  },
+  "bas_fourneau": {
+   "nom": "Bas fourneau",
+   "ingredients": {
+    "Item_Res_Pierre": 22,
+    "Item_Res_Bois": 6
+   },
+   "place": "bas_fourneau",
+   "emprise": 1.0,
+   "xp": "taille_de_pierre"
+  },
+  "forge": {
+   "nom": "Forge",
+   "ingredients": {
+    "Item_Res_Pierre": 16,
+    "Item_Res_Poutre": 2,
+    "Item_Lin_Cuivre": 3
+   },
+   "place": "forge",
+   "emprise": 1.3,
+   "xp": "forge"
+  },
+  "charbon": {
+   "nom": "Charbon de bois",
+   "poste": "charbonniere",
+   "ingredients": {
+    "Item_Res_Bois": 4
+   },
+   "produit": {
+    "Item_Res_Charbon": 3
+   },
+   "xp": "abattage"
+  },
+  "charbon_terre": {
+   "nom": "Trier du charbon de terre",
+   "poste": "charbonniere",
+   "ingredients": {
+    "Item_Min_Charbon": 2
+   },
+   "produit": {
+    "Item_Res_Charbon": 3
+   },
+   "xp": "minage"
+  },
+  "lingot_cuivre": {
+   "nom": "Lingot de cuivre",
+   "poste": "bas_fourneau",
+   "ingredients": {
+    "Item_Min_Cuivre": 3,
+    "Item_Res_Charbon": 1
+   },
+   "produit": {
+    "Item_Lin_Cuivre": 1
+   },
+   "xp": "forge"
+  },
+  "lingot_etain": {
+   "nom": "Lingot d'étain",
+   "poste": "bas_fourneau",
+   "ingredients": {
+    "Item_Min_Etain": 3,
+    "Item_Res_Charbon": 1
+   },
+   "produit": {
+    "Item_Lin_Etain": 1
+   },
+   "xp": "forge"
+  },
+  "lingot_bronze": {
+   "nom": "Bronze (quatre lingots)",
+   "poste": "bas_fourneau",
+   "ingredients": {
+    "Item_Lin_Cuivre": 3,
+    "Item_Lin_Etain": 1,
+    "Item_Res_Charbon": 1
+   },
+   "produit": {
+    "Item_Lin_Bronze": 4
+   },
+   "xp": "forge"
+  },
+  "lingot_fer": {
+   "nom": "Lingot de fer",
+   "poste": "bas_fourneau",
+   "ingredients": {
+    "Item_Min_Fer": 4,
+    "Item_Res_Charbon": 3
+   },
+   "produit": {
+    "Item_Lin_Fer": 1
+   },
+   "xp": "forge",
+   "talent": "forge"
+  },
+  "lingot_argent": {
+   "nom": "Lingot d'argent",
+   "poste": "bas_fourneau",
+   "ingredients": {
+    "Item_Min_Argent": 3,
+    "Item_Res_Charbon": 2
+   },
+   "produit": {
+    "Item_Lin_Argent": 1
+   },
+   "xp": "forge",
+   "talent": "forge"
+  },
+  "lingot_or": {
+   "nom": "Lingot d'or",
+   "poste": "bas_fourneau",
+   "ingredients": {
+    "Item_Min_Or": 3,
+    "Item_Res_Charbon": 2
+   },
+   "produit": {
+    "Item_Lin_Or": 1
+   },
+   "xp": "forge",
+   "talent": "forge"
+  },
+  "pioche_bronze": {
+   "nom": "Pioche de bronze",
+   "poste": "forge",
+   "ingredients": {
+    "Item_Lin_Bronze": 2,
+    "Item_Res_Bois": 2
+   },
+   "produit": {
+    "Item_Out_PiocheBronze": 1
+   },
+   "xp": "forge",
+   "qualite": true
+  },
+  "hache_bronze": {
+   "nom": "Hache de bronze",
+   "poste": "forge",
+   "ingredients": {
+    "Item_Lin_Bronze": 2,
+    "Item_Res_Bois": 2
+   },
+   "produit": {
+    "Item_Out_HacheBronze": 1
+   },
+   "xp": "forge",
+   "qualite": true
+  },
+  "epee_bronze": {
+   "nom": "Épée de bronze",
+   "poste": "forge",
+   "ingredients": {
+    "Item_Lin_Bronze": 3,
+    "Item_Res_Cuir": 1
+   },
+   "produit": {
+    "Item_Arm_EpeeBronze": 1
+   },
+   "xp": "forge",
+   "qualite": true,
+   "talent": "forge"
+  },
+  "clous": {
+   "nom": "Clous (trente)",
+   "poste": "forge",
+   "ingredients": {
+    "Item_Lin_Fer": 1
+   },
+   "produit": {
+    "Item_Res_Clou": 30
+   },
+   "xp": "forge",
+   "talent": "forge"
+  },
+  "pioche_fer": {
+   "nom": "Pioche de fer",
+   "poste": "forge",
+   "ingredients": {
+    "Item_Lin_Fer": 2,
+    "Item_Res_Bois": 2
+   },
+   "produit": {
+    "Item_Out_PiocheFer": 1
+   },
+   "xp": "forge",
+   "qualite": true,
+   "talent": "forge"
+  },
+  "hache_fer": {
+   "nom": "Hache de fer",
+   "poste": "forge",
+   "ingredients": {
+    "Item_Lin_Fer": 2,
+    "Item_Res_Bois": 2
+   },
+   "produit": {
+    "Item_Out_HacheFer": 1
+   },
+   "xp": "forge",
+   "qualite": true,
+   "talent": "forge"
+  },
+  "scie_fer": {
+   "nom": "Scie de fer",
+   "poste": "forge",
+   "ingredients": {
+    "Item_Lin_Fer": 1,
+    "Item_Res_Planche": 1
+   },
+   "produit": {
+    "Item_Out_ScieFer": 1
+   },
+   "xp": "forge",
+   "qualite": true,
+   "talent": "forge"
+  },
+  "faucille_fer": {
+   "nom": "Faucille de fer",
+   "poste": "forge",
+   "ingredients": {
+    "Item_Lin_Fer": 1,
+    "Item_Res_Bois": 1
+   },
+   "produit": {
+    "Item_Out_FaucilleFer": 1
+   },
+   "xp": "forge",
+   "qualite": true,
+   "talent": "forge"
+  },
+  "couteau_fer": {
+   "nom": "Couteau de fer",
+   "poste": "forge",
+   "ingredients": {
+    "Item_Lin_Fer": 1,
+    "Item_Res_Bois": 1
+   },
+   "produit": {
+    "Item_Out_CouteauFer": 1
+   },
+   "xp": "forge",
+   "qualite": true,
+   "talent": "forge"
+  },
+  "epee_fer": {
+   "nom": "Épée de fer",
+   "poste": "forge",
+   "ingredients": {
+    "Item_Lin_Fer": 3,
+    "Item_Res_Cuir": 1
+   },
+   "produit": {
+    "Item_Arm_EpeeFer": 1
+   },
+   "xp": "forge",
+   "qualite": true,
+   "talent": "forge"
+  },
+  "lance_fer": {
+   "nom": "Lance à pointe de fer",
+   "poste": "forge",
+   "ingredients": {
+    "Item_Lin_Fer": 1,
+    "Item_Res_Bois": 3,
+    "Item_Res_Cuir": 1
+   },
+   "produit": {
+    "Item_Arm_LanceFer": 1
+   },
+   "xp": "forge",
+   "qualite": true,
+   "talent": "forge"
+  },
+  "anneau_argent": {
+   "nom": "Anneaux d'argent (deux)",
+   "poste": "forge",
+   "ingredients": {
+    "Item_Lin_Argent": 1,
+    "Item_Res_Charbon": 1
+   },
+   "produit": {
+    "Item_Bij_AnneauArgent": 2
+   },
+   "xp": "orfevrerie",
+   "talent": "orfevrerie"
+  },
+  "anneau_or": {
+   "nom": "Anneaux d'or (deux)",
+   "poste": "forge",
+   "ingredients": {
+    "Item_Lin_Or": 1,
+    "Item_Res_Charbon": 1
+   },
+   "produit": {
+    "Item_Bij_AnneauOr": 2
+   },
+   "xp": "orfevrerie",
+   "talent": "orfevrerie"
+  }
+ },
+ "articles": {
+  "Item_Min_Cuivre": {
+   "prix": 4,
+   "achete": true
+  },
+  "Item_Min_Etain": {
+   "prix": 5,
+   "achete": true
+  },
+  "Item_Min_Charbon": {
+   "prix": 2,
+   "achete": true
+  },
+  "Item_Min_Fer": {
+   "prix": 6,
+   "achete": true
+  },
+  "Item_Min_Argent": {
+   "prix": 16,
+   "achete": true
+  },
+  "Item_Min_Or": {
+   "prix": 45,
+   "achete": true
+  },
+  "Item_Res_Charbon": {
+   "prix": 3,
+   "achete": true,
+   "vend": true
+  },
+  "Item_Lin_Cuivre": {
+   "prix": 16,
+   "achete": true
+  },
+  "Item_Lin_Etain": {
+   "prix": 19,
+   "achete": true
+  },
+  "Item_Lin_Bronze": {
+   "prix": 20,
+   "achete": true
+  },
+  "Item_Lin_Fer": {
+   "prix": 38,
+   "achete": true
+  },
+  "Item_Lin_Argent": {
+   "prix": 60,
+   "achete": true
+  },
+  "Item_Lin_Or": {
+   "prix": 160,
+   "achete": true
+  },
+  "Item_Bij_AnneauArgent": {
+   "prix": 46,
+   "achete": true
+  },
+  "Item_Bij_AnneauOr": {
+   "prix": 120,
+   "achete": true
+  }
+ }
+}

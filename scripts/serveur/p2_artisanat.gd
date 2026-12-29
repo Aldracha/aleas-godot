@@ -29,6 +29,8 @@ static func postes_du_village(monde: Monde) -> Array:
 		res.append({"type": m.poste, "x": p.x + cote.x, "z": p.y + cote.y, "maitre": id, "angle": atan2(vers.x, vers.y)})
 	var A: Dictionary = Donnees.construction.architecte     # construction, phase C : la table d'architecte du village
 	res.append({"type": "table_architecte", "x": float(A.x), "z": float(A.z), "maitre": "", "angle": float(A.angle)})
+	for p in Donnees.capitale.get("postes", []):           # halle des ateliers (carte « val »)
+		res.append({"type": p.type, "x": float(p.x), "z": float(p.z), "maitre": "", "angle": float(p.angle)})
 	return res
 
 

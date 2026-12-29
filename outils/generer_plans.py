@@ -163,6 +163,99 @@ def toit_deux_pans(w, d, n, toit, pignon, pente):
     return res
 
 
+def toit_rect(i0, j0, w, d, n, toit, pignon, degres, axe="x", rives=(True, True)):
+    """Toit à deux pans sur un rectangle, faîtage le long de « x » ou de « z » (pignon sur rue)."""
+    if axe == "x":
+        res = toit_deux_pans(w, d, n, toit, pignon, rampant(degres))
+        for m in res:
+            m["i"] += i0
+            m["j"] += j0
+        return res
+    # le même, tourné d'un quart de tour : la pente suit x
+    res = []
+    for m in toit_deux_pans(d, w, n, toit, pignon, rampant(degres)):
+        i, j, c = m["j"], m["i"], m["c"]
+        q = {"t": m["t"], "i": i0 + i, "j": j0 + j, "n": n, "h": m["h"], "c": {2: 1, 0: 3, 3: 0, 1: 2}[c]}
+        if "b" in m:                       # la gauche et la droite s'échangent
+            q["b"] = [m["b"][1], m["b"][0]]
+        res.append(q)
+    return res
+
+
+def maison_rue(nom, desc, w, d, niveaux, toit, degres, axe="z", sol="sol_dalles", lits=0, arriere=True, escalier=True):
+    """Maison sur rue : façade au sud (côté 2). niveaux : [(matière, {(i, côté): ouverture})] ; côté « S » façade, « N » arrière,
+    (« E », j) et (« O », j) pignons. Escalier en (0, 1), qui arrive en (0, 0)."""
+    m = []
+    for n, (mat, ouv) in enumerate(niveaux):
+        creux = (0, 1) if n == 1 and escalier else None
+        for i in range(w):
+            for j in range(d):
+                if (i, j) == (0, 1) and n == 0 and escalier and len(niveaux) > 1:
+                    m.append({"t": "escalier", "i": 0, "j": 1, "n": 0, "c": 0})
+                elif (i, j) == (1, 1) and n == 1 and len(niveaux) > 2:
+                    m.append({"t": "escalier", "i": 1, "j": 1, "n": 1, "c": 0})
+                elif (i, j) == creux or ((i, j) == (1, 1) and n == 2):
+                    continue
+                else:
+                    m.append({"t": sol if n == 0 else "plancher", "i": i, "j": j, "n": n})
+        sp = {}
+        for (c, k), o in ouv.items():
+            cle = {"S": (k, d - 1, 2), "N": (k, 0, 0), "E": (w - 1, k, 1), "O": (0, k, 3)}[c]
+            sp[cle] = f"mur_{mat}_{o}"
+        if n == 0 and arriere and not any(c == "N" for c, _ in ouv):
+            sp[(w - 1, 0, 0)] = f"mur_{mat}_porte"
+        m += murs_perimetre(w, d, n, f"mur_{mat}", sp)
+    haut = niveaux[-1][0]
+    m += toit_rect(0, 0, w, d, len(niveaux) - 1, toit, "pignon_" + haut, degres, axe)
+    return {"nom": nom, "description": desc, "w": w, "d": d, "etages": len(niveaux), "lits": lits, "ville": True, "modules": m}
+
+
+def plans_rue():
+    """La ville de la carte « val » (lot 5 du 29/12) : maisons serrées, pignon sur rue, échoppes et ateliers au rez-de-chaussée."""
+    P, F, V, C, B = "porte", "fenetre", "vitrine", "comptoir", "baie"
+    r = {}
+    r["rue_etroite"] = maison_rue("Maison étroite", "Quatre mètres de façade : une pièce en bas, une chambre dessous le toit.", 2, 3,
+        [("pierre", {("S", 1): P, ("S", 0): F}), ("colombage", {("S", 0): F, ("S", 1): F, ("N", 1): F})], "toit_tuile", 48)
+    r["rue_echoppe"] = maison_rue("Échoppe à étage", "Une échoppe avec sa vitrine sur la rue, le logement au-dessus.", 2, 3,
+        [("colombage", {("S", 1): P, ("S", 0): V}), ("colombage", {("S", 0): F, ("S", 1): F, ("N", 0): F})], "toit_tuile", 48, sol="plancher")
+    r["rue_comptoir"] = maison_rue("Échoppe à comptoir", "Le volet se rabat en comptoir : on vend sans faire entrer.", 3, 3,
+        [("bois", {("S", 0): P, ("S", 1): C, ("S", 2): C}), ("colombage", {("S", 0): F, ("S", 2): F, ("N", 2): F, ("E", 1): F})], "toit_bardeaux", 45, sol="plancher")
+    r["rue_colombage"] = maison_rue("Maison à colombage", "Rez-de-chaussée de pierre, deux étages à colombage.", 3, 3,
+        [("pierre", {("S", 1): P, ("S", 0): F, ("S", 2): F}), ("colombage", {("S", 0): F, ("S", 1): F, ("S", 2): F, ("N", 2): F}),
+         ("colombage", {("S", 0): F, ("S", 2): F, ("N", 2): F})], "toit_tuile", 45)
+    r["rue_brique"] = maison_rue("Maison de briques", "Tout en briques, deux niveaux.", 3, 3,
+        [("brique", {("S", 1): P, ("S", 0): F, ("S", 2): F}), ("brique", {("S", 0): F, ("S", 2): F, ("N", 2): F})], "toit_tuile", 42)
+    r["rue_bourgeoise"] = maison_rue("Maison bourgeoise", "Pierre de taille et colombage, trois niveaux, large façade.", 4, 3,
+        [("pierre_taille", {("S", 1): P, ("S", 0): F, ("S", 3): F, ("S", 2): F}), ("pierre_taille", {("S", 0): F, ("S", 1): F, ("S", 2): F, ("S", 3): F, ("N", 2): F}),
+         ("colombage", {("S", 0): F, ("S", 3): F, ("N", 3): F})], "toit_bardeaux", 42, axe="x")
+    r["rue_atelier"] = maison_rue("Atelier", "Une grande ouverture sur la rue pour travailler au jour ; logement à l'étage.", 3, 3,
+        [("bois", {("S", 0): P, ("S", 1): B, ("S", 2): B}), ("bois", {("S", 1): F, ("N", 2): F, ("E", 1): F})], "toit_bardeaux", 45, sol="sol_paves")
+    r["rue_boutique"] = maison_rue("Boutique de briques", "Deux vitrines, une réserve derrière, un logement au-dessus.", 3, 4,
+        [("brique", {("S", 1): P, ("S", 0): V, ("S", 2): V}), ("colombage", {("S", 0): F, ("S", 1): F, ("S", 2): F, ("N", 2): F, ("E", 2): F})], "toit_tuile", 45)
+    r["rue_grange"] = maison_rue("Grange", "Grange de rondins, haute porte ouverte.", 3, 3,
+        [("rondins", {("S", 1): B})], "toit_chaume", 45, axe="x", sol="sol_terre", arriere=False)
+    r["rue_taverne"] = maison_rue("Taverne", "La taverne de la ville : grande salle, comptoir sur la place, chambres à l'étage.", 5, 4,
+        [("pierre", {("S", 2): P, ("S", 0): F, ("S", 1): F, ("S", 3): C, ("S", 4): C, ("E", 2): F}),
+         ("colombage", {("S", k): F for k in range(5)} | {("N", 2): F, ("N", 4): F, ("E", 2): F})], "toit_tuile", 40, axe="x", sol="plancher")
+    r["rue_prevote"] = maison_rue("Maison de la prévôté", "On y tient le registre des terres.", 4, 3,
+        [("pierre_taille", {("S", 1): P, ("S", 0): F, ("S", 2): F, ("S", 3): F}), ("pierre_taille", {("S", 0): F, ("S", 1): F, ("S", 2): F, ("S", 3): F, ("N", 2): F})],
+        "toit_bardeaux", 45, axe="x")
+    r["rue_garde"] = maison_rue("Corps de garde", "Poste des gardes, près de la porte.", 3, 2,
+        [("pierre", {("S", 1): P, ("S", 0): F, ("S", 2): F})], "toit_bardeaux", 40, axe="x", arriere=False)
+    # chapelle : nef de pierre de taille, pignon sur la place
+    r["rue_chapelle"] = maison_rue("Chapelle", "La chapelle, au pied du clocher.", 3, 5,
+        [("pierre_taille", {("S", 1): P, ("E", 1): F, ("E", 3): F, ("O", 1): F, ("O", 3): F, ("N", 1): F})], "toit_bardeaux", 52, arriere=False)
+
+    def halle(nom, desc, w, d, degres):
+        m = [{"t": "sol_paves", "i": i, "j": j, "n": 0} for i in range(w) for j in range(d)]
+        m += murs_perimetre(w, d, 0, "portique", {})
+        m += toit_rect(0, 0, w, d, 0, "toit_tuile", "pignon_bois", degres, "x")
+        return {"nom": nom, "description": desc, "w": w, "d": d, "etages": 1, "lits": 0, "ville": True, "modules": m}
+    r["rue_halle"] = halle("Halle du marché", "Un grand toit sur des poteaux : on y vend les jours de marché.", 6, 3, 38)
+    r["rue_halle_ateliers"] = halle("Halle des ateliers", "Établi, billot, métier à tisser, forge : en accès libre, à l'abri.", 7, 4, 36)
+    return r
+
+
 def plan_remise():
     w, d = 2, 2
     m = [{"t": "sol_terre", "i": i, "j": j, "n": 0} for i in range(w) for j in range(d)]
@@ -297,6 +390,7 @@ def main():
             "grenier_echelle": plan_grenier(),
             "maison_etage": plan_maison(),
             **plans_ville(),
+            **plans_rue(),
         },
     }
     # bilan des matériaux et du travail de chaque plan (pour l'affichage et la doc)

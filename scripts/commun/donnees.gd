@@ -35,10 +35,62 @@ var portes_: Dictionary          # serrures, clés, enseignes (29/12)
 var bornage := {}                  # bornage des terrains (p19_bornage.json)
 var lumieres: Dictionary         # torches, lanternes, foyers de cuisson (29/12)
 var apparence: Dictionary        # corps, coiffures, barbes, vêtements portés, âge et corpulence (lot 4)
+var metaux: Dictionary          # filons, lingots, forge (p20_metaux.json)
+var grottes: Array               # grottes de la carte (outils/generer_val.py)
 var monde: Monde
+var carte := ""                  # nom de la carte chargée
+const CARTE := "val"             # celle du jeu ; « vallee » (512 m, avant le 29/12) sert encore aux tests : --carte vallee
 
 
 func _init() -> void:
+	var a := OS.get_cmdline_user_args()
+	var k := a.find("--carte")
+	_lire_carte(a[k + 1] if k >= 0 and k + 1 < a.size() else CARTE)
+
+
+func _ready() -> void:
+	_degager()
+
+
+func charger_carte(nom: String) -> void:
+	_lire_carte(nom)
+	_degager()
+
+
+## Les arbres et rochers qui gênent la ville sont retirés, à l'identique sur le serveur et le client.
+func _degager() -> void:
+	if not capitale.is_empty():
+		Capitale.filtrer_ressources(monde)
+
+
+## Lit toutes les données, puis ce que la carte remplace (monde/<nom>_lieux.json) : places des PNJ, ville, parcelles, faune…
+func _lire_carte(nom: String) -> void:
+	carte = nom
+	objets = {}
+	_tout_lire()
+	grottes = []
+	var f := "res://monde/%s_lieux.json" % nom
+	if FileAccess.file_exists(f):
+		var L := lire(f)
+		L.erase("_note")
+		for cle in L:
+			if L[cle] is Dictionary:
+				_fondre(get(cle), L[cle])
+			else:
+				set(cle, L[cle])
+	monde = Monde.charger("res://monde/" + nom)
+
+
+## Remplace dans `a` ce que donne `b` : les dictionnaires se mêlent, le reste (listes, nombres) est remplacé.
+static func _fondre(a: Dictionary, b: Dictionary) -> void:
+	for k in b:
+		if b[k] is Dictionary and a.get(k) is Dictionary:
+			_fondre(a[k], b[k])
+		else:
+			a[k] = b[k]
+
+
+func _tout_lire() -> void:
 	regles = lire("res://donnees/regles.json")
 	objets = lire("res://donnees/objets.json")
 	types_ressources = lire("res://donnees/ressources.json")
@@ -71,17 +123,14 @@ func _init() -> void:
 			["parcelles", "res://donnees/p10_parcelles.json"], ["charges", "res://donnees/p11_charges.json"], ["chasse", "res://donnees/p12_chasse.json"],
 			["elevage", "res://donnees/p13_elevage.json"], ["apparence", "res://donnees/p14_apparence.json"],
 			["vetements", "res://donnees/p15_vetements.json"], ["depouilles", "res://donnees/p16_corps.json"], ["lumieres", "res://donnees/p17_lumieres.json"], ["portes_", "res://donnees/p18_portes.json"],
-			["bornage", "res://donnees/p19_bornage.json"]]:
+			["bornage", "res://donnees/p19_bornage.json"], ["metaux", "res://donnees/p20_metaux.json"]]:
 		if FileAccess.file_exists(opt[1]):
 			set(opt[0], lire(opt[1]))
 			objets.merge(get(opt[0]).get("objets", {}))
 			recettes.merge(get(opt[0]).get("recettes", {}))
-	monde = Monde.charger("res://monde/vallee")
-
-
-func _ready() -> void:
-	# les arbres et rochers qui gênent la capitale sont retirés, à l'identique sur le serveur et le client
-	Capitale.filtrer_ressources(monde)
+			commerce.articles.merge(get(opt[0]).get("articles", {}))
+	types_ressources.merge(metaux.get("types", {}))
+	atelier.postes.merge(metaux.get("postes", {}))
 
 
 static func lire(chemin: String) -> Dictionary:

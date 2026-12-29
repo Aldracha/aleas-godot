@@ -181,12 +181,12 @@ func _faire(j: Dictionary, cmd: String, a: Array) -> String:
 			if a.size() >= 2 and str(a[0]).is_valid_float() and str(a[1]).is_valid_float():
 				return _teleporter(j, Vector2(float(a[0]), float(a[1])))
 			var c := cible(j, a)
-			return "Personne de ce nom." if c.is_empty() else _teleporter(j, Vector2(c.pos.x + 1.5, c.pos.z))
+			return "Personne de ce nom." if c.is_empty() else _teleporter(j, Vector2(c.pos.x + 1.5, c.pos.z), c)
 		"convoquer":
 			var c := cible(j, a)
 			if c.is_empty() or c.get("pnj", false):
 				return "Personne de ce nom."
-			_teleporter(c, Vector2(j.pos.x + 1.5, j.pos.z))
+			_teleporter(c, Vector2(j.pos.x + 1.5, j.pos.z), j)
 			sim._message(c, "Un maître du jeu t'a fait venir.", "info")
 			return "%s est près de toi." % c.pseudo
 		"heure":
@@ -373,7 +373,14 @@ func cible(j: Dictionary, a: Array) -> Dictionary:
 	return trouves[0] if trouves.size() == 1 else {}
 
 
-func _teleporter(p: Dictionary, ou: Vector2) -> String:
+## `pres_de` : on arrive à côté de quelqu'un ; dans une grotte, juste à sa place (il y a des parois autour).
+func _teleporter(p: Dictionary, ou: Vector2, pres_de := {}) -> String:
+	if int(pres_de.get("etage", 0)) < 0 and not p.robot:
+		p.pos = pres_de.pos
+		p.entrees.clear()
+		p.etage = int(pres_de.etage)
+		sim.reseau.vers(p.id, "s_teleporte", [p.pos, p.dernier_seq, p.etage])
+		return "Te voilà sous terre."
 	var t := sim.monde.taille * sim.monde.espacement
 	ou = Vector2(clampf(ou.x, 6.0, t - 6.0), clampf(ou.y, 6.0, t - 6.0))
 	p.pos = sim.monde.position_3d(ou.x, ou.y)

@@ -35,7 +35,12 @@ var nom_test := "TEST"
 var parcelles_obligatoires := false
 
 
+var carte := "vallee"           # la plupart des tests connaissent les lieux de l'ancienne carte
+
+
 func preparer() -> void:
+	if Donnees.carte != carte:
+		Donnees.charger_carte(carte)
 	m = Donnees.monde
 	R = Donnees.regles
 

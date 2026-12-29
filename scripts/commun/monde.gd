@@ -7,6 +7,7 @@ var taille: int
 var espacement: float
 var niveau_eau: float
 var hauteurs: PackedFloat32Array
+var base := ""
 var meta: Dictionary
 var ressources: Array    # [id, type, x, z, rotation, echelle]
 var _points_eau: Array[Vector2] = []
@@ -19,10 +20,18 @@ static func charger(base: String) -> Monde:
 	m.taille = int(m.meta.taille)
 	m.espacement = float(m.meta.espacement)
 	m.niveau_eau = float(m.meta.niveau_eau)
-	m.hauteurs = FileAccess.get_file_as_bytes(base + "_hauteurs.bin").to_float32_array()
+	m.base = base
+	m.hauteurs = m.octets("hauteurs").to_float32_array()
 	assert(m.hauteurs.size() == m.taille * m.taille, "fichier de hauteurs incomplet")
 	m.ressources = m.meta.ressources
 	return m
+
+
+## Un fichier brut de la carte (hauteurs, controle, couleur) : .gz compressé, ou .bin.
+func octets(quoi: String) -> PackedByteArray:
+	if FileAccess.file_exists("%s_%s.gz" % [base, quoi]):
+		return FileAccess.get_file_as_bytes("%s_%s.gz" % [base, quoi]).decompress(taille * taille * 4, FileAccess.COMPRESSION_GZIP)
+	return FileAccess.get_file_as_bytes("%s_%s.bin" % [base, quoi])
 
 
 ## Hauteur du sol (interpolation bilinéaire, 1 point par mètre).
@@ -54,6 +63,9 @@ func profondeur_eau(x: float, z: float) -> float:
 
 ## Vrai s'il y a de l'eau buvable à moins de `portee` mètres.
 func eau_proche(x: float, z: float, portee: float) -> bool:
+	for p in meta.get("puits", []):
+		if Vector2(x - float(p.x), z - float(p.z)).length() < portee + 0.9:
+			return true
 	for i in 12:
 		var a := TAU * i / 12.0
 		for r in [portee * 0.5, portee]:

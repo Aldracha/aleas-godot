@@ -9,9 +9,9 @@ const LOIN := 55.0
 static var toutes: Array[Flamme] = []
 static var _mat: Array = []
 
-var portee := 8.0
 var force := 1.5
 var s_entend := false               # feux et foyers : on les entend crépiter (Sons)
+var portee := 8.0
 var lumiere: OmniLight3D
 var _q: MeshInstance3D
 var _taille := 1.0
@@ -81,6 +81,9 @@ func _exit_tree() -> void:
 static var _t := 0.0
 
 
+static var sous_terre := false       # dans une grotte, les yeux s'habituent : les flammes portent plus loin
+
+
 static func gerer(oeil: Vector3, jour: float, delta: float) -> void:
 	_t -= delta
 	if _t <= 0.0:
@@ -97,7 +100,8 @@ static func gerer(oeil: Vector3, jour: float, delta: float) -> void:
 		if not f.lumiere.visible:
 			continue
 		var v := sin(t * 11.0 + f._phase) * 0.10 + sin(t * 27.0 + f._phase * 3.0) * 0.07
-		f.lumiere.light_energy = (f.force + v) * lerpf(1.7, 0.75, jour)
+		f.lumiere.light_energy = (f.force + v) * (2.6 if sous_terre else lerpf(1.7, 0.75, jour))
+		f.lumiere.omni_range = f.portee * (1.9 if sous_terre else 1.0)
 		if f._q:
 			f._q.scale = Vector3(1.0 - v * 0.6, 1.0 + v * 1.4, 1.0 - v * 0.6) * f._taille
 			f._q.rotation.y = t * 1.7 + f._phase
@@ -111,6 +115,27 @@ static func lanternes_ville(monde: Monde) -> Array:
 	var murs := Capitale.batiments_ville(monde)
 	var res := []
 	var essais := []
+	if Donnees.capitale.has("voies"):
+		# une lanterne tous les 13 m, d'un côté puis de l'autre de chaque rue ; et autour de la place
+		for q in Donnees.capitale.place:
+			var p := Vector2(float(q[0]), float(q[1]))
+			essais.append(p + (c - p).normalized() * 0.9)
+		for v in Donnees.capitale.voies:
+			var fait := 4.0
+			var sg := 1.0
+			for k in v.points.size() - 1:
+				var a := Vector2(float(v.points[k][0]), float(v.points[k][1]))
+				var b := Vector2(float(v.points[k + 1][0]), float(v.points[k + 1][1]))
+				var t := (b - a).normalized()
+				while fait < a.distance_to(b):
+					essais.append(a + t * fait + Vector2(-t.y, t.x) * sg * (float(v.largeur) * 0.5 - 0.25))
+					sg = -sg
+					fait += 13.0
+				fait -= a.distance_to(b)
+		for p in essais:
+			if Capitale.dedans(p) and p.distance_to(c) < float(Donnees.capitale.rayon) - 6.0 and not murs.any(func(b): return Batiments.distance(b, p.x, p.y) < 0.4) and not res.any(func(q): return q.distance_to(p) < 7.0):
+				res.append(p)
+		return res
 	for k in 10:
 		essais.append(c + Vector2.from_angle(TAU * (k + 0.5) / 10.0) * 14.2)
 	var rue := (pe - c).normalized()
