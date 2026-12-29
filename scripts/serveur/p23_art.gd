@@ -213,6 +213,8 @@ func accrocher(j: Dictionary, uid: int, vise: Vector2, hauteur: float) -> String
 	var s := {"id": sim.prochaine_structure, "type": def.meuble, "x": r.x, "y": r.y, "z": r.z, "angle": r.angle, "par": j.pseudo, "proprio": j.cle, "ex": e,
 		"etage": r.etage, "bat": r.bat, "mur": true, "l": t.x, "h": t.y, "pose_t": sim.temps}
 	sim.lumieres.poser(s)
+	if def.get("rangement", false):
+		s.contenu = {}
 	sim.structures[s.id] = s
 	sim.prochaine_structure += 1
 	sim._diffuser_tous({"t": "structure", "s": sim._structure_publique(s)})

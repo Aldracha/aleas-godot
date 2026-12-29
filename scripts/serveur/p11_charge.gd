@@ -165,7 +165,7 @@ func contenance(s: Dictionary) -> float:
 	if Donnees.charges.vehicules.has(s.type):
 		return float(Donnees.charges.vehicules[s.type].capacite)
 	var c := float(Donnees.charges.contenants.get(s.type, 0))
-	if s.type == "coffre":
+	if s.type == "coffre" or Donnees.meubles.types.has(s.type):
 		var b: Dictionary = sim.structures.get(int(s.get("bat", -1)), {})
 		if not b.is_empty() and Cadastre.usage(b, int(s.get("etage", 0))) == "entrepot":
 			c *= float(Donnees.parcelles.usages.entrepot.facteur_coffre)

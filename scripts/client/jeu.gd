@@ -284,11 +284,13 @@ func _poser_sur_lit(p: Personnage) -> void:
 	if not p.etat in [Personnage.ETAT_ALLONGE, Personnage.ETAT_ASSIS]:
 		return
 	for s in etat.structures.values():
-		if s.type == "tabouret" and p.etat == Personnage.ETAT_ASSIS and Vector2(float(s.x), float(s.z)).distance_to(Vector2(p.position.x, p.position.z)) < 0.4:
+		var usage: String = Donnees.meubles.types.get(s.type, {}).get("usage", "")
+		if (s.type == "tabouret" or usage == "assise") and p.etat == Personnage.ETAT_ASSIS and int(s.get("etage", 0)) == int(p.get_meta("etage", etat.etage)) \
+				and Vector2(float(s.x), float(s.z)).distance_to(Vector2(p.position.x, p.position.z)) < (0.4 if s.type != "banc" else 0.6):
 			p.siege = true          # assis sur un tabouret, pas par terre
 			p.position.y += 0.437 * (1.0 - p.scale.y)      # petits et grands s'assoient à la même hauteur
 			return
-		if s.type != "lit":
+		if s.type != "lit" and usage != "lit":
 			continue
 		var a := float(s.get("angle", 0.0))
 		var hanches := Vector2(float(s.x) + sin(a) * Simulation.HANCHES_AU_LIT, float(s.z) + cos(a) * Simulation.HANCHES_AU_LIT)
@@ -774,6 +776,9 @@ func _chercher_interaction() -> void:
 		elif s.type in ["chevalet", "tableau", "tapis", "relief"] and int(s.get("etage", 0)) == etat.etage and d_s < (2.0 if s.type != "tapis" else 1.2):
 			candidats.append([d_s + (1.2 if s.type == "tapis" else 0.4), ["examiner", int(s.id), "[E] %s" % {"chevalet": "Le chevalet", "tableau": "Regarder le tableau", "tapis": "Regarder le tapis",
 				"relief": "Regarder le bas-relief"}[s.type]]])
+		elif Donnees.meubles.types.has(s.type) and not Lumieres.est_lumiere(s) and int(s.get("etage", 0)) == etat.etage and d_s < 2.0:
+			var M: Dictionary = Donnees.meubles.types[s.type]
+			candidats.append([d_s + (0.2 if M.usage != "decor" else 1.0), ["examiner", int(s.id), "[E] %s : %s" % [{"assise": "S'asseoir", "rangement": "Ouvrir", "lit": "Se coucher", "decor": "Voir"}[M.usage], str(M.nom).to_lower()]]])
 		elif s.type in NOMS_POSTES and d_s < A.portee_station + emprise:
 			candidats.append([d_s + 0.6, ["poste", s.type, "[E] Travailler à %s" % NOMS_POSTES[s.type]]])
 		elif s.type in ["champ", "lit", "coffre", "table", "tabouret", "boite_aux_lettres"] and int(s.get("etage", 0)) == etat.etage \

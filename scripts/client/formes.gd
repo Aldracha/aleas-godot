@@ -13,7 +13,11 @@ static func mesh(type: String) -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(-1)          # facettes nettes (style low-poly)
-	match type:
+	if FormesMeubles.connait(type):
+		FormesMeubles.dessiner(st, type)
+	match type if not FormesMeubles.connait(type) else "":
+		"":
+			pass
 		"pin":
 			_prim(st, _cyl(0.18, 0.28, 2.6, 6), Transform3D(Basis(), Vector3(0, 1.3, 0)), Color("5b4030"))
 			for k in 4:

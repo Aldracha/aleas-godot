@@ -193,6 +193,8 @@ static func refus_meuble(_monde: Monde, structures: Array, pos_joueur: Vector3, 
 				continue                       # un tapis va sous les meubles ; ce qui est au mur ne gêne pas
 			if d < 0.8:
 				return "Il y a déjà un meuble ici."
+	if not dedans and etage == 0 and Donnees.meubles.types.get(type, {}).get("dehors", false) and cad != null and Cadastre.droit(cad.en(Vector2(x, z)), cle, "habiter"):
+		dedans = true                      # un banc, une jardinière : aussi dehors, chez soi
 	if not dedans:
 		return "Un meuble se pose dans un de tes bâtiments (cabane, abri, atelier, ou un bâtiment terminé)."
 	return ""

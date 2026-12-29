@@ -105,6 +105,8 @@ func dialogue(j: Dictionary, s: Dictionary) -> void:
 
 
 func _demonter(j: Dictionary, s: Dictionary) -> Array:
+	if s.has("ex"):                        # une lampe est un meuble : elle retourne dans le sac
+		return [{"texte": "Reprendre (dans le sac)", "type": "ramasser", "args": [int(s.id)]}] if s.get("proprio", "") == j.cle else []
 	return [{"texte": "Démonter (rend la moitié)", "type": "lum_demonter", "args": [int(s.id)]}] if s.get("proprio", "") == j.cle else []
 
 
@@ -145,7 +147,7 @@ func recharger(j: Dictionary, id: int) -> String:
 
 func demonter(j: Dictionary, id: int) -> String:
 	var s := _pres(j, id)
-	if s.is_empty() or s.get("proprio", "") != j.cle:
+	if s.is_empty() or s.get("proprio", "") != j.cle or s.has("ex"):
 		return "Ce n'est pas à toi."
 	for o in Donnees.recettes[s.type].ingredients:
 		var n := int(Donnees.recettes[s.type].ingredients[o]) / 2

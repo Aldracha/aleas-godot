@@ -940,12 +940,15 @@ func _agir_structure(j: Dictionary, type: String, s: Dictionary) -> String:
 				var reste := (float(s.get("fin_reelle", 0.0)) - unix_now()) / 3600.0
 				_dialogue(j, "Abri de fortune", ["L'abri de %s.%s" % [s.get("par", "?"), " Sans entretien, il tiendra encore %d h (réelles)." % ceili(reste) if s.has("fin_reelle") else ""]],
 					[{"texte": "Consolider (3 bois)", "type": "cad_consolider", "args": [int(s.id)]}] if s.has("fin_reelle") else [])
-			elif s.type in ["lit", "table", "tabouret", "coffre"]:
+			elif s.type in ["lit", "table", "tabouret", "coffre"] or Donnees.meubles.types.has(s.type):
 				var choix := []
-				if s.type == "lit":
+				var usage_m: String = Donnees.meubles.types.get(s.type, {}).get("usage", "")
+				if s.type == "lit" or usage_m == "lit":
 					choix.append({"texte": "Se coucher", "type": "se_coucher", "args": [int(s.id)]})
-				if s.type == "tabouret":
+				if s.type == "tabouret" or usage_m == "assise":
 					choix.append({"texte": "S'asseoir", "type": "s_asseoir_meuble", "args": [int(s.id)]})
+				if usage_m == "rangement" and (a_moi or Cadastre.droit(prevot.cad.en(Vector2(float(s.x), float(s.z))), j.cle, "coffres")):
+					choix.append({"texte": "Ouvrir", "type": "ouvrir_reserve", "args": [int(s.id)]})
 				if s.type == "coffre" and (a_moi or Cadastre.droit(prevot.cad.en(Vector2(float(s.x), float(s.z))), j.cle, "coffres")):
 					choix.append({"texte": "Ouvrir le coffre", "type": "ouvrir_reserve", "args": [int(s.id)]})
 				if a_moi:
@@ -978,7 +981,7 @@ func _agir_structure(j: Dictionary, type: String, s: Dictionary) -> String:
 			_message(j, ("Tu démontes %s : il est fixé depuis longtemps, il faudra le réparer avant de le reposer." if fixe
 				else "Tu reprends %s.") % Donnees.nom_objet(s.ex.o).to_lower(), "info")
 		"se_coucher":
-			if s.type != "lit":
+			if s.type != "lit" and Donnees.meubles.types.get(s.type, {}).get("usage", "") != "lit":
 				return "Ce n'est pas un lit."
 			# allongé DANS le lit : les hanches un peu après le milieu, la tête sur l'oreiller, les pieds au bout
 			var al := float(s.get("angle", 0.0))
@@ -996,7 +999,18 @@ func _agir_structure(j: Dictionary, type: String, s: Dictionary) -> String:
 			j.au_lit = true
 			_message(j, "Tu t'allonges. Tu récupères bien mieux ainsi. (Un pas pour te lever.)", "info")
 		"s_asseoir_meuble":
-			j.pos = Vector3(float(s.x), float(s.get("y", monde.hauteur(s.x, s.z))), float(s.z))
+			var ou_m := Vector2(float(s.x), float(s.z))
+			if int(Donnees.meubles.types.get(s.type, {}).get("places", 1)) > 1:
+				# un banc : la place libre la plus proche
+				var cote := Vector2(cos(float(s.angle)), -sin(float(s.angle))) * 0.38
+				var a_cote := (Vector2(j.pos.x, j.pos.z) - ou_m).dot(cote) >= 0.0
+				var place := ou_m + (cote if a_cote else -cote)
+				if joueurs.values().any(func(x): return x.id != j.id and x.assis and Vector2(x.pos.x, x.pos.z).distance_to(place) < 0.3):
+					place = ou_m + (-cote if a_cote else cote)
+				ou_m = place
+			j.pos = Vector3(ou_m.x, float(s.get("y", monde.hauteur(s.x, s.z))), ou_m.y)
+			if s.type != "tabouret":
+				j.angle = float(s.get("angle", j.angle))
 			j.etage = int(s.get("etage", 0))
 			j.entrees.clear()
 			reseau.vers(j.id, "s_teleporte", [j.pos, j.dernier_seq, int(j.get("etage", 0))])
@@ -1241,9 +1255,10 @@ func _action_ext(j: Dictionary, type: String, a: Array) -> void:
 			if a.is_empty() or typeof(a[0]) != TYPE_INT:
 				return
 			var s: Dictionary = structures.get(a[0], {})
-			if s.is_empty() or not (s.type in ["reserve", "coffre", "chantier", "batiment", "ballot"] or Charge.est_vehicule(s) or Elevage.est_enclos(s)):
+			var rangement: bool = Donnees.meubles.types.get(s.get("type", ""), {}).get("usage", "") == "rangement"
+			if s.is_empty() or not (s.type in ["reserve", "coffre", "chantier", "batiment", "ballot"] or rangement or Charge.est_vehicule(s) or Elevage.est_enclos(s)):
 				erreur = "Ce n'est pas une réserve."
-			elif s.type == "coffre" and s.get("proprio", "") != j.cle and not Cadastre.droit(prevot.cad.en(Vector2(float(s.x), float(s.z))), j.cle, "coffres"):
+			elif (s.type == "coffre" or rangement) and s.get("proprio", "") != j.cle and not Cadastre.droit(prevot.cad.en(Vector2(float(s.x), float(s.z))), j.cle, "coffres"):
 				erreur = "Le coffre est fermé à clé."
 			elif s.type == "batiment" and (s.get("proprio", "") != j.cle or type == "deposer"):
 				erreur = "Le bâtiment est fini : seul son propriétaire reprend ce qui reste."
@@ -2041,7 +2056,7 @@ func _charger() -> void:
 		if not s.has("proprio"):
 			s.proprio = str(s.get("par", "")).to_lower()
 		s.erase("tireur")
-		if s.type in ["reserve", "coffre"] and not s.has("contenu"):
+		if (s.type in ["reserve", "coffre"] or Donnees.meubles.types.get(s.type, {}).get("usage", "") == "rangement") and not s.has("contenu"):
 			s.contenu = {}
 		if s.has("contenu"):
 			migrer_inventaire(s.contenu)

@@ -55,6 +55,26 @@ func _ready() -> void:
 	get_tree().quit()
 
 
+## Mobilier (lot 8 du 29/12) : tous les meubles sur des rangées.
+func meubles() -> void:
+	cam.position = Vector3(0, 7.2, 11.5)
+	cam.look_at(Vector3(0, 0.2, 0.4))
+	cam.fov = 42
+	var types: Array = ["table", "tabouret", "coffre", "lit"] + Donnees.meubles.types.keys()
+	var x := -6.4
+	var z := -3.6
+	for t in types:
+		var m := Formes.mesh(t)
+		var b := m.get_aabb()
+		var l: float = b.size.x + 0.45
+		if x + l > 6.8:
+			x = -6.4
+			z += 2.15
+		var au_mur: bool = Donnees.objets.values().any(func(o): return o.get("meuble", "") == t and o.get("mur", false))
+		_poser(m, Transform3D(Basis(Vector3.UP, 0.35), Vector3(x + l * 0.5, -0.3 + (1.0 if au_mur else 0.0), z)))
+		x += l
+
+
 func _poser(m: Mesh, tr: Transform3D) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = m

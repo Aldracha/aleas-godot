@@ -1,0 +1,795 @@
+{
+ "_note": "Fichier généré par outils/generer_meubles.py : modifier le script, pas ce fichier.",
+ "types": {
+  "chaise": {
+   "nom": "Chaise",
+   "usage": "assise"
+  },
+  "banc": {
+   "nom": "Banc",
+   "usage": "assise",
+   "dehors": true,
+   "places": 2
+  },
+  "fauteuil": {
+   "nom": "Fauteuil",
+   "usage": "assise"
+  },
+  "table_longue": {
+   "nom": "Grande table",
+   "usage": "decor"
+  },
+  "gueridon": {
+   "nom": "Guéridon",
+   "usage": "decor"
+  },
+  "armoire": {
+   "nom": "Armoire",
+   "usage": "rangement"
+  },
+  "commode": {
+   "nom": "Commode",
+   "usage": "rangement"
+  },
+  "etagere": {
+   "nom": "Étagère",
+   "usage": "rangement"
+  },
+  "tonneau": {
+   "nom": "Tonneau",
+   "usage": "rangement",
+   "dehors": true
+  },
+  "caisse": {
+   "nom": "Caisse",
+   "usage": "rangement",
+   "dehors": true
+  },
+  "panier": {
+   "nom": "Panier",
+   "usage": "rangement"
+  },
+  "lit_bois": {
+   "nom": "Lit de bois",
+   "usage": "lit"
+  },
+  "grand_lit": {
+   "nom": "Grand lit",
+   "usage": "lit"
+  },
+  "berceau": {
+   "nom": "Berceau",
+   "usage": "decor"
+  },
+  "paravent": {
+   "nom": "Paravent",
+   "usage": "decor"
+  },
+  "pot_fleurs": {
+   "nom": "Pot de fleurs",
+   "usage": "decor",
+   "dehors": true
+  },
+  "jardiniere": {
+   "nom": "Jardinière",
+   "usage": "decor",
+   "dehors": true
+  },
+  "livres": {
+   "nom": "Pile de livres",
+   "usage": "decor"
+  },
+  "tonnelet": {
+   "nom": "Tonnelet sur chevalet",
+   "usage": "decor",
+   "dehors": true
+  },
+  "ratelier": {
+   "nom": "Râtelier",
+   "usage": "decor"
+  },
+  "chandelier": {
+   "nom": "Chandelier sur pied",
+   "usage": "lumiere"
+  },
+  "bougeoir": {
+   "nom": "Bougeoir",
+   "usage": "lumiere"
+  },
+  "lanterne_murale": {
+   "nom": "Lanterne murale",
+   "usage": "lumiere"
+  },
+  "etagere_murale": {
+   "nom": "Étagère murale",
+   "usage": "rangement"
+  },
+  "portemanteau": {
+   "nom": "Portemanteau",
+   "usage": "decor"
+  },
+  "miroir": {
+   "nom": "Miroir d'étain",
+   "usage": "decor"
+  },
+  "blason": {
+   "nom": "Écu mural",
+   "usage": "decor"
+  }
+ },
+ "lumieres": {
+  "chandelier": {
+   "nom": "Chandelier sur pied",
+   "nuits_max": 18,
+   "nuits_depart": 4,
+   "recharge": [
+    "Item_Res_Bois",
+    1,
+    6
+   ],
+   "flamme": [
+    0,
+    1.52,
+    0
+   ],
+   "portee": 7.0
+  },
+  "bougeoir": {
+   "nom": "Bougeoir",
+   "nuits_max": 15,
+   "nuits_depart": 4,
+   "recharge": [
+    "Item_Res_Fibre",
+    2,
+    5
+   ],
+   "flamme": [
+    0,
+    0.27,
+    0
+   ],
+   "portee": 4.5
+  },
+  "lanterne_murale": {
+   "nom": "Lanterne murale",
+   "nuits_max": 20,
+   "nuits_depart": 4,
+   "recharge": [
+    "Item_Res_Bois",
+    1,
+    5
+   ],
+   "flamme": [
+    0,
+    -0.08,
+    0.24
+   ],
+   "portee": 7.0
+  }
+ },
+ "contenants": {
+  "armoire": 140,
+  "commode": 80,
+  "etagere": 60,
+  "tonneau": 70,
+  "caisse": 50,
+  "panier": 18,
+  "etagere_murale": 15
+ },
+ "objets": {
+  "Item_Meu_Chaise": {
+   "nom": "Chaise",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 4,
+   "meuble": "chaise",
+   "description": "On s'y assied (E)."
+  },
+  "Item_Meu_Banc": {
+   "nom": "Banc",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 6,
+   "meuble": "banc",
+   "description": "On s'y assied (E)."
+  },
+  "Item_Meu_Fauteuil": {
+   "nom": "Fauteuil",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 9,
+   "meuble": "fauteuil",
+   "description": "On s'y assied (E)."
+  },
+  "Item_Meu_TableLongue": {
+   "nom": "Grande table",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 18,
+   "meuble": "table_longue",
+   "description": "Pour se sentir chez soi."
+  },
+  "Item_Meu_Gueridon": {
+   "nom": "Guéridon",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 5,
+   "meuble": "gueridon",
+   "description": "Pour se sentir chez soi."
+  },
+  "Item_Meu_Armoire": {
+   "nom": "Armoire",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 22,
+   "meuble": "armoire",
+   "description": "On y range jusqu'à 140 kg.",
+   "rangement": true
+  },
+  "Item_Meu_Commode": {
+   "nom": "Commode",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 14,
+   "meuble": "commode",
+   "description": "On y range jusqu'à 80 kg.",
+   "rangement": true
+  },
+  "Item_Meu_Etagere": {
+   "nom": "Étagère",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 10,
+   "meuble": "etagere",
+   "description": "On y range jusqu'à 60 kg.",
+   "rangement": true
+  },
+  "Item_Meu_Tonneau": {
+   "nom": "Tonneau",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 9,
+   "meuble": "tonneau",
+   "description": "On y range jusqu'à 70 kg.",
+   "rangement": true
+  },
+  "Item_Meu_Caisse": {
+   "nom": "Caisse",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 5,
+   "meuble": "caisse",
+   "description": "On y range jusqu'à 50 kg.",
+   "rangement": true
+  },
+  "Item_Meu_Panier": {
+   "nom": "Panier",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 1.5,
+   "meuble": "panier",
+   "description": "On y range jusqu'à 18 kg.",
+   "rangement": true
+  },
+  "Item_Meu_LitBois": {
+   "nom": "Lit de bois",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 20,
+   "meuble": "lit_bois",
+   "description": "On y dort bien mieux que par terre.",
+   "lits": 1
+  },
+  "Item_Meu_GrandLit": {
+   "nom": "Grand lit",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 32,
+   "meuble": "grand_lit",
+   "description": "On y dort bien mieux que par terre.",
+   "lits": 2
+  },
+  "Item_Meu_Berceau": {
+   "nom": "Berceau",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 6,
+   "meuble": "berceau",
+   "description": "Pour se sentir chez soi."
+  },
+  "Item_Meu_Paravent": {
+   "nom": "Paravent",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 6,
+   "meuble": "paravent",
+   "description": "Pour se sentir chez soi."
+  },
+  "Item_Meu_PotFleurs": {
+   "nom": "Pot de fleurs",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 3,
+   "meuble": "pot_fleurs",
+   "description": "Pour se sentir chez soi."
+  },
+  "Item_Meu_Jardiniere": {
+   "nom": "Jardinière",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 6,
+   "meuble": "jardiniere",
+   "description": "Pour se sentir chez soi."
+  },
+  "Item_Meu_Livres": {
+   "nom": "Pile de livres",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 2,
+   "meuble": "livres",
+   "description": "Pour se sentir chez soi."
+  },
+  "Item_Meu_Tonnelet": {
+   "nom": "Tonnelet sur chevalet",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 8,
+   "meuble": "tonnelet",
+   "description": "Pour se sentir chez soi."
+  },
+  "Item_Meu_Ratelier": {
+   "nom": "Râtelier",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 8,
+   "meuble": "ratelier",
+   "description": "Pour se sentir chez soi."
+  },
+  "Item_Meu_Chandelier": {
+   "nom": "Chandelier sur pied",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 5,
+   "meuble": "chandelier",
+   "description": "S'allume seul à la tombée du jour, tant qu'il reste de quoi brûler."
+  },
+  "Item_Meu_Bougeoir": {
+   "nom": "Bougeoir",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 0.8,
+   "meuble": "bougeoir",
+   "description": "S'allume seul à la tombée du jour, tant qu'il reste de quoi brûler."
+  },
+  "Item_Meu_LanterneMurale": {
+   "nom": "Lanterne murale",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 2,
+   "meuble": "lanterne_murale",
+   "description": "S'allume seul à la tombée du jour, tant qu'il reste de quoi brûler.",
+   "mur": true,
+   "taille_mur": [
+    0.36,
+    0.55
+   ],
+   "hauteur_mur": 1.9
+  },
+  "Item_Meu_EtagereMurale": {
+   "nom": "Étagère murale",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 3,
+   "meuble": "etagere_murale",
+   "description": "On y range jusqu'à 15 kg.",
+   "mur": true,
+   "taille_mur": [
+    1.1,
+    0.5
+   ],
+   "hauteur_mur": 1.5,
+   "rangement": true
+  },
+  "Item_Meu_Portemanteau": {
+   "nom": "Portemanteau",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 2,
+   "meuble": "portemanteau",
+   "description": "Pour se sentir chez soi.",
+   "mur": true,
+   "taille_mur": [
+    0.9,
+    0.35
+   ],
+   "hauteur_mur": 1.7
+  },
+  "Item_Meu_Miroir": {
+   "nom": "Miroir d'étain",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 3,
+   "meuble": "miroir",
+   "description": "Pour se sentir chez soi.",
+   "mur": true,
+   "taille_mur": [
+    0.5,
+    0.8
+   ],
+   "hauteur_mur": 1.5
+  },
+  "Item_Meu_Blason": {
+   "nom": "Écu mural",
+   "type": "Meuble",
+   "stack": 1,
+   "poids": 4,
+   "meuble": "blason",
+   "description": "Pour se sentir chez soi.",
+   "mur": true,
+   "taille_mur": [
+    0.6,
+    0.7
+   ],
+   "hauteur_mur": 1.8
+  }
+ },
+ "recettes": {
+  "meuble_chaise": {
+   "nom": "Chaise",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Res_Planche": 3
+   },
+   "produit": {
+    "Item_Meu_Chaise": 1
+   },
+   "xp": "menuiserie",
+   "qualite": true
+  },
+  "meuble_banc": {
+   "nom": "Banc",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Res_Planche": 4
+   },
+   "produit": {
+    "Item_Meu_Banc": 1
+   },
+   "xp": "menuiserie",
+   "qualite": true
+  },
+  "meuble_fauteuil": {
+   "nom": "Fauteuil",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Res_Planche": 4,
+    "Item_Res_Cuir": 1,
+    "Item_Res_Laine": 2
+   },
+   "produit": {
+    "Item_Meu_Fauteuil": 1
+   },
+   "xp": "menuiserie",
+   "qualite": true,
+   "talent": "menuiserie"
+  },
+  "meuble_table_longue": {
+   "nom": "Grande table",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Res_Planche": 10,
+    "Item_Res_Poutre": 2
+   },
+   "produit": {
+    "Item_Meu_TableLongue": 1
+   },
+   "xp": "menuiserie",
+   "qualite": true,
+   "talent": "menuiserie"
+  },
+  "meuble_gueridon": {
+   "nom": "Guéridon",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Res_Planche": 3
+   },
+   "produit": {
+    "Item_Meu_Gueridon": 1
+   },
+   "xp": "menuiserie",
+   "qualite": true
+  },
+  "meuble_armoire": {
+   "nom": "Armoire",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Res_Planche": 14,
+    "Item_Res_Corde": 1
+   },
+   "produit": {
+    "Item_Meu_Armoire": 1
+   },
+   "xp": "menuiserie",
+   "qualite": true,
+   "talent": "menuiserie"
+  },
+  "meuble_commode": {
+   "nom": "Commode",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Res_Planche": 9
+   },
+   "produit": {
+    "Item_Meu_Commode": 1
+   },
+   "xp": "menuiserie",
+   "qualite": true,
+   "talent": "menuiserie"
+  },
+  "meuble_etagere": {
+   "nom": "Étagère",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Res_Planche": 7
+   },
+   "produit": {
+    "Item_Meu_Etagere": 1
+   },
+   "xp": "menuiserie",
+   "qualite": true
+  },
+  "meuble_tonneau": {
+   "nom": "Tonneau",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Res_Planche": 5,
+    "Item_Res_Corde": 1
+   },
+   "produit": {
+    "Item_Meu_Tonneau": 1
+   },
+   "xp": "menuiserie",
+   "qualite": true
+  },
+  "meuble_caisse": {
+   "nom": "Caisse",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Res_Planche": 4
+   },
+   "produit": {
+    "Item_Meu_Caisse": 1
+   },
+   "xp": "travail_du_bois",
+   "qualite": true
+  },
+  "meuble_panier": {
+   "nom": "Panier",
+   "poste": "metier_tisser",
+   "ingredients": {
+    "Item_Res_Fibre": 10
+   },
+   "produit": {
+    "Item_Meu_Panier": 1
+   },
+   "xp": "tissage",
+   "qualite": true
+  },
+  "meuble_lit_bois": {
+   "nom": "Lit de bois",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Res_Planche": 10,
+    "Item_Res_Toile": 2,
+    "Item_Res_Laine": 4
+   },
+   "produit": {
+    "Item_Meu_LitBois": 1
+   },
+   "xp": "menuiserie",
+   "qualite": true,
+   "talent": "menuiserie"
+  },
+  "meuble_grand_lit": {
+   "nom": "Grand lit",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Res_Planche": 16,
+    "Item_Res_Poutre": 2,
+    "Item_Res_Toile": 4,
+    "Item_Res_Laine": 8
+   },
+   "produit": {
+    "Item_Meu_GrandLit": 1
+   },
+   "xp": "menuiserie",
+   "qualite": true,
+   "talent": "menuiserie"
+  },
+  "meuble_berceau": {
+   "nom": "Berceau",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Res_Planche": 4,
+    "Item_Res_Toile": 1
+   },
+   "produit": {
+    "Item_Meu_Berceau": 1
+   },
+   "xp": "menuiserie",
+   "qualite": true,
+   "talent": "menuiserie"
+  },
+  "meuble_paravent": {
+   "nom": "Paravent",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Res_Planche": 3,
+    "Item_Res_Toile": 3
+   },
+   "produit": {
+    "Item_Meu_Paravent": 1
+   },
+   "xp": "menuiserie",
+   "qualite": true
+  },
+  "meuble_pot_fleurs": {
+   "nom": "Pot de fleurs",
+   "poste": "billot",
+   "ingredients": {
+    "Item_Res_Pierre": 2,
+    "Item_Res_Fibre": 3
+   },
+   "produit": {
+    "Item_Meu_PotFleurs": 1
+   },
+   "xp": "taille_de_pierre",
+   "qualite": true
+  },
+  "meuble_jardiniere": {
+   "nom": "Jardinière",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Res_Planche": 3,
+    "Item_Res_Fibre": 4
+   },
+   "produit": {
+    "Item_Meu_Jardiniere": 1
+   },
+   "xp": "travail_du_bois",
+   "qualite": true
+  },
+  "meuble_livres": {
+   "nom": "Pile de livres",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Parchemin": 4,
+    "Item_Res_Cuir": 1
+   },
+   "produit": {
+    "Item_Meu_Livres": 1
+   },
+   "xp": "illustration",
+   "qualite": true
+  },
+  "meuble_tonnelet": {
+   "nom": "Tonnelet sur chevalet",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Res_Planche": 4,
+    "Item_Res_Bois": 3,
+    "Item_Res_Corde": 1
+   },
+   "produit": {
+    "Item_Meu_Tonnelet": 1
+   },
+   "xp": "menuiserie",
+   "qualite": true
+  },
+  "meuble_ratelier": {
+   "nom": "Râtelier",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Res_Planche": 4,
+    "Item_Res_Bois": 2
+   },
+   "produit": {
+    "Item_Meu_Ratelier": 1
+   },
+   "xp": "menuiserie",
+   "qualite": true
+  },
+  "meuble_chandelier": {
+   "nom": "Chandelier sur pied",
+   "poste": "forge",
+   "ingredients": {
+    "Item_Lin_Fer": 1,
+    "Item_Res_Fibre": 2
+   },
+   "produit": {
+    "Item_Meu_Chandelier": 1
+   },
+   "xp": "forge",
+   "qualite": true,
+   "talent": "forge"
+  },
+  "meuble_bougeoir": {
+   "nom": "Bougeoir",
+   "poste": "forge",
+   "ingredients": {
+    "Item_Lin_Bronze": 1,
+    "Item_Res_Fibre": 1
+   },
+   "produit": {
+    "Item_Meu_Bougeoir": 1
+   },
+   "xp": "forge",
+   "qualite": true
+  },
+  "meuble_lanterne_murale": {
+   "nom": "Lanterne murale",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Res_Planche": 1,
+    "Item_Res_Corde": 1,
+    "Item_Res_Toile": 1
+   },
+   "produit": {
+    "Item_Meu_LanterneMurale": 1
+   },
+   "xp": "travail_du_bois",
+   "qualite": true
+  },
+  "meuble_etagere_murale": {
+   "nom": "Étagère murale",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Res_Planche": 2
+   },
+   "produit": {
+    "Item_Meu_EtagereMurale": 1
+   },
+   "xp": "menuiserie",
+   "qualite": true
+  },
+  "meuble_portemanteau": {
+   "nom": "Portemanteau",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Res_Planche": 1,
+    "Item_Res_Bois": 1
+   },
+   "produit": {
+    "Item_Meu_Portemanteau": 1
+   },
+   "xp": "menuiserie",
+   "qualite": true
+  },
+  "meuble_miroir": {
+   "nom": "Miroir d'étain",
+   "poste": "forge",
+   "ingredients": {
+    "Item_Res_Planche": 1,
+    "Item_Lin_Etain": 1
+   },
+   "produit": {
+    "Item_Meu_Miroir": 1
+   },
+   "xp": "forge",
+   "qualite": true
+  },
+  "meuble_blason": {
+   "nom": "Écu mural",
+   "poste": "forge",
+   "ingredients": {
+    "Item_Res_Planche": 2,
+    "Item_Lin_Bronze": 1
+   },
+   "produit": {
+    "Item_Meu_Blason": 1
+   },
+   "xp": "forge",
+   "qualite": true
+  }
+ }
+}

@@ -1111,7 +1111,7 @@ func _remplir_reserve() -> void:
 	elif etat.structures.get(_reserve_id, {}).get("type", "") == "corps":
 		_titre("Ce qu'il avait sur lui")
 	else:
-		_titre("%s de %s%s" % [str(Donnees.charges.vehicules.get(etat.structures.get(_reserve_id, {}).get("type", ""), {}).get("nom", "")) if Donnees.charges.vehicules.has(etat.structures.get(_reserve_id, {}).get("type", "")) else "Coffre" if etat.structures.get(_reserve_id, {}).get("type", "") == "coffre" else "Réserve", ev.get("proprio", "?"), "" if a_moi else " — se servir ici, c'est voler"])
+		_titre("%s de %s%s" % [str(Donnees.charges.vehicules.get(etat.structures.get(_reserve_id, {}).get("type", ""), {}).get("nom", "")) if Donnees.charges.vehicules.has(etat.structures.get(_reserve_id, {}).get("type", "")) else "Coffre" if etat.structures.get(_reserve_id, {}).get("type", "") == "coffre" else str(Donnees.meubles.types[etat.structures[_reserve_id].type].nom) if Donnees.meubles.types.has(etat.structures.get(_reserve_id, {}).get("type", "")) else "Réserve", ev.get("proprio", "?"), "" if a_moi else " — se servir ici, c'est voler"])
 	if float(ev.get("max", 0.0)) > 0.0:
 		_ligne("%s sur %d kg · toi : %s" % [_kg(Charge.poids(contenu)), int(ev.max), texte_charge().to_lower()], []).modulate = Color(1, 1, 1, 0.75)
 	var cles := Donnees.objets.keys()
