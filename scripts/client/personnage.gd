@@ -79,6 +79,11 @@ var _sq: CorpsSquelette
 var _sac: Node3D              # besace, sac ou hotte, sur le dos (apparence composée)
 
 
+## Le corps d'Aléas est-il celui qu'on montre ? (sinon : modèle acheté, volumes peints ou blocs)
+static func corps_aleas() -> bool:
+	return CorpsAleas.disponible()
+
+
 static func creer(skin: String, nom := "") -> Personnage:
 	var p := Personnage.new()
 	p._construire(skin, nom)
@@ -197,12 +202,25 @@ func _proportions() -> void:
 ## Modèle 3D acheté, s'il est installé (modeles.pck) : il remplace les volumes du jeu, pas les animations ni les outils.
 func _poser_squelette(a: Dictionary) -> void:
 	var sexe: String = a.get("sexe", "m")
-	var voulu := externe and ModelesPrives.a_des_personnages()
-	if _sq and (not voulu or _sq.sexe != sexe):
+	var maison := corps_aleas() and not a.is_empty()
+	var voulu := maison or (externe and ModelesPrives.a_des_personnages())
+	if maison and not CorpsAleas.pret(a):
+		# les formes se composent à côté ; en attendant, il garde les anciennes (ou ne montre que son nom)
+		CorpsAleas.demander(a, _corps_pret.bind(skin))
+		if _sq == null:
+			for p in _pieces:
+				(p[0] as Node3D).visible = false
+			_cou.visible = false
+			_jupe.visible = false
+		return
+	if _sq and maison and _sq.aleas and _sq.sexe == sexe:
+		_sq.refaire(a)
+		_sq.appliquer(_pose, _pose[Poses.H])
+	elif _sq and (not voulu or _sq.sexe != sexe or _sq.aleas != maison):
 		_sq.queue_free()
 		_sq = null
 	if voulu and _sq == null:
-		_sq = CorpsSquelette.creer(sexe)
+		_sq = CorpsSquelette.creer_aleas(a) if maison else CorpsSquelette.creer(sexe)
 		if _sq:
 			add_child(_sq)
 			_sq.montrer_tete(tete.visible)
@@ -211,8 +229,11 @@ func _poser_squelette(a: Dictionary) -> void:
 		(p[0] as Node3D).visible = _sq == null and ((p[0] as Node3D).visible or not p[0] in [_capuche, _veste])
 	if _sq == null:
 		return
-	_cou.visible = false
+	if _cou:
+		_cou.visible = false
 	_jupe.visible = false
+	if _sq.aleas:
+		return
 	var t: Dictionary = a.get("tenue", {})
 	_sq.piece("cape", str(t.get("tete", "")) != "" or str(t.get("torse", "")) == "Item_Vet_TuniqueVeilleur")
 	_sq.piece("sacoche", str(t.get("dos", "")) != "" or str(t.get("ceinture", "")) != "")
@@ -220,6 +241,11 @@ func _poser_squelette(a: Dictionary) -> void:
 	_sq.piece("fiole", false)
 	var teintes: Array = Donnees.apparence.teintures
 	_sq.teindre(Color(str(teintes[int(a.get("teintes", [0, 0])[0]) % teintes.size()].c)).lerp(Color.WHITE, 0.35))
+
+
+func _corps_pret(pour: String) -> void:
+	if skin == pour:
+		_poser_squelette(Apparence.decoder(skin))
 
 
 ## Corps modelé : mêmes nœuds, mêmes textures, d'autres volumes.
@@ -398,6 +424,10 @@ static func _pave(u: float, v: float, w: float, d: float, v0: float, h: float, g
 
 
 static func _materiau(skin: String) -> Material:
+	if corps_aleas() and Apparence.est(skin):
+		skin = "aleas"                       # les volumes peints ne se voient pas : inutile de composer leur image
+		if not _cache_mat.has(skin):
+			_cache_mat[skin] = StandardMaterial3D.new()
 	if _cache_mat.has(skin):
 		return _cache_mat[skin]
 	var m := StandardMaterial3D.new()
@@ -544,7 +574,11 @@ func _process(delta: float) -> void:
 		return
 	_animer(delta)
 	_t_loin -= delta
-	if _t_loin <= 0.0 and modele:
+	if _t_loin <= 0.0 and _sq != null and _sq.aleas:
+		_t_loin = 0.5
+		var cam_ := get_viewport().get_camera_3d()
+		_loin = cam_ != null and cam_.global_position.distance_to(global_position) > 28.0
+	elif _t_loin <= 0.0 and modele:
 		_t_loin = 0.5
 		var cam := get_viewport().get_camera_3d()
 		var d := cam.global_position.distance_to(global_position) if cam else 0.0

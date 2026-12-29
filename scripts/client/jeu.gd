@@ -821,7 +821,9 @@ func _chercher_interaction() -> void:
 			if int(mo.n) == 0 and str(mo.t).ends_with("_porte") and Batiments.bati(mo):
 				var d_porte := ici.distance_to(Batiments.position_module(s, mo))
 				if d_porte < 1.4:
-					candidats.append([d_porte + 0.8, ["examiner", int(s.id), "[E] %s" % s.nom]])
+					# maison à vendre : c'est son panneau qui répond ; dans les deux cas, on laisse passer les gens d'abord
+					var libre: bool = Capitale.est_ville(s) and s.get("proprio", "") == ""
+					candidats.append([d_porte + (2.4 if libre else 0.8), ["examiner", int(s.id), "[E] %s" % s.nom]])
 					break
 	# panneau d'une parcelle à vendre ; borne de la sienne (ou d'une autre, pour savoir à qui elle est)
 	if etat.etage == 0:
@@ -831,7 +833,7 @@ func _chercher_interaction() -> void:
 			if pa_c.statut == "a_vendre":
 				var d_pa := ici.distance_to(Cadastre.panneau(pa_c))
 				if d_pa < float(Cadastre.reg("portee_panneau")):
-					candidats.append([d_pa + 0.4, ["cadastre", ["parcelle", pa_c.id], "[E] Parcelle %s : à vendre %s" % [pa_c.id, Donnees.monnaie(int(pa_c.prix))]]])
+					candidats.append([d_pa + (1.7 if pa_c.has("bat") else 0.4), ["cadastre", ["parcelle", pa_c.id], "[E] Parcelle %s : à vendre %s" % [pa_c.id, Donnees.monnaie(int(pa_c.prix))]]])
 			elif not pa_c.has("bat"):
 				for q_c in Cadastre.contour(pa_c):
 					var d_bo := ici.distance_to(q_c)
@@ -1387,6 +1389,9 @@ func _commande_capture(cmd: String) -> void:
 			cam.look_at(etat.pos)
 			cam.fov = 60.0
 			cam.make_current()
+		"YEUX":                               # par les yeux du personnage, le regard un peu baissé
+			basculer_vue(true)
+			_cam_tangage = -0.75
 		"AVANCE":
 			Input.action_press("avancer")
 		"STOP":

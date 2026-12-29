@@ -1031,6 +1031,8 @@ func chemin(a: Vector2, b: Vector2, etage := 0) -> Array:
 	for id in ids:
 		pts.append(mini + (Vector2(id) + Vector2(0.5, 0.5)) * c)
 	pts[-1] = but
+	if pts.size() > 1:
+		pts.pop_front()          # la case où l'on est déjà : collé à un mur, elle ramènerait contre lui
 	# on tend la ficelle : on saute les points qu'une ligne droite libre permet d'éviter
 	var res := []
 	var depuis := a

@@ -1,6 +1,6 @@
 class_name CorpsSquelette
 extends Node3D
-## Un personnage à squelette (modèle acheté) animé par les poses du jeu (Poses) : chaque état, chaque geste de travail et
+## Un personnage à squelette (corps d'Aléas, ou modèle acheté) animé par les poses du jeu (Poses) : chaque état, chaque geste de travail et
 ## chaque posture marchent sans animation importée. Les os sont reconnus à leur nom ; l'orientation propre de chaque os, la
 ## pose de départ (bras en croix ou à 45°), la taille et le sens du modèle sont mesurés, donc aucun réglage par modèle.
 
@@ -14,6 +14,7 @@ const LARGEUR_BRAS := 0.13          # bras au repos, un peu écartés du corps (
 
 var sq: Skeleton3D
 var sexe := ""
+var aleas := false                 # corps composé par le jeu (et non modèle acheté)
 var _os := {}                       # rôle -> index (dos : liste, du bas vers le haut)
 var _ordre := []                    # [index, rôle, os animé au-dessus (-1), C, M] : voir _mesurer
 var _S := Transform3D()             # du squelette vers le personnage
@@ -27,6 +28,32 @@ var _serre := -1.0
 var _teintes := {}
 static var _mat := {}
 static var _hauteurs := {}          # modèle -> [bas, haut] : mesuré une seule fois
+
+
+## Le corps d'Aléas (CorpsAleas), composé d'après l'apparence `a`.
+static func creer_aleas(a: Dictionary) -> CorpsSquelette:
+	var sk := CorpsAleas.scene(a)
+	if sk == null:
+		return null
+	var c := CorpsSquelette.new()
+	c.sexe = str(a.sexe)
+	c.aleas = true
+	var n := Node3D.new()
+	n.add_child(sk)
+	c.add_child(n)
+	c.sq = sk
+	c._os = reconnaitre(sk)
+	c._mesurer(n)
+	return c
+
+
+## Nouvelles formes sur le même squelette : un vêtement enfilé, un curseur bougé.
+func refaire(a: Dictionary) -> void:
+	CorpsAleas.habiller(sq, CorpsAleas.composer(a))
+	var n := sq.get_parent() as Node3D
+	n.transform = Transform3D()
+	_serre = -1.0
+	_mesurer(n)
 
 
 static func creer(p_sexe: String) -> CorpsSquelette:
@@ -144,11 +171,15 @@ func _mesurer(n: Node3D) -> void:
 	# à la taille des autres : du sol au sommet du crâne
 	var bas := INF
 	var haut := -INF
-	var scene := ModelesPrives.personnage(sexe)
-	if _hauteurs.has(scene):
+	var scene: Variant = null if aleas else ModelesPrives.personnage(sexe)
+	var connue: bool = aleas or _hauteurs.has(scene)
+	if aleas:
+		bas = sq.get_meta("formes").bas
+		haut = sq.get_meta("formes").haut
+	elif connue:
 		bas = _hauteurs[scene][0]
 		haut = _hauteurs[scene][1]
-	for m: MeshInstance3D in ([] if _hauteurs.has(scene) else ModelesPrives._maillages(n)):
+	for m: MeshInstance3D in ([] if connue else ModelesPrives._maillages(n)):
 		var t := _S if m.skin else ModelesPrives._vers(m, self)
 		var piece := m.get_parent() != sq and sq.is_ancestor_of(m)
 		if piece:
@@ -157,7 +188,8 @@ func _mesurer(n: Node3D) -> void:
 			for v in _debout(m, i, t):
 				bas = minf(bas, v.y)
 				haut = maxf(haut, v.y)
-	_hauteurs[scene] = [bas, haut]
+	if not aleas:
+		_hauteurs[scene] = [bas, haut]
 	var k := Personnage.haut_px() * PX / maxf(haut - bas, 0.01)
 	n.transform = Transform3D(Basis().scaled(Vector3.ONE * k), Vector3(0, -bas * k, 0)) * n.transform
 	_S = ModelesPrives._vers(sq, self)
@@ -292,6 +324,9 @@ func main_(cote: String) -> Transform3D:
 
 
 func montrer_tete(oui: bool) -> void:
+	if aleas:
+		# cheveux, yeux et capuche ne font plus que leur ombre
+		(sq.get_node("tete") as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if oui else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	sq.set_bone_pose_scale(_os.tete, Vector3.ONE if oui else Vector3.ONE * 0.001)
 
 

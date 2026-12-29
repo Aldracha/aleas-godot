@@ -16,6 +16,9 @@ const PLACES := ["tete", "torse", "jambes", "pieds", "ceinture", "dos"]
 const LISTES := {"peau": "peaux", "visage": "visages", "yeux": "yeux", "sourcils": "sourcils", "cheveux": "coiffures",
 	"couleur": "couleurs_cheveux", "barbe": "barbes", "marque": "marques", "marque2": "marques", "morpho": "morphologies"}
 const LONGUEUR := 4 + 13 + 2 + 6 + 2  # préfixe, gènes (la taille prend deux signes), gris et calvitie, vêtements, teintures
+## Ensuite, s'il y en a, les réglages fins (donnees/p25_corps.json) : un signe chacun, de MILIEU - CRANS à MILIEU + CRANS.
+const MILIEU := 18
+const CRANS := 10
 
 static var _textures := {}            # code (sans taille ni morphologie) -> ImageTexture
 static var _pleins := {}              # code -> [la capuche sert, la veste sert] (calques externes)
@@ -23,13 +26,41 @@ static var _calques := {}             # « nom|couleur » -> Image
 
 
 static func est(id: String) -> bool:
-	return id.begins_with(PREFIXE) and id.length() == LONGUEUR and not decoder(id).is_empty()
+	return id.begins_with(PREFIXE) and id.length() >= LONGUEUR and not decoder(id).is_empty()
+
+
+## Les réglages fins d'une apparence, de -1 à 1 : {clé: valeur}, sans ceux qui sont au milieu.
+static func lire_reglages(a: Dictionary) -> Dictionary:
+	var r := {}
+	var t := str(a.get("reglages", ""))
+	var L: Array = Donnees.corps3d.get("reglages", [])
+	for i in mini(t.length(), L.size()):
+		var v := SIGNES.find(t[i]) - MILIEU
+		if v != 0:
+			r[L[i].cle] = clampf(float(v) / CRANS, -1.0, 1.0)
+	return r
+
+
+static func ecrire_reglages(r: Dictionary) -> String:
+	var t := ""
+	for d in Donnees.corps3d.get("reglages", []):
+		t += SIGNES[MILIEU + clampi(roundi(float(r.get(d.cle, 0.0)) * CRANS), -CRANS, CRANS)]
+	return _propre(t)
+
+
+## Rien que des signes permis ; la fin, si tout est au milieu, ne s'écrit pas.
+static func _propre(t: String) -> String:
+	var r := ""
+	for i in mini(t.length(), (Donnees.corps3d.get("reglages", []) as Array).size()):
+		var v := SIGNES.find(t[i])
+		r += SIGNES[clampi(v, MILIEU - CRANS, MILIEU + CRANS)] if v >= 0 else SIGNES[MILIEU]
+	return r.rstrip(SIGNES[MILIEU])
 
 
 static func defaut(sexe := "m") -> Dictionary:
 	var f := sexe == "f"
 	return {"sexe": sexe, "peau": 1, "visage": 0, "yeux": 0, "sourcils": 1, "cheveux": 4 if f else 1, "couleur": 2, "barbe": 0,
-		"marque": 0, "marque2": 0, "taille": int(Donnees.apparence.taille[sexe]), "morpho": 1}
+		"marque": 0, "marque2": 0, "taille": int(Donnees.apparence.taille[sexe]), "morpho": 1, "reglages": ""}
 
 
 static func au_hasard(sexe := "") -> Dictionary:
@@ -37,12 +68,25 @@ static func au_hasard(sexe := "") -> Dictionary:
 	for g in ["peau", "visage", "yeux", "cheveux", "couleur"]:
 		a[g] = randi() % (Donnees.apparence[LISTES[g]] as Array).size()
 	a.sourcils = randi_range(1, (Donnees.apparence.sourcils as Array).size() - 1)
+	if a.sexe == "f" and a.cheveux in [0, 1, 9, 10]:
+		a.cheveux = [3, 4, 5, 6, 7, 8, 11, 12].pick_random()
 	if a.sexe == "m" and randf() < 0.6:
 		a.barbe = randi() % (Donnees.apparence.barbes as Array).size()
 	if randf() < 0.3:
 		a.marque = randi() % (Donnees.apparence.marques as Array).size()
 	a.taille = clampi(roundi(randfn(float(a.taille), 8.0)), int(Donnees.apparence.taille.min), int(Donnees.apparence.taille.max))
+	var tir := RandomNumberGenerator.new()
+	tir.randomize()
+	a.reglages = traits_au_hasard(tir)
 	return a
+
+
+## Des traits différents pour chacun, sans caricature.
+static func traits_au_hasard(h: RandomNumberGenerator) -> String:
+	var r := {}
+	for d in Donnees.corps3d.get("reglages", []):
+		r[d.cle] = clampf(h.randfn(0.0, 0.42 if d.groupe == "visage" else 0.3), -0.9, 0.9)
+	return ecrire_reglages(r)
 
 
 ## Remet dans les bornes ce qu'un client envoie (jamais d'erreur : un gène absurde redevient ordinaire).
@@ -53,6 +97,7 @@ static func valider(a: Dictionary) -> Dictionary:
 			r[g] = int(a[g])
 	if typeof(a.get("taille")) in [TYPE_INT, TYPE_FLOAT]:
 		r.taille = clampi(int(a.taille), int(Donnees.apparence.taille.min), int(Donnees.apparence.taille.max))
+	r.reglages = _propre(str(a.get("reglages", "")))
 	if r.sexe == "f":
 		r.barbe = 0
 	if r.marque2 == r.marque:
@@ -72,14 +117,17 @@ static func encoder(a: Dictionary, etat := {}) -> String:
 	for p in PLACES:
 		s += SIGNES[maxi(0, (Donnees.apparence.vetements[p] as Array).find(str(tenue.get(p, ""))))]
 	var teintes: Array = etat.get("teintes", [0, 0])
-	return s + SIGNES[int(teintes[0])] + SIGNES[int(teintes[1])]
+	return s + SIGNES[int(teintes[0])] + SIGNES[int(teintes[1])] + _propre(str(a.get("reglages", "")))
 
 
 ## Gènes, gris, calvitie et tenue d'un code ; {} s'il est malformé.
 static func decoder(id: String) -> Dictionary:
-	if id.length() != LONGUEUR or not id.begins_with(PREFIXE):
+	if id.length() < LONGUEUR or id.length() > LONGUEUR + (Donnees.corps3d.get("reglages", []) as Array).size() or not id.begins_with(PREFIXE):
 		return {}
-	var c := id.substr(PREFIXE.length())
+	var fins := id.substr(LONGUEUR)
+	if fins != _propre(fins):
+		return {}
+	var c := id.substr(PREFIXE.length(), LONGUEUR - PREFIXE.length())
 	if not c[0] in ["m", "f"]:
 		return {}
 	var n := []
@@ -110,6 +158,7 @@ static func decoder(id: String) -> Dictionary:
 	a["teintes"] = [n[20], n[21]]
 	if maxi(n[20], n[21]) >= (Donnees.apparence.teintures as Array).size():
 		return {}
+	a["reglages"] = fins
 	return a
 
 
@@ -126,7 +175,7 @@ static func habiller(role: String, nom: String) -> String:
 	var D: Dictionary = Donnees.apparence
 	var a := defaut(R.get("sexe", "m"))
 	a.peau = h.randi_range(0, 5) if h.randf() < 0.88 else h.randi_range(6, 8)
-	a.visage = h.randi_range(0, 4)
+	a.visage = h.randi_range(0, (D.visages as Array).size() - 1)
 	a.yeux = h.randi_range(0, 6)
 	a.couleur = h.randi_range(0, 7) if a.peau < 5 else h.randi_range(0, 1)
 	a.sourcils = h.randi_range(1, 4)
@@ -135,6 +184,7 @@ static func habiller(role: String, nom: String) -> String:
 	a.marque = h.randi_range(1, 7) if h.randf() < 0.25 else 0
 	a.taille = clampi(roundi(h.randfn(float(a.taille), 6.0)), int(D.taille.min), int(D.taille.max))
 	a.morpho = 1 if h.randf() < 0.7 else [0, 2][h.randi_range(0, 1)]
+	a.reglages = traits_au_hasard(h)
 	a.merge(R.get("traits", {}), true)
 	var tenue := {}
 	for p in R.get("tenue", {}):
@@ -149,6 +199,7 @@ static func genes(a: Dictionary) -> Dictionary:
 	var r := {}
 	for g in GENES:
 		r[g] = a[g]
+	r["reglages"] = str(a.get("reglages", ""))
 	return r
 
 
@@ -170,7 +221,7 @@ static func texture(id: String) -> Texture2D:
 
 ## La taille et la morphologie ne changent pas l'image.
 static func _cle(id: String) -> String:
-	return id.left(PREFIXE.length() + 10) + id.substr(PREFIXE.length() + 13)
+	return id.left(PREFIXE.length() + 10) + id.left(LONGUEUR).substr(PREFIXE.length() + 13)
 
 
 ## [capuche, veste] : les pavés extérieurs vides ne sont pas dessinés (leur bord laisserait un liseré).

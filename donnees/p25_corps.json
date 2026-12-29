@@ -1,0 +1,367 @@
+{
+ "_note": "Corps d'Aléas (29/12) : réglages du visage et de la silhouette, visages de départ, couleurs des habits. L'ordre des réglages est celui du code d'apparence : toujours ajouter À LA FIN. Les formes elles-mêmes sont dans personnages/corps/corps.gz (outils/corps).",
+ "reglages": [
+  {
+   "cle": "visage_larg",
+   "nom": "Largeur du visage",
+   "groupe": "visage"
+  },
+  {
+   "cle": "machoire",
+   "nom": "Mâchoire",
+   "groupe": "visage"
+  },
+  {
+   "cle": "menton",
+   "nom": "Menton",
+   "groupe": "visage"
+  },
+  {
+   "cle": "joues",
+   "nom": "Joues",
+   "groupe": "visage"
+  },
+  {
+   "cle": "pommettes",
+   "nom": "Pommettes",
+   "groupe": "visage"
+  },
+  {
+   "cle": "front",
+   "nom": "Front",
+   "groupe": "visage"
+  },
+  {
+   "cle": "sourcils_h",
+   "nom": "Hauteur des sourcils",
+   "groupe": "visage"
+  },
+  {
+   "cle": "yeux_taille",
+   "nom": "Taille des yeux",
+   "groupe": "visage"
+  },
+  {
+   "cle": "yeux_ecart",
+   "nom": "Écart des yeux",
+   "groupe": "visage"
+  },
+  {
+   "cle": "yeux_incl",
+   "nom": "Inclinaison des yeux",
+   "groupe": "visage"
+  },
+  {
+   "cle": "nez_larg",
+   "nom": "Largeur du nez",
+   "groupe": "visage"
+  },
+  {
+   "cle": "nez_long",
+   "nom": "Longueur du nez",
+   "groupe": "visage"
+  },
+  {
+   "cle": "nez_arete",
+   "nom": "Arête du nez",
+   "groupe": "visage"
+  },
+  {
+   "cle": "bouche_larg",
+   "nom": "Largeur de la bouche",
+   "groupe": "visage"
+  },
+  {
+   "cle": "levres",
+   "nom": "Lèvres",
+   "groupe": "visage"
+  },
+  {
+   "cle": "sourire",
+   "nom": "Coins de la bouche",
+   "groupe": "visage"
+  },
+  {
+   "cle": "oreilles",
+   "nom": "Oreilles",
+   "groupe": "visage"
+  },
+  {
+   "cle": "muscles",
+   "nom": "Muscles",
+   "groupe": "corps"
+  },
+  {
+   "cle": "carrure",
+   "nom": "Carrure",
+   "groupe": "corps"
+  },
+  {
+   "cle": "hanches",
+   "nom": "Hanches",
+   "groupe": "corps"
+  },
+  {
+   "cle": "cou",
+   "nom": "Cou",
+   "groupe": "corps"
+  }
+ ],
+ "symetriques": [
+  "visage_larg",
+  "machoire",
+  "menton",
+  "joues",
+  "pommettes",
+  "front",
+  "sourcils_h",
+  "yeux_taille",
+  "yeux_ecart",
+  "yeux_incl",
+  "nez_larg",
+  "nez_long",
+  "nez_arete",
+  "bouche_larg",
+  "levres",
+  "sourire",
+  "oreilles",
+  "muscles",
+  "carrure",
+  "hanches",
+  "cou"
+ ],
+ "visages": [
+  {
+   "nom": "Ordinaire",
+   "formes": {}
+  },
+  {
+   "nom": "Nez fort",
+   "formes": {
+    "nez_larg": 0.5,
+    "nez_long": 0.8,
+    "nez_arete": 0.9
+   }
+  },
+  {
+   "nom": "Pommettes hautes",
+   "formes": {
+    "pommettes": 1.0,
+    "joues": -0.4,
+    "yeux_incl": 0.3
+   }
+  },
+  {
+   "nom": "Traits creusés",
+   "formes": {
+    "joues": -1.1,
+    "pommettes": 0.7,
+    "levres": -0.5,
+    "visage_larg": -0.3
+   }
+  },
+  {
+   "nom": "Joues rondes",
+   "formes": {
+    "joues": 1.1,
+    "visage_larg": 0.5,
+    "nez_long": -0.3,
+    "menton": -0.3
+   }
+  },
+  {
+   "nom": "Mâchoire carrée",
+   "formes": {
+    "machoire": 1.1,
+    "menton": 0.5,
+    "visage_larg": 0.3,
+    "levres": -0.2
+   }
+  },
+  {
+   "nom": "Visage fin",
+   "formes": {
+    "visage_larg": -0.8,
+    "machoire": -0.6,
+    "nez_larg": -0.5,
+    "yeux_taille": 0.2
+   }
+  },
+  {
+   "nom": "Yeux en amande",
+   "formes": {
+    "traits_as": 0.9,
+    "yeux_incl": 0.3
+   }
+  },
+  {
+   "nom": "Lèvres pleines",
+   "formes": {
+    "traits_af": 0.8,
+    "levres": 0.4
+   }
+  },
+  {
+   "nom": "Traits doux",
+   "formes": {
+    "yeux_taille": 0.5,
+    "nez_arete": -0.6,
+    "menton": -0.4,
+    "levres": 0.3,
+    "machoire": -0.3
+   }
+  },
+  {
+   "nom": "Front haut",
+   "formes": {
+    "front": 1.0,
+    "sourcils_h": 0.5,
+    "visage_larg": -0.2,
+    "menton": 0.2
+   }
+  },
+  {
+   "nom": "Visage taillé",
+   "formes": {
+    "traits_ca": 0.8,
+    "machoire": 0.5,
+    "pommettes": 0.5,
+    "sourcils_h": -0.5,
+    "nez_arete": 0.3
+   }
+  }
+ ],
+ "lien": "6a4a32",
+ "habits": {
+  "defaut": {
+   "couleurs": [
+    "b8a684",
+    "8a6f48",
+    "5a4028",
+    "c4a85c"
+   ]
+  },
+  "sous_m": {
+   "couleurs": [
+    "ddd5c2",
+    "c4b99f"
+   ]
+  },
+  "sous_f": {
+   "couleurs": [
+    "ddd5c2",
+    "c4b99f"
+   ]
+  },
+  "Item_Vet_Braies": {
+   "couleurs": [
+    "7a5c42",
+    "5e4632"
+   ],
+   "teinte": "jambes"
+  },
+  "Item_Vet_TuniqueToile": {
+   "couleurs": [
+    "cbbb98",
+    "8c744e",
+    "5e4530"
+   ],
+   "teinte": "torse"
+  },
+  "Item_Vet_TuniqueVeilleur": {
+   "couleurs": [
+    "323a5c",
+    "969cb6",
+    "4a4038"
+   ]
+  },
+  "Item_Arm_Gambison": {
+   "couleurs": [
+    "a8956f",
+    "76603f",
+    "5e4530"
+   ],
+   "teinte": "torse"
+  },
+  "Item_Vet_Robe": {
+   "couleurs": [
+    "5c7054",
+    "d0c296",
+    "96703f"
+   ],
+   "teinte": "torse"
+  },
+  "Item_Vet_Pourpoint": {
+   "couleurs": [
+    "703034",
+    "c8b27c",
+    "4a3426",
+    "c4a85c"
+   ],
+   "teinte": "torse"
+  },
+  "Item_Vet_Tablier": {
+   "couleurs": [
+    "b6a47c",
+    "786446",
+    "7c5636"
+   ],
+   "teinte": "torse"
+  },
+  "Item_Arm_Tabard": {
+   "couleurs": [
+    "34508a",
+    "d2ac4a",
+    "5e4530",
+    "e0bc54",
+    "868b94"
+   ]
+  },
+  "Item_Vet_Chaperon": {
+   "couleurs": [
+    "86362e",
+    "aa8046"
+   ]
+  },
+  "Item_Vet_Coiffe": {
+   "couleurs": [
+    "e2dccd",
+    "beb6a4"
+   ]
+  },
+  "Item_Vet_Capuche": {
+   "couleurs": [
+    "5c503e",
+    "42382a"
+   ]
+  },
+  "Item_Vet_CapucheVeilleur": {
+   "couleurs": [
+    "262c4a",
+    "969cb6"
+   ]
+  },
+  "Item_Vet_Sabots": {
+   "couleurs": [
+    "b08a5a",
+    "9a7648",
+    "8a683e"
+   ]
+  },
+  "Item_Vet_Bottes": {
+   "couleurs": [
+    "5e4330",
+    "7a5a40",
+    "3a2a20"
+   ]
+  },
+  "Item_Out_Ceinture": {
+   "couleurs": [
+    "5e4530",
+    "5e4530",
+    "5a3c26",
+    "c4a85c"
+   ]
+  }
+ }
+}

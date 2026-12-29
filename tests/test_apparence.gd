@@ -65,7 +65,7 @@ func _calques() -> void:
 	var D: Dictionary = Donnees.apparence
 	var manque := []
 	for paire in [["coiffures", "cheveux"], ["barbes", "barbe"], ["marques", "marque"], ["visages", "visage"], ["sourcils", "sourcils"]]:
-		for i in range(1, (D[paire[0]] as Array).size()):
+		for i in range(1, 5 if paire[0] == "visages" else (D[paire[0]] as Array).size()):      # les visages suivants n'existent qu'en relief
 			if not ResourceLoader.exists("res://personnages/calques/%s_%d.png" % [paire[1], i]):
 				manque.append("%s_%d" % [paire[1], i])
 	for p in ["tete", "torse", "jambes", "pieds", "ceinture"]:

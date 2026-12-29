@@ -806,6 +806,7 @@ func _remplir_barbier() -> void:
 			_apercu.perso.changer_skin(ed.code())
 	_apercu.montrer(Personnage.creer(ed.code(), ""))
 	_apercu.de_face(not tout)
+	ed.page.connect(func(p): _apercu.de_face(p == "visage"))
 	ed.change.connect(maj)
 	maj.call()
 

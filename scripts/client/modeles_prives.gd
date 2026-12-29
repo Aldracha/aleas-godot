@@ -205,7 +205,12 @@ static func _lire_scene(f: String) -> Node3D:
 	var etat: GLTFState = FBXState.new() if doc is FBXDocument else GLTFState.new()
 	etat.use_named_skin_binds = true
 	etat.create_animations = false
-	if doc.append_from_file(f, etat, 0, f.get_base_dir()) != OK:
+	# l'importateur cherche les images dans un dossier que les packs n'ont pas : ses plaintes ne veulent rien dire,
+	# les bonnes images sont prises ensuite (_preparer_personnage)
+	Engine.print_error_messages = false
+	var lu := doc.append_from_file(f, etat, 0, f.get_base_dir())
+	Engine.print_error_messages = true
+	if lu != OK:
 		_dire("Illisible : " + f.get_file())
 		return null
 	return doc.generate_scene(etat) as Node3D

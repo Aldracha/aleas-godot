@@ -11,6 +11,7 @@ var _persos: Array = []
 
 
 func _ready() -> void:
+	CorpsAleas.asynchrone = false
 	var a := OS.get_cmdline_user_args()
 	for k in a.size() - 1:
 		if a[k] == "--sortie":
@@ -363,3 +364,43 @@ func gros_plan() -> void:
 	cam.fov = 13
 	cam.position = Vector3(2.3, 1.25, 11.4)
 	cam.look_at(Vector3(2.3, 0.62, 0))
+
+
+## Corps d'Aléas (29/12) : visages tirés au hasard, de près.
+func visages() -> void:
+	seed(12)
+	cam.position = Vector3(0, 1.62, 3.4)
+	cam.look_at(Vector3(0, 1.52, 0))
+	cam.fov = 38
+	for k in 12:
+		var a := Apparence.au_hasard("m" if k % 2 == 0 else "f")
+		a.taille = 176 if k < 6 else 172
+		_compo(a, {"tenue": {"torse": ["Item_Vet_TuniqueToile", "Item_Vet_Robe", "Item_Vet_Pourpoint"][k % 3]}, "teintes": [k % 9, 0]}, "", Vector3((k % 6 - 2.5) * 0.62, 0.0 if k < 6 else 0.62, 0.0 if k < 6 else -0.9))
+
+
+func un_visage() -> void:
+	cam.position = Vector3(0, 1.66, 1.25)
+	cam.look_at(Vector3(0, 1.60, 0))
+	cam.fov = 40
+	var t := Time.get_ticks_usec()
+	for k in 3:
+		var a := Apparence.defaut("f" if k == 1 else "m")
+		a.merge([{"cheveux": 1, "barbe": 4, "marque": 1}, {"cheveux": 4, "couleur": 6, "marque": 3, "sourcils": 4}, {"cheveux": 3, "barbe": 5, "couleur": 4, "peau": 5, "marque": 4}][k], true)
+		a.taille = 176
+		_compo(a, {"tenue": {"torse": "Item_Vet_TuniqueToile"}, "teintes": [k + 1, 0]}, "", Vector3((k - 1) * 0.48, 0, 0))
+	print("trois corps composés en ", (Time.get_ticks_usec() - t) / 1000.0, " ms")
+
+
+
+## Silhouettes : maigre, ordinaire, forte, musclée, frêle ; et de l'âge.
+func silhouettes() -> void:
+	cam.position = Vector3(0, 1.25, 5.4)
+	cam.look_at(Vector3(0, 0.85, 0))
+	cam.fov = 38
+	var l := [{"morpho": 0}, {}, {"morpho": 2}, {"reglages": Apparence.ecrire_reglages({"muscles": 1.0, "carrure": 0.8, "cou": 0.6})}, {"reglages": Apparence.ecrire_reglages({"muscles": -1.0, "carrure": -0.8})}]
+	for k in 10:
+		var a: Dictionary = l[k % 5].duplicate()
+		a.sexe = "m" if k < 5 else "f"
+		a.taille = 176 if k < 5 else 168
+		a.cheveux = 1 if k < 5 else 11
+		_compo(a, {"tenue": {"jambes": "Item_Vet_Braies", "pieds": "Item_Vet_Bottes", "torse": "Item_Vet_TuniqueToile"} if k % 2 else {}, "teintes": [k % 9, 0]}, "", Vector3((k - 4.5) * 0.62, 0, 0), 0.4)

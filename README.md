@@ -27,7 +27,7 @@ Parcelles : P, ou la carte ; on ne bâtit que chez soi (`docs/parcelles.md`). Es
 Capitale fortifiée et gardes (`docs/capitale.md`), faune, créatures, brigands, chasse (`docs/faune.md`),
 lettres, boîtes aux lettres et cartes, touche M (`docs/courrier.md`).
 Nuit du 29/12 : portes et clés (`docs/portes.md`), dépouilles et torches (`docs/corps-et-lumieres.md`), grottes et métaux
-(`docs/mines.md`), tableaux et tapis (`docs/art.md`), mobilier (`docs/meubles.md`), nouvelle carte (`docs/carte-val.md`).
+(`docs/mines.md`), tableaux et tapis (`docs/art.md`), mobilier (`docs/meubles.md`), nouvelle carte (`docs/carte-val.md`), corps, visages et habits des personnages (`docs/corps-aleas.md`).
 Sur téléphone : manette virtuelle à gauche, boutons à droite, glisser à droite de l'écran pour tourner la caméra.
 
 ## Organisation
@@ -36,6 +36,7 @@ Sur téléphone : manette virtuelle à gauche, boutons à droite, glisser à dro
 |---|---|
 | `donnees/` | Règles, objets, ressources, recettes en JSON (à remplir depuis les tableurs) |
 | `monde/` | Les cartes : « val » (`outils/generer_val.py`), et l'ancienne vallée (`outils/generer_vallee.py`) |
+| `personnages/corps/` | Corps, visages, coiffures et vêtements en relief ; base MakeHuman, CC0 (`docs/corps-aleas.md`) |
 | `personnages/calques/` | Corps d'Arthy et calques des personnages composés, 256 px (`docs/apparence.md`) |
 | `sons/` | Sons fabriqués par `outils/generer_sons.py` (`docs/sons.md`) |
 | `scripts/commun/` | Code partagé client et serveur : données, monde, règles de déplacement, réseau, robots |

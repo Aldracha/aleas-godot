@@ -46,6 +46,8 @@ func _ready() -> void:
 		_rejoindre.call_deferred()
 		return
 	if args.has("capture-accueil"):   # capture d'écran de l'accueil (tests) : --capture-accueil fichier.png
+		if args.has("onglet"):
+			_editeur.ouvrir_page(str(args.onglet))
 		await get_tree().create_timer(2.5).timeout
 		get_viewport().get_texture().get_image().save_png(str(args["capture-accueil"]))
 		get_tree().quit()
@@ -219,7 +221,7 @@ func _construire_interface() -> void:
 	_editeur.change.connect(_maj_apercu)
 	reglages.add_child(_editeur)
 	var hasard := Button.new()
-	hasard.text = "Au hasard"
+	hasard.text = "Tout au hasard"
 	hasard.pressed.connect(func(): _editeur.fixer(Apparence.au_hasard()))
 	reglages.add_child(hasard)
 	var note_app := _etiquette("Tu commences en sous-vêtements : les vêtements portés se voient. Si ce personnage existe déjà dans la partie, il garde son apparence.")
@@ -230,6 +232,7 @@ func _construire_interface() -> void:
 	_apercu = ApercuPerso.new(Vector2i(250, 372))
 	_apercu.toiser()
 	vue.add_child(_apercu)
+	_editeur.page.connect(func(p): _apercu.portrait(p == "visage"))
 	var ligne_corps := HBoxContainer.new()
 	var et := Label.new()
 	et.text = "Corps"
@@ -247,7 +250,7 @@ func _construire_interface() -> void:
 	choix.item_selected.connect(func(k): _changer_corps(choix.get_item_metadata(k)))
 	ligne_corps.add_child(choix)
 	vue.add_child(ligne_corps)
-	if ModelesPrives.a_des_personnages():
+	if _corps_actuel() == "3d":
 		var note := _etiquette("Avec le modèle 3D, seuls le corps, la taille et la couleur des habits comptent pour l'instant.")
 		note.add_theme_font_size_override("font_size", 12)
 		note.custom_minimum_size.x = 240
@@ -427,7 +430,7 @@ func _maj_apercu() -> void:
 
 
 ## Corps des personnages : modèle 3D acheté (s'il est installé), modelé, ou en blocs. Le choix est gardé sur ce PC.
-const CORPS := [["Modèle 3D", "3d"], ["Modelé", "volume"], ["En blocs", "blocs"]]
+const CORPS := [["Corps d'Aléas", "aleas"], ["Pack acheté", "3d"], ["Modelé", "volume"], ["En blocs", "blocs"]]
 const REGLAGES := "user://reglages.cfg"
 
 
@@ -436,19 +439,24 @@ func _lire_reglages() -> void:
 	if c.load(REGLAGES) == OK:
 		Personnage.modele = bool(c.get_value("affichage", "volume", true))
 		Personnage.externe = bool(c.get_value("affichage", "modele_3d", true))
+		CorpsAleas.actif = bool(c.get_value("affichage", "corps_aleas", true))
 
 
 static func _corps_actuel() -> String:
+	if Personnage.corps_aleas():
+		return "aleas"
 	return "3d" if Personnage.externe and ModelesPrives.a_des_personnages() else ("volume" if Personnage.modele else "blocs")
 
 
 func _changer_corps(quoi: String) -> void:
+	CorpsAleas.actif = quoi == "aleas"
 	Personnage.externe = quoi == "3d"
 	Personnage.modele = quoi != "blocs"
 	var c := ConfigFile.new()
 	c.load(REGLAGES)
 	c.set_value("affichage", "volume", Personnage.modele)
 	c.set_value("affichage", "modele_3d", Personnage.externe)
+	c.set_value("affichage", "corps_aleas", CorpsAleas.actif)
 	c.save(REGLAGES)
 	_apercu.toiser()
 	_apercu.montrer(Personnage.creer(_editeur.code(), ""))

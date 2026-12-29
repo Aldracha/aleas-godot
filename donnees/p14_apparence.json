@@ -12,7 +12,7 @@
   {"nom": "Noirs", "c": "2a2220"}, {"nom": "Bruns", "c": "4e3422"}, {"nom": "Châtains", "c": "7a5230"}, {"nom": "Châtain clair", "c": "a07444"},
   {"nom": "Blonds", "c": "d8b468"}, {"nom": "Blond très clair", "c": "efdca6"}, {"nom": "Roux", "c": "b4562a"}, {"nom": "Auburn", "c": "7c3420"}
  ],
- "visages": ["Ordinaire", "Nez fort", "Pommettes roses", "Traits creusés", "Joues rondes"],
+ "visages": ["Ordinaire", "Nez fort", "Pommettes hautes", "Traits creusés", "Joues rondes", "Mâchoire carrée", "Visage fin", "Yeux en amande", "Lèvres pleines", "Traits doux", "Front haut", "Visage taillé"],
  "sourcils": ["Aucun", "Fins", "Épais", "Courts", "Arqués"],
  "coiffures": ["Chauve", "Courts", "En bataille", "Mi-longs", "Longs", "Queue de cheval", "Deux tresses", "Carré", "Bouclés", "Ras", "Tonsure", "Chignon", "Très longs"],
  "barbes": ["Rasé", "Moustache", "Bouc", "De trois jours", "Barbe pleine", "Barbe longue", "Favoris"],

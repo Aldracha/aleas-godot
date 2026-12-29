@@ -60,6 +60,7 @@ func _paquet(dossier: String) -> void:
 	ProjectSettings.load_resource_pack(pck, true)
 	ok("Les deux personnages sont là", ModelesPrives.a_des_personnages())
 	Personnage.externe = true
+	CorpsAleas.actif = false
 	for sexe in ["m", "f"]:
 		var a := Apparence.defaut(sexe)
 		var p := Personnage.creer(Apparence.encoder(a, {}), "")
@@ -104,4 +105,5 @@ func _paquet(dossier: String) -> void:
 	add_child(sans)
 	ok("Sans le modèle : le corps du jeu, comme avant", sans._sq == null and (sans._pieces[0][0] as Node3D).visible)
 	sans.queue_free()
+	CorpsAleas.actif = true
 	await get_tree().process_frame

@@ -573,7 +573,8 @@ func _aller(v: Dictionary, res: Dictionary, cible: Vector2, ici: Vector2, tolera
 			ch = {"but": cible, "pts": sim.batiments.chemin(ici, cible), "t": sim.temps}
 			d.chemin = ch
 		var pts: Array = ch.pts
-		while pts.size() > 1 and ici.distance_to(pts[0]) < 0.6:
+		# on coupe au plus court, mais seulement si le point d'après est en vue : sinon on resterait collé au mur
+		while pts.size() > 1 and (ici.distance_to(pts[0]) < 0.12 or (ici.distance_to(pts[0]) < 0.6 and sim.batiments.segment_libre(ici, pts[1]))):
 			pts.pop_front()
 		if not pts.is_empty():
 			res.dir = (Vector2(pts[0]) - ici).normalized()

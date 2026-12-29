@@ -4,6 +4,7 @@ extends VBoxContainer
 ## Une ligne par trait : pastilles pour les couleurs, flèches pour les formes. Le personnage se voit à côté (ApercuPerso).
 
 signal change
+signal page(nom: String)           # l'onglet ouvert : l'aperçu s'approche du visage
 
 const TOUT := ["sexe", "taille", "morpho", "peau", "yeux", "visage", "sourcils", "cheveux", "couleur", "barbe", "marque", "marque2"]
 const BARBIER := ["cheveux", "couleur", "barbe", "sourcils"]
@@ -15,12 +16,28 @@ var a := {}                  # gènes, plus gris / calvitie / tenue quand on par
 var _champs: Array
 var _lignes := {}            # gène -> fonction qui rafraîchit la ligne
 var _barbe: Control
+var _pages := {}             # groupe -> [ses lignes] ; « general », puis « visage » et « corps » (réglages fins)
+var _onglets := {}
+var _page := "general"
 
 
 func _init(depart: Dictionary, champs: Array = TOUT) -> void:
 	a = depart.duplicate(true)
 	_champs = champs
 	add_theme_constant_override("separation", 3)
+	var fins: Array = Donnees.corps3d.get("reglages", []) if champs == TOUT and Personnage.corps_aleas() else []
+	if not fins.is_empty():
+		var o := HBoxContainer.new()
+		for p in [["general", "Général"], ["visage", "Visage"], ["corps", "Silhouette"]]:
+			var b := Button.new()
+			b.text = p[1]
+			b.toggle_mode = true
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.pressed.connect(ouvrir_page.bind(p[0]))
+			o.add_child(b)
+			_onglets[p[0]] = b
+			_pages[p[0]] = []
+		add_child(o)
 	for g in champs:
 		var l := HBoxContainer.new()
 		l.add_theme_constant_override("separation", 4)
@@ -40,7 +57,78 @@ func _init(depart: Dictionary, champs: Array = TOUT) -> void:
 			_fleches(l, g)
 		if g == "barbe":
 			_barbe = l
+		if _pages.has("general"):
+			_pages.general.append(l)
+	for d in fins:
+		_curseur(d)
+	for p in ["visage", "corps"]:
+		if _pages.has(p):
+			_boutons_traits(p)
 	rafraichir()
+	ouvrir_page("general")
+
+
+## Général : sexe, couleurs, coiffure… ; Visage et Silhouette : les réglages fins.
+func ouvrir_page(p: String) -> void:
+	_page = p
+	for k in _pages:
+		for l in _pages[k]:
+			(l as Control).visible = k == p
+	for k in _onglets:
+		_onglets[k].set_pressed_no_signal(k == p)
+	if _barbe:
+		_barbe.visible = a.sexe == "m" and p == "general"
+	page.emit(p)
+
+
+## Un réglage fin : un curseur, au milieu au départ. Un double-clic l'y remet.
+func _curseur(d: Dictionary) -> void:
+	var l := HBoxContainer.new()
+	var t := Label.new()
+	t.text = d.nom
+	t.custom_minimum_size.x = 150
+	t.add_theme_font_size_override("font_size", 13)
+	l.add_child(t)
+	var h := HSlider.new()
+	h.min_value = -Apparence.CRANS
+	h.max_value = Apparence.CRANS
+	h.step = 1
+	h.tick_count = 3
+	h.ticks_on_borders = false
+	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.tooltip_text = "Double-clic : au milieu."
+	h.gui_input.connect(func(e):
+		if e is InputEventMouseButton and e.double_click:
+			h.value = 0)
+	l.add_child(h)
+	add_child(l)
+	_pages[d.groupe].append(l)
+	h.value_changed.connect(func(v):
+		var r := Apparence.lire_reglages(a)
+		r[d.cle] = v / Apparence.CRANS
+		_mettre("reglages", Apparence.ecrire_reglages(r)))
+	_lignes["fin_" + str(d.cle)] = func(): h.set_value_no_signal(roundf(float(Apparence.lire_reglages(a).get(d.cle, 0.0)) * Apparence.CRANS))
+
+
+func _boutons_traits(groupe: String) -> void:
+	var l := HBoxContainer.new()
+	for q in [["Au hasard", true], ["Remettre au milieu", false]]:
+		var b := Button.new()
+		b.text = q[0]
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(func():
+			var h := RandomNumberGenerator.new()
+			h.randomize()
+			var tir := Apparence.lire_reglages({"reglages": Apparence.traits_au_hasard(h)})
+			var r := Apparence.lire_reglages(a)
+			for d in Donnees.corps3d.reglages:
+				if d.groupe == groupe:
+					r[d.cle] = tir.get(d.cle, 0.0) if q[1] else 0.0
+			_mettre("reglages", Apparence.ecrire_reglages(r)))
+		l.add_child(b)
+	add_child(l)
+	_pages[groupe].append(l)
 
 
 func code() -> String:
@@ -57,7 +145,7 @@ func rafraichir() -> void:
 	for g in _lignes:
 		(_lignes[g] as Callable).call()
 	if _barbe:
-		_barbe.visible = a.sexe == "m"
+		_barbe.visible = a.sexe == "m" and _page == "general"
 
 
 func _mettre(g: String, v: Variant) -> void:

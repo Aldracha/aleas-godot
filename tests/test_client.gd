@@ -545,7 +545,7 @@ func _barbiere() -> void:
 	sim.allure.miroir(j)
 	await attendre(0.3)
 	var ed: EditeurApparence = hud._panneau_liste.find_children("*", "EditeurApparence", true, false)[0] if hud._mode == "barbier" and not hud._panneau_liste.find_children("*", "EditeurApparence", true, false).is_empty() else null
-	ok("Miroir : toute l'apparence se règle", ed != null and ed._lignes.size() == EditeurApparence.TOUT.size() and hud._apercu.visible)
+	ok("Miroir : toute l'apparence se règle", ed != null and ed._lignes.size() == EditeurApparence.TOUT.size() + Donnees.corps3d.reglages.size() and hud._apercu.visible)
 	if ed == null:
 		return
 	ed._mettre("sexe", "f")
