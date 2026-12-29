@@ -691,7 +691,7 @@ lieux = {
         "place": [[round(a_, 2), round(b_, 2)] for a_, b_ in place.exterior.coords[:-1]], "voies": voies[:len(rues)], "monuments": monuments, "ponts": [PONT],
         "boites": True,
         "postes": [{"type": t_, **ici(halle_at, av, co), "angle": round(halle_at["a"] + tourne, 3)} for (t_, av, co, tourne) in
-                   (("forge", -1.6, 5.0, 0.0), ("bas_fourneau", -7.0, 4.6, 0.0), ("charbonniere", -7.6, -1.6, 0.0))]},
+                   (("forge", -1.6, 5.0, 0.0), ("bas_fourneau", -7.0, 4.6, 0.0), ("charbonniere", -7.6, -1.6, 0.0), ("chevalet", 1.9, 3.4, 0.0))]},
     "parcelles": {"lots": lots, "reserves": reserves, "voies": voies, "prevot": {**ici(prev, 4.6, 1.2)}, "registre": {**ici(prev, 4.3, -0.9)},
                   "ville": {"publics_plans": ["rue_chapelle", "rue_garde", "rue_taverne", "rue_halle", "rue_halle_ateliers"], "maison_prevot": poses.index(prev)}},
     "faune": {"zones": zones, "camps": camps},

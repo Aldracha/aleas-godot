@@ -34,12 +34,14 @@ static func resoudre(j: Dictionary, ref: String) -> Dictionary:
 	return {} if P.get("ville", false) else P
 
 
-func poser(j: Dictionary, plan: String, x: float, z: float, r: int) -> String:
+## `a` : angle libre en plus des quarts de tour, par crans de 15°, entre −45° et 45° (lot 3 du 29/12).
+func poser(j: Dictionary, plan: String, x: float, z: float, r: int, a := 0.0) -> String:
 	var P := resoudre(j, plan)
 	if P.is_empty():
 		return "Plan inconnu."
 	r = posmod(r, 4)
-	var refus := Batiments.refus_plan(sim.monde, sim.structures.values(), sim.ressource_presente, j.pos, P, x, z, r, -1, sim.prevot.cad, j.cle)
+	a = clampf(snappedf(a, PI / 12.0), -PI / 4.0, PI / 4.0) if is_finite(a) else 0.0
+	var refus := Batiments.refus_plan(sim.monde, sim.structures.values(), sim.ressource_presente, j.pos, P, x, z, r, -1, sim.prevot.cad, j.cle, a)
 	if refus != "":
 		return refus
 	var etages := 1
@@ -47,7 +49,7 @@ func poser(j: Dictionary, plan: String, x: float, z: float, r: int) -> String:
 		etages = maxi(etages, int(m.n) + 1)
 	var s := {"id": sim.prochaine_structure, "type": "chantier", "plan": plan if not plan.begins_with("u:") else "perso", "nom": P.nom, "x": x, "z": z, "r": r,
 		"etages": etages,
-		"angle": float(r) * PI * 0.5, "w": int(P.w), "d": int(P.d), "par": j.pseudo, "proprio": j.cle, "contenu": {},
+		"angle": float(r) * PI * 0.5 + a, "a": a, "w": int(P.w), "d": int(P.d), "par": j.pseudo, "proprio": j.cle, "contenu": {},
 		"debut": sim.temps, "lits": int(P.get("lits", _lits_estimes(P))), "modules": []}
 	s.base_y = Batiments.base_y(sim.monde, s)
 	if P.has("toits"):

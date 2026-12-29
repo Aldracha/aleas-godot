@@ -360,7 +360,7 @@ static func _pont(st: SurfaceTool, P: Dictionary, monde: Monde) -> void:
 		var mil := Vector3((x0 + x1) * 0.5, (y0 + y1) * 0.5, float(P.z))
 		var b := Basis(Vector3.BACK, atan2(y1 - y0, x1 - x0))
 		var long := Vector2(x1 - x0, y1 - y0).length() + 0.02
-		Formes._prim(st, Formes._boite(Vector3(long, 0.12, la)), Transform3D(b, mil + Vector3(0, -0.05, 0)), DALLE.darkened(0.06 * (k % 2)), 0.0)
+		Formes._prim(st, Formes._boite(Vector3(long, 0.12, la)), Transform3D(b, mil + Vector3(0, -0.05, 0)), DALLE.darkened(0.2 + 0.06 * (k % 2)), 0.0)
 		# le corps du pont, ajouré par deux arches
 		var u := ((x0 + x1) * 0.5 - float(P.x)) / (lo * 0.5)
 		var arche := maxf(0.0, 1.0 - pow((absf(u) - 0.34) / 0.27, 2.0))

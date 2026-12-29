@@ -382,7 +382,7 @@ func diviser(j: Dictionary, id: String, a: Vector2, b: Vector2) -> String:
 			return e
 	for s in pv.structures_sur(p):
 		var em := Cadastre.emprise(s)
-		var r := Cadastre.poly(Cadastre.rect(em[0], em[1], em[2], em[3]))
+		var r := Batiments.contour(s) if Batiments.est_batiment(s) else Cadastre.poly(Cadastre.rect(em[0], em[1], em[2], em[3]))
 		if Cadastre.empietement(r, deux[0]) > 0.3 and Cadastre.empietement(r, deux[1]) > 0.3:
 			return "La limite couperait %s." % str(s.get("nom", "une construction")).to_lower()
 	p.bornes = Cadastre.en_bornes(deux[0])

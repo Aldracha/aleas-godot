@@ -32,3 +32,8 @@
 
 Données : `donnees/p9_courrier.json`, `donnees/p9_cartes.json`. Code : `scripts/serveur/p9_courrier.gd`,
 `scripts/client/carte.gd`, `scripts/client/hud.gd` (écrire, lire).
+
+## Boîtes de la ville (29/12)
+Chaque logement de la capitale a sa boîte **fixée au mur**, près de la porte. Le nom suit les ventes et les baux tout seul : une boîte pour
+le propriétaire, une pour chaque locataire d'étage. Quand quelqu'un s'en va, son courrier l'attend en poste restante. Hors de la ville, on
+pose toujours la sienne (établi). Code : `scripts/serveur/p21_boites.gd`.

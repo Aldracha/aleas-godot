@@ -347,6 +347,9 @@ func _dessiner() -> void:
 		var e := Cadastre.emprise(s)
 		if s.has("ex") or not src.intersects(Rect2(e[0], e[1], e[2] - e[0], e[3] - e[1])):
 			continue
+		if Batiments.est_batiment(s):
+			c.draw_colored_polygon(PackedVector2Array(Array(Batiments.contour(s)).map(_ecran)), Color("6a4a30"))
+			continue
 		var a := _ecran(Vector2(e[0], e[1]))
 		c.draw_rect(Rect2(a, _ecran(Vector2(e[2], e[3])) - a), Color("6a4a30"))
 	var police := _carte.get_theme_default_font()

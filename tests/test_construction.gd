@@ -86,6 +86,9 @@ func _pose() -> void:
 	ok("Les autres joueurs le voient (événement structure)", res.evenements(1, "structure").any(func(e): return e.s.get("type", "") == "chantier"))
 	var p2 := Vector2(float(s.x), float(s.z))
 	ok("On ne pose pas un plan sur un autre", Batiments.refus_plan(m, sim.structures.values(), sim.ressource_presente, j.pos, "remise", p2.x + 1, p2.y, 0) != "")
+	var tourne := {"x": p2.x, "z": p2.y, "r": 1, "a": PI / 6.0, "w": 3, "d": 2}
+	ok("Un plan se pose aussi de biais : ses coins tournent avec lui", Batiments.contour(tourne)[0].distance_to(Batiments.contour({"x": p2.x, "z": p2.y, "r": 1, "w": 3, "d": 2})[0]) > 1.5
+		and Batiments.vers_plan(tourne, Batiments.contour(tourne)[2].x, Batiments.contour(tourne)[2].y).distance_to(Vector2(6, 4)) < 0.01)
 	ok("Ni un feu dans le chantier", Regles.refus_pose(m, sim.structures.values(), sim.ressource_presente, j.pos, "feu_de_camp", p2.x, p2.y) != "")
 	var c := Batiments.case_de(s, p2.x, p2.y)
 	ok("Repère du plan : le centre tombe dans une case", c.x >= 0)

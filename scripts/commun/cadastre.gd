@@ -378,18 +378,36 @@ func refus_batir(cle: String, r: Array, gros := false) -> String:
 	var z0 := float(r[1])
 	var nx := maxi(1, ceili((float(r[2]) - x0) / 1.0))
 	var nz := maxi(1, ceili((float(r[3]) - z0) / 1.0))
-	var ok := 0
-	var autre := {}
+	var points := []
 	for i in nx + 1:
 		for k in nz + 1:
-			var q := Vector2(lerpf(x0 + 0.01, float(r[2]) - 0.01, float(i) / nx), lerpf(z0 + 0.01, float(r[3]) - 0.01, float(k) / nz))
-			var p := en(q)
-			if droit(p, cle, "batir"):
-				ok += 1
-			elif not p.is_empty():
-				autre = p
-	if ok == (nx + 1) * (nz + 1):
-		if gros and en(Vector2((x0 + float(r[2])) * 0.5, (z0 + float(r[3])) * 0.5)).get("statut", "") == "provisoire":
+			points.append(Vector2(lerpf(x0 + 0.01, float(r[2]) - 0.01, float(i) / nx), lerpf(z0 + 0.01, float(r[3]) - 0.01, float(k) / nz)))
+	return _refus_points(cle, points, Vector2((x0 + float(r[2])) * 0.5, (z0 + float(r[3])) * 0.5), gros)
+
+
+## De même pour un bâtiment, tourné comme on veut : tous les points de son plan doivent être chez soi.
+func refus_batir_plan(cle: String, s: Dictionary) -> String:
+	if not obligatoire:
+		return ""
+	var c := float(Donnees.construction.reglages.case)
+	var points := []
+	for i in int(s.w) * 2 + 1:
+		for k in int(s.d) * 2 + 1:
+			points.append(Batiments.vers_monde(s, clampf(i * c * 0.5, 0.01, int(s.w) * c - 0.01), clampf(k * c * 0.5, 0.01, int(s.d) * c - 0.01)))
+	return _refus_points(cle, points, Vector2(float(s.x), float(s.z)), true)
+
+
+func _refus_points(cle: String, points: Array, milieu: Vector2, gros: bool) -> String:
+	var ok := 0
+	var autre := {}
+	for q in points:
+		var p := en(q)
+		if droit(p, cle, "batir"):
+			ok += 1
+		elif not p.is_empty():
+			autre = p
+	if ok == points.size():
+		if gros and en(milieu).get("statut", "") == "provisoire":
 			return "Ce terrain est provisoire : on n'y ouvre pas de chantier avant la réponse du prévôt."
 		return ""
 	if ok > 0:

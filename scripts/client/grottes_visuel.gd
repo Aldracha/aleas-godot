@@ -99,7 +99,7 @@ func _bouche(g: Dictionary) -> void:
 		var A := pied + u * Grottes.SEUIL * ta
 		var B := pied + u * Grottes.SEUIL * tb
 		_quad(st, A - n * demi * 1.15, B - n * demi * 1.15, B + n * demi * 1.15, A + n * demi * 1.15, lerpf(h0, y, ta) - 0.02, lerpf(h0, y, tb) - 0.02, lerpf(h0, y, tb) - 0.02,
-			lerpf(h0, y, ta) - 0.02, Color("7d6a52").darkened(0.05 * (k % 2)))
+			lerpf(h0, y, ta) - 0.02, Color("5c4c39").darkened(0.05 * (k % 2)))
 	# le noir du dedans
 	Formes._prim(st, Formes._boite(Vector3(demi * 2.0 + 1.2, 3.6, 0.1)), Transform3D(b, ici.call(0.0, 1.5, 1.1)), Color("060505"), 0.0)
 	# boisage : deux poteaux, un linteau, une lanterne éteinte

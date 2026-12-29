@@ -26,6 +26,14 @@ Dans l'éditeur Godot : ouvrir une scène `tests/test_*.tscn` puis F6. Le résul
 | `test_apparence` | Lot 4 : code d'apparence (écrire, lire, refuser), un calque pour chaque choix, image composée, création, vêtements portés visibles, corpulence, cheveux gris et calvitie, barbière, `/mj miroir`, taille du corps, PNJ composés, teintures, sauvegarde | 69 |
 | `test_animations` | Lot 2 : postures enchaînées (debout, assis, allongé et retour), émotes du haut du corps gardées en marchant, gestes de travail et leurs durées, regard, codage réseau, squelette (coudes, genoux, pieds hors du sol) | 35 |
 | `test_capitale` | Nuit de Noël : remparts et porte, escaliers et chemin de ronde, bâtiments de ville, gardes, faune (fuite, attaque, territoire), chasse et butin, brigands, lettres et boîtes aux lettres, cartes, nouveaux matériaux, sauvegarde, géométrie côté client | 94 |
+| `test_corps` | Lot 1 du 29/12 : dépouilles, dépecer, fouiller, enterrer, cimetière, torches, lumières posées, foyers | 57 |
+| `test_portes` | Lot 2 : portes, serrures, clés, enseignes | 44 |
+| `test_bornage` | Lot 3 : bornage en marchant, demandes au prévôt, greffier, permis, diviser et réunir | 72 |
+| `test_architecte` | Lot 4 : ouvertures, demi-cases, terrasses, toits par partie, pentes, raccords | 64 |
+| `test_carte` | Lots 5 et 6 : la carte « val », portes des 76 maisons atteintes à pied, remparts, pont, grottes, chaîne des métaux, boîtes de la ville, déménagement d'une sauvegarde, coût du serveur | 88 |
+| `test_art` | Lot 7 : formats et couleurs par niveau, peindre, signer, accrocher, chevalet, tapis, bas-reliefs, sauvegarde | 52 |
+| `test_meubles` | Lot 8 : recettes, modèles, sièges, rangements, lits, lampes, objets muraux, version légère des murs | 21 |
+| `test_modeles` | Modèles 3D à squelette (sans pack acheté : un mannequin) | 50 |
 | `test_palier6` à `8` (branches) | Critères d'acceptation des paliers à venir, avec ce qui est déjà vérifiable | — |
 
 ## Détail de `test_fonctionnalites` (112 vérifications)
@@ -77,3 +85,7 @@ Le 15 décembre :
 - L'aperçu de construction annonçait un problème d'emplacement avant de signaler qu'il manquait le talent.
 - Un mode de chat inventé par un client (`longueur_max`) aurait porté à 220 m. Seuls les 5 modes prévus sont
   maintenant acceptés.
+
+## Quelle carte pour quel test ?
+Les tests du serveur chargent l'ancienne carte, « vallee » (`carte` dans `tests/base_test.gd`), dont ils connaissent les lieux.
+`test_carte`, `test_client`, `test_palier1`, `test_relief` et le test réseau tournent sur « val », la carte du jeu.

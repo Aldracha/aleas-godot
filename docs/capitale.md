@@ -1,5 +1,8 @@
 # La capitale fortifiée (branche `annexe-noel`, nuit du 24 au 25 décembre 2026)
 
+> **Depuis le 29/12, la ville du jeu est celle de la carte « val »** (`docs/carte-val.md`) : deux portes, 76 bâtiments le long de vraies rues.
+> Cette page décrit l'ancienne, encore utilisée par les tests, et les règles des remparts, qui n'ont pas changé.
+
 Le village de quelques huttes est devenu une **petite ville médiévale fortifiée**, au même endroit (centre 205, 250).
 
 ## Ce qu'il y a

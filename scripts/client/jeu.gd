@@ -39,7 +39,7 @@ var _cons_pos := Vector2.ZERO
 var _cons_ok := false
 var _meuble_uid := -1          # mode construction pour poser un meuble (palier 2) : _construction == "meuble"
 const NOMS_POSTES := {"etabli": "l'établi", "billot": "le billot", "metier_tisser": "le métier à tisser", "atelier": "l'atelier",
-	"table_architecte": "la table d'architecte", "charbonniere": "la meule à charbon", "bas_fourneau": "le bas fourneau", "forge": "la forge"}
+	"table_architecte": "la table d'architecte", "charbonniere": "la meule à charbon", "bas_fourneau": "le bas fourneau", "forge": "la forge", "chevalet": "le chevalet"}
 var sons: Sons                      # tout ce qu'on entend
 var arpenteur: Arpenteur            # tracé des parcelles ouvert (chaîne d'arpenteur)
 var parcelles: ParcellesVisuel      # bornes, panneaux et limites (touche P)
@@ -492,7 +492,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			pass          # un menu est ouvert : la molette ne sert qu'à lui (pas de zoom)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_UP and e.pressed:
 			if _construction != "":
-				_cons_angle += PI / 2.0 if _construction.begins_with("plan:") else 0.2
+				_cons_angle += PI / 12.0 if _construction.begins_with("plan:") else 0.2
 				_mur_h = minf(_mur_h + 0.1, 2.8)
 			elif not vue_fp:
 				if _cam_dist <= 6.01:
@@ -500,7 +500,7 @@ func _unhandled_input(e: InputEvent) -> void:
 				_cam_dist = clampf(_cam_dist * 0.9, 6.0, 40.0)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN and e.pressed:
 			if _construction != "":
-				_cons_angle -= PI / 2.0 if _construction.begins_with("plan:") else 0.2
+				_cons_angle -= PI / 12.0 if _construction.begins_with("plan:") else 0.2
 				_mur_h = maxf(_mur_h - 0.1, 0.2)
 			elif vue_fp:
 				if not vue_imposee():
@@ -742,7 +742,7 @@ func _chercher_interaction() -> void:
 	for p_pub in Artisanat.postes_du_village(monde):
 		var d_p := ici.distance_to(Vector2(p_pub.x, p_pub.z))
 		if d_p < A.portee_station:
-			var lib_p: String = "[E] Dessiner un plan (table d'architecte)" if p_pub.type == "table_architecte" else "[E] Travailler à %s du village" % NOMS_POSTES[p_pub.type]
+			var lib_p: String = "[E] Dessiner un plan (table d'architecte)" if p_pub.type == "table_architecte" else ("[E] Travailler à %s du village" % NOMS_POSTES[p_pub.type]).replace("à le ", "au ")
 			candidats.append([d_p + 0.3, ["poste", p_pub.type, lib_p]])
 	for s in etat.structures.values():
 		var d_s := ici.distance_to(Vector2(s.x, s.z))
@@ -780,7 +780,7 @@ func _chercher_interaction() -> void:
 			var M: Dictionary = Donnees.meubles.types[s.type]
 			candidats.append([d_s + (0.2 if M.usage != "decor" else 1.0), ["examiner", int(s.id), "[E] %s : %s" % [{"assise": "S'asseoir", "rangement": "Ouvrir", "lit": "Se coucher", "decor": "Voir"}[M.usage], str(M.nom).to_lower()]]])
 		elif s.type in NOMS_POSTES and d_s < A.portee_station + emprise:
-			candidats.append([d_s + 0.6, ["poste", s.type, "[E] Travailler à %s" % NOMS_POSTES[s.type]]])
+			candidats.append([d_s + 0.6, ["poste", s.type, ("[E] Travailler à %s" % NOMS_POSTES[s.type]).replace("à le ", "au ")]])
 		elif s.type in ["champ", "lit", "coffre", "table", "tabouret", "boite_aux_lettres"] and int(s.get("etage", 0)) == etat.etage \
 				and d_s < (A.portee_station + emprise * 0.8 if s.type == "champ" else 2.2):
 			var libelle: String = {"champ": "le champ", "lit": "le lit", "coffre": "le coffre", "table": "la table", "tabouret": "le tabouret",
@@ -1038,7 +1038,7 @@ func _entrer_construction(recette: String) -> void:
 	_cons_angle = _cam_yaw + PI
 	if recette.begins_with("plan:"):
 		visuel.fantome_plan(recette.substr(5), Chantiers.resoudre({"inventaire": etat.inventaire}, recette.substr(5)))
-		hud.toast("Pose le plan : molette ou A/R pour tourner d'un quart de tour, E ou clic pour poser le chantier, Échap pour annuler.")
+		hud.toast("Pose le plan : molette ou A/R pour tourner, E ou clic pour poser le chantier, Échap pour annuler.")
 		return
 	visuel.fantome(Donnees.recettes[recette].place)
 	hud.toast("Place ton bâtiment : A/R ou molette pour tourner, E ou clic pour construire, Échap pour annuler.")
@@ -1159,6 +1159,7 @@ func _maj_construction() -> void:
 
 
 var _cons_r := 0
+var _cons_a := 0.0                  # angle libre d'un plan, en plus des quarts de tour
 
 
 func _maj_pose_plan(plan: String) -> void:
@@ -1166,20 +1167,23 @@ func _maj_pose_plan(plan: String) -> void:
 	if P.is_empty():
 		_sortir_construction()
 		return
-	_cons_r = posmod(roundi((_cons_angle - PI) / (PI / 2.0)), 4)
-	var s := {"x": 0.0, "z": 0.0, "r": _cons_r, "w": P.w, "d": P.d}
+	# par crans de 15° : des quarts de tour, plus un angle libre
+	var tour := snappedf(_cons_angle - PI, PI / 12.0)
+	_cons_r = posmod(roundi(tour / (PI / 2.0)), 4)
+	_cons_a = snappedf(angle_difference(roundf(tour / (PI / 2.0)) * PI / 2.0, tour), PI / 12.0)
+	var s := {"x": 0.0, "z": 0.0, "r": _cons_r, "a": _cons_a, "w": P.w, "d": P.d}
 	var avant := Vector2(-sin(_cam_yaw), -cos(_cam_yaw))
 	var p := Vector2(etat.pos.x, etat.pos.z) + avant * (Batiments.rayon(s) + 1.5)
-	_cons_pos = Vector2(roundf(p.x), roundf(p.y))           # sur la grille de 1 m
+	_cons_pos = Vector2(snappedf(p.x, 0.5), snappedf(p.y, 0.5))           # au demi-mètre
 	s.x = _cons_pos.x
 	s.z = _cons_pos.y
 	var f := visuel.fantome_plan(plan, P)
 	f.position = Vector3(_cons_pos.x, Batiments.base_y(monde, s), _cons_pos.y)
 	f.rotation.y = Batiments.theta(s)
-	var raison := Batiments.refus_plan(monde, etat.structures.values(), func(id): return not etat.epuisees.has(id), etat.pos, P, _cons_pos.x, _cons_pos.y, _cons_r, -1, etat.cadastre, etat.cle)
+	var raison := Batiments.refus_plan(monde, etat.structures.values(), func(id): return not etat.epuisees.has(id), etat.pos, P, _cons_pos.x, _cons_pos.y, _cons_r, -1, etat.cadastre, etat.cle, _cons_a)
 	_cons_ok = raison == ""
 	visuel.fantome_valide(_cons_ok)
-	hud.invite(("[E] Poser le chantier : %s   ·   molette : tourner   ·   Échap : annuler" % P.nom) if _cons_ok else raison)
+	hud.invite(("[E] Poser le chantier : %s   ·   molette ou A/R : tourner (15°)   ·   Échap : annuler" % P.nom) if _cons_ok else raison)
 
 
 func _valider_construction() -> void:
@@ -1191,7 +1195,7 @@ func _valider_construction() -> void:
 	elif _construction == "meuble":
 		Reseau.action_ext("poser", [_meuble_uid, _cons_pos.x, _cons_pos.y, _cons_angle])
 	elif _construction.begins_with("plan:"):
-		Reseau.action_ext("poser_plan", [_construction.substr(5), _cons_pos.x, _cons_pos.y, _cons_r])
+		Reseau.action_ext("poser_plan", [_construction.substr(5), _cons_pos.x, _cons_pos.y, _cons_r, _cons_a])
 	else:
 		Reseau.action_ext("construire", [Donnees.recettes.keys().find(_construction), _cons_pos.x, _cons_pos.y, _cons_angle])
 	moi.frapper()

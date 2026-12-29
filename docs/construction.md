@@ -40,7 +40,7 @@ Un ouvrier travaille de 6 h à 18 h (heures de jeu), et un jour de jeu dure 20 m
 plus vite. Tout se règle dans `reglages` : `facteur_duree` (0,7 depuis le 28/12 ; il était à 4, jugé trop long en test), les horaires, la fatigue des joueurs.
 
 ## Comment ça se passe en jeu
-1. **B > Plans > Poser…** (sur sa parcelle, voir `parcelles.md`) : le fantôme du bâtiment apparaît, vert ou rouge. La molette tourne d'un quart de tour,
+1. **B > Plans > Poser…** (sur sa parcelle, voir `parcelles.md`) : le fantôme du bâtiment apparaît, vert ou rouge. La molette le tourne par crans de 15°,
    E pose. Refus expliqués : village, pente (1,6 m de dénivelé au plus), humidité, arbre à abattre, autre construction.
 2. **E sur le chantier** : avancement, étape en cours, matériaux qui manquent ; « Déposer des matériaux ».
 3. **Étapes** : à chaque étage les sols, puis les murs, puis l'accès à l'étage ; on passe à l'étage suivant ;
@@ -67,11 +67,10 @@ plus vite. Tout se règle dans `reglages` : `facteur_duree` (0,7 depuis le 28/12
 
 ## Phase C : la table d'architecte et l'objet Plan
 - La **table d'architecte** est au village, près des maîtres. Avec E, on ouvre l'**éditeur** :
-  - vue de dessus, un étage à la fois (rez-de-chaussée, étages 1 et 2), 6 x 6 cases au plus ;
+  - vue de dessus, un étage à la fois (rez-de-chaussée, étages 1 et 2), 8 x 8 cases au plus ;
   - clic gauche pour poser le module choisi : un sol au milieu d'une case, un mur sur un côté ; clic droit pour
     effacer ; R pour tourner un escalier ou une échelle ;
-  - **toit automatique** à deux pans (chaume ou tuiles, faîtage est-ouest ou nord-sud) sur l'étage du haut, qui doit
-    former un rectangle (la cage d'escalier compte) ;
+  - **toits automatiques**, un par partie du bâtiment (voir « Éditeur du 29/12 ») ;
   - aperçu 3D, bilan des matériaux et des heures, liste des erreurs.
 - **Règles** (`Batiments.erreurs_plan`, communes à l'éditeur et au serveur) :
   - un mur borde un sol ; un plancher a quelque chose en dessous ;
@@ -100,8 +99,7 @@ toutes les 4 secondes au plus).
 
 ## Limites connues (à traiter ensuite)
 - **Pas de démolition complète** ni de réparation (on démolit des modules en modifiant le plan).
-- **Toit automatique seulement** : pas de toit en L ni à quatre pans, pas de toit sur un étage inférieur plus
-  large que celui du dessus.
+- **Pas de toit à quatre pans** (en croupe).
 - **Plans dessinés** : sur la version web, le dessin fonctionne aussi, mais la grille est petite sur téléphone.
 - **Modèles provisoires**, dessinés par le code (`scripts/client/formes_batiments.gd`). Un modèle Blender du même
   nom pourra les remplacer.
@@ -124,3 +122,14 @@ toutes les 4 secondes au plus).
   de la matière des murs du dernier étage.
 - **Vitrine d'assets** : `godot --rendering-method gl_compatibility res://outils/vitrine/vitrine.tscn -- --jeu murs
   --sortie murs.png` (ou `--jeu sols`) rend les modèles seuls, pour les contrôler.
+
+## Éditeur du 29/12 (lot 4)
+
+- **Ouvertures** : vitrine, comptoir à volet et auvent, grande baie, pour les sept matières.
+- **Demi-cases** : un sol coupé en diagonale, avec son mur en biais.
+- **Terrasses et halles** : portique, portique à garde-corps, garde-corps.
+- **Cloison** de 10 cm. **« Murs tout autour »** ferme la pièce d'un clic.
+- **Plusieurs toits** : chaque partie du bâtiment (corps principal, aile basse) a le sien ; on règle sa matière, sa forme (deux pans, un
+  pan, sans toit), son sens et sa **pente au curseur** : chaume 40° au moins, tuile 25°, bardeaux 20°, 55° au plus. Les versants se
+  raccordent entre eux.
+- Tests : `tests/test_architecte.gd`.

@@ -1304,10 +1304,10 @@ func _action_ext(j: Dictionary, type: String, a: Array) -> void:
 				return
 			erreur = charge.lacher_vehicule(j) if j.has("tire") else charge.prendre(j, structures.get(a[0], {}))
 		"poser_plan":
-			if a.size() != 4 or typeof(a[0]) != TYPE_STRING or not typeof(a[1]) in [TYPE_FLOAT, TYPE_INT] \
+			if not a.size() in [4, 5] or typeof(a[0]) != TYPE_STRING or not typeof(a[1]) in [TYPE_FLOAT, TYPE_INT] \
 					or not typeof(a[2]) in [TYPE_FLOAT, TYPE_INT] or typeof(a[3]) != TYPE_INT:
 				return
-			erreur = chantiers.poser(j, a[0], float(a[1]), float(a[2]), a[3])
+			erreur = chantiers.poser(j, a[0], float(a[1]), float(a[2]), a[3], float(a[4]) if a.size() == 5 and typeof(a[4]) == TYPE_FLOAT else 0.0)
 		"travailler_chantier", "abandonner_chantier":
 			if not _args(a, [TYPE_INT]):
 				return

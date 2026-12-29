@@ -107,6 +107,12 @@ static func vers_monde(s: Dictionary, lx: float, lz: float) -> Vector2:
 	return Vector2(float(s.x) + v.x, float(s.z) + v.z)
 
 
+## Les quatre coins au sol, tournés comme le bâtiment.
+static func contour(s: Dictionary) -> PackedVector2Array:
+	var c: float = float(R().case)
+	return PackedVector2Array([vers_monde(s, 0, 0), vers_monde(s, float(s.w) * c, 0), vers_monde(s, float(s.w) * c, float(s.d) * c), vers_monde(s, 0, float(s.d) * c)])
+
+
 ## Monde -> repère du plan (mètres, origine au coin nord-ouest).
 static func vers_plan(s: Dictionary, x: float, z: float) -> Vector2:
 	var c: float = float(R().case)
@@ -205,11 +211,11 @@ static func releve_terrain(monde: Monde, s: Dictionary) -> Array:
 ## Peut-on poser ce plan ici ? "" si oui. Partagé par le client (fantôme vert / rouge) et le serveur (qui tranche).
 ## `plan` : l'identifiant d'un plan tout fait, ou le plan lui-même (Dictionary : w, d, modules), ou {} si inconnu.
 static func refus_plan(monde: Monde, structures: Array, ressource_presente: Callable, pos_joueur: Vector3,
-		plan: Variant, x: float, z: float, r: int, ignorer := -1, cad: Cadastre = null, cle := "") -> String:
+		plan: Variant, x: float, z: float, r: int, ignorer := -1, cad: Cadastre = null, cle := "", a := 0.0) -> String:
 	var P: Dictionary = plan if typeof(plan) == TYPE_DICTIONARY else Donnees.construction.plans.get(str(plan), {})
 	if P.is_empty():
 		return "Plan inconnu."
-	var s := {"x": x, "z": z, "r": r, "w": P.w, "d": P.d}
+	var s := {"x": x, "z": z, "r": r, "a": a, "w": P.w, "d": P.d}
 	var V: Dictionary = Donnees.regles.village
 	var ray := rayon(s)
 	if distance(s, pos_joueur.x, pos_joueur.z) > float(V.distance_pose_max):
@@ -219,7 +225,7 @@ static func refus_plan(monde: Monde, structures: Array, ressource_presente: Call
 	if not Donnees.capitale.is_empty() and Vector2(x, z).distance_to(Capitale.centre()) < float(Donnees.capitale.rayon) + 10.0 + ray:
 		return "Trop près des remparts de la capitale : laisse un fossé libre (10 m)."
 	if cad:
-		var refus_p := cad.refus_batir(cle, Cadastre.emprise(s), true)
+		var refus_p := cad.refus_batir_plan(cle, s)
 		if refus_p != "":
 			return refus_p
 	var t := releve_terrain(monde, s)

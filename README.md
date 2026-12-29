@@ -26,6 +26,8 @@ Parcelles : P, ou la carte ; on ne bâtit que chez soi (`docs/parcelles.md`). Es
 élevage et montures (`docs/elevage.md`).
 Capitale fortifiée et gardes (`docs/capitale.md`), faune, créatures, brigands, chasse (`docs/faune.md`),
 lettres, boîtes aux lettres et cartes, touche M (`docs/courrier.md`).
+Nuit du 29/12 : portes et clés (`docs/portes.md`), dépouilles et torches (`docs/corps-et-lumieres.md`), grottes et métaux
+(`docs/mines.md`), tableaux et tapis (`docs/art.md`), mobilier (`docs/meubles.md`), nouvelle carte (`docs/carte-val.md`).
 Sur téléphone : manette virtuelle à gauche, boutons à droite, glisser à droite de l'écran pour tourner la caméra.
 
 ## Organisation
@@ -33,7 +35,7 @@ Sur téléphone : manette virtuelle à gauche, boutons à droite, glisser à dro
 | Dossier | Contenu |
 |---|---|
 | `donnees/` | Règles, objets, ressources, recettes en JSON (à remplir depuis les tableurs) |
-| `monde/` | La vallée : relief, sol, ressources (générés par `outils/generer_vallee.py`) |
+| `monde/` | Les cartes : « val » (`outils/generer_val.py`), et l'ancienne vallée (`outils/generer_vallee.py`) |
 | `personnages/calques/` | Corps d'Arthy et calques des personnages composés, 256 px (`docs/apparence.md`) |
 | `sons/` | Sons fabriqués par `outils/generer_sons.py` (`docs/sons.md`) |
 | `scripts/commun/` | Code partagé client et serveur : données, monde, règles de déplacement, réseau, robots |
@@ -56,10 +58,10 @@ bash tests/test_reseau.sh 60                                         # test 2 : 
 bash tests/test_comptes.sh                                           # test 3 : comptes Nakama (Nakama requis)
 ```
 
-## Régénérer la vallée, les calques et les sons
+## Régénérer la carte, les calques et les sons
 
 ```bash
-python3 outils/generer_vallee.py [graine]
+python3 outils/generer_val.py            # la carte, sa ville, ses grottes
 python3 outils/generer_calques.py
 python3 outils/generer_sons.py
 ```

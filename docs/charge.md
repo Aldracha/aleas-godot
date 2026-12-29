@@ -23,3 +23,7 @@ Données : `donnees/p11_charges.json`. Code : `scripts/serveur/p11_charge.gd`. T
 - Se montent partout (B), sans parcelle. E : prendre les poignées, charger ou décharger ; E à nouveau : lâcher.
 - Elles ne montent pas les marches et restent au bord de l'eau profonde. Emmener celle d'un autre est un vol.
 - Les attelages (carriole, bœuf, âne, cheval) sont dans `docs/elevage.md`.
+
+## Blocage (29/12)
+Au-delà de sa capacité on ralentit ; à partir d'**une fois et demie**, on ne peut plus avancer du tout, ni ramasser, acheter ou recevoir
+quoi que ce soit. Réglages : `donnees/p11_charges.json` (`max_fois`, `vitesse_mini`, `course_jusqu_a`).
