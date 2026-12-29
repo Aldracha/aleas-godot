@@ -170,7 +170,12 @@ func agrandir(j: Dictionary, s: Dictionary, brut: Dictionary, di: int, dj: int) 
 	for m in P.modules:
 		var sig := _signature(m)
 		if anciens.has(sig):
-			mods.append(anciens[sig])
+			var garde: Dictionary = anciens[sig]
+			for x in ["b", "r"]:                  # un pan de rive devenu milieu perd son débord : rien à rebâtir
+				garde.erase(x)
+				if m.has(x):
+					garde[x] = m[x]
+			mods.append(garde)
 			anciens.erase(sig)
 		else:
 			var n: Dictionary = m.duplicate()
@@ -206,7 +211,7 @@ func agrandir(j: Dictionary, s: Dictionary, brut: Dictionary, di: int, dj: int) 
 
 
 static func _signature(m: Dictionary) -> String:
-	return "%s|%d|%d|%d|%d|%s|%d" % [m.t, int(m.i), int(m.j), int(m.n), int(m.get("c", -1)), str(m.get("h", []).map(func(v): return snappedf(float(v), 0.01))), int(m.get("q", -1))] + (str(m.get("b", "")) + str(m.get("r", "")) if m.has("b") or m.has("r") else "")
+	return "%s|%d|%d|%d|%d|%s|%d" % [m.t, int(m.i), int(m.j), int(m.n), int(m.get("c", -1)), str(m.get("h", []).map(func(v): return snappedf(float(v), 0.01))), int(m.get("q", -1))]
 
 
 # ================================================================ étapes et modules
