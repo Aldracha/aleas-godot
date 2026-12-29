@@ -16,6 +16,7 @@ var environnement: Environment
 var ciel: ProceduralSkyMaterial
 var eau: MeshInstance3D
 var _multimesh := {}          # type -> MultiMeshInstance3D
+const DETAIL_BATIMENTS := 48.0       # au-delà, les murs et les toits se dessinent sans leurs reliefs
 var demander_oeuvre: Callable      # EtatClient.demander_oeuvre
 var _index := {}              # id de ressource -> [type, index d'instance, Transform3D]
 var _structures := {}         # id -> Node3D
@@ -494,6 +495,7 @@ func _ajouter_batiment(s: Dictionary) -> void:
 			mi.material_override = _mat_en_cours
 		else:
 			mi.material_override = Formes.materiau()
+			_alleger(mi, s, groupes[cle])
 		n.add_child(mi)
 	for m in s.modules:
 		if Portes.est_porte(m):
@@ -511,6 +513,23 @@ func _ajouter_batiment(s: Dictionary) -> void:
 	_structures[id] = n
 	if _masque == id:
 		_masque = -1
+
+
+## De près, le bâtiment détaillé (pierres, tuiles) ; de loin et pour les ombres, une version légère, posée dessous.
+func _alleger(mi: MeshInstance3D, s: Dictionary, modules: Array) -> void:
+	var leger := FormesBatiments.assembler(s, modules, false, true)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = DETAIL_BATIMENTS
+	for ombre in [false, true]:
+		var l := MeshInstance3D.new()
+		l.mesh = leger
+		l.material_override = Formes.materiau()
+		if ombre:
+			l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		else:
+			l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			l.visibility_range_begin = DETAIL_BATIMENTS
+		mi.add_child(l)
 
 
 ## Un battant : un gond qui tourne. Rangé dans le groupe de son étage, pour être masqué avec lui.

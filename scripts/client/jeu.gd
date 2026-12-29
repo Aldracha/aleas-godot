@@ -1276,7 +1276,8 @@ func _captures(args: Dictionary) -> void:
 		await get_tree().create_timer(float(v[2])).timeout
 		var img := get_viewport().get_texture().get_image()
 		img.save_png("%s/vue_%d.png" % [dossier, i])
-		print("capture %d : %d i/s, %d appels de dessin" % [i, Engine.get_frames_per_second(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
+		print("capture %d : %d i/s, %d appels de dessin, %d milliers de triangles" % [i, Engine.get_frames_per_second(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+			Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0])
 	print("structures connues du client : ", etat.structures.values().map(func(s): return s.type))
 	get_tree().quit()
 

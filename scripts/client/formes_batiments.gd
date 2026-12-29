@@ -13,7 +13,7 @@ const COULEURS := {
 	"tuile": Color("a4502f"), "volet": Color("4f6b4a"), "porte": Color("5a3d26"), "fondation": Color("7b766c"),
 	"colombage": Color("e2d6bb"), "pan_bois": Color("4a3424"), "brique": Color("9c4a32"), "joint": Color("cfc3a8"),
 	"pierre_taille": Color("b9b09d"), "rondins": Color("7a5636"), "bardeaux": Color("6d4a32"), "dalle": Color("9a968c"),
-	"pave": Color("817c72"), "cloison": Color("b08a5c"),
+	"pave": Color("817c72"), "cloison": Color("b08a5c"), "mortier": Color("a39a86"), "pierre_claire": Color("a8a294"),
 }
 ## Ouverture d'un mur : [demi-largeur, bas, haut].
 const OUVERTURES := {"porte": [0.5, 0.0, 2.2], "fenetre": [0.4, 1.0, 2.0], "vitrine": [0.8, 0.65, 2.35], "baie": [0.75, 0.0, 2.45], "comptoir": [0.8, 1.0, 2.35]}
@@ -21,6 +21,7 @@ const COIN := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]  
 
 static var _cache := {}
 static var _memoire := {}
+static var _simple := false          # version allégée : vue de loin et ombres portées (sans pierres, tuiles ni pans de bois fins)
 
 
 static func matiere(t: String) -> String:
@@ -46,7 +47,7 @@ static func mesh(m: Dictionary) -> Mesh:
 	var h: Array = m.get("h", [0.0, 0.0, 0.0])
 	var demi := sqrt(2.0) if int(m.get("c", 0)) >= 4 else 1.0       # demi-longueur d'un côté : un biais est plus long
 	if t.begins_with("mur_"):
-		_mur(st, t, demi)
+		_mur(st, t, demi, variante(m), int(m.get("n", 0)) > 0)
 	elif t.begins_with("portique") or t == "garde_corps":
 		_portique(st, t, demi)
 	elif t.begins_with("pignon_"):
@@ -101,7 +102,19 @@ static func mesh(m: Dictionary) -> Mesh:
 
 
 static func _cle(m: Dictionary) -> String:
-	return str(m.t) + (str(m.h) if m.has("h") else "") + ("q%d" % _coin_local(m) if m.has("q") and int(m.get("c", 0)) < 4 else "") + ("b" if int(m.get("c", 0)) >= 4 else "") + (str(m.b) if m.has("b") else "") + (str(m.r) if m.has("r") else "")
+	return ("loin " if _simple else "") + str(m.t) + _cle_variante(m) + (str(m.h) if m.has("h") else "") + ("q%d" % _coin_local(m) if m.has("q") and int(m.get("c", 0)) < 4 else "") + ("b" if int(m.get("c", 0)) >= 4 else "") + (str(m.b) if m.has("b") else "") + (str(m.r) if m.has("r") else "")
+
+
+## Deux murs voisins ne se ressemblent pas : pans de bois et appareil de pierre changent avec la place dans le bâtiment.
+static func variante(m: Dictionary) -> int:
+	return posmod(int(m.get("i", 0)) * 7 + int(m.get("j", 0)) * 5 + int(m.get("n", 0)) * 4 + int(m.get("c", 0)), 3)
+
+
+static func _cle_variante(m: Dictionary) -> String:
+	if not str(m.t).begins_with("mur_"):
+		return ""
+	var mat := matiere(str(m.t))
+	return ("v%d" % variante(m) if mat in ["colombage", "pierre"] else "") + ("u" if mat == "colombage" and int(m.get("n", 0)) > 0 else "")
 
 
 ## Coin gardé, vu depuis le module (un pan de toit est tourné vers son côté haut).
@@ -178,7 +191,7 @@ static func ouverture(t: String) -> String:
 	return ""
 
 
-static func _mur(st: SurfaceTool, t: String, demi := 1.0) -> void:
+static func _mur(st: SurfaceTool, t: String, demi := 1.0, v := 0, etage := false) -> void:
 	var mat := matiere(t)
 	var ep := epaisseur(t)
 	var c: Color = COULEURS[mat]
@@ -196,27 +209,51 @@ static func _mur(st: SurfaceTool, t: String, demi := 1.0) -> void:
 		if O[1] > 0.0:
 			pieces.append([Vector3(O[0] * 2.0, O[1], ep), Vector3(0, O[1] / 2.0, 0)])
 	for p in pieces:
-		Formes._prim(st, Formes._boite(p[0]), Transform3D(Basis(), p[1]), c, 0.0)
-		_decor_piece(st, mat, p[0], p[1], ep)
-	match mat:
+		Formes._prim(st, Formes._boite(p[0]), Transform3D(Basis(), p[1]), c if mat != "pierre" or _simple else COULEURS.mortier, 0.0)
+		_decor_piece(st, mat, p[0], p[1], ep, v)
+	match mat if not _simple or mat == "colombage" else "":
 		"pierre":
-			# quelques pierres plus sombres, et une chaîne d'angle
-			for k in 6:
-				var x := -0.8 + 0.32 * k
-				var y := 0.3 + fmod(k * 1.37, 2.4)
-				if o != "" and absf(x) < O[0] + 0.15 and y > O[1] - 0.1 and y < O[2] + 0.1:
-					continue
-				Formes._prim(st, Formes._boite(Vector3(0.3, 0.2, ep + 0.02)), _tr(x, y, 0), COULEURS.pierre_sombre)
+			if o != "":                       # linteau et jambages de grosses pierres claires
+				Formes._prim(st, Formes._boite(Vector3(O[0] * 2.0 + 0.5, 0.24, ep + 0.1)), _tr(0, O[2] + 0.12, 0), COULEURS.pierre_claire)
+				for sg in [-1.0, 1.0]:
+					var y := O[1] as float
+					var kk := 0
+					while y < O[2] - 0.05:
+						var h := minf(0.36, O[2] - y)
+						var l := 0.3 if kk % 2 == 0 else 0.2
+						Formes._prim(st, Formes._boite(Vector3(l, h - 0.02, ep + 0.08)), _tr(sg * (O[0] + l * 0.5), y + h * 0.5, 0), (COULEURS.pierre_claire as Color).darkened(0.05 * (kk % 2)))
+						y += h
+						kk += 1
 		"colombage":
 			# pans de bois : poteaux, sablière, lisse, et croix de Saint-André dans les panneaux pleins
 			for x in [-demi, demi]:
 				Formes._prim(st, Formes._boite(Vector3(0.18, 3.0, ep + 0.04)), _tr(x, 1.5, 0), COULEURS.pan_bois)
 			for y in ([0.08, 1.5, 2.92] if o == "" else [0.08, 2.92]):
 				Formes._prim(st, Formes._boite(Vector3(L if y > 1.0 or O[1] > 0.0 or o == "" else 0.02, 0.14, ep + 0.04)), _tr(0, y, 0), COULEURS.pan_bois)
-			if o == "":
+			if etage and not _simple:         # les abouts de solives, sous l'étage
+				for k in 5:
+					Formes._prim(st, Formes._boite(Vector3(0.13, 0.15, ep + 0.2)), _tr((-0.8 + 0.4 * k) * demi, -0.02, 0), (COULEURS.pan_bois as Color).lightened(0.06 * (k % 2)))
+			if o == "" and v == 0:
+				# croix de Saint-André en bas, deux décharges en haut
 				for s in [-1.0, 1.0]:
-					for haut in [0.79, 2.21]:
-						Formes._prim(st, Formes._boite(Vector3(1.6 * demi, 0.12, ep + 0.03)), Transform3D(Basis(Vector3.BACK, s * 0.72 / demi), Vector3(0, haut, 0)), COULEURS.pan_bois)
+					Formes._prim(st, Formes._boite(Vector3(1.6 * demi, 0.13, ep + 0.03)), Transform3D(Basis(Vector3.BACK, s * 0.72 / demi), Vector3(0, 0.79, 0)), COULEURS.pan_bois)
+					Formes._prim(st, Formes._boite(Vector3(0.13, 1.42, ep + 0.03)), Transform3D(Basis(Vector3.BACK, s * 0.42), Vector3(s * 0.56 * demi, 2.2, 0)), COULEURS.pan_bois)
+			elif o == "" and v == 1:
+				# trois potelets, et une grande écharpe
+				for x in [-0.5, 0.0, 0.5]:
+					Formes._prim(st, Formes._boite(Vector3(0.12, 2.8, ep + 0.03)), Transform3D(Basis(Vector3.BACK, 0.02 * signf(x)), Vector3(x * demi, 1.5, 0)), COULEURS.pan_bois)
+				Formes._prim(st, Formes._boite(Vector3(2.02 * demi, 0.13, ep + 0.035)), Transform3D(Basis(Vector3.BACK, 0.62 / demi), Vector3(0, 2.2, 0)), COULEURS.pan_bois)
+			elif o == "":
+				# losange au milieu, briques de remplissage en bas
+				for s in [-1.0, 1.0]:
+					for s2 in [-1.0, 1.0]:
+						Formes._prim(st, Formes._boite(Vector3(0.92, 0.12, ep + 0.03)), Transform3D(Basis(Vector3.BACK, s * s2 * -0.78), Vector3(s * 0.31, 2.2 + s2 * 0.31, 0)), COULEURS.pan_bois)
+				Formes._prim(st, Formes._boite(Vector3(0.12, 1.4, ep + 0.03)), _tr(0, 0.78, 0), COULEURS.pan_bois)
+				for k in (9 if not _simple else 0):
+					for x in 4:
+						if (k + x) % 2 == 0:
+							Formes._prim(st, Formes._boite(Vector3(0.36, 0.12, ep + 0.012)), Transform3D(Basis(Vector3.BACK, 0.5 if x < 2 else -0.5), Vector3(-0.66 + x * 0.44, 0.24 + k * 0.14, 0)),
+								(COULEURS.brique as Color).lightened(0.05 * ((k * 3 + x) % 3)))
 			else:
 				for x in [-O[0] - 0.05, O[0] + 0.05]:
 					Formes._prim(st, Formes._boite(Vector3(0.14, 3.0, ep + 0.03)), _tr(x, 1.5, 0), COULEURS.pan_bois)
@@ -241,8 +278,14 @@ static func _mur(st: SurfaceTool, t: String, demi := 1.0) -> void:
 	match o:
 		"fenetre":
 			Formes._prim(st, Formes._boite(Vector3(0.9, 0.06, ep + 0.14)), _tr(0, 1.0, 0), COULEURS.poteau)       # appui
-			for s in [-1.0, 1.0]:
-				Formes._prim(st, Formes._boite(Vector3(0.4, 0.95, 0.04)), _tr(s * 0.62, 1.5, ep / 2.0 + 0.04), COULEURS.volet)
+			for s in [-1.0, 1.0]:                # volets de planches, un peu entrouverts
+				var bv := Basis(Vector3.UP, s * -0.16)
+				for k in 3:
+					Formes._prim(st, Formes._boite(Vector3(0.128, 0.97, 0.035)), Transform3D(bv, Vector3(s * 0.62, 1.5, ep / 2.0 + 0.07) + bv * Vector3((k - 1) * 0.133, 0, 0)), (COULEURS.volet as Color).lightened(0.05 * (k % 2)))
+				for y in [-0.3, 0.3]:
+					Formes._prim(st, Formes._boite(Vector3(0.38, 0.07, 0.02)), Transform3D(bv, Vector3(s * 0.62, 1.5 + y, ep / 2.0 + 0.095)), (COULEURS.volet as Color).darkened(0.2))
+			Formes._prim(st, Formes._boite(Vector3(0.05, 1.0, 0.05)), _tr(0, 1.5, 0), COULEURS.poteau)         # croisée
+			Formes._prim(st, Formes._boite(Vector3(0.8, 0.05, 0.05)), _tr(0, 1.58, 0), COULEURS.poteau)
 		"porte":
 			for x in [-0.53, 0.53]:             # l'huisserie
 				Formes._prim(st, Formes._boite(Vector3(0.08, 2.2, ep + 0.05)), _tr(x, 1.1, 0), COULEURS.poteau)
@@ -303,7 +346,9 @@ static func _portique(st: SurfaceTool, t: String, demi: float) -> void:
 
 
 ## Motif d'une matière sur un morceau de mur plein (taille t, centre c) : joints de briques ou de pierre, rainures des rondins.
-static func _decor_piece(st: SurfaceTool, mat: String, t: Vector3, c: Vector3, ep: float) -> void:
+static func _decor_piece(st: SurfaceTool, mat: String, t: Vector3, c: Vector3, ep: float, v := 0) -> void:
+	if _simple:
+		return
 	var y0 := c.y - t.y / 2.0
 	var y1 := c.y + t.y / 2.0
 	var x0 := c.x - t.x / 2.0
@@ -319,6 +364,26 @@ static func _decor_piece(st: SurfaceTool, mat: String, t: Vector3, c: Vector3, e
 				while x < x0 + t.x - 0.02:
 					Formes._prim(st, Formes._boite(Vector3(0.025, h - 0.02, ep + 0.012)), _tr(x, y0 + (k + 0.5) * h, 0), COULEURS.joint)
 					x += 0.5
+		"pierre":
+			# un appareil de pierres inégales, qui dépassent plus ou moins du mortier
+			var y := y0
+			var rang := v
+			while y < y1 - 0.06:
+				var h := minf([0.36, 0.28, 0.42, 0.32][(rang * 3 + v) % 4], y1 - y)
+				if y1 - y - h < 0.12:
+					h = y1 - y
+				var x := x0
+				var k := rang * 5 + v * 7
+				while x < x0 + t.x - 0.04:
+					k += 1
+					var l := minf([0.42, 0.62, 0.34, 0.52, 0.72][(k * 7 + rang) % 5], x0 + t.x - x)
+					if x0 + t.x - x - l < 0.16:
+						l = x0 + t.x - x
+					var ton: Color = [COULEURS.pierre, COULEURS.pierre_claire, COULEURS.pierre_sombre, COULEURS.pierre][(k * 11 + rang * 3) % 4]
+					Formes._prim(st, Formes._boite(Vector3(l - 0.035, h - 0.035, ep + 0.035 + 0.03 * ((k * 5) % 3))), _tr(x + l * 0.5, y + h * 0.5, 0), ton.lightened(0.035 * ((k * 3) % 3)), 0.0)
+					x += l
+				y += h
+				rang += 1
 		"pierre_taille":
 			var hp := 0.5
 			var np := int(round(t.y / hp))
@@ -411,12 +476,21 @@ static func _toit(st: SurfaceTool, t: String, h0: float, h1: float, h2: float, b
 				var p := Vector3(cx, lerpf(y0, y1, f) + ep * 0.95, lerpf(z0, z1, f))
 				Formes._prim(st, Formes._boite(Vector3(lx, 0.1, 0.3)), Transform3D(Basis(Vector3.RIGHT, ang), p), c.lightened(0.08 if rg % 2 == 0 else -0.05), 0.06)
 		else:
-			# rangs de tuiles : de fines lignes plus sombres
-			var n := int(long / 0.33)
+			# rangs de tuiles ou de bardeaux : chacun recouvre le précédent, en lés de tons un peu différents
+			var n := maxi(2, int(long / 0.36)) if not _simple else 0
 			for rg in n:
 				var f := (rg + 0.5) / float(n)
-				var p := Vector3(cx, lerpf(y0, y1, f) + ep + 0.015, lerpf(z0, z1, f))
-				Formes._prim(st, Formes._boite(Vector3(lx, 0.03, 0.05)), Transform3D(Basis(Vector3.RIGHT, ang), p), c.darkened(0.25))
+				var g := rg + k * 3
+				var bords := [0.0, [0.31, 0.42, 0.24][g % 3], [0.66, 0.72, 0.58][g % 3], 1.0]
+				for q in 3:
+					var l: float = lx * (bords[q + 1] - bords[q])
+					var xq: float = cx - lx * 0.5 + lx * (bords[q] + bords[q + 1]) * 0.5
+					var ton := c.lightened(0.07 * ((g * 5 + q * 3) % 3)).darkened(0.07 * ((g + q) % 2))
+					Formes._prim(st, Formes._boite(Vector3(l - 0.012, 0.055, long / n * 1.12)), Transform3D(Basis(Vector3.RIGHT, ang - 0.09), Vector3(xq, lerpf(y0, y1, f) + ep + 0.018 + 0.008 * ((g + q) % 2), lerpf(z0, z1, f))), ton, 0.0)
+		if k == 0 and h0 <= 0.001 and h1 > h0 and not _simple:
+			# bouts de chevrons sous l'égout
+			for q in 4:
+				Formes._prim(st, Formes._boite(Vector3(0.09, 0.1, 0.42)), Transform3D(Basis(Vector3.RIGHT, ang), Vector3(-0.75 + 0.5 * q, y0 + 0.02, z0 - 0.17)), COULEURS.poteau)
 	if not r.is_empty():
 		var l_f: float = (maxf(h1, h2) + ep) * float(r[1])
 		if (h1 > h0 + 0.01 and h1 > h2 + 0.01) or (h2 >= h1 and h2 > h0):
@@ -456,14 +530,16 @@ static func transformation(s: Dictionary, m: Dictionary) -> Transform3D:
 
 
 ## Assemble des modules en un seul modèle (un appel de dessin), dans le repère du bâtiment.
-static func assembler(s: Dictionary, modules: Array, battants := true) -> Mesh:
+static func assembler(s: Dictionary, modules: Array, battants := true, loin := false) -> Mesh:
 	if modules.is_empty():
 		return null
+	_simple = loin
 	var st := SurfaceTool.new()
 	for m in modules:
 		st.append_from(en_memoire(m), 0, transformation(s, m))
 		if battants and str(m.t).ends_with("_porte"):      # aperçus et chantiers : la porte, fermée
 			st.append_from(_battant_en_memoire(), 0, transformation(s, m) * _tr(-0.48, 0, 0))
+	_simple = false
 	return st.commit()
 
 
