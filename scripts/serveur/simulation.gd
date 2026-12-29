@@ -111,7 +111,7 @@ func _init(p_reseau: Node, p_chemin_sauvegarde := "") -> void:
 	prevot = Prevot.new(self)
 	_charger()
 	# capitale : enceinte (murs, chemin de ronde, porte) et bâtiments de la ville (jamais sauvegardés)
-	Capitale.installer(batiments)
+	Capitale.installer(batiments, monde)
 	for s in Capitale.batiments_ville(monde):
 		structures[int(s.id)] = s
 	prevot.demarrer()

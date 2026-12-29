@@ -508,8 +508,8 @@ static func mesh(type: String) -> Mesh:
 			_prim(st, _cyl(0.1, 0.13, 0.18, 8), Transform3D(Basis(), Vector3(0.6, 1.07, 0.05)), Color("b0683c"))
 			_prim(st, _boule(0.12, 6, 4), Transform3D(Basis(), Vector3(0.25, 1.06, -0.05)), Color("c9a040"))
 		"autel":
-			_prim(st, _boite(Vector3(1.6, 0.9, 0.9)), Transform3D(Basis(), Vector3(0, 0.45, 0)), Color("9a968c"))
-			_prim(st, _boite(Vector3(1.8, 0.12, 1.05)), Transform3D(Basis(), Vector3(0, 0.95, 0)), Color("b0aca0"))
+			_prim(st, _boite(Vector3(1.6, 0.9, 0.9)), Transform3D(Basis(), Vector3(0, 0.45, 0)), Color("7d776c"))
+			_prim(st, _boite(Vector3(1.8, 0.12, 1.05)), Transform3D(Basis(), Vector3(0, 0.95, 0)), Color("8f887a"))
 			for x in [-0.6, 0.6]:
 				_prim(st, _cyl(0.05, 0.05, 0.22, 6), Transform3D(Basis(), Vector3(x, 1.12, 0.2)), Color("efe6c8"))
 			_prim(st, _cyl(0.25, 0.3, 0.12, 8), Transform3D(Basis(), Vector3(0, 1.07, 0)), Color("7a5a3c"))

@@ -43,6 +43,7 @@ Sur téléphone : manette virtuelle à gauche, boutons à droite, glisser à dro
 | `scripts/serveur/` | Simulation qui fait autorité, vérification des jetons de compte Nakama |
 | `scripts/client/` | Affichage : relief Terrain3D, personnages, interface, caméra |
 | `tests/` | Tests de la phase 0 (relief, réseau, comptes) |
+| `modeles/kits/` | Pièces et matières de la ville ; kits de Quaternius, CC0 (`docs/kits.md`) |
 | `addons/terrain_3d/` | Terrain3D 1.1 (licence MIT) |
 
 **Règle de travail** : Claude écrit les scripts ; Cédric et Arthy montent les scènes dans l'éditeur.

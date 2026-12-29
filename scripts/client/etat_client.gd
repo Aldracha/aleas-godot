@@ -111,7 +111,7 @@ func recevoir_bienvenue(d: Dictionary) -> void:
 		entamees[int(k)] = int(d.entamees[k])
 	for s in d.structures:
 		structures[int(s.id)] = s
-	Capitale.installer(batiments)
+	Capitale.installer(batiments, monde)
 	batiments.reconstruire(structures)
 	batiments.passant = cle
 	for p in d.get("parcelles", []):

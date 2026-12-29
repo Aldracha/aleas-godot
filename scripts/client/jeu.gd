@@ -399,15 +399,16 @@ func _degager_vue(tangage: float, dist: float, delta: float) -> void:
 		_cam_attente = 0.12
 		var chez: Dictionary = etat.batiments.dedans(moi.position.x, moi.position.z)
 		var sauf := int(chez.id) if not chez.is_empty() else -1
-		var mieux := -1.0
+		var mieux := -10.0
 		var voulu := [0.0, 1.0]
 		var plus := 0.0
-		while tangage + plus < deg_to_rad(76.0) or plus == 0.0:
+		while tangage + plus < deg_to_rad(86.0) or plus == 0.0:
 			var libre := _distance_libre(tangage + plus, dist, sauf)
-			var note := minf(libre / dist, 0.96) - plus * 0.35
+			# trop près, on ne voit plus qu'une nuque ou l'intérieur d'un mur : mieux vaut regarder d'en haut
+			var note := minf(libre / dist, 0.96) - plus * 0.35 - maxf(3.5 - libre, 0.0) * 0.3
 			if note > mieux:
 				mieux = note
-				voulu = [plus, clampf(libre / dist, 2.4 / dist, 1.0)]
+				voulu = [plus, clampf(libre / dist, 1.6 / dist, 1.0)]
 			if libre >= dist:
 				break
 			plus += deg_to_rad(8.0)
@@ -1389,6 +1390,8 @@ func _commande_capture(cmd: String) -> void:
 			cam.look_at(etat.pos)
 			cam.fov = 60.0
 			cam.make_current()
+		"NU":                                 # sans l'interface
+			hud.visible = false
 		"YEUX":                               # par les yeux du personnage, le regard un peu baissé
 			basculer_vue(true)
 			_cam_tangage = -0.75

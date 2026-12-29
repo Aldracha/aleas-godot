@@ -137,7 +137,7 @@ static func _sans_trous(a: Vector2, b: Vector2, trous: Array) -> Array:
 
 ## Installe l'enceinte dans un index de bâtiments (serveur et client) : murs fixes, chemin de ronde, rampes, portes,
 ## monuments et ponts, puis les grottes de la carte.
-static func installer(bat: Batiments) -> void:
+static func installer(bat: Batiments, monde: Monde = null) -> void:
 	var ep: float = float(D().epaisseur)
 	var int_ := decale(-ep * 0.5)
 	var ext := decale(ep * 0.5)
@@ -213,6 +213,8 @@ static func installer(bat: Batiments) -> void:
 			for k in pl.size():
 				if ((pl[k] + pl[(k + 1) % pl.size()]) * 0.5).distance_to(arrivee) > 0.7:
 					segs.append([pl[k], pl[(k + 1) % pl.size()]])      # au sol, c'est un massif de pierre
+	if monde != null:
+		segs.append_array(DecorVille.obstacles(monde))       # étals, charrettes, réserves des cours
 	bat.murs_fixes[0] = segs
 	bat.rampes = bat.rampes.filter(func(r): return int(r.id) != ID_RAMPE)
 	bat.rampes.append_array(rps)

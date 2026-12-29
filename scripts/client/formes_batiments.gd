@@ -546,6 +546,10 @@ static func assembler(s: Dictionary, modules: Array, battants := true, loin := f
 ## Soubassement de pierre sous le sol fini (le terrain n'est jamais tout à fait plat) : une case à la fois, en suivant les
 ## biais et les creux du plan.
 static func fondation(s: Dictionary, profondeur: float) -> Mesh:
+	return _fondation(s, profondeur).commit()
+
+
+static func _fondation(s: Dictionary, profondeur: float) -> SurfaceTool:
 	var k: float = float(Donnees.construction.reglages.case)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -569,7 +573,7 @@ static func fondation(s: Dictionary, profondeur: float) -> Mesh:
 				poly = coupe[0]
 		_prisme(st, poly, o, -0.29 - profondeur, -0.29)
 	st.generate_normals()
-	return st.commit()
+	return st
 
 
 ## Un socle : contour au sol (sens quelconque), du bas y0 au dessus y1.

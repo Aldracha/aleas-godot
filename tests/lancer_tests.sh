@@ -28,6 +28,7 @@ lancer "Tableaux, tapis, bas-reliefs, accroche (29/12)" "timeout 120 godot --hea
 lancer "Mobilier et décor (29/12)" "timeout 120 godot --headless res://tests/test_meubles.tscn" "^MEUBLES"
 lancer "Éditeur d'architecte : biais, toits, ouvertures (29/12)" "timeout 300 godot --headless res://tests/test_architecte.tscn" "^ARCHITECTE"
 lancer "Modèles 3D à squelette (mannequin)" "timeout 300 godot --headless res://tests/test_modeles.tscn" "^MODELES"
+lancer "Kits de Quaternius (ville habillée)" "timeout 300 godot --headless res://tests/test_kits.tscn" "^KITS"
 lancer "Corps des personnages : visages, coiffures, habits (29/12)" "timeout 300 godot --headless res://tests/test_corps_aleas.tscn" "^CORPS_ALEAS"
 lancer "Élevage, montures, attelages (lot 7)" "timeout 300 godot --headless res://tests/test_elevage.tscn" "^ELEVAGE"
 lancer "Chasse, pêche, eau, chutes (lot 6)" "timeout 300 godot --headless res://tests/test_chasse.tscn" "^CHASSE"

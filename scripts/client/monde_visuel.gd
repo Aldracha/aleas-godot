@@ -62,7 +62,7 @@ func _relief() -> void:
 		var ta: Resource = ClassDB.instantiate("Terrain3DTextureAsset")
 		ta.set_name(noms[i])
 		ta.set_albedo_texture(load("res://monde/textures/%s.png" % noms[i]))
-		ta.set_uv_scale([0.12, 0.08, 0.15, 0.15, 0.3][i])
+		ta.set_uv_scale([0.12, 0.08, 0.15, 0.15, 0.58][i])
 		ta.set_roughness(0.0)
 		assets.set_texture_asset(i, ta)
 		if i == 0:
@@ -277,6 +277,8 @@ func ajouter_structure(s: Dictionary) -> void:
 	var n := Node3D.new()
 	var mi := MeshInstance3D.new()
 	mi.mesh = Formes.mesh(type_visuel(s))
+	if s.get("fixe", false) and Kits.disponible() and Capitale.dedans(Vector2(float(s.x), float(s.z))):
+		_poser_forme(mi, type_visuel(s))            # boîtes aux lettres, postes de la ville
 	n.add_child(mi)
 	if s.has("oeuvre"):
 		n.set_meta("oeuvre", str(s.oeuvre))
@@ -481,21 +483,26 @@ func _ajouter_batiment(s: Dictionary) -> void:
 	var t := Batiments.releve_terrain(monde, s)
 	var fond := MeshInstance3D.new()
 	fond.name = "fondation"
-	fond.mesh = FormesBatiments.fondation(s, float(s.base_y) - float(t[0]) + 0.35)
-	fond.material_override = Formes.materiau()
+	var ville := HabitVille.pour(s)                # les maisons de la ville portent l'habit du MegaKit
+	if ville:
+		fond.mesh = HabitVille.fondation(s, float(s.base_y) - float(t[0]) + 0.35)
+	else:
+		fond.mesh = FormesBatiments.fondation(s, float(s.base_y) - float(t[0]) + 0.35)
+	fond.material_override = Kits.materiau() if ville else Formes.materiau()
 	n.add_child(fond)
 	for cle in groupes:
 		var mi := MeshInstance3D.new()
 		mi.name = cle
-		mi.mesh = FormesBatiments.assembler(s, groupes[cle], cle.begins_with("g_") or cle.begins_with("c_"))
+		var bati: bool = not (cle.begins_with("g_") or cle.begins_with("c_"))
+		mi.mesh = HabitVille.assembler(s, groupes[cle]) if ville and bati else FormesBatiments.assembler(s, groupes[cle], not bati)
 		if cle.begins_with("g_"):
 			mi.material_override = _mat_prevu
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		elif cle.begins_with("c_"):
 			mi.material_override = _mat_en_cours
 		else:
-			mi.material_override = Formes.materiau()
-			_alleger(mi, s, groupes[cle])
+			mi.material_override = Kits.materiau() if ville else Formes.materiau()
+			_alleger(mi, s, groupes[cle], ville)
 		n.add_child(mi)
 	for m in s.modules:
 		if Portes.est_porte(m):
@@ -516,14 +523,14 @@ func _ajouter_batiment(s: Dictionary) -> void:
 
 
 ## De près, le bâtiment détaillé (pierres, tuiles) ; de loin et pour les ombres, une version légère, posée dessous.
-func _alleger(mi: MeshInstance3D, s: Dictionary, modules: Array) -> void:
-	var leger := FormesBatiments.assembler(s, modules, false, true)
+func _alleger(mi: MeshInstance3D, s: Dictionary, modules: Array, ville := false) -> void:
+	var leger: Mesh = HabitVille.assembler(s, modules, true) if ville else FormesBatiments.assembler(s, modules, false, true)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = DETAIL_BATIMENTS
 	for ombre in [false, true]:
 		var l := MeshInstance3D.new()
 		l.mesh = leger
-		l.material_override = Formes.materiau()
+		l.material_override = Formes.materiau() if not ville else (Kits.materiau_ombre() if ombre else Kits.materiau())
 		if ombre:
 			l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		else:
@@ -536,11 +543,11 @@ func _alleger(mi: MeshInstance3D, s: Dictionary, modules: Array) -> void:
 func _battant(s: Dictionary, m: Dictionary, n: Node3D) -> void:
 	var gond := Node3D.new()
 	gond.name = "porte_" + Portes.nom_porte(m)
-	gond.transform = FormesBatiments.transformation(s, m) * Transform3D(Basis(), Vector3(-0.48, 0, 0))
+	gond.transform = FormesBatiments.transformation(s, m) * Transform3D(Basis(), Vector3(-0.51 if HabitVille.pour(s) else -0.48, 0, 0))
 	gond.set_meta("repos", gond.transform.basis)
 	var mi := MeshInstance3D.new()
-	mi.mesh = FormesBatiments.battant()
-	mi.material_override = Formes.materiau()
+	mi.mesh = HabitVille.battant(s, m) if HabitVille.pour(s) else FormesBatiments.battant()
+	mi.material_override = Kits.materiau() if HabitVille.pour(s) else Formes.materiau()
 	gond.add_child(mi)
 	var groupe := n.get_node_or_null("e%d" % int(m.n))
 	(groupe if groupe else n).add_child(gond)
@@ -587,6 +594,8 @@ func animer_portes(delta: float, passants: Array) -> void:
 				var pl := MeshInstance3D.new()
 				pl.name = "serrure"
 				pl.mesh = FormesBatiments.serrure()
+				if HabitVille.pour(d.s):                 # les portes du kit sont plus épaisses
+					pl.transform = Transform3D(Basis().scaled(Vector3(1, 1, 2.1)), Vector3(0.05, 0, 0))
 				pl.material_override = Formes.materiau()
 				gond.add_child(pl)
 
@@ -724,6 +733,30 @@ func _cimetiere() -> void:
 
 
 # ================================================================ village-base (décor)
+## Un modèle simple du jeu, avec les matières des kits s'ils sont là.
+func _poser_forme(mi: MeshInstance3D, type: String) -> void:
+	mi.mesh = Kits.habille(Formes.mesh(type), type) if Kits.disponible() else Formes.mesh(type)
+	mi.material_override = Kits.materiau() if Kits.disponible() else Formes.materiau()
+
+
+## Un groupe d'objets de la rue (DecorVille) : un seul modèle, qu'on ne dessine que de près.
+func _decor_ville(r: Dictionary) -> void:
+	var a := Kits.Assemblage.new()
+	var o := Vector2(r.x, r.z)
+	var base: float = monde.hauteur(r.x, r.z) if is_nan(r.sol) else r.sol
+	for e in r.l:
+		var q := o + Vector2(e[1], e[3]).rotated(-float(r.a))
+		var dy := monde.hauteur(q.x, q.y) - base if is_nan(r.sol) else 0.0
+		a.piece(e[0], Transform3D(Basis(Vector3.UP, e[4]).scaled(Vector3.ONE * float(e[5])), Vector3(e[1], float(e[2]) + dy, e[3])))
+	var mi := MeshInstance3D.new()
+	mi.mesh = a.maillage()
+	mi.material_override = Kits.materiau()
+	mi.position = Vector3(r.x, base, r.z)
+	mi.rotation.y = r.a
+	mi.visibility_range_end = 75.0 if r.has("b") else 40.0
+	add_child(mi)
+
+
 func _village() -> void:
 	var v := monde.point("village")
 	var feu := {"id": -1, "type": "feu_de_camp", "x": v.x - 1.0, "z": v.y + 1.0, "angle": 0.0}
@@ -733,14 +766,16 @@ func _village() -> void:
 		var cap := MeshInstance3D.new()
 		cap.name = "Capitale"
 		cap.mesh = FormesCapitale.mesh(monde)
-		var mc := Formes.materiau().duplicate() as StandardMaterial3D
-		mc.cull_mode = BaseMaterial3D.CULL_DISABLED
-		cap.material_override = mc
+		if Kits.disponible():
+			cap.material_override = Kits.materiau()
+		else:
+			var mc := Formes.materiau().duplicate() as StandardMaterial3D
+			mc.cull_mode = BaseMaterial3D.CULL_DISABLED
+			cap.material_override = mc
 		add_child(cap)
 		for q in Flamme.lanternes_ville(monde):
 			var lan := MeshInstance3D.new()
-			lan.mesh = Formes.mesh("lanterne")
-			lan.material_override = Formes.materiau()
+			_poser_forme(lan, "lanterne")
 			lan.position = _sol_ville(q.x, q.y)
 			lan.rotation.y = atan2(-(Capitale.centre().y - q.y), Capitale.centre().x - q.x)      # le bras vers la rue
 			add_child(lan)
@@ -750,12 +785,19 @@ func _village() -> void:
 			fv.visible = false
 			lan.add_child(fv)
 			_flammes_ville.append(fv)
+		if Kits.disponible():
+			for r in DecorVille.liste(monde):
+				_decor_ville(r)
 	_cimetiere()
 	var pnj: Dictionary = Donnees.village.pnj
 	for qui in ["marchande", "intendant"]:
 		var pq := monde.point(qui)
 		var decor := MeshInstance3D.new()
-		decor.mesh = Formes.mesh("etal" if qui == "marchande" else "panneau")
+		if qui == "marchande" and Kits.disponible():
+			decor.mesh = HabitVille.etal()
+			decor.material_override = Kits.materiau()
+		else:
+			_poser_forme(decor, "etal" if qui == "marchande" else "panneau")
 		var dir := (v - pq).normalized()
 		decor.position = _sol_ville(pq.x - dir.x * 1.6, pq.y - dir.y * 1.6)
 		decor.rotation.y = atan2(dir.x, dir.y)
@@ -790,7 +832,7 @@ func _village() -> void:
 		barbiere.etiquette.modulate = Color("f0e0b0")
 		add_child(barbiere)
 		var tab := MeshInstance3D.new()
-		tab.mesh = Formes.mesh("tabouret")
+		_poser_forme(tab, "tabouret")
 		tab.position = _sol_ville(pb.x - 1.1, pb.y + 0.3)
 		add_child(tab)
 		var enseigne := MeshInstance3D.new()
@@ -799,7 +841,7 @@ func _village() -> void:
 		add_child(enseigne)
 		var pr := Vector2(float(Donnees.parcelles.registre.x), float(Donnees.parcelles.registre.z))
 		var lutrin := MeshInstance3D.new()
-		lutrin.mesh = Formes.mesh("lutrin_registre")
+		_poser_forme(lutrin, "lutrin_registre")
 		lutrin.position = _sol_ville(pr.x, pr.y)
 		lutrin.rotation.y = atan2(v.x - pr.x, v.y - pr.y)
 		add_child(lutrin)
@@ -816,7 +858,7 @@ func _village() -> void:
 		add_child(maitre)
 	for p in Artisanat.postes_du_village(monde):
 		var poste := MeshInstance3D.new()
-		poste.mesh = Formes.mesh(p.type)
+		_poser_forme(poste, str(p.type))
 		poste.position = _sol_ville(p.x, p.z)
 		poste.rotation.y = p.angle
 		add_child(poste)
@@ -824,7 +866,7 @@ func _village() -> void:
 	for lieu in Donnees.foi.lieux_sacres:
 		var ls: Dictionary = Donnees.foi.lieux_sacres[lieu]
 		var autel := MeshInstance3D.new()
-		autel.mesh = Formes.mesh("autel")
+		_poser_forme(autel, "autel")
 		autel.position = _sol_ville(float(ls.x), float(ls.z))
 		autel.rotation.y = atan2(v.x - float(ls.x), v.y - float(ls.z))
 		add_child(autel)

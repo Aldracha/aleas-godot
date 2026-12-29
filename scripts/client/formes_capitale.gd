@@ -12,8 +12,13 @@ const BOIS := Color("5a3d26")
 const ROUGE := Color("962326")
 
 
-## Tous les modèles de la capitale, en un seul mesh (couleurs de sommets, matériau Formes.materiau()).
+static var _kit: Kits.Assemblage          # avec les kits : les grands pans de mur y vont, le reste est habillé ensuite
+
+
+## Tous les modèles de la capitale, en un seul mesh. Avec les kits (Kits.materiau()) : vraies pierres sur les remparts ;
+## sans eux, couleurs de sommets (Formes.materiau()).
 static func mesh(monde: Monde) -> ArrayMesh:
+	_kit = Kits.Assemblage.new() if Kits.disponible() else null
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(-1)
@@ -64,6 +69,11 @@ static func mesh(monde: Monde) -> ArrayMesh:
 	for q in C.get("clotures", []):
 		_cloture(st, Vector2(float(q.a[0]), float(q.a[1])), Vector2(float(q.b[0]), float(q.b[1])), monde)
 	st.generate_normals()
+	if _kit != null:
+		_kit.forme(Kits.habiller(st.commit_to_arrays()))
+		var res := _kit.maillage()
+		_kit = null
+		return res
 	return st.commit()
 
 
@@ -94,6 +104,11 @@ static func _mur(st: SurfaceTool, a: Vector2, t: Vector2, u0: float, u1: float, 
 	if nrm.dot(a + t * (u0 + u1) * 0.5 - centre) < 0.0:
 		nrm = -nrm
 	var mil := a + t * (u0 + u1) * 0.5
+	if _kit != null:
+		# les rampes et les tours s'y appuient : même volume, mais des pierres dessinées par la matière
+		var tr := Transform3D(Basis(Vector3.UP, atan2(-t.y, t.x)), Vector3(mil.x, (bas + haut) * 0.5, mil.y))
+		_kit.boite(Vector3(u1 - u0, haut - bas, ep), tr, Kits.APPAREIL if ep > 1.0 else Kits.MOELLONS, Color(1.12, 1.08, 1.02))
+		return
 	_boite_orientee(st, Vector3(mil.x, (bas + haut) * 0.5, mil.y), Vector3(u1 - u0, haut - bas, ep), t, JOINT)
 	# dessus : dallage du chemin de ronde
 	_boite_orientee(st, Vector3(mil.x, haut + 0.02, mil.y), Vector3(u1 - u0, 0.04, ep - 0.02), t, DALLE)
@@ -171,7 +186,7 @@ static func _tour(st: SurfaceTool, tr: Dictionary, monde: Monde, sommet: float) 
 	Formes._prim(st, corps, Transform3D(Basis(Vector3.UP, PI / cotes), Vector3(c.x, (sommet + bas) * 0.5, c.y)), PIERRE.darkened(0.04), 0.0)
 	# assises : anneaux de pierre plus sombres
 	var y := bas + 1.6
-	while y < sommet - 0.3:
+	while y < sommet - 0.3 and _kit == null:          # (avec les kits, les assises sont dans la matière)
 		Formes._prim(st, Formes._cyl(r * 1.02 + 0.02, r * 1.02 + 0.02, 0.06, cotes), Transform3D(Basis(Vector3.UP, PI / cotes), Vector3(c.x, y, c.y)), JOINT, 0.0)
 		y += 1.1
 	Formes._prim(st, Formes._cyl(r - 0.05, r - 0.05, 0.05, cotes), Transform3D(Basis(Vector3.UP, PI / cotes), Vector3(c.x, sommet + 0.02, c.y)), DALLE, 0.0)
@@ -203,6 +218,12 @@ static func _tour(st: SurfaceTool, tr: Dictionary, monde: Monde, sommet: float) 
 		for k in 4:
 			var pp := c + Vector2.from_angle(TAU * k / 4.0 + PI / 4.0) * (r - 0.55)
 			Formes._prim(st, Formes._boite(Vector3(0.22, 2.5, 0.22)), Transform3D(Basis(), Vector3(pp.x, sommet + 1.25, pp.y)), BOIS, 0.0)
+		if _kit != null:
+			# la flèche de tuiles du kit, son épi de faîtage et sa sablière, face à la route
+			var dc := c - Capitale.centre()
+			var e := (r + 0.35) / 2.72
+			_kit.piece("Roof_Tower_RoundTiles", Transform3D(Basis(Vector3.UP, atan2(dc.x, dc.y)).scaled(Vector3(e, 0.95, e)), Vector3(c.x, sommet + 2.75, c.y)), {Kits.TUILES: Color(0.86, 0.8, 0.8), Kits.BOIS: Color(0.8, 0.76, 0.72)})
+			return
 		Formes._prim(st, Formes._cyl(0.0, r + 0.5, 2.8, cotes), Transform3D(Basis(Vector3.UP, PI / cotes), Vector3(c.x, sommet + 2.5 + 1.4, c.y)), TOIT, 0.0)
 		Formes._prim(st, Formes._cyl(0.03, 0.03, 1.4, 4), Transform3D(Basis(), Vector3(c.x, sommet + 5.6, c.y)), BOIS, 0.0)
 		Formes._prim(st, Formes._boite(Vector3(0.04, 0.5, 0.8)), Transform3D(Basis(), Vector3(c.x, sommet + 5.9, c.y + 0.42)), ROUGE, 0.0)
@@ -337,6 +358,10 @@ static func _clocher(st: SurfaceTool, m: Dictionary, monde: Monde) -> void:
 	Formes._prim(st, Formes._cyl(0.5, 0.72, 0.32, 12), Transform3D(Basis(), c + Vector3(0, y1 + hc - 1.55, 0)), bronze.darkened(0.08), 0.0)
 	Formes._prim(st, Formes._cyl(0.12, 0.34, 0.2, 10), Transform3D(Basis(), c + Vector3(0, y1 + hc - 0.6, 0)), bronze, 0.0)
 	# la flèche
+	if _kit != null:
+		var e := (l + 0.7) / 5.45
+		_kit.piece("Roof_Tower_RoundTiles", Transform3D(Basis().scaled(Vector3(e, 1.35, e)), c + Vector3(0, y1 + hc + 0.9, 0)), {Kits.TUILES: Color(0.62, 0.72, 0.86), Kits.BOIS: Color(0.8, 0.76, 0.72)})
+		return
 	var r := (l + 0.7) * 0.5 * sqrt(2.0)
 	Formes._prim(st, Formes._cyl(r * 0.62, r, 1.1, 4), Transform3D(Basis(Vector3.UP, PI / 4), c + Vector3(0, y1 + hc + 0.8, 0)), TOIT, 0.0)
 	Formes._prim(st, Formes._cyl(0.02, r * 0.63, 6.6, 4), Transform3D(Basis(Vector3.UP, PI / 4), c + Vector3(0, y1 + hc + 4.6, 0)), TOIT.lightened(0.05), 0.0)
