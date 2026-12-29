@@ -346,11 +346,24 @@ func _faire(j: Dictionary, cmd: String, a: Array) -> String:
 			if str(reste.back()).to_lower() in Donnees.qualite.niveaux:
 				qualite = str(reste.pop_back()).to_lower()
 			var qte := 1
+			# une œuvre peut préciser son format : /mj donner moi tableau 64x96
+			var format := []
+			if reste.size() > 1 and str(reste.back()).to_lower().count("x") == 1 and str(reste.back()).to_lower().replace("x", "").is_valid_int():
+				format = Array(str(reste.pop_back()).to_lower().split("x")).map(func(v): return clampi(int(v), 8, 200))
 			if reste.size() > 1 and str(reste.back()).is_valid_int():
 				qte = clampi(int(reste.pop_back()), 1, 999)
 			var objet := Donnees.objet_par_nom(" ".join(reste))
 			if objet == "":
 				return "Objet inconnu : « %s »." % " ".join(reste)
+			if Donnees.objets[objet].has("art"):
+				var g: String = Donnees.objets[objet].art
+				if format.is_empty():
+					format = [int(Donnees.art.genres[g].formats[0].w), int(Donnees.art.genres[g].formats[0].h)]
+				qte = mini(qte, 5)
+				for k in qte:
+					sim.donner_a(c.inventaire, objet, 1, qualite)
+					sim.art.neuve(c, Inventaire.exemplaires(c.inventaire, objet).back(), {"genre": g, "w": format[0], "h": format[1]})
+				return "%s reçoit %d %s %d x %d." % [c.pseudo, qte, Donnees.nom_objet(objet).to_lower(), format[0], format[1]]
 			sim.donner_a(c.inventaire, objet, qte, qualite)
 			return "%s reçoit %d %s%s." % [c.pseudo, qte, Donnees.nom_objet(objet).to_lower(), " (%s)" % Donnees.nom_qualite(qualite).to_lower() if Inventaire.est_unique(objet) else ""]
 	return "?"

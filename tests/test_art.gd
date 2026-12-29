@@ -139,6 +139,10 @@ func _peindre() -> void:
 	j.inventaire[Inventaire.CLE].erase(e2)
 	j.inventaire.Item_Art_Tableau = int(j.inventaire.Item_Art_Tableau) - 1
 	sim.ajouter_exemplaire(k.inventaire, e2)
+	sim.admin.role_pour_tous = "test"
+	sim.admin.executer(j, "donner moi tableau 64x96")
+	var mj: Dictionary = Inventaire.exemplaires(j.inventaire, "Item_Art_Tableau").back()
+	ok("/mj donner moi tableau 64x96", mj.has("oeuvre") and mj.format == [64, 96], str(mj))
 	ok("L'ouvrage d'un autre ne se peint pas", sim.art.action(k, "art_ouvrir", [int(e2.u)]) != "")
 
 
