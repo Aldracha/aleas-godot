@@ -7,7 +7,7 @@ func _ready() -> void:
 	preparer()
 	nom_test = "ANIMATIONS"
 	var t0 := Time.get_ticks_msec()
-	for f in [_postures, _haut, _gestes, _regard, _codage, _squelette]:
+	for f in [_postures, _haut, _gestes, _regard, _codage, _squelette, _clips]:
 		nouvelle_sim()
 		await f.call()
 	bilan(t0)
@@ -177,3 +177,64 @@ func _squelette() -> void:
 		if not g in Gestes.LISTE:
 			ok("Accessoire d'un geste connu : %s" % g, false)
 	p.queue_free()
+
+
+func _clips() -> void:
+	titre("Animations de Quaternius sur le corps universel")
+	ok("Le fichier se lit", Clips.disponible() and Clips.L.size() > 20 and Clips.os.size() == 22, "%d animations, %d os" % [Clips.L.size(), Clips.os.size()])
+	ok("Au pas : cadence du pas ; à 6 m/s : le trot", Clips.allure(1.2).y < 0.01 and Clips.allure(6.2).y > 0.9 and Clips.allure(3.4).x < 1.3, "%s %s %s" % [Clips.allure(1.2), Clips.allure(3.4), Clips.allure(6.2)])
+	var p := Personnage.creer(Apparence.encoder(Apparence.defaut("m"), {}), "")
+	add_child(p)
+	ok("Ce corps sait les jouer", p._sq != null and p._sq.sait_mimer())
+	var pied := func(c: String) -> Vector3: return p._sq._S * p._sq.sq.get_bone_global_pose(p._sq.sq.find_bone("ball_" + c)).origin
+	# en marchant à 1,4 m/s, le pied posé ne glisse presque pas sur le sol
+	p.etat = Personnage.ETAT_MARCHE
+	for k in 60:
+		p.position.z += 1.4 * 0.02
+		p._process(0.02)
+	ok("L'animation remplace la pose du jeu", not p._plan.is_empty() and p._plan[0][0] == "marche", str(p._plan))
+	var glisse := 0.0
+	var pose := 0
+	var avant := {"l": pied.call("l") + p.position, "r": pied.call("r") + p.position}
+	for k in 100:
+		p.position.z += 1.4 * 0.02
+		p._process(0.02)
+		var bas := "l" if (pied.call("l") as Vector3).y < (pied.call("r") as Vector3).y else "r"
+		for c in ["l", "r"]:
+			var ici: Vector3 = pied.call(c) + p.position
+			if c == bas and ici.y < 0.05:
+				glisse += absf(ici.z - avant[c].z)
+				pose += 1
+			avant[c] = ici
+	ok("Le pied posé ne glisse pas (moins de 40 % du chemin)", pose > 40 and glisse / (pose * 1.4 * 0.02) < 0.4, "%.0f %%" % (100.0 * glisse / maxf(pose * 1.4 * 0.02, 0.001)))
+	# aucune secousse en passant d'un mouvement à l'autre
+	var pire := 0.0
+	var main := func() -> Vector3: return p._sq._S * p._sq.sq.get_bone_global_pose(p._sq._os.main_d).origin
+	for e in [Personnage.ETAT_REPOS, Personnage.ETAT_ASSIS, Personnage.ETAT_REPOS, Personnage.ETAT_DANSE, Personnage.ETAT_ALLONGE, Personnage.ETAT_REPOS, Gestes.BASE + 2, Personnage.ETAT_REPOS]:
+		p.etat = e
+		for k in 40:
+			var q: Vector3 = main.call()
+			p._process(0.02)
+			pire = maxf(pire, q.distance_to(main.call()))
+	ok("Pas de saut d'une posture à l'autre", pire < 0.35, "%.0f cm au plus en 1/50 s" % (pire * 100.0))
+	p.tenir("Item_Out_HachePierre")
+	p.etat = Gestes.BASE + 2
+	for k in 40:
+		p._process(0.02)
+	var outil: Vector3 = p.global_transform.affine_inverse() * p._outil.global_position
+	ok("La hache reste dans la main", outil.distance_to(main.call()) < 0.22, "%.0f cm" % (outil.distance_to(main.call()) * 100.0))
+	var t := Time.get_ticks_usec()
+	p.etat = Personnage.ETAT_MARCHE
+	for k in 200:
+		p.position.z += 0.05
+		p._process(0.02)
+	var us := (Time.get_ticks_usec() - t) / 200.0
+	ok("Moins d'un demi-millième de seconde par personnage", us < 500.0, "%.0f millionièmes" % us)
+	p.queue_free()
+	CorpsAleas.universel = false
+	var vieux := Personnage.creer(Apparence.encoder(Apparence.defaut("f"), {}), "")
+	add_child(vieux)
+	vieux._process(0.05)
+	ok("Le premier corps garde nos poses", vieux._sq != null and not vieux._sq.sait_mimer())
+	CorpsAleas.universel = true
+	vieux.queue_free()

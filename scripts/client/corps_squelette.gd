@@ -26,6 +26,15 @@ var _G := {}                        # rôle -> rotation courante, dans le repèr
 var _doigts := []                   # [index, repos, axe]
 var _serre := -1.0
 var _teintes := {}
+var _M := {}                        # rôle -> inverse de M (voir _preparer_os)
+var _clip := PackedInt32Array()     # os des animations (Clips.os) -> os de ce squelette ; vide si elles ne lui vont pas
+var _clip_q: Array[Quaternion] = []
+var _droit: Array[Quaternion] = []
+var _courant := {}                  # os -> dernière rotation posée
+var _depart := {}                   # la même, au début d'un fondu
+var _fondu := 1.0
+var _lieu_bassin := Vector3.ZERO
+var _depart_bassin := Vector3.ZERO
 static var _mat := {}
 static var _hauteurs := {}          # modèle -> [bas, haut] : mesuré une seule fois
 
@@ -44,6 +53,12 @@ static func creer_aleas(a: Dictionary) -> CorpsSquelette:
 	c.sq = sk
 	c._os = reconnaitre(sk)
 	c._mesurer(n)
+	if Clips.disponible():
+		for nom in Clips.os:
+			c._clip.append(sk.find_bone(nom))
+		if -1 in c._clip:
+			c._clip = PackedInt32Array()                    # le premier corps a un autre squelette
+		c._clip_q.resize(c._clip.size())
 	return c
 
 
@@ -228,6 +243,11 @@ func _debout(m: MeshInstance3D, i: int, t: Transform3D) -> PackedVector3Array:
 ## son parent direct (os intermédiaires au repos). Ensuite, une rotation du jeu Q donne : os = Q x M.
 func _preparer_os() -> void:
 	_ordre = []
+	_M = {}
+	_anime = {}
+	_depart = {}
+	_droit = []
+	_fondu = 1.0
 	var suite := {}
 	for c in ["d", "g"]:
 		suite["bras_" + c] = "avant_bras_" + c
@@ -264,6 +284,8 @@ func _preparer_os() -> void:
 		var rp := _rot(parent) if parent >= 0 else _S.basis.orthonormalized().get_rotation_quaternion()
 		var C := (_rot(a).inverse() * rp) if a >= 0 else rp
 		_ordre.append([i, r[0], role_de.get(a, ""), C.normalized(), (A.get(r[0], Quaternion.IDENTITY) * _rot(i)).normalized()])
+		_M[r[0]] = (_ordre[-1][4] as Quaternion).inverse()
+		_anime[i] = true
 	_longueur_main = _lieu(_os.avant_bras_d).distance_to(_lieu(_os.main_d)) * 0.32
 	# les doigts : repliés un peu au repos, davantage quand la main tient quelque chose
 	_doigts = []
@@ -308,19 +330,96 @@ func appliquer(p: Array, h: Vector3) -> void:
 		var g: Quaternion = Q[o[1]] * o[4]
 		var au_dessus: Quaternion = (_G[o[2]] * o[3]) if o[2] != "" else o[3]
 		_G[o[1]] = g
-		sq.set_bone_pose_rotation(o[0], (au_dessus.inverse() * g).normalized())
+		_mettre(o[0], (au_dessus.inverse() * g).normalized())
+	for i in _clip:                                          # ce que nos poses n'animent pas (épaules, orteils) revient au repos
+		if not _anime.has(i):
+			_mettre(i, Quaternion.IDENTITY)
 	# les hanches montent et descendent ; le bassin tourne autour d'elles
 	var hanches := Vector3(0, _jambe * 12.0 * PX, 0)
 	var lieu := hanches + Vector3(h.x, (h.y - 12.0) * _jambe, h.z) * PX + bassin * (_bassin - hanches)
-	sq.set_bone_pose_position(_os.bassin, _parent_bassin * lieu)
+	_mettre_bassin(_parent_bassin * lieu)
+
+
+# ================================================================ animations importées, et passage de l'une à l'autre
+var _anime := {}                    # os animés par nos poses
+
+
+func _mettre(i: int, q: Quaternion) -> void:
+	if _fondu < 1.0 and _depart.has(i):
+		q = (_depart[i] as Quaternion).slerp(q, _fondu)
+	_courant[i] = q
+	sq.set_bone_pose_rotation(i, q)
+
+
+func _mettre_bassin(p: Vector3) -> void:
+	if _fondu < 1.0:
+		p = _depart_bassin.lerp(p, _fondu)
+	_lieu_bassin = p
+	sq.set_bone_pose_position(_os.bassin, p)
+
+
+## Le prochain mouvement part de la pose où il est, et s'installe peu à peu.
+func fondre() -> void:
+	_depart = _courant.duplicate()
+	_depart_bassin = _lieu_bassin
+	_fondu = 0.0
+
+
+func avancer(delta: float, duree := 0.22) -> void:
+	if _fondu < 1.0:
+		_fondu = minf(_fondu + delta / duree, 1.0)
+
+
+## Rotations des os « debout, membres pendants », dans l'ordre des animations.
+func _apprendre_debout() -> void:
+	var g := {}
+	var l := {}
+	for o in _ordre:
+		g[o[1]] = o[4]
+		l[o[0]] = ((((g[o[2]] as Quaternion) * (o[3] as Quaternion)) if o[2] != "" else (o[3] as Quaternion)).inverse() * (o[4] as Quaternion)).normalized()
+	_droit.resize(_clip.size())
+	for i in _clip.size():
+		_droit[i] = l.get(_clip[i], Quaternion.IDENTITY)
+
+
+func sait_mimer() -> bool:
+	return not _clip.is_empty()
+
+
+## Joue un mélange d'animations (Clips.plan). hauteur : place des hanches au-dessus du sol, en m (NAN : celle de l'animation).
+## calme : de 0 à 1, vers « debout, jambes droites » (le repos du kit a les jambes d'un lutteur).
+func mimer(plan: Array, regard: float, hauteur := NAN, calme := 0.0) -> void:
+	var h := Clips.lire(plan, _clip_q)
+	if calme > 0.0:
+		if _droit.is_empty():
+			_apprendre_debout()
+		for i in _clip.size():
+			_clip_q[i] = _clip_q[i].slerp(_droit[i], calme)
+		h *= 1.0 - calme
+	var k := smoothstep(0.0, 1.0, _fondu)
+	var t := _fondu
+	_fondu = k if t < 1.0 else 1.0
+	for i in _clip.size():
+		_mettre(_clip[i], _clip_q[i])
+	if regard != 0.0:
+		_mettre(_os.tete, _clip_q[Clips.os.find("Head")] * Quaternion(Vector3.UP, regard))
+	# sq est à l'échelle du modèle : le bassin se déplace dans son repère
+	var repos := sq.get_bone_rest(_os.bassin).origin
+	var lieu := repos + h * repos.y
+	if is_finite(hauteur):
+		lieu.y = (_S.affine_inverse() * Vector3(0, hauteur, 0)).y + (h.y - (Clips.L[plan[0][0]].h[0] as Vector3).y) * repos.y
+	_mettre_bassin(lieu)
+	_fondu = t
+	# où sont les mains, pour ce qu'elles tiennent
+	for c in ["d", "g"]:
+		_G["avant_bras_" + c] = (_S * sq.get_bone_global_pose(_os["main_" + c])).basis.orthonormalized().get_rotation_quaternion()
 
 
 ## Où est le creux de la main (repère du personnage), et comment l'avant-bras est tourné.
 func main_(cote: String) -> Transform3D:
 	var t := _S * sq.get_bone_global_pose(_os["main_" + cote])
-	var g: Quaternion = _G.get("avant_bras_" + cote, Quaternion.IDENTITY)
-	var r: Quaternion = _ordre.filter(func(o): return o[1] == "avant_bras_" + cote)[0][4]
-	return Transform3D(Basis(g * r.inverse()), t.origin + (g * r.inverse()) * Vector3(0, -_longueur_main, 0))
+	var q: Quaternion = _G.get("avant_bras_" + cote, Quaternion.IDENTITY) * (_M["avant_bras_" + cote] as Quaternion)
+	return Transform3D(Basis(q), t.origin + q * Vector3(0, -_longueur_main, 0))
 
 
 func montrer_tete(oui: bool) -> void:

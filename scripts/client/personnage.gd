@@ -76,6 +76,13 @@ var _capuche: MeshInstance3D
 var _veste: MeshInstance3D
 static var externe := true        # modèle 3D acheté (ModelesPrives), s'il est installé
 var _sq: CorpsSquelette
+var _plan := []                     # animations en cours (Clips) ; vide : les poses du jeu
+var _plan_cle := ""
+var calme := 0.0                    # 1 : bien droit (sous la toise de l'accueil)
+var _ici := Vector2.INF
+var _vitesse := 0.0
+var _fixe := 0.0                    # depuis combien de temps il marche sans avancer (un mur, la vitrine)
+var _trot := 0.0
 var _sac: Node3D              # besace, sac ou hotte, sur le dos (apparence composée)
 
 
@@ -611,13 +618,29 @@ func _animer(delta: float) -> void:
 	if Gestes.est_geste(e) and is_visible_in_tree():
 		_coups = Sons.geste(self, Gestes.nom(e), _t_geste, _coups)
 	var pied := floori(_phase / PI + 0.5)
-	match e:
-		ETAT_MARCHE:
-			_phase += delta * 8.5
-		ETAT_COURSE:
-			_phase += delta * 12.5
-		ETAT_FUITE:
-			_phase += delta * 14.0
+	var clips := _sq != null and _sq.sait_mimer()
+	if clips and e in [ETAT_MARCHE, ETAT_COURSE, ETAT_FUITE]:
+		# la cadence suit le chemin parcouru : les pieds ne glissent plus
+		var ici := Vector2(global_position.x, global_position.z)
+		var v_ := ici.distance_to(_ici) / maxf(delta, 0.001)
+		_ici = ici
+		_fixe = _fixe + delta if v_ < 0.05 else 0.0
+		if v_ > 12.0 or _fixe > 0.12:
+			v_ = {ETAT_MARCHE: 1.6, ETAT_COURSE: 5.8, ETAT_FUITE: 6.2}[e]            # téléporté, ou sur place (vitrine)
+		_vitesse = lerpf(_vitesse, v_, 1.0 - exp(-delta * 7.0))
+		var al := Clips.allure(maxf(_vitesse, 0.4), hauteur() / 1.8)
+		_trot = lerpf(_trot, maxf(al.y, 0.8 if e == ETAT_COURSE else 0.0), 1.0 - exp(-delta * 8.0))
+		_phase += delta * TAU * (al.x if e != ETAT_FUITE else maxf(al.x, 1.25))
+	else:
+		_ici = Vector2(global_position.x, global_position.z) if clips else _ici
+		_vitesse = 0.0
+		match e:
+			ETAT_MARCHE:
+				_phase += delta * 8.5
+			ETAT_COURSE:
+				_phase += delta * 12.5
+			ETAT_FUITE:
+				_phase += delta * 14.0
 	if floori(_phase / PI + 0.5) != pied and is_visible_in_tree():
 		Sons.pas(self, e != ETAT_MARCHE, soi)
 	var c := Poses.cible(e, haut, _phase, t, _t_geste, siege)
@@ -628,11 +651,17 @@ func _animer(delta: float) -> void:
 		if not Gestes.est_geste(e) and e in [ETAT_REPOS, ETAT_MARCHE, ETAT_COURSE, ETAT_FUITE, ETAT_BRAS_CROISES]:
 			c[Poses.BG] = Vector3(-0.95 + c[Poses.BG].x * 0.1, 0, 0.35)
 			c[Poses.CG] = Vector3(-1.15, 0, 0)
+			if clips and dans_les_yeux:
+				c[Poses.BG] = Vector3(-0.72 + c[Poses.BG].x * 0.1, 0, 0.42)
+				c[Poses.CG] = Vector3(-1.25, 0, -0.1)
 		_torche.global_basis = Basis(Vector3.UP, global_rotation.y).scaled(global_basis.get_scale())      # la torche reste droite
 	if dans_les_yeux and _outil and _outil.visible and e in [ETAT_REPOS, ETAT_MARCHE, ETAT_COURSE] and haut == 0:
 		# première personne : l'outil tenu est levé devant soi, dans le champ de vision
 		c[Poses.BD] = Vector3(-0.95 + c[Poses.BD].x * 0.12, 0, 0.05)
 		c[Poses.CD] = Vector3(-1.15, 0, 0)
+		if clips:                       # ces bras-là sont plus forts : tenus plus bas et plus écartés, ils cachent moins la vue
+			c[Poses.BD] = Vector3(-0.50 + c[Poses.BD].x * 0.12, 0, -0.16)
+			c[Poses.CD] = Vector3(-1.05, 0, 0.12)
 	# vitesse de transition : vive en marchant et pour les gestes, plus lente pour les postures
 	var v := 16.0 if e in [ETAT_MARCHE, ETAT_COURSE, ETAT_FUITE] or Gestes.est_geste(e) else 5.5
 	if e == ETAT_REPOS and _pose[Poses.H].y > 11.0:
@@ -640,6 +669,15 @@ func _animer(delta: float) -> void:
 	var f := 1.0 - exp(-delta * v)
 	for k in Poses.N:
 		_pose[k] = _pose[k].lerp(c[k], f)
+	_plan = []
+	if clips and not dans_les_yeux:
+		_plan = Clips.plan(self, e, t, _t_geste)
+	if clips:
+		var cle := str(e) + (str(_plan[0][0]) if not _plan.is_empty() else "") + str(_plan.size() if e != ETAT_MARCHE and e != ETAT_COURSE else 0)
+		if cle != _plan_cle:
+			_plan_cle = cle
+			_sq.fondre()
+		_sq.avancer(delta)
 	_appliquer_pose()
 	_animer_accessoires()
 
@@ -671,11 +709,15 @@ func _appliquer_pose() -> void:
 		if _jupe:
 			_jupe.visible = false
 		if not _loin or Engine.get_process_frames() % 3 == get_instance_id() % 3:
-			_sq.appliquer(_pose, h)
+			if _plan.is_empty():
+				_sq.appliquer(_pose, h)
+			else:
+				_sq.mimer(_plan, _pose[Poses.TETE].y if etat == ETAT_REPOS else 0.0, h.y * PX if etat in [ETAT_NAGE, ETAT_ASSIS] else NAN,
+					maxf(calme, 0.55 if _plan[0][0] in ["repos", "parle", "bras_croises"] else 0.0))
 		# ce qu'on tient suit la main du modèle : on déplace les avant-bras (invisibles) du squelette du jeu
 		for x in [[avant_bras_d, "d"], [avant_bras_g, "g"]]:
 			var n: Node3D = x[0]
-			var tient: bool = n.get_child_count() > 3
+			var tient: bool = n.has_node("accessoire") or (_outil != null if x[1] == "d" else _torche != null)
 			if tient:
 				var m := _sq.main_(x[1])
 				m.origin -= m.basis * Vector3(0, -5, 0) * PX

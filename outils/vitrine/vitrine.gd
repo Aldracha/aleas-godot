@@ -429,3 +429,29 @@ func garde_robe() -> void:
 	cam.fov = 5.4
 	cam.position = Vector3(x, 1.5, 21)
 	cam.look_at(Vector3(x, 0.60, 0))
+
+
+## Une allure image par image : --allure marche|trot|course|hache|… (--vitesse en m/s)
+func pellicule() -> void:
+	var A := OS.get_cmdline_user_args()
+	var quoi := A[A.find("--allure") + 1] if "--allure" in A else "marche"
+	var v := float(A[A.find("--vitesse") + 1]) if "--vitesse" in A else 1.5
+	var e: int = {"marche": 1, "course": 2, "fuite": 13, "nage": 14, "danse": 11}.get(quoi, Gestes.BASE + maxi(Gestes.LISTE.find(quoi), 0))
+	var outil: String = {"hache": "Item_Out_HachePierre", "pioche": "Item_Out_Pioche", "torche": "Item_Out_HachePierre/Item_Out_Torche"}.get(quoi, "")
+	for k in 10:
+		var a := Apparence.defaut("m" if k < 5 else "f")
+		a.taille = 176
+		var p := Personnage.creer(Apparence.encoder(a, {"tenue": {"jambes": "Item_Vet_Braies", "pieds": "Item_Vet_Bottes", "torse": "Item_Vet_TuniqueToile"}}), "")
+		p.etat = 1 if quoi == "torche" else e
+		add_child(p)
+		p.tenir(outil)
+		p.rotation.y = 1.15
+		var duree := 1.6 + k * 0.1 if e < Gestes.BASE or quoi in ["hache", "pioche"] else 0.06 + k * 0.14
+		for i in int(duree / 0.02):
+			p.position = Vector3(i * 0.02 * v, -0.3, 0) if e < Gestes.BASE else p.position
+			p._process(0.02)
+		p.position = Vector3((k % 5 - 2) * 1.35, -0.3, -float(k / 5) * 2.4)
+		p.set_process(false)
+	cam.position = Vector3(0, 2.2, 9.0)
+	cam.look_at(Vector3(0, 0.85, -1.0))
+	cam.fov = 21

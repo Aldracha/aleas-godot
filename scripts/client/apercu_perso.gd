@@ -62,6 +62,7 @@ func montrer(p: Personnage) -> void:
 	if perso:
 		perso.queue_free()
 	perso = p
+	perso.calme = 0.9                  # la toise mesure un corps bien droit
 	if perso.etiquette != null:
 		perso.etiquette.visible = false
 	_pivot.add_child(perso)

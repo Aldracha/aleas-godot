@@ -50,3 +50,23 @@ Un personnage habillé : 10 000 à 17 000 triangles de près, trois fois moins �
 appels de dessin ; composé en une vingtaine de millisecondes, sur un autre fil. 7,4 Mo dans le jeu, 45 Mo de mémoire graphique.
 
 Contrôle : `tests/test_corps_aleas.gd` (les deux corps). Images : vitrine, `--jeu garde_robe`, `visages`, `silhouettes`.
+
+## Les animations
+
+**Universal Animation Library** 1 et 2 (Quaternius, CC0 ; versions gratuites) partagent ce squelette : elles se jouent sans
+transposition. `outils/corps_universel/animations.py` en écrit 30 dans `gestes.gz` (0,24 Mo) ; `scripts/client/clips.gd` choisit
+laquelle jouer.
+
+| Jouées en ce moment | Nos poses, gardées |
+|---|---|
+| repos, parler, bras croisés, marche, course, fuite, saut, nage, danse, assis sur un siège, torche levée, abattre un arbre, coup de poing, coup d'arme | s'asseoir par terre, s'allonger, genou à terre, saluer, s'incliner, montrer, cheval, pêche, rame, arc, et les travaux qui ont leurs accessoires (scie, rabot, taille de pierre, semis…) |
+
+- **La cadence suit le chemin parcouru** : marche et trot se mélangent selon la vitesse réelle, le pied posé ne glisse plus
+  (`Clips.allure`). La marche du jeu est rapide (3,4 m/s) : c'est un pas pressé, mêlé d'un tiers de trot.
+- D'un mouvement à l'autre, un fondu de 0,22 s.
+- La hache touche le bois au moment où on l'entend.
+- 30 millionièmes de seconde par personnage et par image.
+- Le premier corps, qui n'a pas ce squelette, garde toutes nos poses.
+
+Déjà dans le fichier, pas encore branchées : porter une charge, avancer accroupi, pousser, ramasser, ouvrir un coffre, réparer à
+genoux, encaisser un coup, mourir, parer, dire oui, dire non.
