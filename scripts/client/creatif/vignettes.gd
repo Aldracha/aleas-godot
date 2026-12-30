@@ -80,13 +80,13 @@ func _photographier() -> void:
 		var c := contenu(cle)
 		if c:
 			_scene.add_child(c)
-			if cle.begins_with("pnj:"):
+			if cle.begins_with("pnj:") and not cle.begins_with("pnj:bete_"):
 				var p := c.find_child("perso", true, false) as Personnage
 				for k in 90:                       # son corps se compose à côté
 					await get_tree().process_frame
 					if p == null or p._sq != null and k > 3:
 						break
-			cadrer(_cam, encombrement(c) if not cle.begins_with("pnj:") else BUSTE, cle)
+			cadrer(_cam, cadre(c, cle), cle)
 			_vue.render_target_update_mode = SubViewport.UPDATE_ONCE
 			await RenderingServer.frame_post_draw
 			var im := _vue.get_texture().get_image() if DisplayServer.get_name() != "headless" else null
@@ -102,7 +102,7 @@ static func cadrer(cam: Camera3D, b: AABB, cle := "", tour := 0.62) -> void:
 	var r := maxf(0.05, b.size.length() * 0.5)
 	var c := b.get_center()
 	var dir := Vector3(sin(tour), 0.42, cos(tour)).normalized()
-	if cle.begins_with("pnj:"):
+	if cle.begins_with("pnj:") and not cle.begins_with("pnj:bete_"):
 		dir = Vector3(sin(tour - 0.3), 0.08, cos(tour - 0.3)).normalized()
 	if cle.begins_with("route:"):                     # vue de plus haut, et de plus près : c'est un sol
 		dir = Vector3(sin(tour) * 0.8, 1.0, cos(tour) * 0.8).normalized()
@@ -110,6 +110,18 @@ static func cadrer(cam: Camera3D, b: AABB, cle := "", tour := 0.62) -> void:
 	cam.near = maxf(0.01, r * 0.05)
 	cam.far = r * 40.0
 	cam.look_at_from_position(c + dir * r / sin(deg_to_rad(cam.fov * 0.5)) * 0.92, c)
+
+
+## Ce que l'image doit contenir : le buste d'un personnage, la bête entière (son squelette fausse les mesures), l'objet.
+static func cadre(n: Node3D, cle: String) -> AABB:
+	if not cle.begins_with("pnj:"):
+		return encombrement(n)
+	var p := n.get_node_or_null("perso") as Personnage
+	if p == null or p._bete == null:
+		return BUSTE
+	var h: float = p._haut_bete
+	var l: float = h * float(p._bete.forme.get("L", 1.2)) / maxf(0.05, float(p._bete.forme.get("H", 1.0)))
+	return AABB(Vector3(-h * 0.2, 0, -l * 0.6), Vector3(h * 0.4, h * 1.35, l * 1.25))
 
 
 static func encombrement(n: Node3D) -> AABB:

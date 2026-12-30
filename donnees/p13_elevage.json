@@ -80,7 +80,7 @@
    "portee": 1,
    "monture": {
     "vitesse": 1.75,
-    "selle": 0.86
+    "selle": 0.7
    },
    "trait": 1.0,
    "suit": true,
@@ -156,7 +156,7 @@
    "portee": 1,
    "monture": {
     "vitesse": 1.3,
-    "selle": 0.5
+    "selle": 0.27
    },
    "trait": 0.85,
    "suit": true,

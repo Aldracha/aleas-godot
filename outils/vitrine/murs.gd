@@ -138,3 +138,63 @@ func niveaux() -> void:
 			_nature(n, Vector3(x, 0, 0), k, 0.0)
 			x += 5.0 if n != "TwistedTree_1" else 12.0
 	_vue([4.0, 6.0, 24.0, 4.0, 5.0, 0.0])
+
+
+## Les animaux : --jeu betes [--allure 0|1|2]
+func betes() -> void:
+	_sol_a_zero()
+	var a := OS.get_cmdline_user_args()
+	var allure := int(a[a.find("--allure") + 1]) if a.has("--allure") else 0
+	var x := -9.0
+	var z := 0.0
+	for s in ["cheval", "cheval_blanc", "ane", "vache", "boeuf", "alpaga", "cerf", "biche", "renard", "loup", "brumeloup", "husky", "shiba", "cochon", "mouton"]:
+		var p := Personnage.creer("bete_" + s, s)
+		p.position = Vector3(x, 0, z)
+		p.rotation.y = 0.9
+		add_child(p)
+		p.set_process(false)
+		for k in 40:
+			p.etat = [Personnage.ETAT_REPOS, Personnage.ETAT_MARCHE, Personnage.ETAT_COURSE][allure]
+			p._animer_bete(0.033)
+		x += 2.6
+		if x > 9.0:
+			x = -9.0
+			z += 3.2
+	_vue([0.0, 3.2, 11.0, 0.0, 0.7, 1.0])
+
+
+## Cavaliers et bêtes mortes : --jeu cavaliers
+func cavaliers() -> void:
+	_sol_a_zero()
+	var x := -3.0
+	for s in ["cheval", "ane"]:
+		for allure in [0, 2]:
+			var p := Personnage.creer("bete_" + s, "")
+			p.position = Vector3(x, 0, 0)
+			p.rotation.y = 1.2
+			add_child(p)
+			p.set_process(false)
+			for k in 40:
+				p.etat = [Personnage.ETAT_REPOS, Personnage.ETAT_MARCHE, Personnage.ETAT_COURSE][allure]
+				p._animer_bete(0.033)
+			var c := Personnage.creer("voyageur", "")
+			c.position = p.position + Vector3.UP * float(Donnees.elevage.especes[s].monture.selle)
+			c.rotation.y = p.rotation.y
+			add_child(c)
+			c.etat = Personnage.ETAT_MONTE
+			x += 2.4
+	x = -3.5
+	for s in ["loup", "cerf", "renard", "vache", "biche"]:
+		var p := Personnage.creer("bete_" + s, "")
+		p.position = Vector3(x, 0, 3)
+		p.rotation.y = 0.9
+		add_child(p)
+		p.coucher_mort()
+		x += 1.8
+	_vue([0.5, 2.4, 8.5, 0.3, 0.9, 0.0])
+
+
+func _sol_a_zero() -> void:
+	for m in find_children("*", "MeshInstance3D", true, false):
+		if (m as MeshInstance3D).mesh is PlaneMesh:
+			(m as MeshInstance3D).position.y = 0.0

@@ -390,6 +390,11 @@ func articles(r: String) -> Array:
 		"routes":
 			for s in Creation.D().routes:
 				l.append(["route:" + str(s), str(Creation.D().routes[s].nom)])
+		"animaux":
+			for E in [Donnees.elevage, Donnees.animaux, Donnees.faune]:
+				for s in E.get("especes", {}):
+					if not s in ["chien", "lapin_ferme"]:             # le chien : gris ou roux, au choix
+						l.append(["pnj:bete_" + str(s), str(E.especes[s].nom)])
 		"personnages":
 			var B := Creation.bibliotheque()
 			for k in B.size():
@@ -1146,9 +1151,34 @@ func _regler_ouverture(id: int, i: int) -> void:
 		c.choisir(c.selection)]])
 
 
+# ---------------------------------------------------------------- animaux
+func _regler_animal(id: int) -> void:
+	var e := _e(id)
+	var m := str(e.skin).trim_prefix("bete_").split("~")
+	var genre := m[0]
+	for E in [Donnees.elevage, Donnees.animaux, Donnees.faune]:
+		if E.get("especes", {}).has(m[0]):
+			genre = str(E.especes[m[0]].nom)
+	_titre(str(e.nom) if str(e.nom) != "" else genre)
+	_texte_lie("Nom", func(): return _e(id).get("nom", ""), func(t):
+		c.modifier(id, {"nom": t}, "Renommer")
+		_signature = ""
+		a_rafraichir(), genre)
+	_champ("Taille", func():
+		var x := str(_e(id).skin).split("~")
+		return float(x[1]) if x.size() > 1 else 100.0, func(v): c.modifier(id, {"skin": "bete_" + m[0] + ("" if is_equal_approx(v, 100.0) else "~%d" % roundi(v))}, "Changer la taille"), 20, 200, 5, "%")
+	_champ("Va et vient, à", func(): return _e(id).get("rayon", 0.0), func(v): c.modifier(id, {"rayon": v}), 0, 60, 0.5, "m")
+	_angle(id)
+	_position(id)
+	_ligne_boutons([["Poser au sol", func(): _au_sol(id)], ["Ranger dans mes modèles", _ranger]])
+
+
 # ---------------------------------------------------------------- personnages
 func _regler_pnj(id: int) -> void:
 	var e := _e(id)
+	if str(e.skin).begins_with("bete_"):
+		_regler_animal(id)
+		return
 	_titre(str(e.nom) if str(e.nom) != "" else "Personnage sans nom")
 	_ligne_boutons([["Apparence, tenue et dialogues…", func(): editer_pnj(id)]])
 	_ligne("Posture", liste(Creation.D().postures, str(e.get("posture", "debout")), func(v): c.modifier(id, {"posture": v})))

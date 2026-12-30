@@ -551,7 +551,7 @@ func _lier_betes(delta: float) -> void:
 			b.rotation.y = p.rotation.y
 			b.position = p.position
 			b.etiquette.visible = false
-			var esp := str(etat.autres[m].skin).substr(5)
+			var esp := str(etat.autres[m].skin).substr(5).split("~")[0]
 			p.position.y += float(Donnees.elevage.especes.get(esp, {}).get("monture", {}).get("selle", 0.8)) + absf(sin(Time.get_ticks_msec() / 110.0)) * 0.05 * clampf(float(av[1]) / 6.0, 0.0, 1.0)
 		else:
 			b.rotation.y = lerp_angle(b.rotation.y, p.rotation.y, 1.0 - exp(-delta * 6.0))

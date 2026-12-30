@@ -30,6 +30,7 @@ lancer "Éditeur d'architecte : biais, toits, ouvertures (29/12)" "timeout 300 g
 lancer "Modèles 3D à squelette (mannequin)" "timeout 300 godot --headless res://tests/test_modeles.tscn" "^MODELES"
 lancer "Kits de Quaternius (ville habillée)" "timeout 300 godot --headless res://tests/test_kits.tscn" "^KITS"
 lancer "Arbres, plantes, rochers : pack nature (30/12)" "timeout 300 godot --headless res://tests/test_nature.tscn" "^NATURE"
+lancer "Animaux animés (30/12)" "timeout 300 godot --headless res://tests/test_animaux.tscn" "^ANIMAUX"
 lancer "Mode créatif : murs, maisons, objets, personnages (30/12)" "timeout 300 godot --headless res://tests/test_creatif.tscn" "^CREATIF"
 lancer "Corps des personnages : visages, coiffures, habits (29/12)" "timeout 300 godot --headless res://tests/test_corps_aleas.tscn" "^CORPS_ALEAS"
 lancer "Élevage, montures, attelages (lot 7)" "timeout 300 godot --headless res://tests/test_elevage.tscn" "^ELEVAGE"

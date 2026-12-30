@@ -102,9 +102,9 @@ func _construire(p_skin: String, nom: String) -> void:
 	if skin.begins_with("bete_"):
 		# « bete_vache », ou « bete_vache~50 » pour un petit (50 % de la taille)
 		var m := skin.substr(5).split("~")
-		var esp: Dictionary = Donnees.faune.get("especes", {}).get(m[0], Donnees.elevage.get("especes", {}).get(m[0], {}))
+		var esp: Dictionary = Donnees.faune.get("especes", {}).get(m[0], Donnees.elevage.get("especes", {}).get(m[0], Donnees.animaux.get("especes", {}).get(m[0], {})))
 		if not esp.is_empty():
-			_construire_bete(esp, nom)
+			_construire_bete(esp, nom, m[0], m[2] if m.size() > 2 else "")
 			if m.size() > 1:
 				_bete.scale = Vector3.ONE * float(m[1]) / 100.0
 				_haut_bete *= float(m[1]) / 100.0
@@ -451,9 +451,9 @@ static func _materiau(skin: String) -> Material:
 # ---------------------------------------------------------------- animation
 # ---------------------------------------------------------------- bêtes (faune et créatures, nuit de Noël)
 ## Modèle fait par le code (scripts/client/bete.gd), d'après la « forme » de l'espèce.
-func _construire_bete(E: Dictionary, nom: String) -> void:
+func _construire_bete(E: Dictionary, nom: String, espece := "", robe := "") -> void:
 	bete = true
-	_bete = Bete.creer(E.forme)
+	_bete = BeteModele.pour(espece, E.forme, robe)
 	add_child(_bete)
 	corps = _bete.corps
 	tete = _bete.tete
@@ -563,6 +563,10 @@ func _tenir_torche(oui: bool) -> void:
 
 ## Le corps d'un mort : couché, puis figé (il ne coûte plus rien à animer).
 func coucher_mort() -> void:
+	if bete and _bete is BeteModele:
+		(_bete as BeteModele).mourir()
+		set_process(false)
+		return
 	if bete:
 		_bete.rotation.z = PI / 2.0
 		_bete.position.y = _haut_bete * 0.16

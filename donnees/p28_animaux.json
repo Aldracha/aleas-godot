@@ -1,0 +1,156 @@
+{
+ "_note": "Fichier fabriqué par outils/animaux_quaternius.py. garrot et haut : mètres dans le modèle ; marche, galop : vitesse des pattes, en garrots par seconde ; couche : hauteur du corps mort au-dessus du sol, en garrots.",
+ "modeles": {
+  "alpaga": {
+   "garrot": 3.07,
+   "haut": 5.403,
+   "marche": 0.671,
+   "galop": 3.251,
+   "couche": -0.022,
+   "os": 42,
+   "triangles": 2060
+  },
+  "boeuf": {
+   "garrot": 4.531,
+   "haut": 4.531,
+   "marche": 0.563,
+   "galop": 2.243,
+   "couche": -0.087,
+   "os": 36,
+   "triangles": 2418
+  },
+  "vache": {
+   "garrot": 4.531,
+   "haut": 4.531,
+   "marche": 0.563,
+   "galop": 2.243,
+   "couche": -0.063,
+   "os": 37,
+   "triangles": 2450
+  },
+  "biche": {
+   "garrot": 3.104,
+   "haut": 4.261,
+   "marche": 0.831,
+   "galop": 4.019,
+   "couche": -0.011,
+   "os": 41,
+   "triangles": 2098
+  },
+  "ane": {
+   "garrot": 2.947,
+   "haut": 3.959,
+   "marche": 0.863,
+   "galop": 4.233,
+   "couche": -0.013,
+   "os": 45,
+   "triangles": 2000
+  },
+  "renard": {
+   "garrot": 2.4,
+   "haut": 2.675,
+   "marche": 1.094,
+   "galop": 3.32,
+   "couche": 0.002,
+   "os": 46,
+   "triangles": 1848
+  },
+  "cheval": {
+   "garrot": 3.619,
+   "haut": 4.813,
+   "marche": 0.691,
+   "galop": 2.803,
+   "couche": 0.002,
+   "os": 45,
+   "triangles": 2182
+  },
+  "cheval_blanc": {
+   "garrot": 3.619,
+   "haut": 4.813,
+   "marche": 0.691,
+   "galop": 2.803,
+   "couche": 0.002,
+   "os": 45,
+   "triangles": 2182
+  },
+  "husky": {
+   "garrot": 2.341,
+   "haut": 3.194,
+   "marche": 1.121,
+   "galop": 2.757,
+   "couche": -0.0,
+   "os": 44,
+   "triangles": 1920
+  },
+  "shiba": {
+   "garrot": 2.329,
+   "haut": 3.1,
+   "marche": 1.127,
+   "galop": 2.772,
+   "couche": -0.013,
+   "os": 41,
+   "triangles": 1950
+  },
+  "cerf": {
+   "garrot": 3.343,
+   "haut": 5.388,
+   "marche": 0.775,
+   "galop": 3.732,
+   "couche": -0.029,
+   "os": 33,
+   "triangles": 3670
+  },
+  "loup": {
+   "garrot": 2.27,
+   "haut": 2.671,
+   "marche": 1.156,
+   "galop": 3.51,
+   "couche": -0.015,
+   "os": 46,
+   "triangles": 1962
+  }
+ },
+ "especes": {
+  "cheval_blanc": {
+   "nom": "Cheval blanc",
+   "forme": {
+    "L": 1.75,
+    "H": 1.52,
+    "broute": true
+   }
+  },
+  "alpaga": {
+   "nom": "Alpaga",
+   "forme": {
+    "L": 1.1,
+    "H": 0.95,
+    "broute": true
+   }
+  },
+  "husky": {
+   "nom": "Chien gris",
+   "forme": {
+    "L": 0.8,
+    "H": 0.6
+   }
+  },
+  "shiba": {
+   "nom": "Chien roux",
+   "forme": {
+    "L": 0.6,
+    "H": 0.46
+   }
+  }
+ },
+ "robes": {
+  "cheval": [
+   "",
+   "",
+   "cheval_blanc"
+  ],
+  "chien": [
+   "",
+   "shiba"
+  ]
+ }
+}

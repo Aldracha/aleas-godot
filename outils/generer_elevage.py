@@ -19,9 +19,9 @@ def e(nom, article, prix, place, mange, viande, **o):
 # place : place prise dans l'enclos ; pature : se nourrit seul hors de l'hiver ; croissance, gestation : jours de jeu
 ESPECES = {
     "cheval": e("Cheval", "le cheval", 400, 3, HERBE, {"Item_Ali_ViandeCrue": 8, "Item_Res_Cuir": 4, "Item_Res_Os": 2}, pature=True, croissance=60, gestation=40, portee=1,
-                monture={"vitesse": 1.75, "selle": 0.86}, trait=1.0, suit=True),
+                monture={"vitesse": 1.75, "selle": 0.7}, trait=1.0, suit=True),
     "ane": e("Âne", "l'âne", 160, 2, HERBE, {"Item_Ali_ViandeCrue": 5, "Item_Res_Cuir": 3, "Item_Res_Os": 1}, pature=True, croissance=45, gestation=36, portee=1,
-             monture={"vitesse": 1.3, "selle": 0.5}, trait=0.85, suit=True),
+             monture={"vitesse": 1.3, "selle": 0.27}, trait=0.85, suit=True),
     "boeuf": e("Bœuf", "le bœuf", 260, 3, HERBE, {"Item_Ali_ViandeCrue": 12, "Item_Res_Cuir": 5, "Item_Res_Os": 3}, pature=True, croissance=50, trait=0.9, suit=True, sterile=True),
     "vache": e("Vache", "la vache", 220, 3, HERBE, {"Item_Ali_ViandeCrue": 10, "Item_Res_Cuir": 5, "Item_Res_Os": 3}, pature=True, croissance=50, gestation=36, portee=1, suit=True,
                produit={"objet": "Item_Ali_Lait", "n": 3, "jours": 1, "verbe": "Traire", "outil": "seau", "geste": "trait", "femelle": True}),

@@ -36,6 +36,9 @@ func creer(espece: String, maitre: String, ou: Vector2, f := {}) -> Dictionary:
 		"faim": 80.0, "age": float(D.croissance), "prod": 0.0, "gestation": -1.0, "affection": 20.0, "suit": 0}
 	if D.get("sterile", false):
 		b.sexe = "m"
+	var robes: Array = Donnees.animaux.get("robes", {}).get(espece, [])
+	if not robes.is_empty():
+		b.robe = str(robes.pick_random())                 # gardée toute sa vie
 	b.merge(f, true)
 	for k in ["enclos", "suit"]:
 		b[k] = int(b[k])
@@ -49,12 +52,13 @@ func creer(espece: String, maitre: String, ou: Vector2, f := {}) -> Dictionary:
 	return j
 
 
-## « bete_vache » adulte, « bete_vache~50 » veau : le client met le modèle à l'échelle.
+## « bete_vache » adulte, « bete_vache~50 » veau : le client met le modèle à l'échelle. « bete_cheval~100~cheval_blanc » : sa robe.
 func skin(b: Dictionary) -> String:
 	var t: Array = R().jeune_taille
 	var u := clampf(float(b.age) / float(def(b).croissance), 0.0, 1.0)
 	var k := float(t[2] if u >= 1.0 else (t[1] if u >= 0.5 else t[0]))
-	return "bete_%s" % b.espece + ("" if k >= 1.0 else "~%d" % roundi(k * 100.0))
+	var robe := str(b.get("robe", ""))
+	return "bete_%s" % b.espece + ("" if k >= 1.0 and robe == "" else "~%d" % roundi(minf(k, 1.0) * 100.0)) + ("" if robe == "" else "~" + robe)
 
 
 func adulte(b: Dictionary) -> bool:
@@ -595,7 +599,7 @@ func _mise_bas(v: Dictionary, D: Dictionary, s: Dictionary) -> void:
 	for k in randi_range(1, int(D.portee)):
 		if betes_de(f.maitre).size() >= int(R().max_par_joueur) or (not s.is_empty() and refus_enclos(s, f.espece) != ""):
 			break
-		creer(f.espece, f.maitre, Vector2(v.pos.x + randf_range(-0.8, 0.8), v.pos.z + randf_range(-0.8, 0.8)), {"age": 0.0, "enclos": f.enclos, "x": f.x, "z": f.z})
+		creer(f.espece, f.maitre, Vector2(v.pos.x + randf_range(-0.8, 0.8), v.pos.z + randf_range(-0.8, 0.8)), {"age": 0.0, "enclos": f.enclos, "x": f.x, "z": f.z}.merged({"robe": f.robe} if f.has("robe") and randf() < 0.6 else {}))
 		n += 1
 	if n > 0:
 		sim.prevot.prevenir(f.maitre, "%s a mis bas : %d petit(s) !" % [v.pseudo, n])

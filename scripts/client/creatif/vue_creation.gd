@@ -323,11 +323,20 @@ func regler_nuit(oui: bool) -> void:
 
 func _pnj(id: int, e: Dictionary) -> Node3D:
 	var n := Node3D.new()
+	var bete := str(e.get("skin", "")).begins_with("bete_")
 	var p := Personnage.creer(str(e.get("skin", "voyageur")), str(e.get("nom", "")))
 	p.name = "perso"
 	p.etiquette.modulate = Color("f0e0b0")
 	n.add_child(p)
 	posture(p, str(e.get("posture", "debout")), str(e.get("main", "")))
+	if bete:
+		var H := maxf(0.25, p._haut_bete)
+		var bo := BoxShape3D.new()
+		bo.size = Vector3(H * 0.45, H, H * 1.3)
+		(_corps(id, VISE, bo, n).get_child(0) as Node3D).position.y = H * 0.5
+		placer(n, e)
+		add_child(n)
+		return n
 	var b := CapsuleShape3D.new()
 	b.radius = 0.32
 	b.height = maxf(1.0, p.hauteur())

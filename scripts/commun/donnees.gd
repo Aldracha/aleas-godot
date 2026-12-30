@@ -38,6 +38,7 @@ var apparence: Dictionary        # corps, coiffures, barbes, vêtements portés,
 var meubles: Dictionary         # mobilier et décor (p24_meubles.json)
 var corps3d := {}                # corps d'Aléas : réglages du visage, couleurs des habits (29/12)
 var art: Dictionary             # tableaux, tapis, bas-reliefs : formats, palette (p23_art.json)
+var animaux := {}                  # animaux animés de Quaternius (p28_animaux.json)
 var modeles := {}                  # mode créatif : modèles fournis (p27_modeles.json)
 var creation := {}                 # mode créatif : catalogue, murs à tracer, postures (p26_creation.json)
 var metaux: Dictionary          # filons, lingots, forge (p20_metaux.json)
@@ -136,7 +137,7 @@ func _tout_lire() -> void:
 			["vetements", "res://donnees/p15_vetements.json"], ["depouilles", "res://donnees/p16_corps.json"], ["lumieres", "res://donnees/p17_lumieres.json"], ["portes_", "res://donnees/p18_portes.json"],
 			["bornage", "res://donnees/p19_bornage.json"], ["metaux", "res://donnees/p20_metaux.json"],
 			["art", "res://donnees/p23_art.json"], ["meubles", "res://donnees/p24_meubles.json"], ["corps3d", "res://donnees/p25_corps.json"],
-			["creation", "res://donnees/p26_creation.json"], ["modeles", "res://donnees/p27_modeles.json"]]:
+			["creation", "res://donnees/p26_creation.json"], ["modeles", "res://donnees/p27_modeles.json"], ["animaux", "res://donnees/p28_animaux.json"]]:
 		if FileAccess.file_exists(opt[1]):
 			set(opt[0], lire(opt[1]))
 			objets.merge(get(opt[0]).get("objets", {}))

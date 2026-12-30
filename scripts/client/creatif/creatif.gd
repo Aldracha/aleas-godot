@@ -1349,7 +1349,7 @@ func _presser_choix(e: InputEventMouseButton) -> void:
 	if e.ctrl_pressed and id != 0:
 		choisir(selection.filter(func(i): return i != id) if id in selection else selection + [id])
 		return
-	if e.double_click and id != 0 and creation.elements[id].g == "pnj":
+	if e.double_click and id != 0 and creation.elements[id].g == "pnj" and not str(creation.elements[id].skin).begins_with("bete_"):
 		ui.editer_pnj(id)
 		return
 	_presse = {"ou": souris, "id": id, "deja": id in selection}
@@ -2171,7 +2171,7 @@ func _animer_habitants(delta: float) -> void:
 			_passants[id] = {"attente": randf_range(0.5, 4.0), "dit": 0.0}
 		var q: Dictionary = _passants[id]
 		q.dit = float(q.dit) - delta
-		if dist < court and (n.position - _pieton.position).normalized().dot(-cam.basis.z) > 0.5:
+		if not str(e.skin).begins_with("bete_") and dist < court and (n.position - _pieton.position).normalized().dot(-cam.basis.z) > 0.5:
 			court = dist
 			_parle_a = id
 		var p := n.get_node("perso") as Personnage
