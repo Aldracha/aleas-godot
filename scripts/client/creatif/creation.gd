@@ -17,6 +17,7 @@ extends RefCounted
 signal change(ids: Array)             # éléments posés, modifiés ou retirés
 
 const DOSSIER := "user://creations"
+const OBJETS := ["kit", "forme", "compo", "nature"]        # ce qui se pose comme un objet : genre des clés du catalogue
 const BIBLIOTHEQUE := "user://creations/bibliotheque.json"
 const VERSION := 2                    # 2 : les rues et les chemins sont des éléments
 const HISTOIRE_MAX := 300

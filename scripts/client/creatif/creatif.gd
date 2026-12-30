@@ -48,6 +48,7 @@ var _trace_dans := 0                     # tracé commencé dans cette maison, �
 var _trace_y := 0.0
 var _trace_t := 0
 var _graine_trace := 1
+var _semis := Vector2.INF                # dernière plante semée, bouton enfoncé
 var _main_levee := 0                     # points posés en tirant une route, bouton enfoncé
 
 # --- sélection
@@ -132,6 +133,9 @@ func _process(delta: float) -> void:
 		visuel.precipitations.position = cam.position + Vector3(0, -4, 0)
 	if not pret:
 		return
+	if _semis != Vector2.INF and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_semis = Vector2.INF                       # relâché au-dessus d'un panneau
+		creation.finir()
 	if marche:
 		_promener(delta)
 	else:
@@ -228,6 +232,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			souris = e.position
 			if outil == "route" and not _trace.is_empty() and e.button_mask & MOUSE_BUTTON_MASK_LEFT:
 				_tirer_route()
+			elif _semis != Vector2.INF:
+				_semer()
 			else:
 				_glisser()
 	elif e is InputEventMouseButton:
@@ -400,6 +406,7 @@ func prendre(o: String, c := "") -> void:
 		_fantome = _faire_fantome(c)
 		if _fantome:
 			add_child(_fantome)
+	varier()
 	ui.outil_change()
 
 
@@ -490,7 +497,7 @@ func placement(c: String, ou: Vector2, sauf := [], angle := NAN, garde_haut := N
 		base = R[1]
 		origine = R[0]
 	var plus := haut_plus
-	var boite := FormesCreation.boite(ref, reg) if ref.get_slice(":", 0) in ["kit", "forme", "compo"] else AABB()
+	var boite := FormesCreation.boite(ref, reg) if ref.get_slice(":", 0) in Creation.OBJETS else AABB()
 	var leve := -boite.position.y * ech if boite.position.y < -0.005 and str(F.get("rayon", "")) != "pieces" and ref.begins_with("kit:") else 0.0
 	var a := base + t if is_nan(angle) else angle
 	var res := {"dans": dans}
@@ -667,6 +674,13 @@ func _place_batiment(c: String, p: Vector3, a: float, sauf := []) -> Dictionary:
 # ================================================================ poser
 func _presser(e: InputEventMouseButton) -> void:
 	match outil:
+		"poser" when cle.begins_with("nature:"):
+			if not _place.is_empty():                    # le clic en pose une ; bouton tenu, on sème
+				creation.commencer("Semer")
+				creation.ajouter(nouvel_element(cle, _place))
+				_semis = Vector2(_place.x, _place.z)
+				ui.compter(cle)
+				varier()
 		"poser":
 			poser_ici()
 		"mur", "route":
@@ -688,6 +702,45 @@ func _presser(e: InputEventMouseButton) -> void:
 				creation.finir()
 		_:
 			_presser_choix(e)
+
+
+## Angle et taille au hasard pour la prochaine plante.
+func varier() -> void:
+	if outil != "poser" or not cle.begins_with("nature:"):
+		return
+	if ui.varier:
+		tour = randf() * 360.0
+		taille = randf_range(0.8, 1.22)
+	else:
+		taille = 1.0
+
+
+## Semer : des plantes au hasard autour de la souris, à mesure qu'elle avance.
+func _semer() -> void:
+	var r := rayon()
+	var h := vue.viser(r[0], r[1], [], VueCreation.PLEIN)
+	if h.is_empty():
+		return
+	var q := Vector2(h.p.x, h.p.z)
+	var b := FormesCreation.boite(cle)
+	var place := maxf(0.3, maxf(b.size.x, b.size.z) * (0.62 if b.size.y > 3.0 else 0.9))
+	var R: float = ui.semis_rayon
+	var avance := maxf(place, R * 0.8)
+	if q.distance_to(_semis) < avance:
+		return
+	_semis = q
+	var nb := clampi(roundi(2.0 * R * avance / (place * place * 3.2)), 1, 24)
+	var pris: Array[Vector2] = []
+	for k in nb:
+		var o := q + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * R
+		if pris.any(func(x): return x.distance_to(o) < place * 0.8):
+			continue
+		var s := vue.viser(Vector3(o.x, h.p.y + 3.0, o.y), Vector3.DOWN, [], VueCreation.PLEIN, 30.0)
+		if s.is_empty() or s.n.y < 0.55 or absf(s.p.y - h.p.y) > 2.5 + R or (s.id != 0 and str(creation.elements[s.id].get("c", "")).begins_with("nature:")):
+			continue                                 # trop raide, ou déjà un arbre, un rocher
+		pris.append(o)
+		varier()
+		creation.ajouter(nouvel_element(cle, {"x": o.x, "y": s.p.y, "z": o.y, "a": tour, "dans": creation.batiment_en(s.p + Vector3.UP * 0.05, monde) if s.id != 0 else 0}))
 
 
 func poser_ici() -> Array:
@@ -774,8 +827,10 @@ func _mitoyen(neuf: int, voisin: int, cote: int) -> void:
 func nouvel_element(c: String, p: Dictionary) -> Dictionary:
 	var genre := c.get_slice(":", 0)
 	var nom := c.substr(genre.length() + 1)
+	if genre in Creation.OBJETS:
+		genre = "objet"
 	match genre:
-		"kit", "forme", "compo":
+		"objet":
 			var e := {"g": "objet", "c": c, "x": p.x, "y": p.y, "z": p.z, "a": p.a}
 			if not is_equal_approx(taille, 1.0):
 				e.e = taille
@@ -1336,6 +1391,9 @@ func _commencer_glisse(g: Dictionary) -> void:
 
 func _relacher() -> void:
 	_presse = {}
+	if _semis != Vector2.INF:
+		_semis = Vector2.INF
+		creation.finir()
 	if outil == "route" and not _trace.is_empty() and _main_levee > 0:
 		var q := _point_route()                       # dessinée d'un trait : le lâcher la termine
 		if q != Vector2.INF and q.distance_to(_trace.back()) > 0.3:

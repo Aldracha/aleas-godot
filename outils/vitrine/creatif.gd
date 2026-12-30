@@ -86,6 +86,25 @@ func _faire(c: String, v: String) -> void:
 				print(" ms ", id, " ", sc.creation.elements[id])
 		"ponts": sc.poser_ponts(sc.selection[0])
 		"bord": sc.ui.route_bord = v
+		"saison": sc.regler_saison(v)
+		"foret":
+			await get_tree().process_frame
+			print(" ms foret ", sc.visuel.foret.bilan())
+		"semer":                          # clé;largeur puis x0,y0,x1,y1 à l'écran : clé,largeur,x0,y0,x1,y1
+			sc.prendre("poser", v.get_slice(",", 0))
+			sc.ui.semis_rayon = f[1] * 0.5
+			sc.souris = Vector2(f[2], f[3])
+			await get_tree().physics_frame
+			sc._place = sc.placement(sc.cle, sc.souris)
+			var ev := InputEventMouseButton.new()
+			ev.button_index = MOUSE_BUTTON_LEFT
+			sc._presser(ev)
+			for k in 60:
+				sc.souris = Vector2(lerpf(f[2], f[4], k / 59.0), lerpf(f[3], f[5], k / 59.0))
+				sc._semer()
+			sc._relacher()
+			sc.prendre("choisir")
+			print(" ms semis ", sc.creation.elements.size())
 		"etages": sc.ui.maison_etages = int(v)
 		"tracer":                         # genre,x,z,x,z,…[,boucle] : pose une route
 			var pts := []

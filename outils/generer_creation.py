@@ -8,7 +8,7 @@ import json, os
 RAYONS = [
     ("modeles", "Modèles"), ("batiments", "Bâtiments"), ("maison", "Murs de maison"), ("escaliers", "Escaliers"), ("murs", "Murs et remparts"), ("routes", "Routes et chemins"), ("mobilier", "Mobilier"), ("table", "Table et cuisine"),
     ("menu", "Livres et objets"), ("rue", "Rue et marché"), ("metiers", "Métiers"), ("lumieres", "Lumières"), ("mural", "Au mur"),
-    ("nature", "Nature et champs"), ("pieces", "Pièces de bâtiment"), ("personnages", "Personnages")]
+    ("arbres", "Arbres et buissons"), ("nature", "Plantes et champs"), ("rochers", "Rochers et dalles"), ("pieces", "Pièces de bâtiment"), ("personnages", "Personnages")]
 
 # ------------------------------------------------------------------ pièces des kits de Quaternius (CC0)
 KIT = {
@@ -365,11 +365,11 @@ blason = Écu mural | m
 panneau_mural = Panneau mural | m
 enseigne = Enseigne de bois | m""",
     "nature": """
-pin = Pin
-chene = Chêne
-rocher = Rocher
-buisson_baies = Buisson
-souche = Souche
+pin = Pin | x
+chene = Chêne | x
+rocher = Rocher | x
+buisson_baies = Buisson | x
+souche = Souche | x
 filon_cuivre = Filon de cuivre
 filon_fer = Filon de fer
 champ_1_seigle = Seigle en herbe
@@ -383,6 +383,44 @@ poulailler = Poulailler
 abri = Appentis de branches
 hutte = Hutte ronde
 cabane = Cabane de rondins""",
+}
+
+# ------------------------------------------------------------------ Stylized Nature MegaKit (scripts/client/nature.gd) ; « @ » : une autre couleur de feuillage
+NATURE = {
+    "arbres": "\n".join(
+        ["CommonTree_%d = Chêne %d" % (k, k) for k in range(1, 6)] + ["Pine_%d = Pin %d" % (k, k) for k in range(1, 6)] +
+        ["TwistedTree_%d@vert = Vieil arbre tortueux %d" % (k, k) for k in range(1, 6)] +
+        ["CommonTree_1@roux = Chêne roux 1", "CommonTree_3@roux = Chêne roux 2", "CommonTree_2@dore = Chêne doré 1", "CommonTree_5@dore = Chêne doré 2",
+         "CommonTree_1@rose = Arbre en fleurs 1", "CommonTree_5@rose = Arbre en fleurs 2", "TwistedTree_1@rouge = Vieil arbre rouge 1", "TwistedTree_2@rouge = Vieil arbre rouge 2",
+         "TwistedTree_4@rouge = Vieil arbre rouge 3", "TwistedTree_3@dore = Vieil arbre doré", "TwistedTree_5@rose = Vieil arbre en fleurs"] +
+        ["DeadTree_%d = Arbre mort %d" % (k, k) for k in range(1, 6)] + ["souche = Souche", "Bush_Common = Buisson", "Bush_Common_Flowers = Buisson fleuri"]),
+    "nature": """
+Grass_Common_Short = Herbe courte
+Grass_Common_Tall = Herbe haute
+Grass_Wispy_Short = Herbe sèche, courte
+Grass_Wispy_Tall = Herbe sèche, haute
+Fern_1 = Fougère
+Flower_3_Single = Fleur rose
+Flower_3_Group = Fleurs roses
+Flower_4_Single = Fleur jaune
+Flower_4_Group = Fleurs jaunes
+Clover_1 = Trèfle
+Clover_2 = Touffe de trèfles
+Plant_1 = Plante à longues feuilles
+Plant_1_Big = Grande plante à longues feuilles
+Plant_7 = Feuilles violettes
+Plant_7_Big = Tapis de feuilles violettes
+Mushroom_Common = Champignons
+Mushroom_Laetiporus = Champignons d'écorce | m
+Petal_1 = Fleur tombée, violette
+Petal_2 = Fleur tombée, crème
+Petal_3 = Fleur tombée, rouge
+Petal_4 = Fleur tombée, jaune
+Petal_5 = Fleur tombée, rose""",
+    "rochers": "\n".join(
+        ["Rock_Medium_%d = Rocher %d" % (k, k) for k in range(1, 4)] + ["Pebble_Round_%d = Galet %d" % (k, k) for k in range(1, 6)] + ["Pebble_Square_%d = Pierre carrée %d" % (k, k) for k in range(1, 7)] +
+        ["RockPath_Round_Small_%d = Dalles rondes, petites %d" % (k, k) for k in range(1, 4)] + ["RockPath_Round_Thin = Dalles rondes, en long", "RockPath_Round_Wide = Dalles rondes, larges"] +
+        ["RockPath_Square_Small_%d = Dalles carrées, petites %d" % (k, k) for k in range(1, 4)] + ["RockPath_Square_Thin = Dalles carrées, en long", "RockPath_Square_Wide = Dalles carrées, larges"]),
 }
 
 # ------------------------------------------------------------------ ensembles composés par le code (scripts/client/creatif/formes_creation.gd)
@@ -486,6 +524,12 @@ def lignes(texte):
 def main():
     ici = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
     objets = {}
+    for rayon, texte in NATURE.items():
+        for cle, nom, opt in lignes(texte):
+            o = {"nom": nom, "rayon": rayon}
+            if "m" in opt:
+                o["mur"] = True
+            objets["nature:" + cle] = o
     for genre, table in (("kit", KIT), ("forme", FORMES)):
         for rayon, texte in table.items():
             for cle, nom, opt in lignes(texte):
@@ -502,6 +546,8 @@ def main():
                     o["plafond"] = True
                 if "l" in opt:
                     o["lumiere"] = True
+                if "x" in opt.split():                # remplacé : on ne le propose plus, les projets qui l'ont le gardent
+                    o["cache"] = True
                 objets["%s:%s" % (genre, cle)] = o
     for cle, nom, rayon, opt, p in COMPOS:
         o = {"nom": nom, "rayon": rayon}

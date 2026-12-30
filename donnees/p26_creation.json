@@ -54,8 +54,16 @@
    "Au mur"
   ],
   [
+   "arbres",
+   "Arbres et buissons"
+  ],
+  [
    "nature",
-   "Nature et champs"
+   "Plantes et champs"
+  ],
+  [
+   "rochers",
+   "Rochers et dalles"
   ],
   [
    "pieces",
@@ -67,6 +75,327 @@
   ]
  ],
  "catalogue": {
+  "nature:CommonTree_1": {
+   "nom": "Chêne 1",
+   "rayon": "arbres"
+  },
+  "nature:CommonTree_2": {
+   "nom": "Chêne 2",
+   "rayon": "arbres"
+  },
+  "nature:CommonTree_3": {
+   "nom": "Chêne 3",
+   "rayon": "arbres"
+  },
+  "nature:CommonTree_4": {
+   "nom": "Chêne 4",
+   "rayon": "arbres"
+  },
+  "nature:CommonTree_5": {
+   "nom": "Chêne 5",
+   "rayon": "arbres"
+  },
+  "nature:Pine_1": {
+   "nom": "Pin 1",
+   "rayon": "arbres"
+  },
+  "nature:Pine_2": {
+   "nom": "Pin 2",
+   "rayon": "arbres"
+  },
+  "nature:Pine_3": {
+   "nom": "Pin 3",
+   "rayon": "arbres"
+  },
+  "nature:Pine_4": {
+   "nom": "Pin 4",
+   "rayon": "arbres"
+  },
+  "nature:Pine_5": {
+   "nom": "Pin 5",
+   "rayon": "arbres"
+  },
+  "nature:TwistedTree_1@vert": {
+   "nom": "Vieil arbre tortueux 1",
+   "rayon": "arbres"
+  },
+  "nature:TwistedTree_2@vert": {
+   "nom": "Vieil arbre tortueux 2",
+   "rayon": "arbres"
+  },
+  "nature:TwistedTree_3@vert": {
+   "nom": "Vieil arbre tortueux 3",
+   "rayon": "arbres"
+  },
+  "nature:TwistedTree_4@vert": {
+   "nom": "Vieil arbre tortueux 4",
+   "rayon": "arbres"
+  },
+  "nature:TwistedTree_5@vert": {
+   "nom": "Vieil arbre tortueux 5",
+   "rayon": "arbres"
+  },
+  "nature:CommonTree_1@roux": {
+   "nom": "Chêne roux 1",
+   "rayon": "arbres"
+  },
+  "nature:CommonTree_3@roux": {
+   "nom": "Chêne roux 2",
+   "rayon": "arbres"
+  },
+  "nature:CommonTree_2@dore": {
+   "nom": "Chêne doré 1",
+   "rayon": "arbres"
+  },
+  "nature:CommonTree_5@dore": {
+   "nom": "Chêne doré 2",
+   "rayon": "arbres"
+  },
+  "nature:CommonTree_1@rose": {
+   "nom": "Arbre en fleurs 1",
+   "rayon": "arbres"
+  },
+  "nature:CommonTree_5@rose": {
+   "nom": "Arbre en fleurs 2",
+   "rayon": "arbres"
+  },
+  "nature:TwistedTree_1@rouge": {
+   "nom": "Vieil arbre rouge 1",
+   "rayon": "arbres"
+  },
+  "nature:TwistedTree_2@rouge": {
+   "nom": "Vieil arbre rouge 2",
+   "rayon": "arbres"
+  },
+  "nature:TwistedTree_4@rouge": {
+   "nom": "Vieil arbre rouge 3",
+   "rayon": "arbres"
+  },
+  "nature:TwistedTree_3@dore": {
+   "nom": "Vieil arbre doré",
+   "rayon": "arbres"
+  },
+  "nature:TwistedTree_5@rose": {
+   "nom": "Vieil arbre en fleurs",
+   "rayon": "arbres"
+  },
+  "nature:DeadTree_1": {
+   "nom": "Arbre mort 1",
+   "rayon": "arbres"
+  },
+  "nature:DeadTree_2": {
+   "nom": "Arbre mort 2",
+   "rayon": "arbres"
+  },
+  "nature:DeadTree_3": {
+   "nom": "Arbre mort 3",
+   "rayon": "arbres"
+  },
+  "nature:DeadTree_4": {
+   "nom": "Arbre mort 4",
+   "rayon": "arbres"
+  },
+  "nature:DeadTree_5": {
+   "nom": "Arbre mort 5",
+   "rayon": "arbres"
+  },
+  "nature:souche": {
+   "nom": "Souche",
+   "rayon": "arbres"
+  },
+  "nature:Bush_Common": {
+   "nom": "Buisson",
+   "rayon": "arbres"
+  },
+  "nature:Bush_Common_Flowers": {
+   "nom": "Buisson fleuri",
+   "rayon": "arbres"
+  },
+  "nature:Grass_Common_Short": {
+   "nom": "Herbe courte",
+   "rayon": "nature"
+  },
+  "nature:Grass_Common_Tall": {
+   "nom": "Herbe haute",
+   "rayon": "nature"
+  },
+  "nature:Grass_Wispy_Short": {
+   "nom": "Herbe sèche, courte",
+   "rayon": "nature"
+  },
+  "nature:Grass_Wispy_Tall": {
+   "nom": "Herbe sèche, haute",
+   "rayon": "nature"
+  },
+  "nature:Fern_1": {
+   "nom": "Fougère",
+   "rayon": "nature"
+  },
+  "nature:Flower_3_Single": {
+   "nom": "Fleur rose",
+   "rayon": "nature"
+  },
+  "nature:Flower_3_Group": {
+   "nom": "Fleurs roses",
+   "rayon": "nature"
+  },
+  "nature:Flower_4_Single": {
+   "nom": "Fleur jaune",
+   "rayon": "nature"
+  },
+  "nature:Flower_4_Group": {
+   "nom": "Fleurs jaunes",
+   "rayon": "nature"
+  },
+  "nature:Clover_1": {
+   "nom": "Trèfle",
+   "rayon": "nature"
+  },
+  "nature:Clover_2": {
+   "nom": "Touffe de trèfles",
+   "rayon": "nature"
+  },
+  "nature:Plant_1": {
+   "nom": "Plante à longues feuilles",
+   "rayon": "nature"
+  },
+  "nature:Plant_1_Big": {
+   "nom": "Grande plante à longues feuilles",
+   "rayon": "nature"
+  },
+  "nature:Plant_7": {
+   "nom": "Feuilles violettes",
+   "rayon": "nature"
+  },
+  "nature:Plant_7_Big": {
+   "nom": "Tapis de feuilles violettes",
+   "rayon": "nature"
+  },
+  "nature:Mushroom_Common": {
+   "nom": "Champignons",
+   "rayon": "nature"
+  },
+  "nature:Mushroom_Laetiporus": {
+   "nom": "Champignons d'écorce",
+   "rayon": "nature",
+   "mur": true
+  },
+  "nature:Petal_1": {
+   "nom": "Fleur tombée, violette",
+   "rayon": "nature"
+  },
+  "nature:Petal_2": {
+   "nom": "Fleur tombée, crème",
+   "rayon": "nature"
+  },
+  "nature:Petal_3": {
+   "nom": "Fleur tombée, rouge",
+   "rayon": "nature"
+  },
+  "nature:Petal_4": {
+   "nom": "Fleur tombée, jaune",
+   "rayon": "nature"
+  },
+  "nature:Petal_5": {
+   "nom": "Fleur tombée, rose",
+   "rayon": "nature"
+  },
+  "nature:Rock_Medium_1": {
+   "nom": "Rocher 1",
+   "rayon": "rochers"
+  },
+  "nature:Rock_Medium_2": {
+   "nom": "Rocher 2",
+   "rayon": "rochers"
+  },
+  "nature:Rock_Medium_3": {
+   "nom": "Rocher 3",
+   "rayon": "rochers"
+  },
+  "nature:Pebble_Round_1": {
+   "nom": "Galet 1",
+   "rayon": "rochers"
+  },
+  "nature:Pebble_Round_2": {
+   "nom": "Galet 2",
+   "rayon": "rochers"
+  },
+  "nature:Pebble_Round_3": {
+   "nom": "Galet 3",
+   "rayon": "rochers"
+  },
+  "nature:Pebble_Round_4": {
+   "nom": "Galet 4",
+   "rayon": "rochers"
+  },
+  "nature:Pebble_Round_5": {
+   "nom": "Galet 5",
+   "rayon": "rochers"
+  },
+  "nature:Pebble_Square_1": {
+   "nom": "Pierre carrée 1",
+   "rayon": "rochers"
+  },
+  "nature:Pebble_Square_2": {
+   "nom": "Pierre carrée 2",
+   "rayon": "rochers"
+  },
+  "nature:Pebble_Square_3": {
+   "nom": "Pierre carrée 3",
+   "rayon": "rochers"
+  },
+  "nature:Pebble_Square_4": {
+   "nom": "Pierre carrée 4",
+   "rayon": "rochers"
+  },
+  "nature:Pebble_Square_5": {
+   "nom": "Pierre carrée 5",
+   "rayon": "rochers"
+  },
+  "nature:Pebble_Square_6": {
+   "nom": "Pierre carrée 6",
+   "rayon": "rochers"
+  },
+  "nature:RockPath_Round_Small_1": {
+   "nom": "Dalles rondes, petites 1",
+   "rayon": "rochers"
+  },
+  "nature:RockPath_Round_Small_2": {
+   "nom": "Dalles rondes, petites 2",
+   "rayon": "rochers"
+  },
+  "nature:RockPath_Round_Small_3": {
+   "nom": "Dalles rondes, petites 3",
+   "rayon": "rochers"
+  },
+  "nature:RockPath_Round_Thin": {
+   "nom": "Dalles rondes, en long",
+   "rayon": "rochers"
+  },
+  "nature:RockPath_Round_Wide": {
+   "nom": "Dalles rondes, larges",
+   "rayon": "rochers"
+  },
+  "nature:RockPath_Square_Small_1": {
+   "nom": "Dalles carrées, petites 1",
+   "rayon": "rochers"
+  },
+  "nature:RockPath_Square_Small_2": {
+   "nom": "Dalles carrées, petites 2",
+   "rayon": "rochers"
+  },
+  "nature:RockPath_Square_Small_3": {
+   "nom": "Dalles carrées, petites 3",
+   "rayon": "rochers"
+  },
+  "nature:RockPath_Square_Thin": {
+   "nom": "Dalles carrées, en long",
+   "rayon": "rochers"
+  },
+  "nature:RockPath_Square_Wide": {
+   "nom": "Dalles carrées, larges",
+   "rayon": "rochers"
+  },
   "kit:Table_Large": {
    "nom": "Grande table",
    "rayon": "mobilier"
@@ -1506,23 +1835,28 @@
   },
   "forme:pin": {
    "nom": "Pin",
-   "rayon": "nature"
+   "rayon": "nature",
+   "cache": true
   },
   "forme:chene": {
    "nom": "Chêne",
-   "rayon": "nature"
+   "rayon": "nature",
+   "cache": true
   },
   "forme:rocher": {
    "nom": "Rocher",
-   "rayon": "nature"
+   "rayon": "nature",
+   "cache": true
   },
   "forme:buisson_baies": {
    "nom": "Buisson",
-   "rayon": "nature"
+   "rayon": "nature",
+   "cache": true
   },
   "forme:souche": {
    "nom": "Souche",
-   "rayon": "nature"
+   "rayon": "nature",
+   "cache": true
   },
   "forme:filon_cuivre": {
    "nom": "Filon de cuivre",

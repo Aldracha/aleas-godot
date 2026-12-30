@@ -87,3 +87,54 @@ func maisons() -> void:
 	_mur({"style": "maison_brique", "points": [[-4, 0], [5, 0], [5, -6.5], [-4, -6.5]], "ferme": true, "niveaux": 2, "mat_haut": "colombage", "graine": 1234, "toit": "toit_tuile", "pans": {"0:1:0": "porte", "0:3:0": "fenetre", "0:0:1": "fenetre", "0:2:1": "fenetre", "1:1:0": "vitrine", "1:1:1": "fenetre"}}, m)
 	_mur({"style": "maison_rondins", "points": [[8, 0], [15, 0], [15, -5], [8, -5]], "ferme": true, "graine": 77, "toit": "toit_chaume", "pente": 48.0, "pans": {"0:1:0": "porte", "0:2:0": "fenetre"}}, m)
 	_vue([1.0, 7.0, 16.0, 0.5, 2.2, -3.0])
+
+
+## Les modèles du pack nature : --jeu arbres | plantes | niveaux [--saison hiver]
+func _nature(nom: String, p: Vector3, niveau := 0, a := 0.4) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = Nature.maillage(nom, niveau)
+	mi.material_override = Nature.materiau(nom.get_slice("@", 1) if nom.contains("@") else "")
+	mi.position = p
+	mi.rotation.y = a
+	add_child(mi)
+
+
+func _saison() -> void:
+	var a := OS.get_cmdline_user_args()
+	if a.has("--saison"):
+		Nature.regler_saison(a[a.find("--saison") + 1])
+
+
+func arbres() -> void:
+	var z := 0.0
+	for g in [["Bush_Common", "Bush_Common_Flowers", "Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3"], ["CommonTree_1", "CommonTree_2", "CommonTree_3", "CommonTree_4", "CommonTree_5"], ["Pine_1", "Pine_2", "Pine_3", "Pine_4", "Pine_5"],
+			["TwistedTree_1@vert", "TwistedTree_2@rouge", "TwistedTree_3@dore", "DeadTree_1", "DeadTree_3"]]:
+		var pas := 5.6 if z > -20.0 else 11.0
+		for k in 5:
+			_nature(g[k], Vector3((k - 2) * pas, 0, z), 0, k * 1.3)
+		z -= 7.0 if z > -10.0 else 11.0
+	_saison()
+	_vue([0.0, 8.0, 17.0, 0.0, 4.0, -12.0])
+
+
+func plantes() -> void:
+	var L := Nature.noms().filter(func(n): return not (n.contains("Tree") or n.begins_with("Pine") or n.begins_with("Bush") or n.begins_with("Rock_")))
+	var x := -5.6
+	var z := 0.0
+	for n in L:
+		_nature(n, Vector3(x, 0, z), 0, 0.3)
+		x += 1.0 if not n.begins_with("RockPath") else 1.9
+		if x > 5.6:
+			x = -5.6
+			z -= 1.5
+	_saison()
+	_vue([0.0, 3.4, 4.6, 0.0, 0.0, -2.4])
+
+
+func niveaux() -> void:
+	var x := -14.0
+	for n in ["CommonTree_1", "Pine_1", "TwistedTree_1"]:
+		for k in 3:
+			_nature(n, Vector3(x, 0, 0), k, 0.0)
+			x += 5.0 if n != "TwistedTree_1" else 12.0
+	_vue([4.0, 6.0, 24.0, 4.0, 5.0, 0.0])

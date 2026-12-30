@@ -156,13 +156,14 @@ func _retirer(id: int) -> void:
 
 ## Un arbre ou un rocher de la carte, enlevé (sans laisser de souche) ou remis.
 func visuel_ressource(res: int, enlever: bool) -> void:
+	if visuel.foret.a(res):
+		visuel.foret.oter(res, enlever)
+		return
 	var x: Array = visuel._index.get(res, [])
 	if x.is_empty():
 		return
 	var cache := Transform3D(Basis().scaled(Vector3.ZERO), (x[2] as Transform3D).origin)
 	x[3].multimesh.set_instance_transform(x[1], cache if enlever else x[2])
-	if x[4] and x[0] == "buisson_baies":
-		x[4].multimesh.set_instance_transform(x[1], cache if enlever else x[2])
 
 
 # ================================================================ poser les nœuds
@@ -221,12 +222,57 @@ func _objet(id: int, e: Dictionary) -> Node3D:
 		if r < 0.6:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		n.add_child(mi)
+		if FormesCreation.REMPLACES.get(c, c).begins_with("nature:"):
+			_plante(id, FormesCreation.REMPLACES.get(c, c).trim_prefix("nature:"), mi, n, t)
+			placer(n, e)
+			add_child(n)
+			return n
 		var montee := FormesCreation.montee(c, p)
 		_corps(id, VISE if c.contains("Vine") or c.contains("champ") else PLEIN, _pente(montee, t) if not montee.is_empty() else _forme(c + (JSON.stringify(p) if not p.is_empty() else ""), m, t), n)
 	_flammes(n, c, e, t)
 	placer(n, e)
 	add_child(n)
 	return n
+
+
+## Un arbre, une plante, un rocher : plus simple de loin ; on se cogne au tronc et aux rochers, pas aux feuilles ni à l'herbe.
+func _plante(id: int, nom: String, mi: MeshInstance3D, n: Node3D, t: float) -> void:
+	var arbre := nom.contains("Tree") or nom.begins_with("Pine")
+	var N := Nature.niveaux(nom) if nom != "souche" else 1
+	if N > 1:
+		var seuils := [40.0, 110.0, 470.0] if N == 3 else [40.0, 240.0]
+		for k in N:
+			var x := mi if k == 0 else MeshInstance3D.new()
+			if k > 0:
+				x.mesh = Nature.maillage(nom, k)
+				x.material_override = mi.material_override
+				x.scale = mi.scale
+				x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if k == 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				x.visibility_range_begin = seuils[k - 1]
+				n.add_child(x)
+			x.visibility_range_end = seuils[k]
+	var dur := arbre or nom.begins_with("Rock_") or nom == "souche"
+	var forme := _forme("nature:" + nom.get_slice("@", 0), Foret.souche() if nom == "souche" else Nature.maillage(nom, 1 if N > 1 else 0), t)
+	if not arbre:
+		_corps(id, PLEIN if dur else VISE, forme, n)
+		return
+	_corps(id, VISE, forme, n)
+	var cle := "tronc:%s x%.3f" % [nom.get_slice("@", 0), t]
+	if not _formes.has(cle):
+		var a := Nature.tableaux(nom, 1)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+		var i: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		var f := PackedVector3Array()
+		for k in range(0, i.size(), 3):
+			if roundi(c[i[k]].a * 255.0 / 16.0) in [1, 2, 3] and minf(v[i[k]].y, minf(v[i[k + 1]].y, v[i[k + 2]].y)) < 3.0:
+				for q in 3:
+					f.append(v[i[k + q]] * t)
+		var s := ConcavePolygonShape3D.new()
+		s.backface_collision = true
+		s.set_faces(f)
+		_formes[cle] = s
+	_corps(id, PLEIN, _formes[cle], n)
 
 
 ## Un escalier se monte comme une pente : le pied ne bute pas sur chaque marche.

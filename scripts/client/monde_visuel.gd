@@ -9,6 +9,7 @@ const TRONCON := 128.0          # la végétation est rangée par carrés : on n
 var monde: Monde
 var terrain: Node3D           # Terrain3D (extension)
 var grottes: GrottesVisuel
+var foret: Foret              # arbres, rochers et buissons de la carte
 var creatif := false            # mode créatif : ni ville ni habitants, le projet les pose lui-même
 var sous_terre := false        # on est dans une grotte : le dehors ne s'affiche plus
 var soleil: DirectionalLight3D
@@ -140,7 +141,12 @@ void fragment() {
 func _vegetation() -> void:
 	# {Vector2i carré: {type: [ressources]}} ; les filons sous terre sont rangés avec les grottes
 	var carres := {}
+	foret = Foret.new(monde)
+	add_child(foret)
 	for r in monde.ressources:
+		if Foret.connait(str(r[1])):
+			foret.ajouter(r)
+			continue
 		var sous: bool = r.size() > 6 and int(r[6]) < 0
 		var c := Vector3i(int(float(r[2]) / TRONCON), int(float(r[3]) / TRONCON), -1 if sous else 0)
 		if not carres.has(c):
@@ -153,7 +159,7 @@ func _vegetation() -> void:
 		for t in carres[c]:
 			var l: Array = carres[c][t]
 			var filon: bool = str(t).begins_with("filon_")
-			var loin := 430.0 if t in ["pin", "chene"] else 210.0
+			var loin := 210.0
 			var trs := []
 			for r in l:
 				var x: float = r[2]
@@ -168,11 +174,7 @@ func _vegetation() -> void:
 			_multimesh[t].append(plein)
 			# ce qui change quand c'est épuisé : souche, baies cueillies, roche sans minerai
 			var second: MultiMeshInstance3D = null
-			if t in ["pin", "chene"]:
-				second = _troncon(parent, Formes.mesh("souche"), trs.map(func(tr): return Transform3D(Basis().scaled(Vector3.ZERO), tr.origin)), 210.0)
-			elif t == "buisson_baies":
-				second = _troncon(parent, Formes.mesh("baies"), trs, 210.0)
-			elif filon:
+			if filon:
 				second = _troncon(parent, Formes.mesh("filon_vide"), trs, loin)
 			for i in l.size():
 				_index[int(l[i][0])] = [t, i, trs[i], plein, second]
@@ -196,22 +198,19 @@ func _troncon(parent: Node3D, mesh: Mesh, trs: Array, loin: float) -> MultiMeshI
 
 
 func ressource_epuisee(id: int, epuisee: bool) -> void:
+	if foret.a(id):
+		foret.epuiser(id, epuisee)
+		return
 	var e: Array = _index.get(id, [])
 	if e.is_empty():
 		return
 	var tr: Transform3D = e[2]
-	var cache := Transform3D(Basis().scaled(Vector3.ZERO), tr.origin)
-	match e[0]:
-		"pin", "chene":
-			e[3].multimesh.set_instance_transform(e[1], cache if epuisee else tr)
-			e[4].multimesh.set_instance_transform(e[1], tr if epuisee else cache)
-		"buisson_baies":
-			e[4].multimesh.set_instance_transform(e[1], cache if epuisee else tr)
-		_:
-			e[3].multimesh.set_instance_transform(e[1], cache if epuisee else tr)
+	e[3].multimesh.set_instance_transform(e[1], Transform3D(Basis().scaled(Vector3.ZERO), tr.origin) if epuisee else tr)
 
 
 func position_ressource(id: int) -> Vector3:
+	if foret.a(id):
+		return foret.place(id).origin
 	var e: Array = _index.get(id, [])
 	return e[2].origin if not e.is_empty() else Vector3.INF
 
@@ -1017,18 +1016,12 @@ func regler_saison(saison: String) -> void:
 	_saison = saison
 	var s: Dictionary = Donnees.saisons.saisons[saison]
 	var th: Array = s.get("teinte_herbe", [1, 1, 1])
-	var tf: Array = s.get("teinte_feuillage", [1, 1, 1])
 	if _herbe:
 		# l'hiver recouvre l'herbe d'une texture de neige ; les autres saisons la teintent
 		var neige: bool = s.get("neige_sol", false)
 		_herbe.set_albedo_texture(load("res://monde/textures/%s.png" % ("neige" if neige else "herbe")))
 		_herbe.set_albedo_color(Color.WHITE if neige else Color(float(th[0]), float(th[1]), float(th[2])))
-	for t in ["pin", "chene", "buisson_baies"]:
-		if _multimesh.has(t):
-			var m: StandardMaterial3D = Formes.materiau().duplicate()
-			m.albedo_color = Color(float(tf[0]), float(tf[1]), float(tf[2]))
-			for mi in _multimesh[t]:
-				mi.material_override = m
+	Nature.regler_saison(saison, Color.WHITE if s.get("neige_sol", false) else Color(float(th[0]), float(th[1]), float(th[2])))
 
 
 func regler_meteo(type: String) -> void:

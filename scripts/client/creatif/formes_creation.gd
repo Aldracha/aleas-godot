@@ -4,6 +4,8 @@ extends RefCounted
 ## faits par le code (« compo:tour »). Tout sort d'ici, posé dans la ville comme sur les vignettes.
 
 const VEGETAL := ["pin", "chene", "buisson_baies", "souche", "rocher"]
+## Les arbres et les rochers d'avant le pack nature : les projets qui en ont montrent les nouveaux.
+const REMPLACES := {"forme:pin": "nature:Pine_1", "forme:chene": "nature:CommonTree_1", "forme:rocher": "nature:Rock_Medium_1", "forme:buisson_baies": "nature:Bush_Common", "forme:souche": "nature:souche"}
 const MATIERES_SOL := [Kits.PIERRE_TAILLEE, Kits.APPAREIL, Kits.MOELLONS, Kits.BRIQUE, Kits.PLANCHES, Kits.TUILES]
 
 static var _cache := {}
@@ -31,6 +33,7 @@ static func reglages(c: String, p: Dictionary) -> Dictionary:
 
 
 static func mesh(c: String, p := {}) -> Mesh:
+	c = REMPLACES.get(c, c)
 	var cle := c + ("" if p.is_empty() else JSON.stringify(reglages(c, p)))
 	if not _cache.has(cle):
 		_cache[cle] = _faire(c, p)
@@ -38,6 +41,9 @@ static func mesh(c: String, p := {}) -> Mesh:
 
 
 static func materiau(c: String) -> Material:
+	c = REMPLACES.get(c, c)
+	if c.begins_with("nature:"):
+		return Nature.materiau("buisson" if c.contains("Bush") else c.get_slice("@", 1) if c.contains("@") else "")
 	return Formes.materiau() if vegetal(c) else Kits.materiau()
 
 
@@ -69,6 +75,8 @@ static func _faire(c: String, p: Dictionary) -> Mesh:
 	match c.get_slice(":", 0):
 		"kit":
 			return Kits.maillage(nom, {Kits.VIGNE: Color(0.32, 0.45, 0.17)} if nom.contains("Vine") else {}) if Kits.existe(nom) else null
+		"nature":
+			return Foret.souche() if nom == "souche" else (Nature.maillage(nom) if Nature.existe(nom) else null)
 		"forme":
 			if nom.begins_with("filon_"):               # la roche, et le minerai par-dessus
 				var st := SurfaceTool.new()

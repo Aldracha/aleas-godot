@@ -17,6 +17,8 @@ var coller_maisons := true
 var angles_droits := false
 var mur_haut := 0.0                       # 0 : la hauteur du style
 var mur_tours := true
+var varier := true                     # plantes et rochers : angle et taille au hasard
+var semis_rayon := 1.5                  # largeur du semis, bouton enfoncé
 var route_larg := 0.0                   # 0 : la largeur habituelle du genre
 var route_courbe := true
 var route_place := true
@@ -396,7 +398,7 @@ func articles(r: String) -> Array:
 			for p in PRESETS:
 				l.append(["pnj:" + Apparence.habiller(p[0], str(p[1])), p[1]])
 	for cle in Creation.D().catalogue:
-		if Creation.D().catalogue[cle].rayon == r:
+		if Creation.D().catalogue[cle].rayon == r and not Creation.D().catalogue[cle].get("cache", false):
 			l.append([cle, str(Creation.D().catalogue[cle].nom)])
 	return l
 
@@ -528,7 +530,7 @@ func _options() -> void:
 		b.add_theme_font_size_override("font_size", 12)
 		b.toggled.connect(f)
 		_options_rayon.add_child(b)
-	_options_rayon.visible = rayon in ["batiments", "maison", "murs", "routes", "modeles"] and _cherche.text == ""
+	_options_rayon.visible = rayon in ["batiments", "maison", "murs", "routes", "arbres", "nature", "rochers", "modeles"] and _cherche.text == ""
 	_serrer.call_deferred()
 	match rayon:
 		"batiments":
@@ -548,6 +550,13 @@ func _options() -> void:
 			var s := _nombre(mur_haut if mur_haut > 0.0 else float(S.get("haut", 1.0)), 0.3, 20.0, 0.1, "m", func(v): mur_haut = v)
 			_options_rayon.add_child(s)
 			_options_rayon.add_child(texte("Clique chaque angle ; clic droit ou Entrée pour finir ; reviens au premier point pour fermer.", 12, Color(1, 1, 1, 0.55)))
+		"arbres", "nature", "rochers":
+			coche.call("Varier l'angle et la taille", varier, func(v):
+				varier = v
+				c.varier(), "Deux plantes voisines ne se ressemblent plus.")
+			_options_rayon.add_child(texte("Largeur du semis", 12))
+			_options_rayon.add_child(_nombre(semis_rayon * 2.0, 0.0, 30.0, 0.5, "m", func(v): semis_rayon = v * 0.5))
+			_options_rayon.add_child(texte("Un clic en pose une. Bouton enfoncé : tu sèmes en bougeant la souris.", 12, Color(1, 1, 1, 0.55)))
 		"routes":
 			_options_rayon.add_child(texte("Largeur", 12))
 			var G: Dictionary = Creation.D().routes.get(c.cle if c.outil == "route" else "terre", {})
@@ -598,6 +607,8 @@ func outil_change() -> void:
 	for k in _choisies:
 		_choisies[k].set_pressed_no_signal(k == ici)
 	match c.outil:
+		"poser" when c.cle.begins_with("nature:"):
+			_aide.text = "Clic : poser · tirer bouton enfoncé : semer · molette ou R : tourner · Alt+molette : taille · clic droit : arrêter"
 		"poser":
 			_aide.text = "Clic : poser · molette ou R : tourner · Ctrl+molette : hauteur · Alt+molette : taille · clic droit : arrêter"
 		"panneau":
@@ -1282,6 +1293,7 @@ func _montrer_aide() -> void:
 			["Maisons", "Rayon « Murs de maison » : tire un mur, il se remplit de panneaux de 2 m. Reviens au premier point pour fermer la pièce : sol et toit se font seuls. « Fenêtre », « Porte »… changent le panneau cliqué, aussi dans les bâtiments de la ville."],
 			["Escaliers", "Pose un escalier dans une maison : l'étage du dessus s'ouvre tout seul."],
 			["Routes et chemins", "Dessine la route d'un trait, bouton enfoncé, ou point par point. Revenir au premier point fait une place. Les rues de la capitale se modifient pareil : clique dessus."],
+			["Arbres et plantes", "Clique pour en poser un, ou tire bouton enfoncé pour semer ; la largeur du semis se règle au-dessus du catalogue."],
 			["Murs et remparts", "Clique chaque angle. Un mur choisi montre des boules (angles) et des cubes (portes) à faire glisser."],
 			["Raccourcis", "Ctrl+Z, Ctrl+Y · Ctrl+D dupliquer · Ctrl+C, Ctrl+V · Suppr · F s'approcher · V se promener · H cacher l'interface · Tab catalogue · Ctrl+S"]]:
 		v.add_child(texte(x[0], 13, DORE))

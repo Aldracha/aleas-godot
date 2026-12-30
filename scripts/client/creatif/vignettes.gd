@@ -143,8 +143,8 @@ static func contenu(cle: String) -> Node3D:
 	var n := Node3D.new()
 	var quoi := cle.get_slice(":", 0)
 	var nom := cle.substr(quoi.length() + 1)
-	match quoi:
-		"kit", "forme", "compo":
+	match "objet" if quoi in Creation.OBJETS else quoi:
+		"objet":
 			var m := FormesCreation.mesh(cle)
 			if m == null:
 				return null
