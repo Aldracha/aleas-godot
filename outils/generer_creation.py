@@ -8,7 +8,7 @@ import json, os
 RAYONS = [
     ("modeles", "Modèles"), ("batiments", "Bâtiments"), ("maison", "Murs de maison"), ("escaliers", "Escaliers"), ("murs", "Murs et remparts"), ("routes", "Routes et chemins"), ("mobilier", "Mobilier"), ("table", "Table et cuisine"),
     ("menu", "Livres et objets"), ("rue", "Rue et marché"), ("metiers", "Métiers"), ("lumieres", "Lumières"), ("mural", "Au mur"),
-    ("arbres", "Arbres et buissons"), ("nature", "Plantes et champs"), ("rochers", "Rochers et dalles"), ("animaux", "Animaux"), ("pieces", "Pièces de bâtiment"), ("personnages", "Personnages")]
+    ("arbres", "Arbres et buissons"), ("nature", "Plantes et champs"), ("rochers", "Rochers et dalles"), ("animaux", "Animaux"), ("perso", "Mes modèles 3D"), ("pieces", "Pièces de bâtiment"), ("personnages", "Personnages")]
 
 # ------------------------------------------------------------------ pièces des kits de Quaternius (CC0)
 KIT = {

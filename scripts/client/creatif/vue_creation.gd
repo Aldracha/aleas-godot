@@ -206,7 +206,7 @@ func _forme(cle: String, mesh: Mesh, e := 1.0) -> Shape3D:
 
 
 func _objet(id: int, e: Dictionary) -> Node3D:
-	var c := str(e.c)
+	var c := FormesCreation.vrai(str(e.c))
 	var p: Dictionary = e.get("p", {})
 	var m := FormesCreation.mesh(c, p)
 	var n := Node3D.new()
@@ -222,17 +222,49 @@ func _objet(id: int, e: Dictionary) -> Node3D:
 		if r < 0.6:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		n.add_child(mi)
-		if FormesCreation.REMPLACES.get(c, c).begins_with("nature:"):
-			_plante(id, FormesCreation.REMPLACES.get(c, c).trim_prefix("nature:"), mi, n, t)
+		if c.begins_with("nature:"):
+			_plante(id, c.trim_prefix("nature:"), mi, n, t)
 			placer(n, e)
 			add_child(n)
 			return n
 		var montee := FormesCreation.montee(c, p)
+		if MesModeles.est(c):
+			_corps_perso(id, c, m, t, n)
+			_flammes(n, str(e.c), e, t)
+			placer(n, e)
+			add_child(n)
+			return n
 		_corps(id, VISE if c.contains("Vine") or c.contains("champ") else PLEIN, _pente(montee, t) if not montee.is_empty() else _forme(c + (JSON.stringify(p) if not p.is_empty() else ""), m, t), n)
 	_flammes(n, c, e, t)
 	placer(n, e)
 	add_child(n)
 	return n
+
+
+## Un modèle ajouté par un joueur : on s'y cogne d'après sa forme exacte, sa boîte, ou pas du tout.
+func _corps_perso(id: int, c: String, m: Mesh, t: float, n: Node3D) -> void:
+	var dur := str(MesModeles.fiche(c.trim_prefix(MesModeles.PREFIXE)).dur)
+	if dur == "boite" or m.get_faces().size() > 180000:
+		var b := m.get_aabb()
+		var x := BoxShape3D.new()
+		x.size = (b.size * t).max(Vector3.ONE * 0.02)
+		(_corps(id, PLEIN if dur != "non" else VISE, x, n).get_child(0) as Node3D).position = b.get_center() * t
+	else:
+		_corps(id, PLEIN if dur != "non" else VISE, _forme(c, m, t), n)
+
+
+## Un modèle a changé : formes à refaire, puis tous les éléments qui le montrent.
+func modele_change(c: String) -> void:
+	for k in _formes.keys():
+		if str(k).begins_with(c):
+			_formes.erase(k)
+	var nom := c.trim_prefix(MesModeles.PREFIXE)
+	var origine := str(MesModeles.fiche(nom).origine)
+	for id in creation.elements.keys():
+		var e: Dictionary = creation.elements[id]
+		if (e.g == "objet" and (str(e.c) == c or (origine != "" and str(e.c) == origine))) or e.g == "mur" and (JSON.stringify(e).contains(MesModeles.PREFIXE)) or (e.g == "pnj" and str(e.get("main", "")) == c):
+			_retirer(id)
+			refaire(id)
 
 
 ## Un arbre, une plante, un rocher : plus simple de loin ; on se cogne au tronc et aux rochers, pas aux feuilles ni à l'herbe.
@@ -378,7 +410,7 @@ func _mur(id: int, e: Dictionary) -> Node3D:
 				var mi := MeshInstance3D.new()
 				mi.name = k if quoi == "groupes" else "b" + str(k).substr(1)
 				mi.mesh = M[quoi][k]
-				mi.material_override = Kits.materiau()
+				mi.material_override = null if mi.mesh.has_meta("matieres") else Kits.materiau()
 				n.add_child(mi)
 				_corps(id, PLEIN if quoi == "groupes" else VISE, _forme("", mi.mesh), mi)
 		add_child(n)
@@ -390,7 +422,7 @@ func _mur(id: int, e: Dictionary) -> Node3D:
 			continue
 		var mi := MeshInstance3D.new()
 		mi.mesh = m
-		mi.material_override = Kits.materiau()
+		mi.material_override = null if m.has_meta("matieres") else Kits.materiau()
 		n.add_child(mi)
 		_corps(id, PLEIN if k == "mur" else VISE, _forme("", m), n)
 	add_child(n)

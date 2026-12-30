@@ -533,10 +533,14 @@ func tenir(objet: String) -> void:
 		_outil.queue_free()
 		_outil = null
 	var type: String = Donnees.objets.get(objet, {}).get("outil", "")
-	if type == "":
+	if type == "" and not MesModeles.est(objet):
 		return
 	_outil = MeshInstance3D.new()
-	_outil.mesh = Formes.mesh("outil_" + type)
+	if MesModeles.est(objet):                          # mode créatif : un modèle ajouté par le joueur
+		_outil.mesh = FormesCreation.mesh(objet)
+		_outil.material_override = FormesCreation.materiau(objet)
+	else:
+		_outil.mesh = Formes.mesh("outil_" + type)
 	_outil.position = Vector3(0, -5, 1) * PX
 	_outil.rotation = Vector3(PI / 2.0, 0, 0)
 	avant_bras_d.add_child(_outil)

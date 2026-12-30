@@ -53,6 +53,16 @@ avant-arrière) ; **T** montre les anneaux pour le tourner et le pencher.
   retire ou déplace l'escalier.
 - Dans un bâtiment fait de cases, l'escalier se cale sur les cases : l'ouverture prend 1 case (court) ou 2 (grand).
 
+## Mes modèles 3D
+
+Ajouter ses propres objets, panneaux de mur, portes, clôtures et outils faits dans Blender, ou refaire un objet du jeu : voir
+[modeles-3d.md](modeles-3d.md).
+
+## Animaux
+
+Rayon « Animaux » : toutes les bêtes du jeu, plus l'alpaga, le cheval blanc et deux chiens. Elles bougent sur place ; « Va et
+vient » les fait se promener autour de leur place.
+
 ## Murs, murets et remparts
 
 Rayon « Murs et remparts » : muret, murs de moellons, de pierre taillée, de briques, enduit, mur d'enceinte, rempart,

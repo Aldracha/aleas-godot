@@ -72,6 +72,7 @@ var _saison := "ete"
 
 
 func _ready() -> void:
+	MesModeles.lire()
 	creation = projet if projet else Creation.copie_capitale(Donnees.monde)
 	monde = Donnees.monde
 	visuel = MondeVisuel.new(monde)
@@ -100,6 +101,61 @@ func _ready() -> void:
 	get_viewport().disable_3d = false
 	pret = true
 	ui.pret()
+	get_window().files_dropped.connect(recevoir_fichiers)
+	var manque := {}
+	for id in creation.elements:
+		for x in [str(creation.elements[id].get("c", "")), str(creation.elements[id].get("style", ""))]:
+			if MesModeles.est(x) and not MesModeles.existe(x):
+				manque[x.trim_prefix(MesModeles.PREFIXE)] = true
+	if not manque.is_empty():
+		ui.message("Il manque des modèles 3D dans « mes_modeles » : %s." % ", ".join(manque.keys()))
+
+
+# ================================================================ modèles 3D du joueur (MesModeles)
+## Des fichiers lâchés sur la fenêtre, ou choisis.
+func recevoir_fichiers(l: PackedStringArray) -> void:
+	if not pret:
+		return
+	var dernier := ""
+	for f in l:
+		var n := MesModeles.recevoir(f)
+		if n == "":
+			ui.message(str(MesModeles.erreurs.get("", "Fichier refusé.")))
+		else:
+			dernier = n
+			modele_maj(n)
+	if dernier != "" and ui.atelier == null and ui.fiche_modele == null:
+		if marche:
+			basculer_marche()
+		ui.ouvrir_rayon("perso")
+		ui.regler_modele(dernier)
+
+
+## De retour de Blender : les fichiers enregistrés entre-temps sont relus.
+func relire_modeles() -> void:
+	var l := MesModeles.lire()
+	for n in l:
+		modele_maj(n)
+	if not l.is_empty():
+		ui.message("Modèle mis à jour : %s." % ", ".join(l.map(func(n): return str(MesModeles.fiche(n).nom))))
+		if ui.fiche_modele and ui.fiche_modele.nom in l:
+			ui.fiche_modele.refaire()
+
+
+## Ce modèle a changé : images du catalogue et éléments posés.
+func modele_maj(nom: String) -> void:
+	var c: String = MesModeles.PREFIXE + nom
+	FormesCreation.oublier(c)
+	for x in ["perso:", "mur:perso:", "pan:perso:", "modele:"]:
+		Vignettes.oublier(x)
+	var o := str(MesModeles.fiche(nom).origine)
+	if o != "":
+		FormesCreation.oublier(o)
+		Vignettes.oublier(o)
+	vue.modele_change(c)
+	if outil == "poser" and cle == c:
+		prendre("poser", c)
+	ui.catalogue_change()
 
 
 func _placer_camera() -> void:
@@ -167,6 +223,8 @@ func quitter() -> void:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN and pret:
+		relire_modeles()
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and creation and creation.sale:
 		creation.enregistrer()
 
@@ -1300,8 +1358,13 @@ func changer_panneau() -> void:
 			else:
 				pans[k] = quoi
 			creation.modifier(_place.id, {"pans": pans})
-			if quoi != "" and FormesMaison.type_panneau(creation.elements[_place.id], _place.s, _place.k, _place.n).get_slice("_", 1) == "":
+			var mat := FormesMaison.matiere(creation.elements[_place.id], int(_place.n))
+			if quoi != "" and MesModeles.est(mat) and not MesModeles.est(quoi) and MesModeles.variante(mat, quoi) == mat:
+				ui.message("Ce mur est à toi : ajoute-lui un modèle « %s », avec « Va avec » : %s." % [AtelierModele._nom_panneau(quoi).to_lower(), MesModeles.fiche(mat.trim_prefix("perso:")).nom])
+			elif quoi != "" and FormesMaison.type_panneau(creation.elements[_place.id], _place.s, _place.k, _place.n).get_slice("_", 1) == "":
 				ui.message("Cette matière n'a pas ce panneau.")
+	elif MesModeles.est(quoi):
+		ui.message("Tes panneaux vont dans les murs de maison que tu traces, pas encore dans les bâtiments tout faits.")
 	else:
 		var P := Creation.plan_de(e)
 		var l: Array = P.modules.duplicate()

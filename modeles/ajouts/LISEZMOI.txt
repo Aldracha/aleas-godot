@@ -1,0 +1,3 @@
+Modèles 3D livrés à tout le monde dans le mode créatif.
+Pour partager un modèle fait avec le rayon « Mes modèles 3D » : déposer ici son fichier .glb et ses réglages (.json, même nom).
+Seulement des modèles faits par l'équipe, ou libres (CC0) : ce dépôt est public. Tutoriel : docs/modeles-3d.md

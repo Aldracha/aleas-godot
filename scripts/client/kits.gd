@@ -96,6 +96,7 @@ class Assemblage:
 	var u := PackedVector2Array()
 	var c := PackedColorArray()
 	var i := PackedInt32Array()
+	var autres := {}                # matière (Material) -> Assemblage : les surfaces des modèles ajoutés par les joueurs (MesModeles)
 
 	## teintes : {matière: couleur} ; echanges : {matière: autre matière} (des moellons deviennent des briques…).
 	func piece(nom: String, t: Transform3D, teintes := {}, echanges := {}) -> void:
@@ -141,8 +142,47 @@ class Assemblage:
 		c.append_array(f[3])
 		_triangles(f[4], base)
 
+	## Les morceaux d'un modèle ajouté : [{mat: Material ou null (matières du jeu), f: forme}, …]
+	func ajout(parts: Array, t := Transform3D()) -> void:
+		for p in parts:
+			if p.mat == null:
+				forme(p.f, t)
+			else:
+				if not autres.has(p.mat):
+					autres[p.mat] = Assemblage.new()
+				autres[p.mat].forme(p.f, t)
+
+	## Tout le contenu d'un autre assemblage.
+	func absorber(b: Assemblage, t := Transform3D()) -> void:
+		if not b.v.is_empty():
+			forme(b.en_forme(), t)
+		for m in b.autres:
+			if not autres.has(m):
+				autres[m] = Assemblage.new()
+			autres[m].forme(b.autres[m].en_forme(), t)
+
+	func vide() -> bool:
+		return v.is_empty() and autres.is_empty()
+
+	func triangles() -> int:
+		var nb := i.size() / 3
+		for m in autres:
+			nb += autres[m].i.size() / 3
+		return nb
+
+	func boite_englobante() -> AABB:
+		var b := AABB()
+		var premier := true
+		for a in [self] + autres.values():
+			for q in a.v:
+				b = AABB(q, Vector3.ZERO) if premier else b.expand(q)
+				premier = false
+		return b
+
 	## Coupe tout ce qui dépasse x = xmax (les triangles à cheval sont taillés, matière et relief compris).
 	func couper(xmax: float) -> void:
+		for m in autres:
+			autres[m].couper(xmax)
 		var V := PackedVector3Array()
 		var N := PackedVector3Array()
 		var U := PackedVector2Array()
@@ -243,10 +283,23 @@ class Assemblage:
 			var p2 := [Vector3(-d.x, d.y * sg, -d.z * sg), Vector3(d.x, d.y * sg, -d.z * sg), Vector3(d.x, d.y * sg, d.z * sg), Vector3(-d.x, d.y * sg, d.z * sg)]
 			pan(p2.map(func(q): return t * q), (t.basis * Vector3.RIGHT).normalized(), (t.basis * Vector3.BACK).normalized(), couche, teinte)
 
+	## Un seul matériau (Kits.materiau()) ; avec des matières de joueurs, chaque surface porte la sienne (méta « matieres »).
 	func maillage() -> ArrayMesh:
 		var m := ArrayMesh.new()
-		if v.is_empty():
-			return m
+		if not v.is_empty():
+			_surface(m)
+		if not autres.is_empty():
+			m.set_meta("matieres", true)
+			if not v.is_empty():
+				m.surface_set_material(0, Kits.materiau())
+			for mat in autres:
+				if autres[mat].v.is_empty():
+					continue
+				autres[mat]._surface(m, mat is BaseMaterial3D and (mat as BaseMaterial3D).normal_enabled)
+				m.surface_set_material(m.get_surface_count() - 1, mat)
+		return m
+
+	func _surface(m: ArrayMesh, tangentes := false) -> void:
 		var a := []
 		a.resize(Mesh.ARRAY_MAX)
 		a[Mesh.ARRAY_VERTEX] = v
@@ -254,8 +307,12 @@ class Assemblage:
 		a[Mesh.ARRAY_TEX_UV] = u
 		a[Mesh.ARRAY_COLOR] = c
 		a[Mesh.ARRAY_INDEX] = i
+		if tangentes:
+			var st := SurfaceTool.new()
+			st.create_from_arrays(a)
+			st.generate_tangents()
+			a = st.commit_to_arrays()
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-		return m
 
 
 ## Un modèle du jeu fait par le code (Formes), avec les matières des kits.

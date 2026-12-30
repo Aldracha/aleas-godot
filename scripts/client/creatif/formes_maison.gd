@@ -73,13 +73,23 @@ static func base(e: Dictionary, monde: Monde) -> float:
 
 
 static func matiere(e: Dictionary, n: int) -> String:
-	return str(e.get("mat_haut", FormesMurs.style(e).mat)) if n > 0 else str(FormesMurs.style(e).mat)
+	var m := str(e.get("mat_haut", FormesMurs.style(e).mat)) if n > 0 else str(FormesMurs.style(e).mat)
+	return m if not MesModeles.est(m) or MesModeles.existe(m) else "bois"
+
+
+static func ouverture(ty: String) -> String:
+	return MesModeles.ouverture(ty) if MesModeles.est(ty) else FormesBatiments.ouverture(ty)
 
 
 ## Le genre de panneau : « mur_pierre_fenetre »… (« mur_pierre » si le jeu n'a pas ce mélange).
 static func type_panneau(e: Dictionary, s: int, k: int, n: int) -> String:
-	var m := "mur_" + matiere(e, n)
+	var mat := matiere(e, n)
+	var m := "mur_" + mat
 	var o := str(e.get("pans", {}).get("%d:%d:%d" % [s, k, n], ""))
+	if MesModeles.est(o):                             # un panneau fait par un joueur, posé là
+		return o if MesModeles.existe(o) else m
+	if MesModeles.est(mat):
+		return MesModeles.variante(mat, o)
 	return m + "_" + o if o != "" and Donnees.construction.modules.has(m + "_" + o) else m
 
 
@@ -105,7 +115,7 @@ static func assembler(e: Dictionary, monde: Monde) -> Dictionary:
 		var a := Kits.Assemblage.new()
 		var b := Kits.Assemblage.new()
 		var y := y0 + E * n
-		var mat := matiere(e, n)
+		var mat := MesModeles.angle(matiere(e, n))
 		for s in FormesMurs.nb_cotes(e):
 			var p0 := p[s]
 			var p1 := p[(s + 1) % p.size()]
@@ -125,7 +135,11 @@ static func assembler(e: Dictionary, monde: Monde) -> Dictionary:
 				var serre := _ouvert(type_panneau(e, s, k - 1, n)) if k > 0 else false
 				serre = serre or (k < l.size() - 1 and (_ouvert(type_panneau(e, s, k + 1, n)) or l[k + 1].coupe > 0.0)) or L < 3.0
 				_panneau(a, M, ty, {"t": ty, "i": k, "j": s, "n": n, "c": 0}, T, g, serre, q.coupe)
-				if FormesBatiments.ouverture(ty) == "porte" and q.coupe == 0.0:
+				if MesModeles.est(ty):
+					if q.coupe == 0.0:
+						for x in MesModeles.forme(ty.trim_prefix(MesModeles.PREFIXE)).get("battants", []):
+							b.ajout(x.parts, M * Transform3D(Basis(Vector3.UP, -1.75 * float(x.sens) if e.get("portes_ouvertes", false) else 0.0), x.pivot))
+				elif ouverture(ty) == "porte" and q.coupe == 0.0:
 					_battant(b, M, ty, g, bool(e.get("portes_ouvertes", false)))
 			for x in [[p0, -t, s == 0 and not clos], [p1, t, s == p.size() - 2 and not clos]]:
 				if x[2]:
@@ -141,17 +155,17 @@ static func assembler(e: Dictionary, monde: Monde) -> Dictionary:
 		if clos and n == N - 1 and str(e.get("toit", "")) == "" and str(e.get("sol", "plancher")) != "" and e.get("plafond", false):
 			_sol(a, trace, y + E, "plancher", true, _trous(e, N))
 		res.groupes["e%d" % n] = a.maillage()
-		if not b.v.is_empty():
+		if not b.vide():
 			res.battants["e%d" % n] = b.maillage()
 	if clos and str(e.get("toit", "")) != "" and rectangle(p):
 		var r := Kits.Assemblage.new()
-		_toit(r, p, y0 + E * N, str(e.toit), float(e.get("pente", 40.0)), matiere(e, N - 1), T, g, bois)
+		_toit(r, p, y0 + E * N, str(e.toit), float(e.get("pente", 40.0)), MesModeles.angle(matiere(e, N - 1)), T, g, bois)
 		res.groupes["toit"] = r.maillage()
 	return res
 
 
 static func _ouvert(t: String) -> bool:
-	return FormesBatiments.ouverture(t) in ["fenetre", "vitrine"]
+	return ouverture(t) in ["fenetre", "vitrine"]
 
 
 static func _panneau(a: Kits.Assemblage, M: Transform3D, ty: String, m: Dictionary, T: Dictionary, g: int, serre: bool, coupe: float) -> void:
@@ -159,13 +173,23 @@ static func _panneau(a: Kits.Assemblage, M: Transform3D, ty: String, m: Dictiona
 		_dessin(a, M, ty, m, T, g, serre)
 		return
 	var b := Kits.Assemblage.new()
+	if MesModeles.est(ty):
+		ty = MesModeles.plein(ty) if ouverture(ty) != "" else ty
+		ty = "mur_" + str(Creation.D().murs[ty].mat) if ty.begins_with("maison_") and Creation.D().murs.has(ty) else ty
+	if MesModeles.est(ty):
+		_dessin(b, Transform3D(), ty, m, T, g, true)
+		b.couper(-P * 0.5 + coupe)
+		a.absorber(b, M)
+		return
 	_dessin(b, Transform3D(), "mur_" + FormesBatiments.matiere(ty) if FormesBatiments.ouverture(ty) != "porte" or coupe < 1.5 else ty, m, T, g, true)
 	b.couper(-P * 0.5 + coupe)
 	a.forme(b.en_forme(), M)
 
 
 static func _dessin(a: Kits.Assemblage, M: Transform3D, ty: String, m: Dictionary, T: Dictionary, g: int, serre: bool) -> void:
-	if HabitVille.du_kit(ty):
+	if MesModeles.est(ty):
+		a.ajout(MesModeles.forme(ty.trim_prefix(MesModeles.PREFIXE)).get("parts", []), M)
+	elif HabitVille.du_kit(ty):
 		HabitVille.panneau(a, M, m, T, g, false, serre, false)
 	else:                                             # rondins, clayonnage, cloison, comptoirs : le modèle du jeu, avec les matières du kit
 		a.forme(Kits.habiller(FormesBatiments.en_memoire({"t": ty, "n": m.n, "i": m.i, "j": m.j, "c": 2}).tableaux), M * Transform3D(Basis(), Vector3(0, 0, (Z0 + Z1) * 0.5)))

@@ -6,6 +6,8 @@ var sc: Creatif
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	var t0 := Time.get_ticks_msec()
+	if a.has("--modeles"):                     # dossier « mes_modeles » d'essai
+		MesModeles._dossier = a[a.find("--modeles") + 1]
 	if a.has("--vide"):
 		Creatif.projet = Creation.vide("Essai")
 	elif a.has("--projet"):
@@ -61,6 +63,24 @@ func _faire(c: String, v: String) -> void:
 		"attends":
 			await get_tree().create_timer(float(v)).timeout
 		"rayon": sc.ui.ouvrir_rayon(v)
+		"gabarit":                        # gabarit:genre,nom — un modèle neuf dans un dossier d'essai
+			MesModeles.gabarit(v.get_slice(",", 0), v.get_slice(",", 1))
+		"element":
+			var x: Dictionary = JSON.parse_string(v)
+			if x.g in ["objet", "pnj"] and not x.has("y"):
+				x.y = sc.monde.hauteur(x.x, x.z)
+			sc.creation.ajouter(x)
+		"copier": sc.ui.refaire_dans_blender(v)
+		"fiche":
+			sc.ui.regler_modele(v)
+			await get_tree().process_frame
+		"fermer":
+			if sc.ui.fiche_modele:
+				sc.ui.fiche_modele._finir(false)
+			sc.ui._fermer_boite()
+		"regler": sc.ui.fiche_modele._regler(JSON.parse_string(v))
+		"ajouter": sc.ui.ajouter_modele()
+		"relire": sc.relire_modeles()
 		"prendre": sc.prendre(v.get_slice(",", 0), v.substr(v.get_slice(",", 0).length() + 1))
 		"souris":
 			sc.souris = Vector2(f[0], f[1])

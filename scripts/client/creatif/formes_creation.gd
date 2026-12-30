@@ -32,8 +32,22 @@ static func reglages(c: String, p: Dictionary) -> Dictionary:
 	return r
 
 
-static func mesh(c: String, p := {}) -> Mesh:
+## Le modèle vraiment montré : les nouvelles plantes à la place des anciennes, et ceux que le joueur a refaits (MesModeles).
+static func vrai(c: String) -> String:
 	c = REMPLACES.get(c, c)
+	return MesModeles.remplacants.get(c, c)
+
+
+## Ce modèle a changé (fichier relu, réglages) : on le refera.
+static func oublier(c: String) -> void:
+	for d in [_cache, _boites]:
+		for k in d.keys():
+			if str(k).begins_with(c):
+				d.erase(k)
+
+
+static func mesh(c: String, p := {}) -> Mesh:
+	c = vrai(c)
 	var cle := c + ("" if p.is_empty() else JSON.stringify(reglages(c, p)))
 	if not _cache.has(cle):
 		_cache[cle] = _faire(c, p)
@@ -41,7 +55,9 @@ static func mesh(c: String, p := {}) -> Mesh:
 
 
 static func materiau(c: String) -> Material:
-	c = REMPLACES.get(c, c)
+	c = vrai(c)
+	if c.begins_with(MesModeles.PREFIXE):
+		return null if MesModeles.maillage_porte_ses_matieres(c) else Kits.materiau()
 	if c.begins_with("nature:"):
 		return Nature.materiau("buisson" if c.contains("Bush") else c.get_slice("@", 1) if c.contains("@") else "")
 	return Formes.materiau() if vegetal(c) else Kits.materiau()
@@ -86,6 +102,8 @@ static func _faire(c: String, p: Dictionary) -> Mesh:
 			return Formes.mesh(nom) if vegetal(c) else Kits.habille(Formes.mesh(nom), nom)
 		"compo":
 			return _compo(nom, reglages(c, p))
+		"perso":
+			return MesModeles.maillage(nom)
 	return null
 
 

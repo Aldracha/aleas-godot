@@ -28,6 +28,7 @@ var maison_droits := true
 var maison_sol := true
 var maison_toit := true
 var atelier: AtelierPnj
+var fiche_modele: AtelierModele
 
 var _racine: Control
 var _haut: PanelContainer
@@ -357,7 +358,7 @@ func ouvrir_rayon(r: String) -> void:
 
 
 func catalogue_change() -> void:
-	if rayon in ["modeles", "batiments", "personnages"]:
+	if rayon in ["modeles", "batiments", "personnages", "perso", "maison", "murs"]:
 		_remplir()
 
 
@@ -381,6 +382,7 @@ func articles(r: String) -> Array:
 					l.append(["mur:" + str(s), str(Creation.D().murs[s].nom)])
 			for x in Creation.D().panneaux:
 				l.append(["pan:" + str(x[0]), str(x[1])])
+			l.append_array(_mes_panneaux())
 		"murs":
 			for s in Creation.D().murs:
 				if Creation.D().murs[s].genre != "maison":
@@ -390,6 +392,11 @@ func articles(r: String) -> Array:
 		"routes":
 			for s in Creation.D().routes:
 				l.append(["route:" + str(s), str(Creation.D().routes[s].nom)])
+		"perso":
+			for n in MesModeles.noms():
+				if MesModeles.fiche(n).genre in ["mur", "cloture"]:
+					l.append(["mur:perso:" + str(n), str(MesModeles.fiche(n).nom)])
+			l.append_array(_mes_panneaux())
 		"animaux":
 			for E in [Donnees.elevage, Donnees.animaux, Donnees.faune]:
 				for s in E.get("especes", {}):
@@ -405,6 +412,16 @@ func articles(r: String) -> Array:
 	for cle in Creation.D().catalogue:
 		if Creation.D().catalogue[cle].rayon == r and not Creation.D().catalogue[cle].get("cache", false):
 			l.append([cle, str(Creation.D().catalogue[cle].nom)])
+	return l
+
+
+## Un par un : les panneaux de mur ajoutés par le joueur.
+func _mes_panneaux() -> Array:
+	var l := []
+	for n in MesModeles.noms():
+		var F := MesModeles.fiche(n)
+		if F.genre == "mur" or F.genre in MesModeles.OUVERTURES:
+			l.append(["pan:perso:" + str(n), str(F.nom) + (" (un panneau)" if F.genre == "mur" else "")])
 	return l
 
 
@@ -429,9 +446,13 @@ func _remplir() -> void:
 		match rayon:
 			"batiments":
 				_cartes.add_child(_carte_plus("Nouveau bâtiment", func(): c.dessiner(0)))
+			"perso":
+				_cartes.add_child(_carte_plus("Ajouter un modèle 3D", ajouter_modele))
 			"personnages":
 				_cartes.add_child(_carte_plus("Nouveau personnage", func(): editer_pnj(0)))
-	if l.is_empty():
+	if l.is_empty() and rayon == "perso" and q == "":
+		_cartes.add_child(texte("Tes propres modèles, faits dans Blender : objets, panneaux de mur, clôtures, outils. Glisse un fichier .glb sur la fenêtre, ou clique « Ajouter un modèle 3D ».", 13))
+	elif l.is_empty():
 		_cartes.add_child(texte("Rien ici pour l'instant." if q != "" else "Choisis des éléments posés, puis « Ranger dans mes modèles » : ils apparaîtront ici, prêts à être reposés.", 13))
 	for a in l:
 		_cartes.add_child(_carte(a[0], a[1]))
@@ -535,7 +556,7 @@ func _options() -> void:
 		b.add_theme_font_size_override("font_size", 12)
 		b.toggled.connect(f)
 		_options_rayon.add_child(b)
-	_options_rayon.visible = rayon in ["batiments", "maison", "murs", "routes", "arbres", "nature", "rochers", "modeles"] and _cherche.text == ""
+	_options_rayon.visible = rayon in ["batiments", "maison", "murs", "routes", "arbres", "nature", "rochers", "modeles", "perso"] and _cherche.text == ""
 	_serrer.call_deferred()
 	match rayon:
 		"batiments":
@@ -573,6 +594,15 @@ func _options() -> void:
 			lb.custom_minimum_size.x = 130
 			_options_rayon.add_child(lb)
 			_options_rayon.add_child(texte("Dessine bouton enfoncé, ou clique point par point.", 12, Color(1, 1, 1, 0.55)))
+		"perso":
+			_options_rayon.add_child(bouton("Régler le modèle choisi", func():
+				var n := c.cle.trim_prefix("perso:")
+				if not c.cle.begins_with("perso:") or not MesModeles.existe(n):
+					message("Choisis d'abord un de tes modèles 3D.")
+					return
+				regler_modele(n)))
+			_options_rayon.add_child(bouton("Ouvrir le dossier", func(): MesModeles.montrer_dossier()))
+			_options_rayon.add_child(texte("Glisse un fichier .glb sur la fenêtre pour l'ajouter. Un fichier enregistré de nouveau se met à jour tout seul.", 12, Color(1, 1, 1, 0.6)))
 		"modeles":
 			_options_rayon.add_child(texte("Tes modèles servent dans tous tes projets.", 12, Color(1, 1, 1, 0.6)))
 			_options_rayon.add_child(bouton("Supprimer le modèle choisi", func():
@@ -588,6 +618,19 @@ func _options() -> void:
 					Vignettes.oublier("modele:")
 					c.prendre("choisir")
 					_remplir())))
+
+
+## Un nombre à part du catalogue (AtelierModele).
+static func _nombre_libre(v: float, mini: float, maxi_: float, pas: float, suffixe: String, f: Callable) -> SpinBox:
+	var s := SpinBox.new()
+	s.min_value = mini
+	s.max_value = maxi_
+	s.step = pas
+	s.value = v
+	s.suffix = suffixe
+	s.get_line_edit().text_submitted.connect(func(_t): s.get_line_edit().release_focus())
+	s.value_changed.connect(f)
+	return s
 
 
 func _nombre(v: float, mini: float, maxi_: float, pas: float, suffixe: String, f: Callable) -> SpinBox:
@@ -703,7 +746,7 @@ func a_rafraichir() -> void:
 
 
 func saisie() -> bool:
-	if atelier != null or not visible or _boite_question != null:
+	if atelier != null or fiche_modele != null or not visible or _boite_question != null:
 		return true
 	var f := get_viewport().gui_get_focus_owner()
 	return f is LineEdit or f is TextEdit
@@ -886,6 +929,14 @@ func _regler_objet(id: int) -> void:
 			_ligne(p[1], liste([[0, "Dalles"], [1, "Pierre"], [2, "Moellons"], [3, "Briques"], [4, "Planches"], [5, "Tuiles"]], int(e.get("p", {}).get("matiere", 0)), func(v): _param(id, "matiere", v)))
 		else:
 			_champ(p[1], func(): return _e(id).get("p", {}).get(p[0], p[2]), func(v): _param(id, p[0], v), p[3], p[4], p[5])
+	if MesModeles.est(str(e.c)):
+		if MesModeles.existe(str(e.c)):
+			_ligne_boutons([["Régler ce modèle…", func(): regler_modele(str(e.c).trim_prefix("perso:"))]])
+		else:
+			_corps_droite.add_child(texte("Le fichier « %s.glb » manque dans mes_modeles." % str(e.c).trim_prefix("perso:"), 12, Color(1.0, 0.78, 0.45)))
+			(_corps_droite.get_child(-1) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD
+	elif MesModeles.exportable(str(e.c)):
+		_ligne_boutons([["Refaire ce modèle dans Blender…", func(): refaire_dans_blender(str(e.c), e.get("p", {}))]])
 	_angle(id)
 	_champ("Penché avant", func(): return _e(id).get("rx", 0.0), func(v): c.modifier(id, {"rx": v}), -180, 180, 1, "°")
 	_champ("Penché côté", func(): return _e(id).get("rz", 0.0), func(v): c.modifier(id, {"rz": v}), -180, 180, 1, "°")
@@ -1052,7 +1103,7 @@ func _regler_maison(id: int) -> void:
 	_ligne("Murs du bas", liste(mats, str(e.style), func(v): c.modifier(id, {"style": v}, "Changer de matière")))
 	if not e.has("y"):
 		_champ("Étages", func(): return FormesMaison.niveaux(_e(id)), func(v): c.modifier(id, {"niveaux": int(v)}, "Changer les étages"), 1, 5, 1)
-		_ligne("Murs du haut", liste([["", "Comme en bas"]] + MURS_BAT, str(e.get("mat_haut", "")), func(v): c.modifier(id, {"mat_haut": v if v != "" else null}, "Changer de matière")))
+		_ligne("Murs du haut", liste([["", "Comme en bas"]] + MURS_BAT + MesModeles.noms().filter(func(n): return MesModeles.fiche(n).genre == "mur").map(func(n): return ["perso:" + str(n), str(MesModeles.fiche(n).nom)]), str(e.get("mat_haut", "")), func(v): c.modifier(id, {"mat_haut": v if v != "" else null}, "Changer de matière")))
 	if clos:
 		_ligne("Sol", liste([["plancher", "Plancher"], ["dalles", "Dalles"], ["paves", "Pavés"], ["terre", "Terre battue"], ["", "Aucun"]], str(e.get("sol", "plancher")), func(v): c.modifier(id, {"sol": v})))
 		if FormesMaison.rectangle(FormesMurs.points(e)):
@@ -1065,6 +1116,11 @@ func _regler_maison(id: int) -> void:
 	_coche("Retourné (la rue de l'autre côté)", func(): return _e(id).get("envers", false), func(v): c.modifier(id, {"envers": v}))
 	_champ("Rehaussé", func(): return _e(id).get("y" if _e(id).has("y") else "dy", 0.0), func(v): c.pousser(Vector3(0, v - float(_e(id).get("y" if _e(id).has("y") else "dy", 0.0)), 0)), -10.0, 90.0, 0.05, "m")
 	_ligne_boutons([["Autres couleurs", func(): c.modifier(id, {"graine": 1 + randi() % 1000000}, "Changer les couleurs")]])
+	var mat := str(FormesMurs.style(e).mat)
+	if MesModeles.est(mat):
+		_ligne_boutons([["Régler ce mur…", func(): regler_modele(mat.trim_prefix("perso:"))]])
+	else:
+		_ligne_boutons([["Nouveau mur d'après celui-ci…", func(): _nouveau_mur(mat)]])
 	_corps_droite.add_child(texte("Boules jaunes : étirer le mur. Fenêtres et portes : rayon « Murs de maison ».", 11, Color(1, 1, 1, 0.6)))
 	(_corps_droite.get_child(-1) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD
 	_ligne_boutons([["Ranger dans mes modèles", _ranger]])
@@ -1220,6 +1276,118 @@ func editer_pnj(id: int) -> void:
 		message("« %s » est rangé dans tes modèles : clique où le placer." % res.nom))
 
 
+# ================================================================ modèles 3D du joueur (MesModeles)
+func regler_modele(nom: String) -> void:
+	if fiche_modele or not MesModeles.existe(nom):
+		return
+	fiche_modele = AtelierModele.new(c, nom)
+	visible = false
+	add_sibling(fiche_modele)
+	fiche_modele.ferme.connect(func(poser: bool):
+		var n := fiche_modele.nom
+		fiche_modele = null
+		visible = true
+		_signature = ""
+		a_rafraichir()
+		if poser and MesModeles.existe(n):
+			ouvrir_rayon("perso")
+			var g := str(MesModeles.fiche(n).genre)
+			c.prendre("choisir")
+			choisir_article(("mur:perso:" if g in ["mur", "cloture"] else ("pan:perso:" if g in MesModeles.OUVERTURES else "perso:")) + n))
+
+
+## Copie un objet du jeu en .glb et ouvre sa fiche.
+func refaire_dans_blender(cle: String, p := {}) -> void:
+	var nom := MesModeles.copier_du_jeu(cle, p)
+	if nom == "":
+		message("Ce modèle ne se copie pas.")
+		return
+	c.modele_maj(nom)
+	regler_modele(nom)
+
+
+func _nouveau_mur(mat: String) -> void:
+	demander("Nom du nouveau mur", "Mon mur", func(t: String):
+		var n := MesModeles.copier_panneau(mat, "", t)
+		if n == "":
+			message("Ce mur ne se copie pas.")
+			return
+		for o in ["fenetre", "porte"]:                 # et ses deux panneaux de base, de la même famille
+			var x := MesModeles.copier_panneau(mat, o, "%s %s" % [n, {"fenetre": "fenêtre", "porte": "porte"}[o]])
+			if x != "":
+				MesModeles.regler(x, {"famille": n})
+		c.modele_maj(n)
+		regler_modele(n))
+
+
+## « Ajouter un modèle 3D » : un fichier à soi, une base neuve, ou les matières du jeu.
+func ajouter_modele() -> void:
+	var v := _boite("Ajouter un modèle 3D")
+	var dire := func(t: String) -> void:
+		var l := texte(t, 13)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD
+		l.custom_minimum_size.x = 560
+		v.add_child(l)
+	dire.call("Tu as déjà un fichier (.glb, .gltf ou .fbx) : choisis-le, ou fais-le glisser sur la fenêtre du jeu.")
+	v.add_child(bouton("Choisir un fichier…", func():
+		_fermer_boite()
+		_choisir_fichier()))
+	v.add_child(HSeparator.new())
+	dire.call("Tu pars de rien : le jeu te fait une base aux bonnes dimensions, avec ses matières. Tu la retouches dans Blender.")
+	var h := HBoxContainer.new()
+	var nom := LineEdit.new()
+	nom.placeholder_text = "Nom du modèle"
+	nom.max_length = 48
+	nom.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(nom)
+	var genre := liste(MesModeles.GENRES, "objet", func(_v): pass)
+	genre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(genre)
+	h.add_child(bouton("Créer la base", func():
+		var n := MesModeles.gabarit(str(MesModeles.GENRES[genre.selected][0]), nom.text if nom.text.strip_edges() != "" else "Mon modèle")
+		_fermer_boite()
+		if n == "":
+			message("Je n'arrive pas à écrire dans le dossier des modèles.")
+			return
+		c.modele_maj(n)
+		regler_modele(n)))
+	v.add_child(h)
+	v.add_child(HSeparator.new())
+	dire.call("Tu veux retoucher un objet du jeu : pose-le, clique dessus, puis « Refaire ce modèle dans Blender… ». Pour un mur de maison : « Nouveau mur d'après celui-ci… ».")
+	v.add_child(HSeparator.new())
+	dire.call("Les matières du jeu (planches, pierre, tuiles…) dans un fichier à importer une fois dans Blender.")
+	v.add_child(bouton("Matières du jeu pour Blender", func():
+		_fermer_boite()
+		var ch := MesModeles.palette()
+		if ch != "":
+			sortir_fichier(ch)))
+	v.add_child(HSeparator.new())
+	v.add_child(bouton("Annuler", _fermer_boite))
+
+
+func _choisir_fichier() -> void:
+	var f := FileDialog.new()
+	f.file_mode = FileDialog.FILE_MODE_OPEN_FILES
+	f.access = FileDialog.ACCESS_FILESYSTEM
+	f.use_native_dialog = true
+	f.title = "Choisir un modèle 3D"
+	f.filters = PackedStringArray(["*.glb, *.gltf, *.fbx ; Modèles 3D"])
+	add_child(f)
+	f.files_selected.connect(func(l):
+		c.recevoir_fichiers(l)
+		f.queue_free())
+	f.canceled.connect(f.queue_free)
+	f.popup_centered(Vector2i(900, 600))
+
+
+## Montre le fichier dans l'explorateur ; dans un navigateur, le télécharge.
+static func sortir_fichier(ch: String) -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.download_buffer(FileAccess.get_file_as_bytes(ch), ch.get_file(), "model/gltf-binary")
+	else:
+		OS.shell_show_in_file_manager(ProjectSettings.globalize_path(ch))
+
+
 # ================================================================ promenade et dialogues
 func marche_change() -> void:
 	_racine.visible = not c.marche
@@ -1324,6 +1492,7 @@ func _montrer_aide() -> void:
 			["Escaliers", "Pose un escalier dans une maison : l'étage du dessus s'ouvre tout seul."],
 			["Routes et chemins", "Dessine la route d'un trait, bouton enfoncé, ou point par point. Revenir au premier point fait une place. Les rues de la capitale se modifient pareil : clique dessus."],
 			["Arbres et plantes", "Clique pour en poser un, ou tire bouton enfoncé pour semer ; la largeur du semis se règle au-dessus du catalogue."],
+			["Tes modèles 3D", "Rayon « Mes modèles 3D » : ajoute un fichier de Blender (.glb), une base neuve, ou la copie d'un objet du jeu à retoucher. Objets, murs de maison, portes, clôtures, outils."],
 			["Murs et remparts", "Clique chaque angle. Un mur choisi montre des boules (angles) et des cubes (portes) à faire glisser."],
 			["Raccourcis", "Ctrl+Z, Ctrl+Y · Ctrl+D dupliquer · Ctrl+C, Ctrl+V · Suppr · F s'approcher · V se promener · H cacher l'interface · Tab catalogue · Ctrl+S"]]:
 		v.add_child(texte(x[0], 13, DORE))

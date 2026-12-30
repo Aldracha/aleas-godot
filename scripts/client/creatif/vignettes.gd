@@ -146,7 +146,7 @@ static func encombrement(n: Node3D) -> AABB:
 static func _mi(m: Mesh, mat: Material) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = m
-	mi.material_override = mat
+	mi.material_override = null if m and m.has_meta("matieres") else mat
 	return mi
 
 
@@ -164,12 +164,15 @@ static func contenu(cle: String) -> Node3D:
 		"bat":
 			_batiment(n, {"g": "batiment", "plan": nom, "x": 0.0, "z": 0.0, "graine": 1 + absi(hash(nom)), "habit": Creation.habit_de(nom)})
 		"mur":
+			nom = cle.substr(4)                            # « mur:perso:Mon mur »
+			if not Creation.D().murs.has(nom):
+				return null
 			var S: Dictionary = Creation.D().murs[nom]
 			var l := 7.0 if str(S.genre) == "rempart" else (3.2 if float(S.haut) < 3.0 else 5.0)
 			var e := {"g": "mur", "style": nom, "points": [[-l, 0.0], [l * 0.35, 0.0], [l * 0.9, -l * 0.55]]}
 			if str(S.genre) == "maison":
 				e.points = [[-2.0, 0.0], [2.0, 0.0], [2.0, -3.0]]
-				e.pans = {"0:1:0": "fenetre"} if nom != "maison_cloison" else {"0:1:0": "porte"}
+				e.pans = {"0:1:0": "fenetre"} if MesModeles.est(nom) or nom != "maison_cloison" else {"0:1:0": "porte"}
 				e.graine = 7
 			if S.get("tours", false):
 				e.tours = {"1": {"r": 2.6}}
@@ -193,6 +196,7 @@ static func contenu(cle: String) -> Node3D:
 			if str(e.bord) != "":
 				n.add_child(_mi(Routes.bordure(e, P), Kits.materiau()))
 		"pan":
+			nom = cle.substr(4)
 			_mur(n, {"g": "mur", "style": "maison_pierre", "points": [[-1.0, 0.0], [1.0, 0.0]], "pans": {"0:0:0": nom}, "graine": 12})
 		"ouv":
 			var O: Dictionary = Creation.D().ouvertures[nom]
@@ -224,8 +228,8 @@ static func _batiment(n: Node3D, e: Dictionary) -> void:
 	n.add_child(mi)
 
 
-static func _mur(n: Node3D, e: Dictionary) -> void:
-	var r := FormesMurs.assembler(e, FormesCreation.Plat.new())
+static func _mur(n: Node3D, e: Dictionary, monde: Monde = null) -> void:
+	var r := FormesMurs.assembler(e, monde if monde else FormesCreation.Plat.new())
 	for k in ["mur", "battants"]:
 		if r[k] and r[k].get_surface_count() > 0:
 			n.add_child(_mi(r[k], Kits.materiau()))

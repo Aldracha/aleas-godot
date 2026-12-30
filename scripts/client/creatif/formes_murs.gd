@@ -11,6 +11,8 @@ const VERTS := [Color(0.23, 0.36, 0.17), Color(0.27, 0.41, 0.19), Color(0.2, 0.3
 
 
 static func style(e: Dictionary) -> Dictionary:
+	if MesModeles.est(str(e.get("style", ""))) and not Creation.D().murs.has(str(e.style)):      # le modèle manque sur cet ordinateur
+		return Creation.D().murs["cloture" if not e.has("graine") else "maison_bois"]
 	return Creation.D().murs.get(str(e.get("style", "muret")), Creation.D().murs.muret)
 
 
@@ -142,12 +144,45 @@ static func assembler(e: Dictionary, monde: Monde) -> Dictionary:
 			_rangee(b, e, monde, func(p0, p1, u0, u1): _grille(a, e, monde, p0, p1, u0, u1))
 		"haie":
 			_rangee(b, e, monde, func(p0, p1, u0, u1): _haie(a, e, monde, p0, p1, u0, u1))
-	return {"mur": a.maillage(), "battants": b.maillage() if not b.v.is_empty() else null}
+		"perso":
+			_rangee(b, e, monde, func(p0, p1, u0, u1): _troncons(a, e, monde, p0, p1, u0, u1))
+	return {"mur": a.maillage(), "battants": b.maillage() if not b.vide() else null}
+
+
+## Un tronçon fait par un joueur, répété d'un bout à l'autre : à peine étiré pour tomber juste, penché avec le terrain.
+static func _troncons(a: Kits.Assemblage, e: Dictionary, monde: Monde, p0: Vector2, p1: Vector2, u0: float, u1: float) -> void:
+	var nom := str(style(e).modele)
+	var f := MesModeles.forme(nom)
+	if f.is_empty():
+		_lisses(a, e, monde, p0, p1, u0, u1)
+		return
+	var b := MesModeles.mesures(nom)
+	var l := maxf(0.2, minf(b.size.x, 2.0 * maxf(b.end.x, -b.position.x)))
+	var t := (p1 - p0).normalized()
+	var sg := sens(e)
+	var nb := maxi(1, roundi((u1 - u0) / l))
+	var pas := (u1 - u0) / nb
+	var ky := haut(e) / maxf(0.1, float(style(e).haut))
+	for k in nb:
+		var qa := p0 + t * (u0 + pas * k)
+		var qb := p0 + t * (u0 + pas * (k + 1))
+		var ya := monde.hauteur(qa.x, qa.y)
+		var yb := monde.hauteur(qb.x, qb.y)
+		var c := (qa + qb) * 0.5
+		var x := Vector3(t.x, 0, t.y) * (-sg)               # la face avant (+z du modèle) regarde dehors
+		var z := x.cross(Vector3.UP)
+		var B := Basis(x * (pas / l) + Vector3.UP * ((yb - ya) / l * (-sg)), Vector3.UP * ky, z)
+		var M := Transform3D(B, Vector3(c.x, (ya + yb) * 0.5, c.y))
+		a.ajout(f.parts, M)
+		for q in f.battants:
+			a.ajout(q.parts, M * Transform3D(Basis(), q.pivot))
 
 
 static func _ajoute_maillage(a: Kits.Assemblage, m: Mesh) -> void:
-	var t := m.surface_get_arrays(0)
-	a.forme([t[Mesh.ARRAY_VERTEX], t[Mesh.ARRAY_NORMAL], t[Mesh.ARRAY_TEX_UV], t[Mesh.ARRAY_COLOR], t[Mesh.ARRAY_INDEX]])
+	for k in m.get_surface_count():
+		var t := m.surface_get_arrays(k)
+		var mat := m.surface_get_material(k)
+		a.ajout([{"mat": mat if mat != Kits.materiau() else null, "f": [t[Mesh.ARRAY_VERTEX], t[Mesh.ARRAY_NORMAL], t[Mesh.ARRAY_TEX_UV], t[Mesh.ARRAY_COLOR], t[Mesh.ARRAY_INDEX]]}])
 
 
 ## Clôtures : chaque côté, moins ses ouvertures. faire(p0, p1, u0, u1) dessine un morceau.
