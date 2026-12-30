@@ -1416,6 +1416,13 @@ func _commande_capture(cmd: String) -> void:
 					Reseau.simulation.equiper(moi_g, int(u.u))
 			for t in [["travail_du_bois", 34.0], ["abattage", 22.0], ["botanique", 14.0], ["ouvrage_textile", 7.0], ["chasse", 3.0]]:
 				moi_g.niveaux[t[0]] = t[1]
+		"BETES":                              # une bête de chaque autour de soi
+			var sb: Simulation = Reseau.simulation
+			var o: Vector3 = sb.joueurs[etat.id].pos
+			var k := 0
+			for x in ["cheval", "vache", "chien", "ane", "boeuf", "mouton"]:
+				sb.elevage.creer(x, sb.joueurs[etat.id].cle, Vector2(o.x - 6.0 + 2.4 * k, o.z - 3.5 - (k % 2) * 1.5), {"robe": "cheval_blanc"} if x == "cheval" else {})
+				k += 1
 		"BOURSE":
 			Reseau.simulation.joueurs[etat.id].bourse = 100000
 		"LIMITES":
