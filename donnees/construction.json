@@ -79,6 +79,15 @@
    "travail": 8,
    "talent": "menuiserie"
   },
+  "tremie": {
+   "nom": "Vide (trémie)",
+   "famille": "vide",
+   "place": "case",
+   "rang": 0,
+   "materiaux": {},
+   "travail": 0,
+   "talent": ""
+  },
   "mur_clayonnage": {
    "nom": "Mur de clayonnage",
    "famille": "mur",
@@ -6106,7 +6115,7 @@
      "i": 0,
      "j": 1,
      "n": 0,
-     "c": 0
+     "c": 2
     },
     {
      "t": "plancher",
@@ -8478,7 +8487,7 @@
      "i": 0,
      "j": 1,
      "n": 0,
-     "c": 0
+     "c": 2
     },
     {
      "t": "sol_paves",

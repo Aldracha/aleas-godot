@@ -1,0 +1,2238 @@
+{
+ "_note": "Fichier fabriqué par outils/vitrine/modeles.gd : modifier le script, pas ce fichier.",
+ "modeles": [
+  {
+   "nom": "Taverne aménagée",
+   "genre": "batiment",
+   "elements": [
+    {
+     "g": "batiment",
+     "plan": "rue_taverne",
+     "nom": "Taverne",
+     "x": 0.0,
+     "z": 0.0,
+     "a": 0.0,
+     "habit": "ville",
+     "graine": 90022,
+     "id": 1
+    },
+    {
+     "g": "objet",
+     "c": "forme:comptoir",
+     "x": 0.95,
+     "y": 0.0,
+     "z": -1.65,
+     "a": 0.0,
+     "dans": 1,
+     "id": 2
+    },
+    {
+     "g": "objet",
+     "c": "forme:comptoir",
+     "x": 2.95,
+     "y": 0.0,
+     "z": -1.65,
+     "a": 0.0,
+     "dans": 1,
+     "id": 3
+    },
+    {
+     "g": "objet",
+     "c": "kit:Barrel_Holder",
+     "x": 1.75,
+     "y": 0.0,
+     "z": -3.28,
+     "a": 0.0,
+     "dans": 1,
+     "id": 4
+    },
+    {
+     "g": "objet",
+     "c": "kit:Shelf_Small_Bottles",
+     "x": 0.15,
+     "y": 1.445,
+     "z": -3.69,
+     "a": 0.0,
+     "dans": 1,
+     "id": 5
+    },
+    {
+     "g": "objet",
+     "c": "kit:Shelf_Small_Bottles",
+     "x": 1.75,
+     "y": 1.845,
+     "z": -3.69,
+     "a": 0.0,
+     "dans": 1,
+     "id": 6
+    },
+    {
+     "g": "objet",
+     "c": "kit:Barrel",
+     "x": 0.0,
+     "y": 0.0,
+     "z": -3.3,
+     "a": 20.0,
+     "dans": 1,
+     "id": 7
+    },
+    {
+     "g": "objet",
+     "c": "kit:Crate_Wooden",
+     "x": 4.2,
+     "y": 0.05,
+     "z": -2.3,
+     "a": 8.0,
+     "dans": 1,
+     "id": 8
+    },
+    {
+     "g": "objet",
+     "c": "forme:fourneau",
+     "x": -1.75,
+     "y": 0.0,
+     "z": -3.2,
+     "a": 0.0,
+     "dans": 1,
+     "id": 9
+    },
+    {
+     "g": "objet",
+     "c": "kit:Cauldron",
+     "x": -0.75,
+     "y": 0.0,
+     "z": -2.9,
+     "a": 30.0,
+     "e": 0.8,
+     "dans": 1,
+     "id": 10
+    },
+    {
+     "g": "objet",
+     "c": "kit:Bucket_Wooden_1",
+     "x": -2.75,
+     "y": 0.0,
+     "z": -3.2,
+     "a": 10.0,
+     "dans": 1,
+     "id": 11
+    },
+    {
+     "g": "objet",
+     "c": "kit:Table_Large",
+     "x": 2.35,
+     "y": 0.0,
+     "z": 1.35,
+     "a": 0.0,
+     "dans": 1,
+     "id": 12
+    },
+    {
+     "g": "objet",
+     "c": "kit:Table_Plate",
+     "x": 1.5,
+     "y": 0.81,
+     "z": 1.67,
+     "a": 0.0,
+     "dans": 1,
+     "id": 13
+    },
+    {
+     "g": "objet",
+     "c": "kit:Table_Knife",
+     "x": 1.74,
+     "y": 0.815,
+     "z": 1.67,
+     "a": 0.0,
+     "dans": 1,
+     "id": 14
+    },
+    {
+     "g": "objet",
+     "c": "kit:Mug",
+     "x": 1.23,
+     "y": 0.81,
+     "z": 1.542,
+     "a": 349.0,
+     "dans": 1,
+     "id": 15
+    },
+    {
+     "g": "objet",
+     "c": "kit:Table_Plate",
+     "x": 2.35,
+     "y": 0.81,
+     "z": 1.67,
+     "a": 0.0,
+     "dans": 1,
+     "id": 16
+    },
+    {
+     "g": "objet",
+     "c": "kit:Table_Knife",
+     "x": 2.59,
+     "y": 0.815,
+     "z": 1.67,
+     "a": 0.0,
+     "dans": 1,
+     "id": 17
+    },
+    {
+     "g": "objet",
+     "c": "kit:Mug",
+     "x": 2.08,
+     "y": 0.81,
+     "z": 1.542,
+     "a": 40.0,
+     "dans": 1,
+     "id": 18
+    },
+    {
+     "g": "objet",
+     "c": "kit:Table_Plate",
+     "x": 3.2,
+     "y": 0.81,
+     "z": 1.67,
+     "a": 0.0,
+     "dans": 1,
+     "id": 19
+    },
+    {
+     "g": "objet",
+     "c": "kit:Table_Knife",
+     "x": 3.44,
+     "y": 0.815,
+     "z": 1.67,
+     "a": 0.0,
+     "dans": 1,
+     "id": 20
+    },
+    {
+     "g": "objet",
+     "c": "kit:Mug",
+     "x": 2.93,
+     "y": 0.81,
+     "z": 1.542,
+     "a": 91.0,
+     "dans": 1,
+     "id": 21
+    },
+    {
+     "g": "objet",
+     "c": "kit:Table_Plate",
+     "x": 1.5,
+     "y": 0.81,
+     "z": 1.03,
+     "a": 0.0,
+     "dans": 1,
+     "id": 22
+    },
+    {
+     "g": "objet",
+     "c": "kit:Table_Knife",
+     "x": 1.26,
+     "y": 0.815,
+     "z": 1.03,
+     "a": 180.0,
+     "dans": 1,
+     "id": 23
+    },
+    {
+     "g": "objet",
+     "c": "kit:Mug",
+     "x": 1.77,
+     "y": 0.81,
+     "z": 1.158,
+     "a": 349.0,
+     "dans": 1,
+     "id": 24
+    },
+    {
+     "g": "objet",
+     "c": "kit:Table_Plate",
+     "x": 3.2,
+     "y": 0.81,
+     "z": 1.03,
+     "a": 0.0,
+     "dans": 1,
+     "id": 25
+    },
+    {
+     "g": "objet",
+     "c": "kit:Table_Knife",
+     "x": 2.96,
+     "y": 0.815,
+     "z": 1.03,
+     "a": 180.0,
+     "dans": 1,
+     "id": 26
+    },
+    {
+     "g": "objet",
+     "c": "kit:Mug",
+     "x": 3.47,
+     "y": 0.81,
+     "z": 1.158,
+     "a": 91.0,
+     "dans": 1,
+     "id": 27
+    },
+    {
+     "g": "objet",
+     "c": "kit:CandleStick_Triple",
+     "x": 2.35,
+     "y": 0.81,
+     "z": 1.3,
+     "a": 0.0,
+     "dans": 1,
+     "id": 28
+    },
+    {
+     "g": "objet",
+     "c": "kit:Bottle_1",
+     "x": 1.9,
+     "y": 0.81,
+     "z": 1.3,
+     "a": 0.0,
+     "dans": 1,
+     "id": 29
+    },
+    {
+     "g": "objet",
+     "c": "kit:Bench",
+     "x": 2.35,
+     "y": 0.0,
+     "z": 2.2,
+     "a": 0.0,
+     "dans": 1,
+     "id": 30
+    },
+    {
+     "g": "objet",
+     "c": "kit:Bench",
+     "x": 2.35,
+     "y": 0.0,
+     "z": 0.5,
+     "a": 0.0,
+     "dans": 1,
+     "id": 31
+    },
+    {
+     "g": "objet",
+     "c": "kit:Chandelier",
+     "x": 2.35,
+     "y": 2.72,
+     "z": 1.35,
+     "a": 15.0,
+     "e": 0.72,
+     "dans": 1,
+     "id": 32
+    },
+    {
+     "g": "objet",
+     "c": "forme:table",
+     "x": -3.15,
+     "y": 0.0,
+     "z": 2.85,
+     "a": 0.0,
+     "dans": 1,
+     "id": 33
+    },
+    {
+     "g": "objet",
+     "c": "kit:Chair_1",
+     "x": -4.3,
+     "y": 0.0,
+     "z": 2.85,
+     "a": 90.0,
+     "dans": 1,
+     "id": 34
+    },
+    {
+     "g": "objet",
+     "c": "kit:Chair_1",
+     "x": -2.05,
+     "y": 0.0,
+     "z": 2.95,
+     "a": 270.0,
+     "dans": 1,
+     "id": 35
+    },
+    {
+     "g": "objet",
+     "c": "kit:Chair_1",
+     "x": -3.1,
+     "y": 0.0,
+     "z": 2.05,
+     "a": 0.0,
+     "dans": 1,
+     "id": 36
+    },
+    {
+     "g": "objet",
+     "c": "kit:Mug",
+     "x": -3.5,
+     "y": 0.84,
+     "z": 2.8,
+     "a": 20.0,
+     "dans": 1,
+     "id": 37
+    },
+    {
+     "g": "objet",
+     "c": "kit:Mug",
+     "x": -2.75,
+     "y": 0.84,
+     "z": 2.95,
+     "a": 200.0,
+     "dans": 1,
+     "id": 38
+    },
+    {
+     "g": "objet",
+     "c": "kit:Candle_1",
+     "x": -3.15,
+     "y": 0.84,
+     "z": 2.85,
+     "a": 0.0,
+     "dans": 1,
+     "id": 39
+    },
+    {
+     "g": "objet",
+     "c": "forme:gueridon",
+     "x": -1.35,
+     "y": 0.0,
+     "z": -0.55,
+     "a": 0.0,
+     "dans": 1,
+     "id": 40
+    },
+    {
+     "g": "objet",
+     "c": "kit:Stool",
+     "x": -2.0,
+     "y": 0.0,
+     "z": -0.55,
+     "a": 12.0,
+     "dans": 1,
+     "id": 41
+    },
+    {
+     "g": "objet",
+     "c": "kit:Stool",
+     "x": -0.75,
+     "y": 0.0,
+     "z": -0.35,
+     "a": 40.0,
+     "dans": 1,
+     "id": 42
+    },
+    {
+     "g": "objet",
+     "c": "kit:Chalice",
+     "x": -1.3,
+     "y": 0.76,
+     "z": -0.5,
+     "a": 0.0,
+     "dans": 1,
+     "id": 43
+    },
+    {
+     "g": "objet",
+     "c": "kit:Shield_Wooden",
+     "x": -4.69,
+     "y": 2.0,
+     "z": 2.85,
+     "a": 90.0,
+     "dans": 1,
+     "id": 44
+    },
+    {
+     "g": "objet",
+     "c": "kit:Banner_1_Cloth",
+     "x": -0.95,
+     "y": 2.742,
+     "z": -3.69,
+     "a": 0.0,
+     "e": 0.75,
+     "dans": 1,
+     "id": 45
+    },
+    {
+     "g": "objet",
+     "c": "kit:Lantern_Wall",
+     "x": 4.69,
+     "y": 1.375,
+     "z": -0.6,
+     "a": 270.0,
+     "e": 0.7,
+     "dans": 1,
+     "id": 46
+    },
+    {
+     "g": "objet",
+     "c": "kit:Peg_Rack",
+     "x": 4.69,
+     "y": 1.7,
+     "z": 0.4,
+     "a": 270.0,
+     "dans": 1,
+     "id": 47
+    },
+    {
+     "g": "pnj",
+     "nom": "Hermance",
+     "metier": "Aubergiste",
+     "skin": "app_f1111630001u10026110010ljkmeal9mijnhdknkijkf",
+     "x": 1.9,
+     "y": 0.0,
+     "z": -2.4,
+     "a": 0.0,
+     "posture": "debout",
+     "main": "",
+     "rayon": 0.0,
+     "passant": [
+      "Entrez, entrez, il y a encore de la place près du feu !",
+      "Qui a laissé la porte ouverte ?"
+     ],
+     "note": "",
+     "dialogue": {
+      "debut": "r1",
+      "revoir": "",
+      "repliques": [
+       {
+        "id": "r1",
+        "texte": "Bienvenue ! Assieds-toi où tu veux. Tu bois quelque chose ?",
+        "reponses": [
+         {
+          "texte": "Une bière.",
+          "vers": "r2"
+         },
+         {
+          "texte": "Quelles nouvelles ?",
+          "vers": "r3"
+         },
+         {
+          "texte": "As-tu une chambre ?",
+          "vers": "r4"
+         },
+         {
+          "texte": "Rien, merci.",
+          "vers": ""
+         }
+        ]
+       },
+       {
+        "id": "r2",
+        "texte": "Elle vient de la grange d'à côté, et elle est fraîche. Pose ta pièce sur le comptoir.",
+        "reponses": [
+         {
+          "texte": "Autre chose…",
+          "vers": "r1"
+         },
+         {
+          "texte": "Merci, au revoir.",
+          "vers": ""
+         }
+        ]
+       },
+       {
+        "id": "r3",
+        "texte": "On dit que les brigands sont revenus près du gué. Voyage de jour, crois-moi.",
+        "reponses": [
+         {
+          "texte": "Autre chose…",
+          "vers": "r1"
+         },
+         {
+          "texte": "Merci, au revoir.",
+          "vers": ""
+         }
+        ]
+       },
+       {
+        "id": "r4",
+        "texte": "Trois lits à l'étage. Le grand est pris, les autres sont propres.",
+        "reponses": [
+         {
+          "texte": "Autre chose…",
+          "vers": "r1"
+         },
+         {
+          "texte": "Merci, au revoir.",
+          "vers": ""
+         }
+        ]
+       }
+      ]
+     },
+     "dans": 1,
+     "id": 48
+    },
+    {
+     "g": "pnj",
+     "nom": "Colin",
+     "metier": "Client",
+     "skin": "app_m0a52a64002610001120045mggmgjgklklgimjhlmghj",
+     "x": -4.25,
+     "y": 0.0,
+     "z": 2.85,
+     "a": 90.0,
+     "posture": "assis_siege",
+     "main": "",
+     "rayon": 0.0,
+     "passant": [
+      "…et là, le loup me regarde droit dans les yeux…"
+     ],
+     "note": "",
+     "dialogue": {
+      "debut": "r1",
+      "revoir": "",
+      "repliques": [
+       {
+        "id": "r1",
+        "texte": "Tu tombes bien, je racontais justement ma chasse.",
+        "reponses": [
+         {
+          "texte": "Une autre fois.",
+          "vers": ""
+         }
+        ]
+       }
+      ]
+     },
+     "dans": 1,
+     "id": 49
+    },
+    {
+     "g": "objet",
+     "c": "forme:lit_bois",
+     "x": -1.75,
+     "y": 3.0,
+     "z": -2.55,
+     "a": 0.0,
+     "dans": 1,
+     "id": 50
+    },
+    {
+     "g": "objet",
+     "c": "forme:lit_bois",
+     "x": 0.55,
+     "y": 3.0,
+     "z": -2.55,
+     "a": 0.0,
+     "dans": 1,
+     "id": 51
+    },
+    {
+     "g": "objet",
+     "c": "forme:paravent",
+     "x": -0.6,
+     "y": 3.0,
+     "z": -2.4,
+     "a": 90.0,
+     "dans": 1,
+     "id": 52
+    },
+    {
+     "g": "objet",
+     "c": "kit:Chest_Wood",
+     "x": -1.75,
+     "y": 3.0,
+     "z": -0.85,
+     "a": 180.0,
+     "dans": 1,
+     "id": 53
+    },
+    {
+     "g": "objet",
+     "c": "kit:Chest_Wood",
+     "x": 0.55,
+     "y": 3.0,
+     "z": -0.85,
+     "a": 180.0,
+     "dans": 1,
+     "id": 54
+    },
+    {
+     "g": "objet",
+     "c": "forme:grand_lit",
+     "x": 3.4,
+     "y": 3.0,
+     "z": 2.3,
+     "a": 180.0,
+     "dans": 1,
+     "id": 55
+    },
+    {
+     "g": "objet",
+     "c": "forme:armoire",
+     "x": 4.3,
+     "y": 3.0,
+     "z": -0.1,
+     "a": 270.0,
+     "dans": 1,
+     "id": 56
+    },
+    {
+     "g": "objet",
+     "c": "forme:table",
+     "x": -3.3,
+     "y": 3.0,
+     "z": 3.1,
+     "a": 0.0,
+     "dans": 1,
+     "id": 57
+    },
+    {
+     "g": "objet",
+     "c": "kit:Chair_1",
+     "x": -3.3,
+     "y": 3.0,
+     "z": 2.4,
+     "a": 0.0,
+     "dans": 1,
+     "id": 58
+    },
+    {
+     "g": "objet",
+     "c": "kit:Book_7",
+     "x": -3.5,
+     "y": 3.87,
+     "z": 3.1,
+     "a": 20.0,
+     "dans": 1,
+     "id": 59
+    },
+    {
+     "g": "objet",
+     "c": "kit:CandleStick",
+     "x": -2.9,
+     "y": 3.84,
+     "z": 3.05,
+     "a": 0.0,
+     "dans": 1,
+     "id": 60
+    },
+    {
+     "g": "objet",
+     "c": "forme:commode",
+     "x": 0.6,
+     "y": 3.0,
+     "z": 3.3,
+     "a": 180.0,
+     "dans": 1,
+     "id": 61
+    },
+    {
+     "g": "objet",
+     "c": "kit:Vase_4",
+     "x": 0.6,
+     "y": 3.95,
+     "z": 3.3,
+     "a": 0.0,
+     "dans": 1,
+     "id": 62
+    }
+   ]
+  },
+  {
+   "nom": "Forge aménagée",
+   "genre": "batiment",
+   "elements": [
+    {
+     "g": "batiment",
+     "plan": "rue_atelier",
+     "nom": "Atelier",
+     "x": 0.0,
+     "z": 0.0,
+     "a": 0.0,
+     "habit": "ville",
+     "graine": 88375,
+     "id": 1
+    },
+    {
+     "g": "objet",
+     "c": "forme:forge",
+     "x": -0.05,
+     "y": 0.0,
+     "z": -1.95,
+     "a": 0.0,
+     "e": 0.92,
+     "dans": 1,
+     "id": 2
+    },
+    {
+     "g": "objet",
+     "c": "kit:Anvil_Log",
+     "x": 0.75,
+     "y": 0.0,
+     "z": 0.15,
+     "a": 90.0,
+     "dans": 1,
+     "id": 3
+    },
+    {
+     "g": "objet",
+     "c": "kit:Whetstone",
+     "x": 2.05,
+     "y": 0.0,
+     "z": -0.75,
+     "a": 270.0,
+     "dans": 1,
+     "id": 4
+    },
+    {
+     "g": "objet",
+     "c": "kit:Workbench",
+     "x": 2.15,
+     "y": 0.0,
+     "z": 1.3,
+     "a": 270.0,
+     "dans": 1,
+     "id": 5
+    },
+    {
+     "g": "objet",
+     "c": "kit:Bucket_Metal",
+     "x": 1.55,
+     "y": 0.0,
+     "z": -0.1,
+     "a": 0.0,
+     "dans": 1,
+     "id": 6
+    },
+    {
+     "g": "objet",
+     "c": "kit:Barrel",
+     "x": -2.1,
+     "y": 0.0,
+     "z": 0.45,
+     "a": 0.0,
+     "dans": 1,
+     "id": 7
+    },
+    {
+     "g": "objet",
+     "c": "kit:Crate_Metal",
+     "x": -0.55,
+     "y": 0.0,
+     "z": 2.35,
+     "a": 5.0,
+     "dans": 1,
+     "id": 8
+    },
+    {
+     "g": "objet",
+     "c": "kit:Pickaxe_Bronze",
+     "x": 2.15,
+     "y": 0.96,
+     "z": 0.75,
+     "a": 0.0,
+     "e": 0.8,
+     "dans": 1,
+     "id": 9
+    },
+    {
+     "g": "objet",
+     "c": "kit:Chain_Coil",
+     "x": 0.1,
+     "y": 0.0,
+     "z": 1.9,
+     "a": 40.0,
+     "dans": 1,
+     "id": 10
+    },
+    {
+     "g": "objet",
+     "c": "kit:Shield_Wooden",
+     "x": 2.69,
+     "y": 1.9,
+     "z": 1.3,
+     "a": 270.0,
+     "dans": 1,
+     "id": 11
+    },
+    {
+     "g": "objet",
+     "c": "kit:Lantern_Wall",
+     "x": 2.69,
+     "y": 1.375,
+     "z": 0.1,
+     "a": 270.0,
+     "e": 0.7,
+     "dans": 1,
+     "id": 12
+    },
+    {
+     "g": "pnj",
+     "nom": "Bertrand",
+     "metier": "Forgeron",
+     "skin": "app_m0932901002h10006121009diejmmoifkhgghpmjljke",
+     "x": 0.75,
+     "y": 0.0,
+     "z": -0.7,
+     "a": 0.0,
+     "posture": "g:marteau",
+     "main": "",
+     "rayon": 0.0,
+     "passant": [
+      "Recule, ça crache des étincelles !",
+      "Un fer froid ne pardonne pas."
+     ],
+     "note": "",
+     "dialogue": {
+      "debut": "r1",
+      "revoir": "",
+      "repliques": [
+       {
+        "id": "r1",
+        "texte": "Parle fort, j'ai les oreilles qui sonnent. Que veux-tu ?",
+        "reponses": [
+         {
+          "texte": "Une lame.",
+          "vers": "r2"
+         },
+         {
+          "texte": "Apprends-moi le métier.",
+          "vers": "r3"
+         },
+         {
+          "texte": "Rien.",
+          "vers": ""
+         }
+        ]
+       },
+       {
+        "id": "r2",
+        "texte": "Apporte-moi du fer et du charbon, et reviens dans deux jours.",
+        "reponses": [
+         {
+          "texte": "Autre chose…",
+          "vers": "r1"
+         },
+         {
+          "texte": "Merci, au revoir.",
+          "vers": ""
+         }
+        ]
+       },
+       {
+        "id": "r3",
+        "texte": "Commence par actionner le soufflet une saison. On verra après.",
+        "reponses": [
+         {
+          "texte": "Autre chose…",
+          "vers": "r1"
+         },
+         {
+          "texte": "Merci, au revoir.",
+          "vers": ""
+         }
+        ]
+       }
+      ]
+     },
+     "dans": 1,
+     "id": 13
+    },
+    {
+     "g": "objet",
+     "c": "forme:lit_bois",
+     "x": 2.0,
+     "y": 3.0,
+     "z": -1.5,
+     "a": 0.0,
+     "dans": 1,
+     "id": 14
+    },
+    {
+     "g": "objet",
+     "c": "kit:Chest_Wood",
+     "x": 2.0,
+     "y": 3.0,
+     "z": 0.3,
+     "a": 180.0,
+     "dans": 1,
+     "id": 15
+    },
+    {
+     "g": "objet",
+     "c": "forme:commode",
+     "x": 2.35,
+     "y": 3.0,
+     "z": 1.7,
+     "a": 270.0,
+     "dans": 1,
+     "id": 16
+    },
+    {
+     "g": "objet",
+     "c": "kit:CandleStick",
+     "x": 2.35,
+     "y": 3.95,
+     "z": 1.7,
+     "a": 0.0,
+     "dans": 1,
+     "id": 17
+    },
+    {
+     "g": "objet",
+     "c": "forme:table",
+     "x": -0.1,
+     "y": 3.0,
+     "z": 2.2,
+     "a": 0.0,
+     "dans": 1,
+     "id": 18
+    },
+    {
+     "g": "objet",
+     "c": "kit:Stool",
+     "x": -0.1,
+     "y": 3.0,
+     "z": 1.5,
+     "a": 0.0,
+     "dans": 1,
+     "id": 19
+    }
+   ]
+  },
+  {
+   "nom": "Maison meublée",
+   "genre": "batiment",
+   "elements": [
+    {
+     "g": "batiment",
+     "plan": "rue_colombage",
+     "nom": "Maison à colombage",
+     "x": 0.0,
+     "z": 0.0,
+     "a": 0.0,
+     "habit": "ville",
+     "graine": 88602,
+     "id": 1
+    },
+    {
+     "g": "objet",
+     "c": "forme:fourneau",
+     "x": -0.05,
+     "y": 0.0,
+     "z": -2.2,
+     "a": 0.0,
+     "dans": 1,
+     "id": 2
+    },
+    {
+     "g": "objet",
+     "c": "kit:Cauldron",
+     "x": 0.95,
+     "y": 0.0,
+     "z": -2.2,
+     "a": 0.0,
+     "e": 0.7,
+     "dans": 1,
+     "id": 3
+    },
+    {
+     "g": "objet",
+     "c": "forme:table",
+     "x": 1.75,
+     "y": 0.0,
+     "z": 0.35,
+     "a": 90.0,
+     "dans": 1,
+     "id": 4
+    },
+    {
+     "g": "objet",
+     "c": "kit:Chair_1",
+     "x": 0.95,
+     "y": 0.0,
+     "z": 0.35,
+     "a": 90.0,
+     "dans": 1,
+     "id": 5
+    },
+    {
+     "g": "objet",
+     "c": "kit:Chair_1",
+     "x": 2.4,
+     "y": 0.0,
+     "z": -0.05,
+     "a": 270.0,
+     "dans": 1,
+     "id": 6
+    },
+    {
+     "g": "objet",
+     "c": "kit:Chair_1",
+     "x": 1.75,
+     "y": 0.0,
+     "z": 1.45,
+     "a": 180.0,
+     "dans": 1,
+     "id": 7
+    },
+    {
+     "g": "objet",
+     "c": "kit:Table_Plate",
+     "x": 1.6,
+     "y": 0.84,
+     "z": 0.0,
+     "a": 0.0,
+     "dans": 1,
+     "id": 8
+    },
+    {
+     "g": "objet",
+     "c": "kit:Table_Plate",
+     "x": 1.95,
+     "y": 0.84,
+     "z": 0.7,
+     "a": 0.0,
+     "dans": 1,
+     "id": 9
+    },
+    {
+     "g": "objet",
+     "c": "kit:Mug",
+     "x": 1.55,
+     "y": 0.84,
+     "z": 0.6,
+     "a": 0.0,
+     "dans": 1,
+     "id": 10
+    },
+    {
+     "g": "objet",
+     "c": "kit:Pot_1",
+     "x": 1.85,
+     "y": 0.86,
+     "z": 0.3,
+     "a": 0.0,
+     "e": 0.8,
+     "dans": 1,
+     "id": 11
+    },
+    {
+     "g": "objet",
+     "c": "kit:Cabinet",
+     "x": 2.45,
+     "y": 0.0,
+     "z": 2.0,
+     "a": 270.0,
+     "dans": 1,
+     "id": 12
+    },
+    {
+     "g": "objet",
+     "c": "kit:Vase_4",
+     "x": 2.45,
+     "y": 1.0,
+     "z": 1.8,
+     "a": 0.0,
+     "dans": 1,
+     "id": 13
+    },
+    {
+     "g": "objet",
+     "c": "kit:Shelf_Simple",
+     "x": -2.0,
+     "y": 1.647,
+     "z": -2.69,
+     "a": 0.0,
+     "dans": 1,
+     "id": 14
+    },
+    {
+     "g": "objet",
+     "c": "kit:Peg_Rack",
+     "x": -2.69,
+     "y": 1.7,
+     "z": 2.0,
+     "a": 90.0,
+     "dans": 1,
+     "id": 15
+    },
+    {
+     "g": "objet",
+     "c": "kit:Barrel",
+     "x": -1.35,
+     "y": 0.0,
+     "z": -2.3,
+     "a": 0.0,
+     "dans": 1,
+     "id": 16
+    },
+    {
+     "g": "objet",
+     "c": "kit:Bag",
+     "x": -2.3,
+     "y": 0.0,
+     "z": -2.25,
+     "a": 30.0,
+     "dans": 1,
+     "id": 17
+    },
+    {
+     "g": "pnj",
+     "nom": "Aubrée",
+     "metier": "Tisserande",
+     "skin": "app_f0021b50001o100040100209egelokkjllhfofkmnhee",
+     "x": 0.55,
+     "y": 0.0,
+     "z": -1.2,
+     "a": 180.0,
+     "posture": "g:cuisine",
+     "main": "",
+     "rayon": 0.0,
+     "passant": [
+      "Ça sent bon, hein ? Encore une heure."
+     ],
+     "note": "",
+     "dialogue": {
+      "debut": "r1",
+      "revoir": "",
+      "repliques": [
+       {
+        "id": "r1",
+        "texte": "Oui ? La soupe n'attend pas, fais vite.",
+        "reponses": [
+         {
+          "texte": "Excusez-moi.",
+          "vers": ""
+         }
+        ]
+       }
+      ]
+     },
+     "dans": 1,
+     "id": 18
+    },
+    {
+     "g": "objet",
+     "c": "forme:grand_lit",
+     "x": 2.0,
+     "y": 3.0,
+     "z": -1.55,
+     "a": 0.0,
+     "dans": 1,
+     "id": 19
+    },
+    {
+     "g": "objet",
+     "c": "forme:berceau",
+     "x": 2.2,
+     "y": 3.0,
+     "z": 0.45,
+     "a": 90.0,
+     "dans": 1,
+     "id": 20
+    },
+    {
+     "g": "objet",
+     "c": "forme:commode",
+     "x": 2.35,
+     "y": 3.0,
+     "z": 1.75,
+     "a": 270.0,
+     "dans": 1,
+     "id": 21
+    },
+    {
+     "g": "objet",
+     "c": "forme:miroir",
+     "x": 2.69,
+     "y": 4.6,
+     "z": 1.75,
+     "a": 270.0,
+     "dans": 1,
+     "id": 22
+    },
+    {
+     "g": "objet",
+     "c": "kit:CandleStick",
+     "x": 2.35,
+     "y": 3.95,
+     "z": 1.5,
+     "a": 0.0,
+     "dans": 1,
+     "id": 23
+    },
+    {
+     "g": "objet",
+     "c": "forme:coffre",
+     "x": -2.3,
+     "y": 3.0,
+     "z": 2.0,
+     "a": 90.0,
+     "dans": 1,
+     "id": 24
+    },
+    {
+     "g": "objet",
+     "c": "forme:lit_bois",
+     "x": 2.2,
+     "y": 6.0,
+     "z": -1.5,
+     "a": 0.0,
+     "dans": 1,
+     "id": 25
+    },
+    {
+     "g": "objet",
+     "c": "forme:lit",
+     "x": -2.1,
+     "y": 6.0,
+     "z": 1.7,
+     "a": 0.0,
+     "dans": 1,
+     "id": 26
+    },
+    {
+     "g": "objet",
+     "c": "forme:etagere",
+     "x": -2.45,
+     "y": 6.0,
+     "z": -0.6,
+     "a": 90.0,
+     "dans": 1,
+     "id": 27
+    },
+    {
+     "g": "objet",
+     "c": "kit:Crate_Wooden",
+     "x": 0.0,
+     "y": 6.05,
+     "z": 2.2,
+     "a": 12.0,
+     "dans": 1,
+     "id": 28
+    }
+   ]
+  },
+  {
+   "nom": "Échoppe garnie",
+   "genre": "batiment",
+   "elements": [
+    {
+     "g": "batiment",
+     "plan": "rue_echoppe",
+     "nom": "Échoppe à étage",
+     "x": 0.0,
+     "z": 0.0,
+     "a": 0.0,
+     "habit": "ville",
+     "graine": 64821,
+     "id": 1
+    },
+    {
+     "g": "objet",
+     "c": "forme:comptoir",
+     "x": 0.95,
+     "y": 0.0,
+     "z": -0.75,
+     "a": 270.0,
+     "dans": 1,
+     "id": 2
+    },
+    {
+     "g": "objet",
+     "c": "forme:etagere",
+     "x": 1.5,
+     "y": 0.0,
+     "z": 1.0,
+     "a": 270.0,
+     "dans": 1,
+     "id": 3
+    },
+    {
+     "g": "objet",
+     "c": "forme:table",
+     "x": -1.0,
+     "y": 0.0,
+     "z": -1.75,
+     "a": 0.0,
+     "e": 0.8,
+     "dans": 1,
+     "id": 4
+    },
+    {
+     "g": "objet",
+     "c": "kit:Potion_1",
+     "x": -1.45,
+     "y": 0.67,
+     "z": -1.75,
+     "a": 0.0,
+     "dans": 1,
+     "id": 5
+    },
+    {
+     "g": "objet",
+     "c": "kit:Potion_2",
+     "x": -1.2,
+     "y": 0.67,
+     "z": -1.75,
+     "a": 0.0,
+     "dans": 1,
+     "id": 6
+    },
+    {
+     "g": "objet",
+     "c": "kit:Potion_4",
+     "x": -0.95,
+     "y": 0.67,
+     "z": -1.75,
+     "a": 0.0,
+     "dans": 1,
+     "id": 7
+    },
+    {
+     "g": "objet",
+     "c": "kit:SmallBottles_1",
+     "x": -0.65,
+     "y": 0.67,
+     "z": -1.75,
+     "a": 0.0,
+     "dans": 1,
+     "id": 8
+    },
+    {
+     "g": "objet",
+     "c": "kit:Shelf_Small_Bottles",
+     "x": 1.69,
+     "y": 1.195,
+     "z": -1.6,
+     "a": 270.0,
+     "dans": 1,
+     "id": 9
+    },
+    {
+     "g": "objet",
+     "c": "kit:Shelf_Arch",
+     "x": -1.0,
+     "y": 1.52,
+     "z": -2.69,
+     "a": 0.0,
+     "dans": 1,
+     "id": 10
+    },
+    {
+     "g": "objet",
+     "c": "kit:BookGroup_Medium_1",
+     "x": -1.0,
+     "y": 1.47,
+     "z": -2.5,
+     "a": 0.0,
+     "dans": 1,
+     "id": 11
+    },
+    {
+     "g": "objet",
+     "c": "kit:FarmCrate_Empty",
+     "x": 0.25,
+     "y": 0.02,
+     "z": 2.45,
+     "a": 90.0,
+     "dans": 1,
+     "id": 12
+    },
+    {
+     "g": "pnj",
+     "nom": "Odilon",
+     "metier": "Herboriste",
+     "skin": "app_m3a14a64002510004021040jaekokprifljkijmpgjh",
+     "x": 0.2,
+     "y": 0.0,
+     "z": -0.75,
+     "a": 90.0,
+     "posture": "bras_croises",
+     "main": "",
+     "rayon": 0.0,
+     "passant": [
+      "Ne touche pas aux fioles vertes."
+     ],
+     "note": "",
+     "dialogue": {
+      "debut": "r1",
+      "revoir": "",
+      "repliques": [
+       {
+        "id": "r1",
+        "texte": "Un mal de ventre, un cheval qui boite, un cœur brisé ? J'ai presque tout.",
+        "reponses": [
+         {
+          "texte": "De quoi calmer la fièvre ?",
+          "vers": "r2"
+         },
+         {
+          "texte": "Je regarde seulement.",
+          "vers": ""
+         }
+        ]
+       },
+       {
+        "id": "r2",
+        "texte": "Écorce de saule, en tisane. Amer, mais ça marche.",
+        "reponses": [
+         {
+          "texte": "Autre chose…",
+          "vers": "r1"
+         },
+         {
+          "texte": "Merci, au revoir.",
+          "vers": ""
+         }
+        ]
+       }
+      ]
+     },
+     "dans": 1,
+     "id": 13
+    },
+    {
+     "g": "objet",
+     "c": "forme:lit_bois",
+     "x": 1.0,
+     "y": 3.0,
+     "z": -1.5,
+     "a": 0.0,
+     "dans": 1,
+     "id": 14
+    },
+    {
+     "g": "objet",
+     "c": "kit:Chest_Wood",
+     "x": 1.05,
+     "y": 3.0,
+     "z": 0.2,
+     "a": 180.0,
+     "e": 0.8,
+     "dans": 1,
+     "id": 15
+    },
+    {
+     "g": "objet",
+     "c": "forme:gueridon",
+     "x": 0.9,
+     "y": 3.0,
+     "z": 1.9,
+     "a": 0.0,
+     "dans": 1,
+     "id": 16
+    },
+    {
+     "g": "objet",
+     "c": "kit:Stool",
+     "x": 0.3,
+     "y": 3.0,
+     "z": 1.9,
+     "a": 0.0,
+     "dans": 1,
+     "id": 17
+    },
+    {
+     "g": "objet",
+     "c": "kit:Candle_2",
+     "x": 0.9,
+     "y": 3.76,
+     "z": 1.9,
+     "a": 0.0,
+     "dans": 1,
+     "id": 18
+    }
+   ]
+  },
+  {
+   "nom": "Corps de garde équipé",
+   "genre": "batiment",
+   "elements": [
+    {
+     "g": "batiment",
+     "plan": "rue_garde",
+     "nom": "Corps de garde",
+     "x": 0.0,
+     "z": 0.0,
+     "a": 0.0,
+     "habit": "ville",
+     "graine": 11252,
+     "id": 1
+    },
+    {
+     "g": "objet",
+     "c": "kit:WeaponStand",
+     "x": -1.9,
+     "y": 0.0,
+     "z": -1.15,
+     "a": 0.0,
+     "dans": 1,
+     "id": 2
+    },
+    {
+     "g": "objet",
+     "c": "kit:Dummy",
+     "x": 2.3,
+     "y": 0.0,
+     "z": 1.2,
+     "a": 240.0,
+     "dans": 1,
+     "id": 3
+    },
+    {
+     "g": "objet",
+     "c": "forme:table",
+     "x": 0.9,
+     "y": 0.0,
+     "z": -0.75,
+     "a": 0.0,
+     "dans": 1,
+     "id": 4
+    },
+    {
+     "g": "objet",
+     "c": "kit:Stool",
+     "x": 0.35,
+     "y": 0.0,
+     "z": -0.05,
+     "a": 10.0,
+     "dans": 1,
+     "id": 5
+    },
+    {
+     "g": "objet",
+     "c": "kit:Stool",
+     "x": 1.35,
+     "y": 0.0,
+     "z": -0.05,
+     "a": 50.0,
+     "dans": 1,
+     "id": 6
+    },
+    {
+     "g": "objet",
+     "c": "kit:Mug",
+     "x": 0.6,
+     "y": 0.84,
+     "z": -0.8,
+     "a": 0.0,
+     "dans": 1,
+     "id": 7
+    },
+    {
+     "g": "objet",
+     "c": "kit:Coin_Pile",
+     "x": 1.0,
+     "y": 0.84,
+     "z": -0.7,
+     "a": 0.0,
+     "dans": 1,
+     "id": 8
+    },
+    {
+     "g": "objet",
+     "c": "kit:CandleStick",
+     "x": 1.35,
+     "y": 0.84,
+     "z": -0.85,
+     "a": 0.0,
+     "dans": 1,
+     "id": 9
+    },
+    {
+     "g": "objet",
+     "c": "forme:lit",
+     "x": 2.1,
+     "y": 0.0,
+     "z": -0.85,
+     "a": 0.0,
+     "e": 0.9,
+     "dans": 1,
+     "id": 10
+    },
+    {
+     "g": "objet",
+     "c": "forme:lit",
+     "x": -2.1,
+     "y": 0.0,
+     "z": 0.95,
+     "a": 90.0,
+     "e": 0.9,
+     "dans": 1,
+     "id": 11
+    },
+    {
+     "g": "objet",
+     "c": "kit:Chest_Wood",
+     "x": -0.45,
+     "y": 0.0,
+     "z": -1.3,
+     "a": 0.0,
+     "dans": 1,
+     "id": 12
+    },
+    {
+     "g": "objet",
+     "c": "kit:Shield_Wooden",
+     "x": -0.45,
+     "y": 1.9,
+     "z": -1.69,
+     "a": 0.0,
+     "dans": 1,
+     "id": 13
+    },
+    {
+     "g": "objet",
+     "c": "kit:Banner_2_Cloth",
+     "x": -1.9,
+     "y": 2.623,
+     "z": -1.69,
+     "a": 0.0,
+     "e": 0.8,
+     "dans": 1,
+     "id": 14
+    },
+    {
+     "g": "objet",
+     "c": "kit:Torch_Metal",
+     "x": 0.9,
+     "y": 1.854,
+     "z": -1.69,
+     "a": 0.0,
+     "dans": 1,
+     "id": 15
+    },
+    {
+     "g": "pnj",
+     "nom": "Sergent Raoul",
+     "metier": "Sergent",
+     "skin": "app_m2812500001z10007121005hkoeigkjhjgocog9gejh",
+     "x": 0.9,
+     "y": 0.0,
+     "z": 0.5,
+     "a": 180.0,
+     "posture": "debout",
+     "main": "",
+     "rayon": 0.0,
+     "passant": [
+      "Circulez."
+     ],
+     "note": "",
+     "dialogue": {
+      "debut": "r1",
+      "revoir": "",
+      "repliques": [
+       {
+        "id": "r1",
+        "texte": "Le poste de garde n'est pas une auberge. Qu'y a-t-il ?",
+        "reponses": [
+         {
+          "texte": "J'ai vu des brigands.",
+          "vers": "r2"
+         },
+         {
+          "texte": "Je cherche du travail.",
+          "vers": "r3"
+         },
+         {
+          "texte": "Rien, sergent.",
+          "vers": ""
+         }
+        ]
+       },
+       {
+        "id": "r2",
+        "texte": "Où ? Combien ? Parle, et n'invente rien.",
+        "reponses": [
+         {
+          "texte": "Autre chose…",
+          "vers": "r1"
+         },
+         {
+          "texte": "Merci, au revoir.",
+          "vers": ""
+         }
+        ]
+       },
+       {
+        "id": "r3",
+        "texte": "Le capitaine recrute les bras solides. Reviens au lever du jour.",
+        "reponses": [
+         {
+          "texte": "Autre chose…",
+          "vers": "r1"
+         },
+         {
+          "texte": "Merci, au revoir.",
+          "vers": ""
+         }
+        ]
+       }
+      ]
+     },
+     "dans": 1,
+     "id": 16
+    }
+   ]
+  },
+  {
+   "nom": "Chapelle garnie",
+   "genre": "batiment",
+   "elements": [
+    {
+     "g": "batiment",
+     "plan": "rue_chapelle",
+     "nom": "Chapelle",
+     "x": 0.0,
+     "z": 0.0,
+     "a": 0.0,
+     "habit": "ville",
+     "graine": 8527,
+     "id": 1
+    },
+    {
+     "g": "objet",
+     "c": "forme:autel",
+     "x": 0.0,
+     "y": 0.0,
+     "z": -3.0,
+     "a": 0.0,
+     "e": 0.8,
+     "dans": 1,
+     "id": 2
+    },
+    {
+     "g": "objet",
+     "c": "forme:banc",
+     "x": -1.5,
+     "y": 0.0,
+     "z": 0.1,
+     "a": 180.0,
+     "e": 1.15,
+     "dans": 1,
+     "id": 3
+    },
+    {
+     "g": "objet",
+     "c": "forme:banc",
+     "x": 1.5,
+     "y": 0.0,
+     "z": 0.1,
+     "a": 180.0,
+     "e": 1.15,
+     "dans": 1,
+     "id": 4
+    },
+    {
+     "g": "objet",
+     "c": "forme:banc",
+     "x": -1.5,
+     "y": 0.0,
+     "z": 1.15,
+     "a": 180.0,
+     "e": 1.15,
+     "dans": 1,
+     "id": 5
+    },
+    {
+     "g": "objet",
+     "c": "forme:banc",
+     "x": 1.5,
+     "y": 0.0,
+     "z": 1.15,
+     "a": 180.0,
+     "e": 1.15,
+     "dans": 1,
+     "id": 6
+    },
+    {
+     "g": "objet",
+     "c": "forme:banc",
+     "x": -1.5,
+     "y": 0.0,
+     "z": 2.2,
+     "a": 180.0,
+     "e": 1.15,
+     "dans": 1,
+     "id": 7
+    },
+    {
+     "g": "objet",
+     "c": "forme:banc",
+     "x": 1.5,
+     "y": 0.0,
+     "z": 2.2,
+     "a": 180.0,
+     "e": 1.15,
+     "dans": 1,
+     "id": 8
+    },
+    {
+     "g": "objet",
+     "c": "forme:banc",
+     "x": -1.5,
+     "y": 0.0,
+     "z": 3.25,
+     "a": 180.0,
+     "e": 1.15,
+     "dans": 1,
+     "id": 9
+    },
+    {
+     "g": "objet",
+     "c": "forme:banc",
+     "x": 1.5,
+     "y": 0.0,
+     "z": 3.25,
+     "a": 180.0,
+     "e": 1.15,
+     "dans": 1,
+     "id": 10
+    },
+    {
+     "g": "objet",
+     "c": "kit:CandleStick_Stand",
+     "x": -1.9,
+     "y": 0.0,
+     "z": -3.6,
+     "a": 0.0,
+     "e": 1.1,
+     "dans": 1,
+     "id": 11
+    },
+    {
+     "g": "objet",
+     "c": "kit:CandleStick_Stand",
+     "x": 1.9,
+     "y": 0.0,
+     "z": -3.6,
+     "a": 0.0,
+     "e": 1.1,
+     "dans": 1,
+     "id": 12
+    },
+    {
+     "g": "objet",
+     "c": "kit:BookStand",
+     "x": 1.35,
+     "y": 0.0,
+     "z": -1.55,
+     "a": 180.0,
+     "dans": 1,
+     "id": 13
+    },
+    {
+     "g": "objet",
+     "c": "kit:Chandelier",
+     "x": 0.0,
+     "y": 3.0,
+     "z": 1.0,
+     "a": 0.0,
+     "e": 0.9,
+     "dans": 1,
+     "id": 14
+    },
+    {
+     "g": "objet",
+     "c": "kit:Banner_2_Cloth",
+     "x": -2.69,
+     "y": 2.769,
+     "z": 1.0,
+     "a": 90.0,
+     "e": 0.9,
+     "dans": 1,
+     "id": 15
+    },
+    {
+     "g": "objet",
+     "c": "kit:Banner_2_Cloth",
+     "x": 2.69,
+     "y": 2.769,
+     "z": 1.0,
+     "a": 270.0,
+     "e": 0.9,
+     "dans": 1,
+     "id": 16
+    },
+    {
+     "g": "objet",
+     "c": "kit:Torch_Metal",
+     "x": -2.69,
+     "y": 1.754,
+     "z": 4.3,
+     "a": 90.0,
+     "dans": 1,
+     "id": 17
+    },
+    {
+     "g": "objet",
+     "c": "kit:Torch_Metal",
+     "x": 2.69,
+     "y": 1.754,
+     "z": 4.3,
+     "a": 270.0,
+     "dans": 1,
+     "id": 18
+    },
+    {
+     "g": "pnj",
+     "nom": "Sœur Mahaut",
+     "metier": "Prêtresse",
+     "skin": "app_f0343c40002210024010060llncmmljmfljkhchngkil",
+     "x": 1.35,
+     "y": 0.0,
+     "z": -2.1,
+     "a": 0.0,
+     "posture": "mains_jointes",
+     "main": "",
+     "rayon": 0.0,
+     "passant": [
+      "Paix sur toi."
+     ],
+     "note": "",
+     "dialogue": {
+      "debut": "r1",
+      "revoir": "",
+      "repliques": [
+       {
+        "id": "r1",
+        "texte": "Entre, la porte n'est jamais fermée. Viens-tu prier, ou parler ?",
+        "reponses": [
+         {
+          "texte": "Parler.",
+          "vers": "r2"
+         },
+         {
+          "texte": "Prier.",
+          "vers": "r3"
+         },
+         {
+          "texte": "Je passais, seulement.",
+          "vers": ""
+         }
+        ]
+       },
+       {
+        "id": "r2",
+        "texte": "Alors assieds-toi. Les bancs sont durs, mais ils savent garder un secret.",
+        "reponses": [
+         {
+          "texte": "Autre chose…",
+          "vers": "r1"
+         },
+         {
+          "texte": "Merci, au revoir.",
+          "vers": ""
+         }
+        ]
+       },
+       {
+        "id": "r3",
+        "texte": "Je te laisse le silence.",
+        "reponses": [
+         {
+          "texte": "Autre chose…",
+          "vers": "r1"
+         },
+         {
+          "texte": "Merci, au revoir.",
+          "vers": ""
+         }
+        ]
+       }
+      ]
+     },
+     "dans": 1,
+     "id": 19
+    }
+   ]
+  },
+  {
+   "nom": "Table dressée",
+   "genre": "groupe",
+   "elements": [
+    {
+     "g": "objet",
+     "c": "kit:Table_Large",
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0,
+     "a": 0.0,
+     "id": 20
+    },
+    {
+     "g": "objet",
+     "c": "kit:Table_Plate",
+     "x": -0.85,
+     "y": 0.81,
+     "z": 0.32,
+     "a": 0.0,
+     "id": 21
+    },
+    {
+     "g": "objet",
+     "c": "kit:Table_Knife",
+     "x": -0.61,
+     "y": 0.815,
+     "z": 0.32,
+     "a": 0.0,
+     "id": 22
+    },
+    {
+     "g": "objet",
+     "c": "kit:Mug",
+     "x": -1.12,
+     "y": 0.81,
+     "z": 0.192,
+     "a": 349.0,
+     "id": 23
+    },
+    {
+     "g": "objet",
+     "c": "kit:Table_Plate",
+     "x": 0.0,
+     "y": 0.81,
+     "z": 0.32,
+     "a": 0.0,
+     "id": 24
+    },
+    {
+     "g": "objet",
+     "c": "kit:Table_Knife",
+     "x": 0.24,
+     "y": 0.815,
+     "z": 0.32,
+     "a": 0.0,
+     "id": 25
+    },
+    {
+     "g": "objet",
+     "c": "kit:Mug",
+     "x": -0.27,
+     "y": 0.81,
+     "z": 0.192,
+     "a": 40.0,
+     "id": 26
+    },
+    {
+     "g": "objet",
+     "c": "kit:Table_Plate",
+     "x": 0.85,
+     "y": 0.81,
+     "z": 0.32,
+     "a": 0.0,
+     "id": 27
+    },
+    {
+     "g": "objet",
+     "c": "kit:Table_Knife",
+     "x": 1.09,
+     "y": 0.815,
+     "z": 0.32,
+     "a": 0.0,
+     "id": 28
+    },
+    {
+     "g": "objet",
+     "c": "kit:Mug",
+     "x": 0.58,
+     "y": 0.81,
+     "z": 0.192,
+     "a": 91.0,
+     "id": 29
+    },
+    {
+     "g": "objet",
+     "c": "kit:Table_Plate",
+     "x": -0.85,
+     "y": 0.81,
+     "z": -0.32,
+     "a": 0.0,
+     "id": 30
+    },
+    {
+     "g": "objet",
+     "c": "kit:Table_Knife",
+     "x": -1.09,
+     "y": 0.815,
+     "z": -0.32,
+     "a": 180.0,
+     "id": 31
+    },
+    {
+     "g": "objet",
+     "c": "kit:Mug",
+     "x": -0.58,
+     "y": 0.81,
+     "z": -0.192,
+     "a": 349.0,
+     "id": 32
+    },
+    {
+     "g": "objet",
+     "c": "kit:Table_Plate",
+     "x": 0.85,
+     "y": 0.81,
+     "z": -0.32,
+     "a": 0.0,
+     "id": 33
+    },
+    {
+     "g": "objet",
+     "c": "kit:Table_Knife",
+     "x": 0.61,
+     "y": 0.815,
+     "z": -0.32,
+     "a": 180.0,
+     "id": 34
+    },
+    {
+     "g": "objet",
+     "c": "kit:Mug",
+     "x": 1.12,
+     "y": 0.81,
+     "z": -0.192,
+     "a": 91.0,
+     "id": 35
+    },
+    {
+     "g": "objet",
+     "c": "kit:CandleStick_Triple",
+     "x": 0.0,
+     "y": 0.81,
+     "z": -0.05,
+     "a": 0.0,
+     "id": 36
+    },
+    {
+     "g": "objet",
+     "c": "kit:Bottle_1",
+     "x": -0.45,
+     "y": 0.81,
+     "z": -0.05,
+     "a": 0.0,
+     "id": 37
+    },
+    {
+     "g": "objet",
+     "c": "kit:Bench",
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.85,
+     "a": 0.0,
+     "id": 38
+    },
+    {
+     "g": "objet",
+     "c": "kit:Bench",
+     "x": 0.0,
+     "y": 0.0,
+     "z": -0.85,
+     "a": 0.0,
+     "id": 39
+    }
+   ]
+  }
+ ]
+}

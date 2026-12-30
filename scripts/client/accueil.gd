@@ -36,6 +36,10 @@ func _ready() -> void:
 		return
 	_lire_reglages()
 	_construire_interface()
+	if args.has("creatif"):   # essais et captures : --creatif [nom d'un projet neuf]
+		Creatif.projet = Creation.copie_capitale(Donnees.monde, str(args.creatif) if typeof(args.creatif) == TYPE_STRING else "Essai")
+		get_tree().change_scene_to_file.call_deferred("res://scenes/creatif.tscn")
+		return
 	if args.has("skin"):
 		if Apparence.est(str(args.skin)):
 			_editeur.fixer(Apparence.decoder(str(args.skin)))
@@ -287,6 +291,15 @@ func _construire_interface() -> void:
 	solo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	solo.pressed.connect(_jouer_local)
 	ligne.add_child(solo)
+
+	if not OS.has_feature("mobile"):
+		_entete(jouer, "Créer")
+		jouer.add_child(_etiquette("Bâtir, meubler et peupler une copie de la capitale, en volant librement"))
+		var cre := Button.new()
+		cre.text = "Mode créatif"
+		cre.pressed.connect(func(): add_child(MenuCreations.new()))
+		jouer.add_child(cre)
+		_entete(jouer, "À plusieurs")
 
 	_adresse = _champ(jouer, "Rejoindre un serveur (ws:// en local, wss:// en ligne)", "ws://127.0.0.1:%d" % Reseau.PORT)
 	var compte := HBoxContainer.new()

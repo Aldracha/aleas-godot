@@ -16,6 +16,10 @@ const COTES_Q := [[0, 3], [0, 1], [1, 2], [2, 3]]     # côtés droits de la dem
 const DIAG_Q := [5, 4, 5, 4]                          # son côté en biais
 const ANGLE_C := [0.0, -PI / 2.0, PI, PI / 2.0]      # rotation d'un module « case » orienté vers c (repère du plan)
 
+## Un escalier monte un étage (3 m) en LONG_ESCALIER mètres : il occupe sa case, et ses premières marches avancent dans la
+## case de devant (qui a toujours un sol). À 45 degrés, on ne se cogne pas au plancher du dessus.
+const LONG_ESCALIER := 3.0
+
 const INTERDIT := -99         # pas interdit (l'étage -1, lui, existe : ce sont les grottes)
 
 var passant := "*"            # clé de celui qui se déplace ; « * » : ouvre toutes les portes (PNJ) ; « ! » : aucune (bêtes, brigands)
@@ -263,9 +267,18 @@ static func _rectangles_proches(a: Dictionary, b: Dictionary) -> bool:
 
 ## Au pied ou au milieu d'un escalier ou d'une échelle de cet étage (on n'y pose rien) ?
 static func sur_passage(s: Dictionary, x: float, z: float, n := 0) -> bool:
+	var p := Vector2(x, z)
 	for m in s.get("modules", []):
-		if int(m.n) == n and def(m.t).get("famille", "") == "acces" and bati(m) and centre_case(s, int(m.i), int(m.j)).distance_to(Vector2(x, z)) < 1.3:
+		if int(m.n) != n or def(m.t).get("famille", "") != "acces" or not bati(m):
+			continue
+		var c := centre_case(s, int(m.i), int(m.j))
+		if c.distance_to(p) < 1.3:
 			return true
+		if m.t == "escalier":                      # les marches du bas, dans la case de devant
+			var d: Vector2 = DIRS[int(m.get("c", 0))]
+			var a := vers_monde(s, (int(m.i) + 0.5 - d.x) * 2.0, (int(m.j) + 0.5 - d.y) * 2.0)
+			if Geometry2D.get_closest_point_to_segment(p, c, c.lerp(a, 0.75)).distance_to(p) < 1.1:
+				return true
 	return false
 
 
@@ -297,7 +310,7 @@ static func emplacement(m: Dictionary) -> String:
 			j += 1
 			c = 0
 		return "%s:%d:%d:%d:%d" % ["pignon" if f == "pignon" else "bord", i, j, int(m.n), c]
-	var couche := "sol" if f == "sol" else ("acces" if f == "acces" else "toit")
+	var couche := "sol" if f in ["sol", "vide"] else ("acces" if f == "acces" else "toit")
 	return "%s:%d:%d:%d" % [couche, int(m.i), int(m.j), int(m.n)]
 
 
@@ -347,6 +360,8 @@ static func erreurs_plan(P: Dictionary) -> Array:
 	for m in mods:
 		if m.t == "escalier":
 			cage["%d:%d:%d" % [int(m.i), int(m.j), int(m.n) + 1]] = true
+		elif m.t == "tremie":
+			cage["%d:%d:%d" % [int(m.i), int(m.j), int(m.n)]] = true
 	var cle := func(i: int, j: int, n: int) -> String: return "%d:%d:%d" % [i, j, n]
 	# la case k offre-t-elle du sol le long de son côté c ?
 	var borde := func(k: String, c: int) -> bool:
@@ -464,6 +479,8 @@ static func parties_toit(P: Dictionary, long := "x") -> Array:
 			plein[int(m.n)][k] = int(m.get("q", -1))
 		if m.t == "escalier":
 			plein[int(m.n) + 1][k] = -1         # la cage d'escalier fait partie de l'étage
+		elif m.t == "tremie":
+			plein[int(m.n)][k] = -1
 	var res := []
 	for n in ETAGES_MAX:
 		var reste := {}
@@ -745,7 +762,8 @@ func maj(s: Dictionary) -> void:
 			var dv: Vector2 = DIRS[int(m.get("c", 0))]
 			var ax3 := Basis(Vector3.UP, theta(s)) * Vector3(dv.x, 0, dv.y)
 			var et: float = float(R().etage)
-			rampes.append({"centre": cc, "axe": Vector2(ax3.x, ax3.z).normalized(), "long": float(R().case), "larg": 1.5,
+			var axe := Vector2(ax3.x, ax3.z).normalized()
+			rampes.append({"centre": cc - axe * (LONG_ESCALIER - float(R().case)) * 0.5, "axe": axe, "long": LONG_ESCALIER, "larg": 1.5,
 				"y0": float(s.base_y) + n * et, "y1": float(s.base_y) + (n + 1) * et, "e0": n, "e1": n + 1, "id": id})
 		if dm.get("place", "") == "bord" and dm.get("bloque", false):
 			var b := bord_plan(int(m.i), int(m.j), int(m.c))

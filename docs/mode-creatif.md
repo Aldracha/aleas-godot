@@ -1,0 +1,89 @@
+# Mode créatif
+
+Un éditeur pour composer la ville, ses bâtiments et ses habitants. On y vole librement, sans faim, sans ressources et sans
+serveur. **Le jeu n'est pas touché** : on travaille sur une copie, dans un fichier à part.
+
+Accueil → **Mode créatif** (ou `Aleas.exe -- --creatif`).
+
+## Les projets
+
+- **Copie de la capitale** : toute la ville du jeu (maisons, remparts, tours, portes, objets des rues), prête à être modifiée.
+- **Terrain sans la ville** : la même vallée, avec les rues pavées seulement.
+- Un projet = un fichier `.json`, enregistré tout seul toutes les 20 s et à la sortie. Il est rangé dans le dossier de données
+  du jeu **et** dans `creations/`, à côté de `Aleas.exe` : c'est ce dossier qu'on se passe pour partager un projet.
+- « Ranger dans mes modèles » garde une maison meublée, un mur ou un groupe d'objets pour les reposer dans n'importe quel projet.
+
+## Se déplacer
+
+| | |
+|---|---|
+| Bouton droit tenu | regarder |
+| Z Q S D | avancer, reculer, de côté |
+| E ou Espace / A | monter / descendre |
+| Maj | vite ; bouton droit + molette règle la vitesse |
+| V | se promener à pied (on monte les escaliers, on parle aux habitants) |
+| H, Tab | cacher l'interface, le catalogue |
+
+## Le catalogue
+
+Chaque objet a son image 3D ; en la survolant, l'objet tourne en grand. On clique l'image, puis l'endroit : le sol, une table,
+un mur. Molette ou R : tourner. Ctrl+molette : hauteur. Alt+molette : taille. Contre un mur, un meuble s'adosse tout seul.
+
+Un objet posé se choisit d'un clic, se fait glisser, ou se pousse par les **trois flèches** (gauche-droite, haut-bas,
+avant-arrière) ; **T** montre les anneaux pour le tourner et le pencher.
+
+## Murs de maison
+
+- On **tire** un mur, clic par clic ou bouton enfoncé. Il se remplit de panneaux de 2 m ; la longueur s'affiche pendant qu'on
+  tire (« 7 m : 3 panneaux + 1 m »). Le reste est coupé dans le modèle et refermé. S'il ne manque que quelques centimètres
+  (moins de 35), les panneaux s'étirent un peu, sans morceau en plus.
+- Un poteau ou une chaîne de pierres se met à chaque angle.
+- Trois angles puis le premier point : la maison se ferme d'équerre, avec son sol, ses étages et son toit. Le toit ne se fait
+  que sur un rectangle.
+- « Fenêtre », « Vitrine », « Porte », « Panneau plein »… : on clique ensuite les panneaux à changer. **Marche aussi sur les
+  bâtiments de la ville.**
+- Un mur commencé **sur le plancher d'une maison** devient une cloison de cette maison.
+- Mur choisi : boules jaunes aux angles pour l'étirer ; à droite, matières, étages, sol, toit, pente, portes ouvertes.
+
+## Escaliers
+
+- **Grand escalier du kit** (4,35 m, à sa vraie taille), **escalier court** (3 m) et **escalier de meunier** (2 m) dans le même
+  style, échelle, escaliers de pierre.
+- Ils se posent comme un objet. Dans une maison, **le plancher de l'étage s'ouvre tout seul au-dessus** et se referme si on
+  retire ou déplace l'escalier.
+- Dans un bâtiment fait de cases, l'escalier se cale sur les cases : l'ouverture prend 1 case (court) ou 2 (grand).
+
+## Murs, murets et remparts
+
+Rayon « Murs et remparts » : muret, murs de moellons, de pierre taillée, de briques, enduit, mur d'enceinte, rempart,
+palissade, clôture, claie, grille, haie ; et six passages, du portillon à la porte fortifiée avec herse et tours. On clique chaque angle. Un mur choisi
+montre des boules (angles) et des cubes (portes) à faire glisser ; à droite, hauteur, épaisseur, créneaux, tours, chemin de
+ronde. Les remparts de la capitale se modifient de la même façon.
+
+## Bâtiments
+
+- « Nouveau bâtiment » ouvre la table d'architecte, sans limite de ressources.
+- « Aménager l'intérieur » ôte le toit et les étages du dessus. Ce qu'on y pose appartient au bâtiment et le suit partout.
+- Sept bâtiments déjà meublés servent d'exemple dans « Modèles » : taverne, forge, maison, échoppe, corps de garde, chapelle,
+  table dressée.
+
+## Personnages
+
+Rayon « Personnages » → l'atelier : corps, visage, coiffure, couleurs, vêtements, objet en main, posture, nom, métier, phrases
+qu'il lance aux passants et **dialogues à choix**, qu'on essaie aussitôt. V pour se promener, E pour lui parler.
+
+## Ce que le mode créatif ne fait pas (encore)
+
+- Une création **n'est pas encore la ville du jeu** : il faudra un pas de plus, qui écrit le projet dans les données du serveur
+  (murs qui arrêtent, portes, parcelles, prix, habitants).
+- On travaille seul sur un projet ; à deux, on se passe le fichier.
+- Le relief et les rues ne se modifient pas.
+
+## Pour le code
+
+- `scenes/creatif.tscn`, `scripts/client/creatif/` : `creation.gd` (le projet, ses éléments, l'historique, les fichiers),
+  `creatif.gd` (gestes et outils), `vue_creation.gd` (ce qu'on voit et ce qu'on touche), `formes_murs.gd` (murs et remparts),
+  `formes_maison.gd` (murs de maison), `formes_creation.gd` (objets), `interface_creatif.gd`, `vignettes.gd`, `atelier_pnj.gd`.
+- `outils/generer_creation.py` écrit le catalogue (`donnees/p26_creation.json`) ; `outils/vitrine/modeles.tscn` écrit les
+  modèles fournis (`donnees/p27_modeles.json`).
+- Essais : `tests/test_creatif.tscn`. Captures : `outils/vitrine/creatif.tscn -- --suite "…"`, `outils/vitrine/murs.tscn`.

@@ -27,7 +27,7 @@ Parcelles : P, ou la carte ; on ne bâtit que chez soi (`docs/parcelles.md`). Es
 Capitale fortifiée et gardes (`docs/capitale.md`), faune, créatures, brigands, chasse (`docs/faune.md`),
 lettres, boîtes aux lettres et cartes, touche M (`docs/courrier.md`).
 Nuit du 29/12 : portes et clés (`docs/portes.md`), dépouilles et torches (`docs/corps-et-lumieres.md`), grottes et métaux
-(`docs/mines.md`), tableaux et tapis (`docs/art.md`), mobilier (`docs/meubles.md`), nouvelle carte (`docs/carte-val.md`), corps, visages et habits des personnages (`docs/corps-aleas.md`).
+(`docs/mines.md`), tableaux et tapis (`docs/art.md`), mobilier (`docs/meubles.md`), nouvelle carte (`docs/carte-val.md`), corps, visages et habits des personnages (`docs/corps-aleas.md`), **mode créatif** (`docs/mode-creatif.md`).
 Sur téléphone : manette virtuelle à gauche, boutons à droite, glisser à droite de l'écran pour tourner la caméra.
 
 ## Organisation

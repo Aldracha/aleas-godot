@@ -1,0 +1,1986 @@
+class_name Creatif
+extends Node3D
+## Le mode créatif : une copie de la capitale où l'on vole librement, où l'on pose, déplace et règle tout ce que le jeu sait
+## dessiner. Rien n'y touche la vraie ville ni une partie. Notes : docs/mode-creatif.md
+##
+## Souris : bouton droit tenu = regarder (et voler, comme dans l'éditeur d'Unreal) ; bouton gauche = choisir, poser, faire
+## glisser ; molette = tourner ce qu'on pose, avancer sinon. Clavier : ZQSD, E monter, A descendre.
+
+static var projet: Creation              # le projet à ouvrir (choisi à l'accueil)
+
+const ANGLES := [0.0, 5.0, 15.0, 45.0, 90.0]
+const PAS := [0.0, 0.1, 0.25, 0.5, 1.0, 2.0]
+
+var creation: Creation
+var monde: Monde
+var visuel: MondeVisuel
+var vue: VueCreation
+var ui: InterfaceCreatif
+var vignettes: Vignettes
+var cam: Camera3D
+var pret := false
+
+# --- vol
+var lacet := 0.0
+var tangage := -0.5
+var vitesse := 12.0
+var _regard := false                     # bouton droit tenu
+var _panoramique := false
+var _chemin_souris := 0.0
+var _souris_avant := Vector2.ZERO
+var souris := Vector2.ZERO
+
+# --- outils
+var outil := "choisir"                   # choisir, poser, mur, ouverture, arbres
+var cle := ""                            # ce qu'on pose (catalogue), le style du mur, le type d'ouverture
+var pas := 0.0
+var pas_angle := 15.0
+var tour := 0.0                          # rotation donnée à la molette
+var haut_plus := 0.0
+var taille := 1.0
+var serie := true                        # reposer le même objet après un clic
+var _fantome: Node3D
+var _place := {}                         # où tomberait ce qu'on pose
+var _trace: Array = []                   # points du mur en cours
+var _trace_mi: Node3D
+var _trace_vu := []
+var _trace_dans := 0                     # tracé commencé dans cette maison, à cette hauteur
+var _trace_y := 0.0
+var _trace_t := 0
+var _graine_trace := 1
+
+# --- sélection
+var selection: Array = []
+var poignee := {}                        # {point: k} ou {ouv: i} du mur choisi
+var tourner := false                     # le trépied montre des anneaux au lieu des flèches
+var _trepied: Node3D
+var _poignees: Array = []                # [{n: nœud, …}]
+var _glisse := {}                        # glissement en cours
+var _presse := {}                        # clic pas encore relâché
+var copie := {}                          # presse-papiers : un modèle
+
+# --- promenade
+var marche := false
+var _pieton: CharacterBody3D
+var _chute := 0.0
+var _parle_a := 0
+var _passants := {}                      # habitant -> {but, attente, dit}
+var _t_sauve := 0.0
+var _saison := "ete"
+
+
+func _ready() -> void:
+	creation = projet if projet else Creation.copie_capitale(Donnees.monde)
+	monde = Donnees.monde
+	visuel = MondeVisuel.new(monde)
+	visuel.creatif = true
+	add_child(visuel)
+	cam = Camera3D.new()
+	cam.fov = 62
+	cam.near = 0.08
+	cam.far = 1600.0
+	add_child(cam)
+	cam.make_current()
+	vue = VueCreation.new(creation, monde, visuel)
+	add_child(vue)
+	vignettes = Vignettes.new()
+	add_child(vignettes)
+	ui = InterfaceCreatif.new(self)
+	add_child(ui)
+	_placer_camera()
+	regler_saison("ete")
+	visuel.regler_meteo("beau")
+	visuel._brouillard_meteo = -0.0024             # d'en haut, on veut voir la ville entière
+	vue.avance.connect(ui.chargement)
+	creation.change.connect(func(_l): ui.a_rafraichir())
+	get_viewport().disable_3d = true               # derrière le voile du chargement, rien à dessiner
+	await vue.tout()
+	get_viewport().disable_3d = false
+	pret = true
+	ui.pret()
+
+
+func _placer_camera() -> void:
+	if creation.camera.size() == 5:
+		cam.position = Vector3(creation.camera[0], creation.camera[1], creation.camera[2])
+		lacet = creation.camera[3]
+		tangage = creation.camera[4]
+	else:
+		var c := Capitale.centre()
+		cam.position = Vector3(c.x + 4.0, monde.hauteur(c.x, c.y) + 26.0, c.y + 46.0)
+		lacet = 0.0
+		tangage = -0.5
+	_orienter()
+
+
+func _orienter() -> void:
+	cam.rotation = Vector3(tangage, lacet, 0)
+
+
+func regler_saison(s: String) -> void:
+	_saison = s
+	visuel.regler_saison(s)
+
+
+# ================================================================ à chaque image
+func _process(delta: float) -> void:
+	var h := creation.heure
+	visuel.regler_heure(h, 6.0, 19.0)
+	vue.regler_nuit(h < 6.3 or h > 18.7)
+	if visuel.precipitations:
+		visuel.precipitations.position = cam.position + Vector3(0, -4, 0)
+	if not pret:
+		return
+	if marche:
+		_promener(delta)
+	else:
+		_voler(delta)
+		_viser_outil()
+	_regler_trepied()
+	visuel.animer_portes(delta, _qui_passe())
+	_t_sauve += delta
+	if creation.sale and _t_sauve > 20.0 and _glisse.is_empty() and _trace.is_empty():
+		enregistrer(true)
+
+
+func enregistrer(discret := false) -> void:
+	_t_sauve = 0.0
+	creation.camera = [cam.position.x, cam.position.y, cam.position.z, lacet, tangage]
+	var ok := creation.enregistrer()
+	if not ok:
+		ui.message("Impossible d'enregistrer : le disque refuse l'écriture.")
+	elif not discret:
+		ui.message("Projet enregistré.")
+
+
+func quitter() -> void:
+	if marche:
+		basculer_marche()
+	enregistrer(true)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().change_scene_to_file("res://scenes/accueil.tscn")
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and creation and creation.sale:
+		creation.enregistrer()
+
+
+func _exit_tree() -> void:
+	projet = null
+
+
+# ================================================================ vol libre
+func _voler(delta: float) -> void:
+	if ui.saisie() or Input.is_key_pressed(KEY_CTRL):
+		return
+	var d := Vector3.ZERO
+	var b := cam.basis
+	for x in [[KEY_W, -b.z], [KEY_S, b.z], [KEY_A, -b.x], [KEY_D, b.x], [KEY_E, Vector3.UP], [KEY_Q, Vector3.DOWN], [KEY_SPACE, Vector3.UP]]:
+		if Input.is_physical_key_pressed(x[0]):
+			d += x[1]
+	if d.length() < 0.01:
+		return
+	var v := vitesse * (3.5 if Input.is_key_pressed(KEY_SHIFT) else 1.0)
+	cam.position += d.normalized() * v * delta
+	var bord := float(monde.taille)
+	cam.position = cam.position.clamp(Vector3(2, -5, 2), Vector3(bord - 2, 260, bord - 2))
+	cam.position.y = maxf(cam.position.y, monde.hauteur(cam.position.x, cam.position.z) + 0.25)
+
+
+func rayon(p := Vector2.INF) -> Array:
+	var q := souris if p == Vector2.INF else p
+	return [cam.project_ray_origin(q), cam.project_ray_normal(q)]
+
+
+## Se placer devant un élément, à la bonne distance.
+func cadrer(ids: Array) -> void:
+	if ids.is_empty():
+		return
+	var b := AABB()
+	for k in ids.size():
+		var c := vue.cadre(ids[k])
+		var x: AABB = c[0] * c[1]
+		b = x if k == 0 else b.merge(x)
+	var r := maxf(1.0, b.size.length() * 0.6)
+	cam.position = b.get_center() + cam.basis.z * r / tan(deg_to_rad(cam.fov * 0.5)) * 1.05
+	cam.position.y = maxf(cam.position.y, monde.hauteur(cam.position.x, cam.position.z) + 1.0)
+
+
+# ================================================================ entrées
+func _unhandled_input(e: InputEvent) -> void:
+	if not pret:
+		return
+	if marche:
+		_entree_marche(e)
+		return
+	if e is InputEventMouseMotion:
+		if _regard:
+			_chemin_souris += e.relative.length()
+			lacet -= e.relative.x * 0.0042
+			tangage = clampf(tangage - e.relative.y * 0.0042, -1.55, 1.55)
+			_orienter()
+		elif _panoramique:
+			var k := 0.02 * clampf(vitesse / 8.0, 0.4, 6.0)
+			cam.position += (-cam.basis.x * e.relative.x + cam.basis.y * e.relative.y) * k
+		else:
+			souris = e.position
+			_glisser()
+	elif e is InputEventMouseButton:
+		_bouton(e)
+	elif e is InputEventKey and e.pressed:
+		if touche(e):
+			get_viewport().set_input_as_handled()
+
+
+func _bouton(e: InputEventMouseButton) -> void:
+	if e.button_index in [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+		if e.pressed:
+			get_viewport().gui_release_focus()
+			_souris_avant = e.position
+			_chemin_souris = 0.0
+			_regard = e.button_index == MOUSE_BUTTON_RIGHT
+			_panoramique = not _regard
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		else:
+			var clic := _regard and _chemin_souris < 5.0
+			_regard = false
+			_panoramique = false
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			get_viewport().warp_mouse(_souris_avant)
+			souris = _souris_avant
+			if clic:
+				_renoncer()
+		return
+	if e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and e.pressed:
+		_molette(1.0 if e.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0, e)
+		return
+	if e.button_index != MOUSE_BUTTON_LEFT:
+		return
+	souris = e.position
+	if e.pressed:
+		get_viewport().gui_release_focus()
+		_presser(e)
+	else:
+		_relacher()
+
+
+func _molette(s: float, e: InputEventMouseButton) -> void:
+	if _regard:
+		vitesse = clampf(vitesse * (1.2 if s > 0.0 else 1.0 / 1.2), 1.0, 120.0)
+		ui.message("Vitesse de vol : %d m/s" % roundi(vitesse))
+	elif outil == "poser" and e.ctrl_pressed:
+		haut_plus += s * (pas if pas > 0.0 else 0.1)
+	elif outil == "poser" and e.alt_pressed:
+		taille = clampf(taille * (1.05 if s > 0.0 else 1.0 / 1.05), 0.1, 8.0)
+	elif outil == "poser":
+		tour = fposmod(tour + s * (pas_angle if pas_angle > 0.0 and not e.shift_pressed else 1.0), 360.0)
+	elif not selection.is_empty() and e.ctrl_pressed:
+		pousser(Vector3(0, s * (pas if pas > 0.0 else 0.05), 0))
+	elif not selection.is_empty() and e.shift_pressed:
+		pivoter(s * (pas_angle if pas_angle > 0.0 else 1.0))
+	else:
+		cam.position += cam.project_ray_normal(souris) * s * clampf(vitesse * 0.22, 0.4, 12.0)
+
+
+## Clic droit bref, ou Échap : on lâche l'outil, puis la sélection.
+func _renoncer() -> void:
+	if not _glisse.is_empty():
+		_glisse = {}
+		creation.abandonner()
+		choisir(selection)
+	elif outil == "mur" and not _trace.is_empty():
+		finir_mur()
+	elif outil != "choisir":
+		prendre("choisir")
+	else:
+		choisir([])
+
+
+## Les raccourcis. Rend vrai si la touche a servi.
+func touche(e: InputEventKey) -> bool:
+	if ui.saisie():
+		return false
+	if e.ctrl_pressed:
+		match e.keycode:
+			KEY_Z:
+				var l := creation.retablir() if e.shift_pressed else creation.annuler()
+				ui.message(("Rétabli : %s" if e.shift_pressed else "Annulé : %s") % l if l != "" else "Rien à annuler." if not e.shift_pressed else "Rien à rétablir.")
+				choisir(selection)
+			KEY_Y:
+				var l := creation.retablir()
+				ui.message("Rétabli : %s" % l if l != "" else "Rien à rétablir.")
+				choisir(selection)
+			KEY_D:
+				dupliquer()
+			KEY_C:
+				if not selection.is_empty():
+					copie = creation.modele(selection, "copie", monde)
+					_reprendre_angle()
+					ui.message("Copié. Ctrl+V pour poser.")
+			KEY_V:
+				if not copie.is_empty():
+					prendre("poser", "copie")
+			KEY_S:
+				enregistrer()
+			KEY_A:
+				pass
+			_:
+				return false
+		return true
+	match e.physical_keycode:
+		KEY_ESCAPE:
+			_renoncer()
+		KEY_ENTER, KEY_KP_ENTER:
+			if outil == "mur":
+				finir_mur()
+		KEY_DELETE, KEY_BACKSPACE:
+			supprimer()
+		KEY_R:
+			var a := (pas_angle if pas_angle > 0.0 else 5.0) * (-1.0 if e.shift_pressed else 1.0)
+			if outil == "poser":
+				tour = fposmod(tour + a, 360.0)
+			else:
+				pivoter(a)
+		KEY_T:
+			tourner = not tourner
+			ui.a_rafraichir()
+		KEY_F:
+			cadrer(selection)
+		KEY_V:
+			basculer_marche()
+		KEY_H:
+			ui.masquer()
+		KEY_TAB:
+			ui.basculer_catalogue()
+		KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_PAGEUP, KEY_PAGEDOWN:
+			_fleche(e.physical_keycode, e.shift_pressed)
+		_:
+			return false
+	return true
+
+
+## Les flèches poussent la sélection, dans le sens de la vue ; Page haut et Page bas, de haut en bas.
+func _fleche(k: int, fin: bool) -> void:
+	var d := pas if pas > 0.0 else 0.1
+	if fin:
+		d = 0.01
+	var a := roundf(lacet / (PI * 0.5)) * PI * 0.5
+	var v: Vector3 = {KEY_LEFT: Vector3(-1, 0, 0), KEY_RIGHT: Vector3(1, 0, 0), KEY_UP: Vector3(0, 0, -1), KEY_DOWN: Vector3(0, 0, 1), KEY_PAGEUP: Vector3(0, 1, 0), KEY_PAGEDOWN: Vector3(0, -1, 0)}[k]
+	if outil == "poser":
+		haut_plus += v.y * d
+		return
+	pousser(v.rotated(Vector3.UP, a) * d)
+
+
+# ================================================================ choisir un outil
+func prendre(o: String, c := "") -> void:
+	if outil == "mur" and not _trace.is_empty():
+		_trace.clear()
+		_montrer_trace()
+	outil = o
+	cle = c
+	_place = {}
+	_montrer_trace()
+	ui.aide_vive("")
+	tour = 0.0 if o != "poser" else tour
+	haut_plus = 0.0
+	taille = 1.0
+	if _fantome:
+		_fantome.queue_free()
+		_fantome = null
+	if o != "choisir":
+		choisir([])
+	if o == "poser":
+		_fantome = _faire_fantome(c)
+		if _fantome:
+			add_child(_fantome)
+	ui.outil_change()
+
+
+func modele_de(c: String) -> Dictionary:
+	if c == "copie":
+		return copie
+	if c.begins_with("modele:jeu"):
+		return Creation.modeles_du_jeu()[int(c.trim_prefix("modele:jeu"))]
+	if c.begins_with("modele:"):
+		return Creation.bibliotheque()[int(c.trim_prefix("modele:"))]
+	return {}
+
+
+func _faire_fantome(c: String) -> Node3D:
+	var n: Node3D
+	if c == "copie":
+		n = Node3D.new()
+		Vignettes._modele(n, copie.merged({"genre": "groupe"}, true))
+	elif c.begins_with("modele:"):
+		n = Node3D.new()
+		Vignettes._modele(n, modele_de(c).merged({"genre": "groupe"}, true))
+	else:
+		n = Vignettes.contenu(c)
+	if n == null:
+		return null
+	for m in n.find_children("*", "GeometryInstance3D", true, false):
+		(m as GeometryInstance3D).transparency = 0.0
+		(m as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return n
+
+
+# ================================================================ où tomberait l'objet
+func _viser_outil() -> void:
+	if ui.survolee() or _regard:
+		if _fantome:
+			_fantome.visible = false
+		return
+	match outil:
+		"poser":
+			_place = placement(cle, souris)
+			if _fantome:
+				_fantome.visible = not _place.is_empty()
+				if not _place.is_empty():
+					_fantome.position = Vector3(_place.x, _place.y, _place.z)
+					_fantome.basis = VueCreation.base({"a": _place.a})
+					_fantome.scale = Vector3.ONE * taille
+		"mur":
+			var h := _point_trace()
+			if h != Vector2.INF:
+				_trace_vu = [h]
+				_montrer_trace()
+		"ouverture":
+			_place = _sur_un_mur()
+			_montrer_ouverture()
+		"panneau":
+			_place = panneau_vise()
+			_montrer_panneau()
+
+
+## Calcule la place d'un objet du catalogue sous la souris : {x, y, z, a, dans, mit…} ou {} si on vise le ciel.
+func placement(c: String, ou: Vector2, sauf := [], angle := NAN, garde_haut := NAN) -> Dictionary:
+	var r := rayon(ou)
+	var hit := vue.viser(r[0], r[1], sauf, VueCreation.PLEIN)
+	var genre := c.get_slice(":", 0)
+	var ref := c                                # un modèle fait d'un seul objet se pose comme cet objet
+	var reg := {}
+	var ech := taille
+	if genre in ["modele", "copie"]:
+		var l: Array = modele_de(c).get("elements", [])
+		if l.size() == 1 and l[0].g == "objet":
+			ref = str(l[0].c)
+			reg = l[0].get("p", {})
+			ech *= float(l[0].get("e", 1.0))
+	var F := FormesCreation.fiche(ref)
+	var t := tour if is_nan(angle) else 0.0
+	if hit.is_empty():
+		var p: Vector3 = r[0] + r[1] * 9.0
+		return {"x": p.x, "y": p.y, "z": p.z, "a": t if is_nan(angle) else angle, "dans": 0}
+	var p: Vector3 = hit.p
+	var n: Vector3 = hit.n
+	if genre == "bat" or (genre in ["modele", "copie"] and modele_de(c).get("elements", []).any(func(x): return x.g == "batiment")):
+		return _place_batiment(c, p, t if is_nan(angle) else angle, sauf)
+	var dans := creation.batiment_en(p + n * 0.05, monde, sauf)
+	var base := 0.0
+	var origine := Vector2.ZERO
+	if dans != 0:
+		var R := Creation.repere(creation.elements[dans])
+		base = R[1]
+		origine = R[0]
+	var plus := haut_plus
+	var boite := FormesCreation.boite(ref, reg) if ref.get_slice(":", 0) in ["kit", "forme", "compo"] else AABB()
+	var leve := -boite.position.y * ech if boite.position.y < -0.005 and str(F.get("rayon", "")) != "pieces" and ref.begins_with("kit:") else 0.0
+	var a := base + t if is_nan(angle) else angle
+	var res := {"dans": dans}
+	if F.get("mur", false):
+		if absf(n.y) < 0.6:
+			a = rad_to_deg(atan2(n.x, n.z)) + (t if is_nan(angle) else 0.0)
+			var y := p.y - boite.get_center().y * ech
+			if pas > 0.0:
+				y = snappedf(y, pas)
+			p = Vector3(p.x, y, p.z) + n * 0.004
+			if pas > 0.0:
+				var l := Vector2(p.x, p.z) - origine
+				var tg := Vector2(-n.z, n.x).normalized()
+				var u := l.dot(tg)
+				var q := l + tg * (snappedf(u, pas) - u)
+				p = Vector3(origine.x + q.x, p.y, origine.y + q.y)
+		else:
+			p.y += leve
+		res.merge({"x": p.x, "y": p.y + plus, "z": p.z, "a": fposmod(a + float(F.get("tourne", 0.0)), 360.0)})
+		return res
+	if F.get("plafond", false) and n.y > 0.5:
+		var haut := vue.viser(p + Vector3.UP * 0.3, Vector3.UP, sauf, VueCreation.PLEIN, 12.0)
+		p.y = haut.p.y if not haut.is_empty() else p.y + 2.6 - boite.position.y
+	elif F.get("plafond", false):
+		pass
+	elif absf(n.y) < 0.5 and genre != "pnj" and hit.id != 0 and creation.elements[hit.id].g in ["batiment", "mur"] and not F.has("escalier"):
+		# contre un mur : l'objet s'y adosse, les pieds au sol
+		if is_nan(angle):
+			a = rad_to_deg(atan2(n.x, n.z)) + t
+		var fond := absf(boite.position.z) if is_zero_approx(fmod(absf(t), 180.0)) else maxf(absf(boite.position.x), absf(boite.position.z))
+		p += n * (fond * ech + 0.02)
+		var bas := vue.viser(p + Vector3.UP * 0.15, Vector3.DOWN, sauf, VueCreation.PLEIN, 30.0)
+		if not bas.is_empty():
+			p.y = bas.p.y
+		p.y += leve
+		res.merge({"x": p.x, "y": p.y + plus, "z": p.z, "a": fposmod(a, 360.0)})
+		return res
+	else:
+		if absf(n.y) < 0.5:                         # le flanc d'un autre objet : on se pose devant
+			p += n * (maxf(absf(boite.position.z), 0.2) * ech + 0.02)
+			var bas := vue.viser(p + Vector3.UP * 0.1, Vector3.DOWN, sauf, VueCreation.PLEIN, 30.0)
+			if not bas.is_empty():
+				p.y = bas.p.y
+		if F.has("escalier") and dans != 0 and is_nan(angle):
+			a = base + snappedf(t, 90.0)
+			if creation.elements[dans].g == "batiment":
+				var q := _caler_escalier(dans, Vector2(p.x, p.z), a, FormesCreation.montee(ref, reg)[0] * ech)
+				p = Vector3(q.x, p.y, q.y)
+		elif pas > 0.0:
+			var l := (Vector2(p.x, p.z) - origine).rotated(deg_to_rad(base))
+			l = l.snapped(Vector2(pas, pas))
+			var q := origine + l.rotated(-deg_to_rad(base))
+			if hit.id == 0:
+				p.y = monde.hauteur(q.x, q.y)
+			p = Vector3(q.x, p.y, q.y)
+		p.y += leve
+	res.merge({"x": p.x, "y": (p.y if is_nan(garde_haut) else garde_haut) + plus, "z": p.z, "a": fposmod(a, 360.0)})
+	return res
+
+
+## Dans un bâtiment, un escalier arrive pile au bord d'une case, au milieu de sa largeur : le plancher s'ouvre proprement.
+func _caler_escalier(bat: int, q: Vector2, a: float, long: float) -> Vector2:
+	var s := Creation.emprise(creation.elements[bat])
+	var dir := Vector2(0, -1).rotated(-deg_to_rad(a - float(creation.elements[bat].a)))           # sens de la montée, dans le plan
+	var haut := Batiments.vers_plan(s, q.x, q.y) + dir * long
+	if absf(dir.x) > 0.5:
+		haut = Vector2(snappedf(haut.x, 2.0), snappedf(haut.y - 1.0, 2.0) + 1.0)
+	else:
+		haut = Vector2(snappedf(haut.x - 1.0, 2.0) + 1.0, snappedf(haut.y, 2.0))
+	haut = haut.clamp(Vector2(0, 0), Vector2(float(s.w) * 2.0, float(s.d) * 2.0))
+	var pied := haut - dir * long
+	return Batiments.vers_monde(s, pied.x, pied.y)
+
+
+## Les maisons où sont ces escaliers.
+func _maisons_d_escaliers(ids: Array) -> Array:
+	var l := []
+	for id in ids:
+		var e: Dictionary = creation.elements.get(id, {})
+		if e.get("g", "") == "objet" and e.has("dans") and FormesCreation.fiche(str(e.c)).has("escalier") and not int(e.dans) in l:
+			l.append(int(e.dans))
+	return l
+
+
+## Ouvre le plancher au-dessus de chaque escalier posé dans cette maison, et le referme là où il n'y en a plus.
+func _ouvrir_planchers(bat: int) -> void:
+	if not creation.elements.has(bat):
+		return
+	var e: Dictionary = creation.elements[bat]
+	var sol := Creation.sol_de(e, monde)
+	var trous := []
+	for x in creation.elements.values():
+		if x.g != "objet" or int(x.get("dans", 0)) != bat:
+			continue
+		var m := FormesCreation.montee(str(x.c), x.get("p", {}))
+		if m.is_empty():
+			continue
+		var k := float(x.get("e", 1.0))
+		var n := roundi((float(x.y) - sol) / 3.0) + 1
+		if absf(float(x.y) + float(m[1]) * k - sol - 3.0 * n) > 0.45:
+			continue                                 # il n'arrive pas à un étage
+		var L := float(m[0]) * k
+		var sous := 1.02 if e.g == "batiment" else 0.85        # tant qu'on est monté de moins que ça, on passe sous le plancher
+		var u0 := L * sous / maxf(sous, float(m[1]) * k)
+		var w := float(m[2]) * k * 0.5 + 0.06
+		var pied := Vector2(float(x.x), float(x.z))
+		var dir := Vector2(0, -1).rotated(-deg_to_rad(float(x.a)))
+		var cote := Vector2(-dir.y, dir.x)
+		trous.append({"n": n, "p": [pied + dir * u0 - cote * w, pied + dir * L - cote * w, pied + dir * L + cote * w, pied + dir * u0 + cote * w].map(func(q): return [q.x, q.y])})
+	if e.g == "mur":
+		if JSON.stringify(e.get("trous", [])) != JSON.stringify(trous):
+			creation.modifier(bat, {"trous": trous if not trous.is_empty() else null})
+		return
+	var P := Creation.plan_de(e)
+	var s := Creation.emprise(e)
+	var vides := {}
+	for t in trous:
+		var a := Vector2(t.p[0][0], t.p[0][1])
+		var u := Vector2(t.p[1][0], t.p[1][1]) - a
+		var v := Vector2(t.p[3][0], t.p[3][1]) - a
+		for i in 13:
+			for j in [0.2, 0.5, 0.8]:
+				var q: Vector2 = a + u * (0.04 + 0.92 * i / 12.0) + v * j
+				vides["%s:%d" % [Batiments.case_de(s, q.x, q.y), t.n]] = true
+	var l := []
+	var change := false
+	for m in P.modules:
+		var c: Dictionary = m
+		var ici := vides.has("%s:%d" % [Vector2i(int(m.i), int(m.j)), int(m.n)])
+		if m.t == "tremie" and m.has("etait") and not ici:
+			c = {"t": m.etait, "i": m.i, "j": m.j, "n": m.n}
+			change = true
+		elif ici and Batiments.def(m.t).get("famille", "") == "sol":
+			c = {"t": "tremie", "i": m.i, "j": m.j, "n": m.n, "etait": m.t}
+			change = true
+		l.append(c)
+	if change:
+		creation.modifier(bat, {"modules": l, "w": int(P.w), "d": int(P.d), "etages": int(P.get("etages", 1)), "toits": P.get("toits", {})})
+
+
+## Un bâtiment se pose au sol ; près d'une maison, il vient se coller à elle, façades alignées.
+func _place_batiment(c: String, p: Vector3, a: float, sauf := []) -> Dictionary:
+	var P: Dictionary = {}
+	if c.begins_with("bat:"):
+		P = Donnees.construction.plans[c.substr(4)]
+	elif c.begins_with("#"):
+		P = Creation.plan_de(creation.elements[int(c.substr(1))])
+	else:
+		for e in modele_de(c).elements:
+			if e.g == "batiment":
+				P = Creation.plan_de(e)
+				break
+	var q := Vector2(p.x, p.z)
+	if pas > 0.0:
+		q = q.snapped(Vector2(pas, pas))
+	var res := {"x": q.x, "z": q.y, "a": fposmod(a, 360.0), "dans": 0, "colle": 0}
+	var court := 2.2
+	if ui.coller_maisons:
+		for id in creation.elements:
+			var b: Dictionary = creation.elements[id]
+			if b.g != "batiment" or id in sauf or Vector2(float(b.x), float(b.z)).distance_to(q) > 24.0:
+				continue
+			var B := Creation.plan_de(b)
+			for sg in [1.0, -1.0]:
+				var l := Vector2(sg * (float(B.w) + float(P.w)), float(B.d) - float(P.d))
+				var m := Vector2(float(b.x), float(b.z)) + l.rotated(-deg_to_rad(float(b.a)))
+				if m.distance_to(q) < court:
+					court = m.distance_to(q)
+					res = {"x": m.x, "z": m.y, "a": float(b.a), "dans": 0, "colle": id, "cote": 3 if sg > 0.0 else 1}
+	res.y = Batiments.base_y(monde, {"x": res.x, "z": res.z, "r": 0, "a": deg_to_rad(res.a), "w": int(P.w), "d": int(P.d)}) + haut_plus
+	return res
+
+
+# ================================================================ poser
+func _presser(e: InputEventMouseButton) -> void:
+	match outil:
+		"poser":
+			poser_ici()
+		"mur":
+			if e.double_click and _trace.size() > 1:
+				finir_mur()
+			else:
+				_ajouter_point()
+		"ouverture":
+			_percer()
+		"panneau":
+			changer_panneau()
+		"arbres":
+			var r := rayon()
+			var id := vue.arbre_vise(r[0], r[1])
+			if id >= 0:
+				creation.commencer("Enlever un arbre")
+				creation.ajouter({"g": "coupe", "res": id})
+				creation.finir()
+		_:
+			_presser_choix(e)
+
+
+func poser_ici() -> Array:
+	if _place.is_empty():
+		return []
+	creation.commencer("Poser")
+	var neufs := []
+	var genre := cle.get_slice(":", 0)
+	if genre in ["modele", "copie"]:
+		var M := modele_de(cle)
+		neufs = creation.poser_modele(M, Vector3(_place.x, _place.y, _place.z), _place.a, monde)
+		if int(_place.get("dans", 0)) != 0:
+			for id in neufs:
+				if creation.elements[id].g in ["objet", "pnj"] and not creation.elements[id].has("dans"):
+					creation.modifier(id, {"dans": int(_place.dans)})
+	else:
+		var x := nouvel_element(cle, _place)
+		if x.is_empty():
+			creation.finir()
+			return []
+		neufs = [creation.ajouter(x)]
+	if int(_place.get("colle", 0)) != 0 and not neufs.is_empty():
+		_mitoyen(neufs[0], int(_place.colle), int(_place.cote))
+	for id in neufs:
+		_degager(id)
+	for b in _maisons_d_escaliers(neufs):
+		_ouvrir_planchers(b)
+	creation.finir()
+	ui.compter(cle)
+	if not serie or genre == "copie" and false:
+		prendre("choisir")
+		choisir(neufs)
+	return neufs
+
+
+## Les arbres et les rochers de la carte s'effacent là où l'on bâtit.
+func _degager(id: int) -> void:
+	var e: Dictionary = creation.elements.get(id, {})
+	if not e.get("g", "") in ["batiment", "mur"] or e.has("dans"):
+		return
+	var pris := {}
+	for x in creation.elements.values():
+		if x.g == "coupe":
+			pris[int(x.res)] = true
+	var c: Array = vue.cadre(id)
+	var b: AABB = (c[0] * c[1]).grow(4.0)
+	var n := 0
+	for r in monde.ressources:
+		var q := Vector2(float(r[2]), float(r[3]))
+		if q.x < b.position.x or q.x > b.end.x or q.y < b.position.z or q.y > b.end.z or pris.has(int(r[0])) or (r.size() > 6 and int(r[6]) < 0):
+			continue
+		var marge := (2.4 if str(r[1]) in ["pin", "chene"] else 1.0) * float(r[5])
+		var d := INF
+		if e.g == "batiment":
+			d = Batiments.distance(Creation.emprise(e), q.x, q.y)
+		else:
+			var p := FormesMurs.points(e)
+			if Creation.conteneur(e) and Geometry2D.is_point_in_polygon(q, p):
+				d = 0.0
+			for s in FormesMurs.nb_cotes(e):
+				d = minf(d, Geometry2D.get_closest_point_to_segment(q, p[s], p[(s + 1) % p.size()]).distance_to(q) - FormesMurs.ep(e) * 0.5)
+			for t in FormesMurs.tours(e):
+				d = minf(d, q.distance_to(t.c) - float(t.r))
+		if d < marge:
+			creation.ajouter({"g": "coupe", "res": int(r[0])})
+			n += 1
+	if n > 0:
+		ui.message("%d arbre%s ou rocher%s enlevé%s pour faire la place." % [n, "s" if n > 1 else "", "s" if n > 1 else "", "s" if n > 1 else ""])
+
+
+## Deux maisons collées : ni fenêtre dans le mur commun, ni toit qui déborde chez la voisine.
+func _mitoyen(neuf: int, voisin: int, cote: int) -> void:
+	for x in [[neuf, cote], [voisin, (cote + 2) % 4]]:
+		var m: Array = creation.elements[x[0]].get("mit", []).duplicate()
+		if not x[1] in m:
+			m.append(x[1])
+			creation.modifier(x[0], {"mit": m})
+
+
+func nouvel_element(c: String, p: Dictionary) -> Dictionary:
+	var genre := c.get_slice(":", 0)
+	var nom := c.substr(genre.length() + 1)
+	match genre:
+		"kit", "forme", "compo":
+			var e := {"g": "objet", "c": c, "x": p.x, "y": p.y, "z": p.z, "a": p.a}
+			if not is_equal_approx(taille, 1.0):
+				e.e = taille
+			if int(p.dans) != 0:
+				e.dans = int(p.dans)
+			return e
+		"bat":
+			var e := {"g": "batiment", "plan": nom, "nom": str(Donnees.construction.plans[nom].nom), "x": p.x, "z": p.z, "a": p.a, "habit": Creation.habit_de(nom), "graine": 1 + randi() % 1000000}
+			if not is_zero_approx(haut_plus):
+				e.dy = haut_plus
+			return e
+		"pnj":
+			var e := {"g": "pnj", "nom": "", "metier": "", "skin": nom, "posture": "debout", "x": p.x, "y": p.y, "z": p.z, "a": p.a}
+			if int(p.dans) != 0:
+				e.dans = int(p.dans)
+			return e
+	return {}
+
+
+# ================================================================ tracer un mur
+func _point_trace() -> Vector2:
+	var r := rayon()
+	var s := vue.viser(r[0], r[1], [], VueCreation.PLEIN)
+	if s.is_empty():
+		return Vector2.INF
+	var q := Vector2(s.p.x, s.p.z)
+	if _trace.is_empty():
+		# une cloison ou un mur commencé sur le plancher d'une maison lui appartient
+		_trace_dans = creation.batiment_en(s.p + Vector3.UP * 0.1, monde) if _maison() else 0
+		_trace_y = s.p.y
+	else:
+		var d: Vector2 = _trace[0]
+		if _trace.size() > 2 and q.distance_to(d) < (1.6 if _maison() else 1.2):
+			return d                                # on referme
+	for id in creation.elements:                     # s'accroche au bout d'un autre mur
+		var e: Dictionary = creation.elements[id]
+		if e.g == "mur":
+			for x in e.points:
+				if Vector2(float(x[0]), float(x[1])).distance_to(q) < 0.7:
+					return Vector2(float(x[0]), float(x[1]))
+	if pas > 0.0:
+		q = q.snapped(Vector2(pas, pas))
+	if _maison() and ui.maison_droits and not _trace.is_empty() and not Input.is_key_pressed(KEY_SHIFT):
+		return _au_carre(q)
+	if not _trace.is_empty() and (Input.is_key_pressed(KEY_SHIFT) or ui.angles_droits):
+		var o: Vector2 = _trace.back()
+		var base := 0.0
+		if _trace.size() > 1:
+			base = (o - _trace[_trace.size() - 2]).angle()
+		var v := q - o
+		var g := base + snappedf(v.angle() - base, deg_to_rad(45.0 if ui.angles_droits else 15.0))
+		q = o + Vector2.from_angle(g) * v.dot(Vector2.from_angle(g))
+	return q
+
+
+## Une maison à angles droits : le premier mur va où l'on veut (les suivants sont d'équerre avec lui), et le bout s'aligne sur le
+## point de départ quand on arrive à sa hauteur.
+func _au_carre(q: Vector2) -> Vector2:
+	var o: Vector2 = _trace.back()
+	var v := q - o
+	if _trace.size() == 1:
+		var g := snappedf(v.angle(), PI * 0.5)
+		return o + Vector2.from_angle(g) * v.dot(Vector2.from_angle(g)) if absf(angle_difference(v.angle(), g)) < 0.1 else q
+	var base: float = (_trace[1] - _trace[0]).angle()
+	var u := Vector2.from_angle(base + snappedf(v.angle() - base, PI * 0.5))
+	var l := v.dot(u)
+	var a: float = (_trace[0] - o).dot(u)
+	return o + u * (a if absf(a - l) < 1.0 and absf(a) > 0.5 else l)
+
+
+func _ajouter_point() -> void:
+	var q := _point_trace()
+	if q == Vector2.INF:
+		return
+	if _trace.size() > 2 and q.is_equal_approx(_trace[0]):
+		finir_mur(true)
+		return
+	if not _trace.is_empty() and q.distance_to(_trace.back()) < 0.15:
+		return
+	_trace.append(q)
+	_trace_t = Time.get_ticks_msec()
+	_montrer_trace()
+
+
+## Le style choisi est-il un mur de maison (panneaux de 2 m) ?
+func _maison() -> bool:
+	return str(Creation.D().murs.get(cle, {}).get("genre", "")) == "maison"
+
+
+## On referme une maison à angles droits : trois points suffisent (le quatrième angle s'ajoute), et le dernier angle glisse
+## jusqu'à être d'équerre avec le premier.
+func _refermer_au_carre() -> void:
+	var u: Vector2 = (_trace[1] - _trace[0]).normalized()
+	var fin: Vector2 = _trace[0] - _trace.back()
+	if fin.length() < 0.2 or minf(absf(fin.normalized().dot(u)), absf(fin.normalized().cross(u))) < 0.02:
+		return
+	if _trace.size() == 3:
+		_trace.append(_trace[0] + _trace[2] - _trace[1])
+		return
+	var d: Vector2 = (_trace.back() - _trace[_trace.size() - 2]).normalized()
+	var q: Vector2 = _trace.back() + d * fin.dot(d)
+	if q.distance_to(_trace[_trace.size() - 2]) > 0.5:
+		_trace[_trace.size() - 1] = q
+
+
+func finir_mur(boucle := false) -> void:
+	if boucle and _maison() and ui.maison_droits and _trace.size() > 2:
+		_refermer_au_carre()
+	if _trace.size() > 1:
+		var e := _mur_neuf(_trace, boucle)
+		creation.commencer("Tracer un mur")
+		var id := creation.ajouter(e)
+		_degager(id)
+		creation.finir()
+		_graine_trace = 1 + randi() % 1000000
+		ui.message("Mur posé. Prends « Fenêtre » ou « Porte de maison » et clique sur un panneau pour l'ouvrir." if _maison() else "Mur posé. Clique dessus avec l'outil Choisir pour régler sa hauteur, ses tours et ses portes.")
+	_trace.clear()
+	_trace_vu = []
+	_montrer_trace()
+
+
+func _mur_neuf(pts: Array, boucle: bool) -> Dictionary:
+	var S: Dictionary = Creation.D().murs[cle]
+	if S.genre == "maison":
+		var m := {"g": "mur", "style": cle, "points": pts.map(func(q): return [q.x, q.y]), "ferme": boucle, "niveaux": ui.maison_etages, "graine": _graine_trace, "sol": "plancher" if ui.maison_sol else ""}
+		if boucle and ui.maison_toit and FormesMaison.rectangle(PackedVector2Array(pts)):
+			m.toit = "toit_tuile"
+		if ui.maison_etages > 1 and cle in ["maison_pierre", "maison_brique", "maison_taille"]:
+			m.mat_haut = "colombage"
+		if _trace_dans != 0 and creation.elements.has(_trace_dans):
+			m.merge({"y": _trace_y, "dans": _trace_dans, "sol": "", "niveaux": 1}, true)
+			m.erase("toit")
+			m.erase("mat_haut")
+		return m
+	var e := {"g": "mur", "style": cle, "points": pts.map(func(q): return [q.x, q.y]), "ferme": boucle, "haut": ui.mur_haut if ui.mur_haut > 0.0 else float(S.haut)}
+	if S.genre == "rempart":
+		var h := -INF
+		for q in pts:
+			h = maxf(h, monde.hauteur(q.x, q.y))
+		e.alt = h + float(e.haut)
+	if S.get("tours", false) and ui.mur_tours:
+		e.tours = {}
+		for k in pts.size():
+			e.tours[str(k)] = {"r": 2.8, "sup": 0.0, "cotes": 8, "toit": false}
+	return e
+
+
+func _montrer_trace() -> void:
+	if _trace_mi:
+		_trace_mi.queue_free()
+		_trace_mi = null
+	if outil != "mur":
+		return
+	var pts := _trace.duplicate()
+	if not _trace_vu.is_empty() and (pts.is_empty() or (_trace_vu[0] as Vector2).distance_to(pts.back()) > 0.1):
+		pts.append(_trace_vu[0])
+	if pts.is_empty():
+		return
+	_trace_mi = Node3D.new()
+	add_child(_trace_mi)
+	if pts.size() > 1:
+		var boucle: bool = pts.size() > 3 and (pts.back() as Vector2).is_equal_approx(pts[0])
+		if boucle:
+			pts.pop_back()
+		var r := FormesMurs.assembler(_mur_neuf(pts, boucle), monde)
+		if r.mur.get_surface_count() > 0:
+			_trace_mi.add_child(Vignettes._mi(r.mur, Kits.materiau()))
+		var L := (pts.back() as Vector2).distance_to(pts[pts.size() - 2])
+		ui.aide_vive(FormesMaison.compte(L) if _maison() else "%.1f m" % L)
+	for q in pts:
+		_trace_mi.add_child(_bille(Vector3(q.x, monde.hauteur(q.x, q.y) + 0.1, q.y), 0.14, Color("ffd76a")))
+
+
+func _bille(p: Vector3, r: float, c: Color, forme := "bille") -> MeshInstance3D:
+	var m: Mesh
+	if forme == "bille":
+		var s := SphereMesh.new()
+		s.radius = r
+		s.height = r * 2.0
+		s.radial_segments = 12
+		s.rings = 6
+		m = s
+	else:
+		var b := BoxMesh.new()
+		b.size = Vector3.ONE * r * 1.7
+		m = b
+	var mi := Vignettes._mi(m, VueCreation.trait_visible(c))
+	mi.position = p
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+# ================================================================ percer une porte
+## Le mur visé : {id, s (côté), u (0 à 1), p}, ou {}.
+func _sur_un_mur(ou := Vector2.INF) -> Dictionary:
+	var r := rayon(ou)
+	var hit := vue.viser(r[0], r[1])
+	if hit.is_empty() or hit.id == 0 or creation.elements[hit.id].g != "mur":
+		return {}
+	return _cote_proche(hit.id, Vector2(hit.p.x, hit.p.z))
+
+
+func _cote_proche(id: int, q: Vector2) -> Dictionary:
+	var e: Dictionary = creation.elements[id]
+	var p := FormesMurs.points(e)
+	var res := {}
+	var court := INF
+	for s in FormesMurs.nb_cotes(e):
+		var a := p[s]
+		var b := p[(s + 1) % p.size()]
+		var c := Geometry2D.get_closest_point_to_segment(q, a, b)
+		if c.distance_to(q) < court:
+			court = c.distance_to(q)
+			res = {"id": id, "s": s, "u": a.distance_to(c) / maxf(0.01, a.distance_to(b)), "p": c, "t": (b - a).normalized(), "L": a.distance_to(b)}
+	return res
+
+
+func _montrer_ouverture() -> void:
+	if _trace_mi:
+		_trace_mi.queue_free()
+		_trace_mi = null
+	if _place.is_empty():
+		return
+	var O: Dictionary = Creation.D().ouvertures[cle]
+	_trace_mi = Node3D.new()
+	add_child(_trace_mi)
+	var b := BoxMesh.new()
+	b.size = Vector3(float(O.larg), float(O.haut), FormesMurs.ep(creation.elements[_place.id]) + 0.3)
+	var mi := Vignettes._mi(b, VueCreation.trait_visible(Color(0.4, 1.0, 0.5, 0.45) if float(_place.L) > float(O.larg) else Color(1.0, 0.3, 0.25, 0.45), false))
+	mi.position = Vector3(_place.p.x, monde.hauteur(_place.p.x, _place.p.y) + float(O.haut) * 0.5, _place.p.y)
+	mi.rotation.y = atan2(-_place.t.y, _place.t.x)
+	_trace_mi.add_child(mi)
+
+
+func _percer() -> void:
+	if _place.is_empty() or not _place.has("L"):
+		ui.message("Vise un mur pour y ouvrir un passage.")
+		return
+	if FormesMaison.est(creation.elements[_place.id]):
+		ui.message("Ce mur est fait de panneaux : prends plutôt « Fenêtre » ou « Porte de maison », dans « Murs de maison ».")
+		return
+	var O: Dictionary = Creation.D().ouvertures[cle]
+	if float(_place.L) <= float(O.larg):
+		ui.message("Ce côté est trop court pour cette ouverture.")
+		return
+	var e: Dictionary = creation.elements[_place.id]
+	var l: Array = e.get("ouv", []).duplicate()
+	l.append({"s": int(_place.s), "u": float(_place.u), "t": cle, "larg": float(O.larg), "haut": float(O.haut)})
+	creation.commencer("Ouvrir un passage")
+	creation.modifier(_place.id, {"ouv": l})
+	creation.finir()
+	var id: int = _place.id
+	prendre("choisir")
+	choisir([id])
+	poignee = {"ouv": l.size() - 1}
+	_refaire_poignees()
+	ui.a_rafraichir()
+
+
+# ================================================================ changer un panneau : fenêtre, porte, vitrine…
+## Le panneau de mur sous la souris, dans une maison tracée ou un bâtiment : {id, M (sa place), l, …}, ou {}.
+func panneau_vise(ou := Vector2.INF) -> Dictionary:
+	var r := rayon(ou)
+	var hit := vue.viser(r[0], r[1])
+	if hit.is_empty() or hit.id == 0 or absf(hit.n.y) > 0.6:
+		return {}
+	var e: Dictionary = creation.elements[hit.id]
+	var p: Vector3 = hit.p - hit.n * 0.05
+	if e.g == "mur" and FormesMaison.est(e):
+		var x := FormesMaison.panneau_en(e, monde, p)
+		if x.is_empty():
+			return {}
+		var c: Vector2 = x.p0 + x.t * (float(x.q.u) + float(x.q.l) * 0.5)
+		x.merge({"id": hit.id, "l": float(x.q.l), "M": Transform3D(Basis(Vector3.UP, atan2(x.nrm.x, x.nrm.y)), Vector3(c.x, x.y, c.y))})
+		return x
+	if e.g != "batiment":
+		return {}
+	var s := Creation.emprise(e)
+	var P := Creation.plan_de(e)
+	var n := floori((p.y - Creation.base_y(e, monde)) / 3.0)
+	var q := Batiments.vers_plan(s, p.x, p.z)
+	var court := 0.75
+	var res := {}
+	for k in P.modules.size():
+		var m: Dictionary = P.modules[k]
+		if int(m.n) != n or Batiments.def(m.t).get("famille", "") != "mur":
+			continue
+		var b := Batiments.bord_plan(int(m.i), int(m.j), int(m.c))
+		var d := Geometry2D.get_closest_point_to_segment(q, b[0], b[1]).distance_to(q)
+		if d < court:
+			court = d
+			var T := FormesBatiments.transformation(s, m)
+			res = {"id": hit.id, "module": k, "l": 2.0, "M": Transform3D(Basis(Vector3.UP, s.a), Vector3(s.x, Creation.base_y(e, monde), s.z)) * T}
+	return res
+
+
+func _montrer_panneau() -> void:
+	if _trace_mi:
+		_trace_mi.queue_free()
+		_trace_mi = null
+	if _place.is_empty() or not _place.has("M"):
+		return
+	_trace_mi = Node3D.new()
+	add_child(_trace_mi)
+	var b := BoxMesh.new()
+	b.size = Vector3(float(_place.l) - 0.04, 2.96, 0.62)
+	var mi := Vignettes._mi(b, VueCreation.trait_visible(Color(0.4, 1.0, 0.5, 0.35), false))
+	mi.transform = (_place.M as Transform3D) * Transform3D(Basis(), Vector3(0, 1.5, 0))
+	_trace_mi.add_child(mi)
+
+
+func changer_panneau() -> void:
+	if _place.is_empty() or not _place.has("M"):
+		ui.message("Vise un mur de maison : le panneau visé s'éclaire en vert.")
+		return
+	var e: Dictionary = creation.elements[_place.id]
+	var quoi := "" if cle == "plein" else cle
+	creation.commencer("Changer un panneau")
+	if e.g == "mur":
+		if float(_place.l) < 1.5 and quoi != "":
+			ui.message("Ce morceau est trop court pour une ouverture : allonge le mur ou choisis un panneau entier.")
+		else:
+			var pans: Dictionary = e.get("pans", {}).duplicate()
+			var k := "%d:%d:%d" % [_place.s, _place.k, _place.n]
+			if quoi == "":
+				pans.erase(k)
+			else:
+				pans[k] = quoi
+			creation.modifier(_place.id, {"pans": pans})
+			if quoi != "" and FormesMaison.type_panneau(creation.elements[_place.id], _place.s, _place.k, _place.n).get_slice("_", 1) == "":
+				ui.message("Cette matière n'a pas ce panneau.")
+	else:
+		var P := Creation.plan_de(e)
+		var l: Array = P.modules.duplicate()
+		var m: Dictionary = l[_place.module].duplicate()
+		var t := "mur_" + FormesBatiments.matiere(m.t) + ("_" + quoi if quoi != "" else "")
+		if not str(m.t).begins_with("mur_") or not Donnees.construction.modules.has(t):
+			ui.message("Cette matière n'a pas ce panneau.")
+		else:
+			m.t = t
+			l[_place.module] = m
+			creation.modifier(_place.id, {"modules": l, "w": int(P.w), "d": int(P.d), "etages": int(P.get("etages", 1)), "toits": P.get("toits", {})})
+	creation.finir()
+
+
+# ================================================================ choisir, déplacer
+func choisir(ids: Array) -> void:
+	selection = ids.filter(func(i): return creation.elements.has(i))
+	if selection.size() != 1 or creation.elements[selection[0]].g != "mur":
+		poignee = {}
+	vue.montrer_cadres(selection)
+	_refaire_poignees()
+	ui.a_rafraichir()
+
+
+func _presser_choix(e: InputEventMouseButton) -> void:
+	var g := _trepied_sous(souris)
+	if not g.is_empty():
+		_commencer_glisse(g)
+		return
+	var p := _poignee_sous(souris)
+	if not p.is_empty():
+		if p.has("milieu"):
+			_couper_cote(int(p.milieu))
+			p = {"point": int(p.milieu) + 1}
+		poignee = p
+		_refaire_poignees()
+		ui.a_rafraichir()
+		_commencer_glisse({"poignee": p})
+		return
+	var r := rayon()
+	var hit := vue.viser(r[0], r[1])
+	var id := int(hit.get("id", 0)) if not hit.is_empty() else 0
+	if e.ctrl_pressed and id != 0:
+		choisir(selection.filter(func(i): return i != id) if id in selection else selection + [id])
+		return
+	if e.double_click and id != 0 and creation.elements[id].g == "pnj":
+		ui.editer_pnj(id)
+		return
+	_presse = {"ou": souris, "id": id, "deja": id in selection}
+	if not id in selection:
+		choisir([id] if id != 0 else [])
+
+
+func _glisser() -> void:
+	if not _presse.is_empty() and _glisse.is_empty() and int(_presse.id) != 0 and souris.distance_to(_presse.ou) > 5.0:
+		if _presse.deja or creation.elements[_presse.id].g in ["objet", "pnj"]:
+			_commencer_glisse({"libre": int(_presse.id)})
+		_presse = {}
+	if _glisse.is_empty():
+		return
+	if _glisse.has("libre"):
+		_glisser_libre()
+	elif _glisse.has("poignee"):
+		_glisser_poignee()
+	elif _glisse.has("axe"):
+		_glisser_axe()
+	elif _glisse.has("anneau"):
+		_glisser_anneau()
+
+
+func _commencer_glisse(g: Dictionary) -> void:
+	_glisse = g
+	g.depart = {}
+	for id in creation.avec_contenu(selection):
+		g.depart[id] = creation.elements[id]
+	creation.commencer({"libre": "Déplacer", "axe": "Déplacer", "anneau": "Tourner", "poignee": "Retoucher un mur"}[g.keys().filter(func(k): return k in ["libre", "axe", "anneau", "poignee"])[0]])
+	vue.set_meta("leger", true)
+	if g.has("axe"):
+		g.o = centre_selection()
+		g.s0 = _sur_axe(g.o, g.axe)
+	elif g.has("anneau"):
+		g.o = centre_selection()
+		g.a0 = _angle_plan(g.o, g.anneau)
+
+
+func _relacher() -> void:
+	_presse = {}
+	if outil == "mur" and _trace.size() > 0 and Time.get_ticks_msec() - _trace_t > 180:
+		var q := _point_trace()                       # on a tiré le mur bouton enfoncé : le lâcher pose son bout
+		if q != Vector2.INF and q.distance_to(_trace.back()) > 0.8:
+			_ajouter_point()
+	if _glisse.is_empty():
+		return
+	var ids: Array = _glisse.depart.keys()
+	var maisons := []
+	for x in _glisse.depart.values():
+		if x.g == "objet" and x.has("dans") and FormesCreation.fiche(str(x.c)).has("escalier"):
+			maisons.append(int(x.dans))
+	var colle: Array = _glisse.get("colle", [])
+	_glisse = {}
+	if not colle.is_empty() and selection.size() == 1:
+		_mitoyen(selection[0], colle[0], colle[1])
+	for id in ids:
+		_degager(id)
+		var e: Dictionary = creation.elements.get(id, {})
+		if e.get("g", "") in ["objet", "pnj"] and not int(e.get("dans", 0)) in ids:      # entré dans une maison, ou sorti
+			var dans := creation.batiment_en(Vector3(float(e.x), float(e.y) + 0.05, float(e.z)), monde)
+			if dans != int(e.get("dans", 0)):
+				creation.modifier(id, {"dans": dans if dans != 0 else null})
+	for b in maisons + _maisons_d_escaliers(ids):
+		_ouvrir_planchers(b)
+	creation.finir()
+	# les maisons déplacées refont leur soubassement, les objets changent peut-être de maison
+	for id in ids:
+		if creation.elements.has(id) and creation.elements[id].g == "batiment" and vue.noeuds.has(id):
+			vue.noeuds[id].set_meta("e", {"g": "batiment"})
+			vue.refaire(id)
+	choisir(selection)
+
+
+## Applique un déplacement et une rotation à toute la sélection, depuis ses positions de départ.
+func _appliquer(depart: Dictionary, d: Vector3, da := 0.0, pivot := Vector2.ZERO) -> void:
+	var neufs := Creation.deplacer(depart, d, da, pivot, monde)
+	for id in depart:
+		creation.elements[id] = depart[id]
+		var n: Dictionary = neufs[id]
+		if n.g == "batiment" and n.has("mit") and (Vector2(d.x, d.z).length() > 0.05 or not is_zero_approx(da)) and depart.size() < 2 + depart.values().filter(func(x): return x.has("dans")).size():
+			n.erase("mit")                          # décollée de ses voisines : elle retrouve ses fenêtres de côté
+		creation._mettre(id, n)
+		_bouger_vue(id, n)
+	vue.montrer_cadres(selection)
+
+
+## Pendant un glissement, une maison ou un mur ne se refait pas : son nœud bouge.
+func _bouger_vue(id: int, e: Dictionary) -> void:
+	var n: Node3D = vue.noeuds.get(id)
+	if n == null:
+		return
+	match str(e.g):
+		"batiment":
+			n.position = Vector3(float(e.x), Creation.base_y(e, monde), float(e.z))
+			n.rotation.y = deg_to_rad(float(e.a))
+		"mur":
+			vue.refaire(id)
+		_:
+			n.set_meta("e", e)
+			VueCreation.placer(n, e)
+
+
+func _glisser_libre() -> void:
+	var id: int = _glisse.libre
+	var e: Dictionary = _glisse.depart[id]
+	var ids: Array = _glisse.depart.keys()
+	if e.g == "mur" or _glisse.depart.size() > 1 and e.g != "batiment":
+		# plusieurs éléments, ou un mur : on glisse à plat
+		if not _glisse.has("p0"):
+			_glisse.y = _glisse_hauteur(e)
+			_glisse.p0 = _a_plat(_glisse.y)
+		var q := _a_plat(_glisse.y)
+		if q == Vector3.INF or _glisse.p0 == Vector3.INF:
+			return
+		var d: Vector3 = q - _glisse.p0
+		if pas > 0.0:
+			d = d.snapped(Vector3(pas, pas, pas))
+		_appliquer(_glisse.depart, Vector3(d.x, 0, d.z))
+		return
+	if e.g == "batiment":
+		var r := rayon()
+		var s := vue.sol(r[0], r[1])
+		if s == Vector3.INF:
+			return
+		if not _glisse.has("p0"):
+			_glisse.p0 = Vector3(float(e.x) - s.x, 0, float(e.z) - s.z)
+		var place := _place_batiment("#%d" % id, s + _glisse.p0, float(e.a), ids)
+		_appliquer(_glisse.depart, Vector3(place.x - float(e.x), 0, place.z - float(e.z)), place.a - float(e.a), Vector2(float(e.x), float(e.z)))
+		if int(place.colle) != 0:
+			_glisse.colle = [int(place.colle), int(place.cote)]
+		else:
+			_glisse.erase("colle")
+		return
+	var garde := [haut_plus, taille]
+	haut_plus = 0.0
+	taille = float(e.get("e", 1.0))
+	var c := str(e.get("c", "pnj:"))
+	var F := FormesCreation.fiche(c)
+	var p := placement(c, souris, ids, float(e.a))
+	haut_plus = garde[0]
+	taille = garde[1]
+	if p.is_empty():
+		return
+	var n := e.duplicate()
+	n.x = p.x
+	n.y = p.y
+	n.z = p.z
+	if F.get("mur", false):
+		n.a = p.a
+	if int(p.dans) != 0:
+		n.dans = int(p.dans)
+	else:
+		n.erase("dans")
+	creation._mettre(id, n)
+	_bouger_vue(id, n)
+	vue.montrer_cadres(selection)
+
+
+func _glisse_hauteur(e: Dictionary) -> float:
+	if e.g == "mur":
+		var p := FormesMurs.points(e)
+		return monde.hauteur(p[0].x, p[0].y)
+	return float(e.get("y", monde.hauteur(float(e.x), float(e.z))))
+
+
+func _a_plat(y: float) -> Vector3:
+	var r := rayon()
+	if absf(r[1].y) < 0.01:
+		return Vector3.INF
+	var t: float = (y - r[0].y) / r[1].y
+	return r[0] + r[1] * t if t > 0.0 and t < 600.0 else Vector3.INF
+
+
+# ---------------------------------------------------------------- au clavier et dans l'inspecteur
+func pousser(d: Vector3) -> void:
+	if selection.is_empty():
+		return
+	creation.commencer("Déplacer")
+	var avant := {}
+	for id in creation.avec_contenu(selection):
+		avant[id] = creation.elements[id]
+	var neufs := Creation.deplacer(avant, d, 0.0, Vector2.ZERO, monde)
+	for id in neufs:
+		creation._mettre(id, neufs[id])
+		vue.refaire(id)
+	for b in _maisons_d_escaliers(neufs.keys()):
+		_ouvrir_planchers(b)
+	creation.finir()
+	choisir(selection)
+
+
+func pivoter(da: float) -> void:
+	if selection.is_empty():
+		return
+	creation.commencer("Tourner")
+	var c := centre_selection()
+	var pivot := Vector2(c.x, c.z)
+	if selection.size() == 1 and creation.elements[selection[0]].has("x"):
+		pivot = Vector2(float(creation.elements[selection[0]].x), float(creation.elements[selection[0]].z))
+	var avant := {}
+	for id in creation.avec_contenu(selection):
+		avant[id] = creation.elements[id]
+	var neufs := Creation.deplacer(avant, Vector3.ZERO, da, pivot, monde)
+	for id in neufs:
+		creation._mettre(id, neufs[id])
+		vue.refaire(id)
+	for b in _maisons_d_escaliers(neufs.keys()):
+		_ouvrir_planchers(b)
+	creation.finir()
+	choisir(selection)
+
+
+func supprimer() -> void:
+	if selection.is_empty():
+		return
+	if not poignee.is_empty():
+		var id: int = selection[0]
+		var e: Dictionary = creation.elements[id]
+		creation.commencer("Retoucher un mur")
+		if poignee.has("ouv"):
+			var l: Array = e.ouv.duplicate()
+			l.remove_at(int(poignee.ouv))
+			creation.modifier(id, {"ouv": l})
+		elif (e.points as Array).size() > 2:
+			_retirer_point(id, int(poignee.point))
+		else:
+			creation.retirer([id])
+		creation.finir()
+		poignee = {}
+		choisir(selection)
+		return
+	creation.commencer("Supprimer")
+	var maisons := _maisons_d_escaliers(selection)
+	creation.retirer(selection)
+	for b in maisons:
+		_ouvrir_planchers(b)
+	creation.finir()
+	choisir([])
+
+
+func dupliquer() -> void:
+	if selection.is_empty():
+		return
+	copie = creation.modele(selection, "copie", monde)
+	_reprendre_angle()
+	prendre("poser", "copie")
+
+
+## La copie garde l'orientation de l'original (comptée depuis la maison où il se trouve).
+func _reprendre_angle() -> void:
+	var e: Dictionary = creation.elements.get(selection[0], {}) if not selection.is_empty() else {}
+	var b: Dictionary = creation.elements.get(int(e.get("dans", 0)), {})
+	tour = fposmod(float(copie.get("a", 0.0)) - (float(Creation.repere(b)[1]) if not b.is_empty() else 0.0), 360.0) if not FormesCreation.fiche(str(e.get("c", ""))).get("mur", false) else 0.0
+
+
+func modifier(id: int, champs: Dictionary, lib := "Régler") -> void:
+	creation.commencer(lib)
+	creation.modifier(id, champs)
+	for b in _maisons_d_escaliers([id]):
+		_ouvrir_planchers(b)
+	creation.finir()
+	vue.montrer_cadres(selection)
+	_refaire_poignees()
+
+
+# ================================================================ retoucher un mur
+func _refaire_poignees() -> void:
+	for p in _poignees:
+		p.n.queue_free()
+	_poignees.clear()
+	if selection.size() != 1 or creation.elements[selection[0]].g != "mur":
+		return
+	var e: Dictionary = creation.elements[selection[0]]
+	var p := FormesMurs.points(e)
+	for k in p.size():
+		_ajouter_poignee({"point": k}, p[k], 0.45, Color("ff8a3c") if poignee.get("point", -1) == k else Color("ffd76a"))
+	for s in FormesMurs.nb_cotes(e):
+		var a := p[s]
+		var b := p[(s + 1) % p.size()]
+		if a.distance_to(b) > 2.0:
+			_ajouter_poignee({"milieu": s}, a.lerp(b, 0.5), 0.45, Color(1, 1, 1, 0.55), "bille", 0.6)
+		for o in FormesMurs.ouvertures(e, s):
+			_ajouter_poignee({"ouv": int(o.i)}, a + (b - a).normalized() * float(o.m), 0.95, Color("ff8a3c") if poignee.get("ouv", -1) == int(o.i) else Color("7fd0ff"), "cube")
+
+
+func _ajouter_poignee(quoi: Dictionary, q: Vector2, plus: float, c: Color, forme := "bille", t := 1.0) -> void:
+	var e: Dictionary = creation.elements[selection[0]]
+	var n := _bille(Vector3(q.x, FormesMurs.sommet(e, monde, q) + plus, q.y), 0.1, c, forme)
+	n.set_meta("t", t)
+	add_child(n)
+	_poignees.append({"n": n, "quoi": quoi})
+
+
+func _poignee_sous(ou: Vector2) -> Dictionary:
+	var mieux := {}
+	var court := 13.0
+	for p in _poignees:
+		if cam.is_position_behind(p.n.position):
+			continue
+		var d := cam.unproject_position(p.n.position).distance_to(ou) * (1.6 if p.quoi.has("milieu") else 1.0)
+		if d < court:
+			court = d
+			mieux = p.quoi
+	return mieux.duplicate()
+
+
+func _glisser_poignee() -> void:
+	var id: int = selection[0]
+	var e: Dictionary = _glisse.depart[id]
+	var p: Dictionary = _glisse.poignee
+	var n := e.duplicate()
+	if p.has("ouv"):
+		var l: Array = (e.ouv as Array).duplicate()
+		var r := rayon()
+		var y := FormesMurs.sommet(e, monde, FormesMurs.points(e)[int(l[int(p.ouv)].s)])
+		var q := _a_plat(y)
+		var s := vue.sol(r[0], r[1])
+		if q == Vector3.INF:
+			if s == Vector3.INF:
+				return
+			q = s
+		var c := _cote_proche(id, Vector2(q.x, q.z))
+		var o: Dictionary = l[int(p.ouv)].duplicate()
+		o.s = c.s
+		o.u = c.u
+		if pas > 0.0:
+			o.u = clampf(snappedf(float(c.u) * float(c.L), pas) / float(c.L), 0.0, 1.0)
+		l[int(p.ouv)] = o
+		n.ouv = l
+	else:
+		var k := int(p.point)
+		var a := FormesMurs.points(e)
+		if not _glisse.has("y"):
+			_glisse.y = FormesMurs.sommet(e, monde, a[k])
+		var q := _a_plat(_glisse.y)
+		if q == Vector3.INF:
+			return
+		var v := Vector2(q.x, q.z)
+		if pas > 0.0:
+			v = v.snapped(Vector2(pas, pas))
+		var pts: Array = (e.points as Array).duplicate()
+		pts[k] = [v.x, v.y]
+		n.points = pts
+	creation._mettre(id, n)
+	if Time.get_ticks_msec() - int(_glisse.get("t", 0)) > 45:
+		vue.refaire(id)
+		_glisse.t = Time.get_ticks_msec()
+	vue.montrer_cadres(selection)
+	_refaire_poignees()
+
+
+## Ajoute un point au milieu d'un côté (tours et ouvertures se décalent).
+func _couper_cote(s: int) -> void:
+	var id: int = selection[0]
+	var e: Dictionary = creation.elements[id]
+	var pts: Array = e.points.duplicate()
+	var a: Array = pts[s]
+	var b: Array = pts[(s + 1) % pts.size()]
+	pts.insert(s + 1, [(float(a[0]) + float(b[0])) * 0.5, (float(a[1]) + float(b[1])) * 0.5])
+	var ouv := []
+	for o in e.get("ouv", []):
+		var x: Dictionary = o.duplicate()
+		if int(o.s) > s:
+			x.s = int(o.s) + 1
+		elif int(o.s) == s:
+			x.s = s if float(o.u) < 0.5 else s + 1
+			x.u = float(o.u) * 2.0 if float(o.u) < 0.5 else float(o.u) * 2.0 - 1.0
+		ouv.append(x)
+	var tours := {}
+	for k in e.get("tours", {}):
+		tours[str(int(k) + (1 if int(k) > s else 0))] = e.tours[k]
+	creation.commencer("Ajouter un angle")
+	creation.modifier(id, {"points": pts, "ouv": ouv, "tours": tours, "pans": _pans_decales(e, s, 1)} if FormesMaison.est(e) else {"points": pts, "ouv": ouv, "tours": tours})
+	creation.finir()
+
+
+## Les panneaux choisis, quand un côté s'ajoute (d = 1) ou disparaît (d = -1) après le côté s ; ceux de s repartent pleins.
+func _pans_decales(e: Dictionary, s: int, d: int) -> Dictionary:
+	var r := {}
+	for k in e.get("pans", {}):
+		var x: PackedStringArray = str(k).split(":")
+		if int(x[0]) < s:
+			r[k] = e.pans[k]
+		elif int(x[0]) > s + (1 if d < 0 else 0):
+			r["%d:%s:%s" % [int(x[0]) + d, x[1], x[2]]] = e.pans[k]
+	return r
+
+
+func _retirer_point(id: int, k: int) -> void:
+	var e: Dictionary = creation.elements[id]
+	if FormesMaison.est(e):
+		creation.modifier(id, {"pans": _pans_decales(e, maxi(0, k - 1), -1)})
+		e = creation.elements[id]
+	var pts: Array = e.points.duplicate()
+	var p := FormesMurs.points(e)
+	var ouv := []
+	pts.remove_at(k)
+	var tours := {}
+	for x in e.get("tours", {}):
+		if int(x) != k:
+			tours[str(int(x) - (1 if int(x) > k else 0))] = e.tours[x]
+	creation.modifier(id, {"points": pts, "tours": tours, "ouv": [], "ferme": bool(e.get("ferme", false)) and pts.size() > 2})
+	for o in e.get("ouv", []):                    # chaque porte retrouve le côté le plus proche
+		var a := p[int(o.s)]
+		var b := p[(int(o.s) + 1) % p.size()]
+		var c := _cote_proche(id, a.lerp(b, float(o.u)))
+		var x: Dictionary = o.duplicate()
+		x.s = c.s
+		x.u = c.u
+		ouv.append(x)
+	creation.modifier(id, {"ouv": ouv})
+
+
+# ================================================================ trépied : flèches et anneaux
+func centre_selection() -> Vector3:
+	var b := AABB()
+	for k in selection.size():
+		var c := vue.cadre(selection[k])
+		var x: AABB = c[0] * c[1]
+		if selection.size() == 1 and creation.elements[selection[0]].has("x"):
+			return (c[0] as Transform3D).origin
+		b = x if k == 0 else b.merge(x)
+	return b.get_center() - Vector3(0, b.size.y * 0.5, 0)
+
+
+func _regler_trepied() -> void:
+	var utile := not selection.is_empty() and outil == "choisir" and not marche and poignee.is_empty() and selection.all(func(i): return creation.elements.has(i))
+	if not utile:
+		if _trepied:
+			_trepied.visible = false
+	else:
+		if _trepied == null:
+			_faire_trepied()
+		_trepied.visible = true
+		_trepied.position = centre_selection()
+		_trepied.scale = Vector3.ONE * _echelle(_trepied.position)
+		for a in 3:
+			_trepied.get_child(a).visible = not tourner
+			_trepied.get_child(a + 3).visible = tourner and (a == 1 or _penchable())
+	for p in _poignees:
+		p.n.scale = Vector3.ONE * clampf(_echelle(p.n.position) * 0.85, 0.3, 30.0) * float(p.n.get_meta("t"))
+
+
+func _penchable() -> bool:
+	return selection.size() == 1 and creation.elements[selection[0]].g == "objet"
+
+
+func _echelle(p: Vector3) -> float:
+	return maxf(0.15, cam.position.distance_to(p) * 0.13)
+
+
+const AXES := [Vector3.RIGHT, Vector3.UP, Vector3.BACK]
+const TEINTES := [Color("e8554a"), Color("7fc94f"), Color("4f8fe8")]
+
+
+func _faire_trepied() -> void:
+	_trepied = Node3D.new()
+	add_child(_trepied)
+	for a in 3:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var b := Basis() if a == 1 else (Basis(Vector3.BACK, -PI / 2) if a == 0 else Basis(Vector3.RIGHT, PI / 2))
+		Formes._prim(st, Formes._cyl(0.022, 0.022, 0.82, 8), Transform3D(b, AXES[a] * 0.41), Color.WHITE)
+		Formes._prim(st, Formes._cyl(0.0, 0.075, 0.22, 10), Transform3D(b, AXES[a] * 0.92), Color.WHITE)
+		_trepied.add_child(Vignettes._mi(st.commit(), VueCreation.trait_visible(TEINTES[a])))
+	for a in 3:
+		var t := TorusMesh.new()
+		t.inner_radius = 0.93
+		t.outer_radius = 0.97
+		t.rings = 48
+		t.ring_segments = 6
+		var mi := Vignettes._mi(t, VueCreation.trait_visible(TEINTES[a]))
+		mi.basis = Basis() if a == 1 else (Basis(Vector3.BACK, -PI / 2) if a == 0 else Basis(Vector3.RIGHT, PI / 2))
+		_trepied.add_child(mi)
+	for m in _trepied.get_children():
+		(m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _trepied_sous(ou: Vector2) -> Dictionary:
+	if _trepied == null or not _trepied.visible or cam.is_position_behind(_trepied.position):
+		return {}
+	var o := _trepied.position
+	var t := _trepied.scale.x
+	var mieux := {}
+	var court := 10.0
+	for a in 3:
+		if not tourner:
+			var p0 := cam.unproject_position(o + AXES[a] * t * 0.18)
+			var p1 := cam.unproject_position(o + AXES[a] * t * 1.02)
+			var d := Geometry2D.get_closest_point_to_segment(ou, p0, p1).distance_to(ou)
+			if d < court:
+				court = d
+				mieux = {"axe": a}
+		elif a == 1 or _penchable():
+			var u: Vector3 = AXES[(a + 1) % 3]
+			var v: Vector3 = AXES[(a + 2) % 3]
+			for k in 48:
+				var q := o + (u * cos(TAU * k / 48.0) + v * sin(TAU * k / 48.0)) * t * 0.95
+				if not cam.is_position_behind(q) and cam.unproject_position(q).distance_to(ou) < court:
+					court = cam.unproject_position(q).distance_to(ou)
+					mieux = {"anneau": a}
+	return mieux
+
+
+func _sur_axe(o: Vector3, a: int) -> float:
+	var r := rayon()
+	var u: Vector3 = AXES[a]
+	var w: Vector3 = o - r[0]
+	var b: float = u.dot(r[1])
+	var d := 1.0 - b * b
+	return (b * r[1].dot(w) - u.dot(w)) / d if d > 0.0005 else 0.0
+
+
+func _glisser_axe() -> void:
+	var d := _sur_axe(_glisse.o, _glisse.axe) - float(_glisse.s0)
+	if pas > 0.0:
+		d = snappedf(d, pas)
+	if absf(d) > 300.0:
+		return
+	_appliquer(_glisse.depart, AXES[_glisse.axe] * d)
+	ui.aide_vive("%+.2f m" % d)
+
+
+func _angle_plan(o: Vector3, a: int) -> float:
+	var r := rayon()
+	var n: Vector3 = AXES[a]
+	if absf(r[1].dot(n)) < 0.02:
+		return 0.0
+	var p: Vector3 = r[0] + r[1] * ((o - r[0]).dot(n) / r[1].dot(n)) - o
+	return atan2(p.dot(AXES[(a + 2) % 3]), p.dot(AXES[(a + 1) % 3]))
+
+
+func _glisser_anneau() -> void:
+	var a: int = _glisse.anneau
+	var da := rad_to_deg(angle_difference(float(_glisse.a0), _angle_plan(_glisse.o, a)))
+	if pas_angle > 0.0:
+		da = snappedf(da, pas_angle)
+	ui.aide_vive("%+.0f°" % da)
+	if a == 1:
+		_appliquer(_glisse.depart, Vector3.ZERO, da, Vector2(_glisse.o.x, _glisse.o.z))
+		return
+	# penché : on tourne autour de l'axe du monde, puis on relit les trois angles
+	var id: int = selection[0]
+	var e: Dictionary = _glisse.depart[id]
+	var b := Basis(AXES[a], deg_to_rad(da)) * VueCreation.base(e)
+	var eu := b.get_euler(EULER_ORDER_YXZ)
+	var n := e.duplicate()
+	n.a = fposmod(rad_to_deg(eu.y), 360.0)
+	n.rx = rad_to_deg(eu.x)
+	n.rz = rad_to_deg(eu.z)
+	creation._mettre(id, n)
+	_bouger_vue(id, n)
+	vue.montrer_cadres(selection)
+
+
+# ================================================================ bâtiments
+## Ouvre la table d'architecte sur ce bâtiment (ou sur une feuille blanche, id = 0).
+func dessiner(id: int) -> void:
+	var a := Architecte.new()
+	add_child(a)
+	var e: Dictionary = creation.elements.get(id, {})
+	var P: Dictionary = Creation.plan_de(e) if id != 0 else {}
+	a.fait.connect(func(plan): _plan_dessine(id, plan, a.di, a.dj))
+	a.ferme.connect(func(): ui.visible = true)
+	ui.visible = false
+	a.ouvrir_creation(P, str(e.get("nom", "")), str(e.get("habit", "ville")) == "ville")
+
+
+func _plan_dessine(id: int, plan: Dictionary, di: int, dj: int) -> void:
+	var champs := {"modules": plan.modules, "w": int(plan.w), "d": int(plan.d), "etages": Creation.etages_de(plan.modules), "toits": plan.get("toits", {})}
+	if str(plan.nom).strip_edges() != "":
+		champs.nom = str(plan.nom).strip_edges()
+	if id == 0:
+		# un plan neuf se range d'abord dans les modèles : on le pose où l'on veut, autant qu'on veut
+		var e := {"g": "batiment", "plan": "", "x": 0.0, "z": 0.0, "a": 0.0, "habit": "ville", "graine": 1 + randi() % 1000000, "id": 1}
+		e.merge(champs, true)
+		if not e.has("nom"):
+			e.nom = "Bâtiment %d" % (Creation.bibliotheque().size() + 1)
+		var M := {"nom": e.nom, "genre": "batiment", "elements": [e]}
+		Creation.ranger_modele(M)
+		Vignettes.oublier("modele:")
+		ui.message("« %s » est rangé dans tes modèles : clique où le bâtir." % e.nom)
+		ui.catalogue_change()
+		prendre("poser", "modele:%d" % (Creation.bibliotheque().size() - 1))
+		return
+	var e: Dictionary = creation.elements[id]
+	var P := Creation.plan_de(e)
+	# agrandi à l'ouest ou au nord : les murs d'avant ne bougent pas, c'est le milieu du plan qui se déplace
+	var s := Creation.emprise(e)
+	var k: float = float(Donnees.construction.reglages.case)
+	var c := Batiments.vers_monde(s, (-di + int(plan.w) * 0.5) * k, (-dj + int(plan.d) * 0.5) * k)
+	if int(plan.w) != int(P.w) or int(plan.d) != int(P.d) or di != 0 or dj != 0:
+		champs.x = c.x
+		champs.z = c.y
+	var bas := Creation.base_y(e, monde)
+	creation.commencer("Modifier un bâtiment")
+	creation.modifier(id, champs)
+	var monte := Creation.base_y(creation.elements[id], monde) - bas
+	if absf(monte) > 0.001:                       # son sol a changé de hauteur : les meubles suivent
+		for i in creation.avec_contenu([id]):
+			if i != id:
+				creation.modifier(i, {"y": float(creation.elements[i].y) + monte})
+	_degager(id)
+	creation.finir()
+	choisir([id])
+
+
+## Change la matière des murs (étage : 0 rez-de-chaussée, 1 les étages) ou du toit d'un bâtiment.
+func matiere_batiment(id: int, quoi: String, mat: String) -> void:
+	var e: Dictionary = creation.elements[id]
+	var P := Creation.plan_de(e)
+	var l := []
+	for m in P.modules:
+		var c: Dictionary = m.duplicate()
+		var t := str(m.t)
+		var f := str(Batiments.def(t).get("famille", ""))
+		if quoi == "toit" and f == "toit":
+			c.t = mat
+		elif quoi != "toit" and t.begins_with("mur_") and not t.contains("cloison") and (int(m.n) == 0) == (quoi == "bas"):
+			var suite := t.substr(4 + FormesBatiments.matiere(t).length())
+			if Donnees.construction.modules.has("mur_" + mat + suite):
+				c.t = "mur_" + mat + suite
+		elif quoi == "haut" and f == "pignon" or (quoi == "bas" and f == "pignon" and int(P.get("etages", 1)) == 1):
+			if Donnees.construction.modules.has("pignon_" + mat):
+				c.t = "pignon_" + mat
+		l.append(c)
+	modifier(id, {"modules": l, "w": int(P.w), "d": int(P.d), "etages": int(P.get("etages", 1)), "toits": P.get("toits", {})}, "Changer de matière")
+	choisir([id])
+
+
+## Se placer au-dessus d'un bâtiment dont on ôte le toit, pour le meubler.
+func amenager(id: int, etage := 0) -> void:
+	var e: Dictionary = creation.elements[id]
+	regler_coupe(etage)
+	var y := Creation.sol_de(e, monde) + 3.0 * etage
+	var R := Creation.repere(e)
+	var c: Array = vue.cadre(id)
+	var r := maxf(c[1].size.x, c[1].size.z) * 0.58 + 5.0
+	lacet = deg_to_rad(float(R[1]))
+	tangage = -0.95
+	_orienter()
+	cam.position = Vector3(R[0].x, y, R[0].y) + cam.basis.z * r * 1.25
+	pas = 0.0 if pas > 0.5 else pas
+	choisir([])
+	ui.message("Le toit est ôté : choisis un meuble dans le catalogue. Les objets posés ici suivront le bâtiment.")
+	ui.a_rafraichir()
+
+
+func regler_coupe(n: int) -> void:
+	vue.couper(n)
+	ui.a_rafraichir()
+
+
+func ranger_selection(nom: String) -> void:
+	var M := creation.modele(selection, nom, monde)
+	if M.is_empty():
+		return
+	Creation.ranger_modele(M)
+	Vignettes.oublier("modele:")
+	ui.catalogue_change()
+	ui.message("« %s » est rangé dans tes modèles." % nom)
+
+
+# ================================================================ promenade à pied
+func basculer_marche() -> void:
+	if marche:
+		marche = false
+		cam.position = _pieton.position + Vector3(0, 1.62, 0)
+		_pieton.queue_free()
+		_pieton = null
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		ui.fin_dialogue()
+		for id in _passants:                         # les flâneurs reviennent à leur place
+			if vue.noeuds.has(id):
+				VueCreation.placer(vue.noeuds[id], creation.elements[id])
+				VueCreation.posture(vue.noeuds[id].get_node("perso"), str(creation.elements[id].get("posture", "debout")), str(creation.elements[id].get("main", "")))
+		_passants.clear()
+		ui.marche_change()
+		return
+	prendre("choisir")
+	choisir([])
+	regler_coupe(-1)
+	marche = true
+	_pieton = CharacterBody3D.new()
+	_pieton.collision_mask = VueCreation.PLEIN
+	_pieton.collision_layer = 0
+	_pieton.floor_max_angle = deg_to_rad(60.0)
+	_pieton.floor_snap_length = 0.35
+	_pieton.floor_constant_speed = true
+	var c := CapsuleShape3D.new()
+	c.radius = 0.27
+	c.height = 1.5                              # on baisse un peu la tête sous une poutre d'escalier
+	var cs := CollisionShape3D.new()
+	cs.shape = c
+	cs.position.y = 0.77
+	_pieton.add_child(cs)
+	add_child(_pieton)
+	# on descend tout droit jusqu'à ce qui porte
+	var bas := vue.viser(cam.position, Vector3.DOWN, [], VueCreation.PLEIN)
+	_pieton.position = (bas.p if not bas.is_empty() else monde.position_3d(cam.position.x, cam.position.z)) + Vector3(0, 0.05, 0)
+	tangage = clampf(tangage, -0.5, 0.5)
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	ui.marche_change()
+
+
+func _entree_marche(e: InputEvent) -> void:
+	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		lacet -= e.relative.x * 0.0042
+		tangage = clampf(tangage - e.relative.y * 0.0042, -1.45, 1.45)
+	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not ui.dialogue_ouvert():
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	elif e is InputEventKey and e.pressed and not e.echo:
+		match e.physical_keycode:
+			KEY_V, KEY_ESCAPE:
+				if ui.dialogue_ouvert():
+					ui.fin_dialogue()
+				else:
+					basculer_marche()
+			KEY_E:
+				if not ui.dialogue_ouvert() and _parle_a != 0:
+					_parler(_parle_a)
+			KEY_H:
+				ui.masquer()
+		get_viewport().set_input_as_handled()
+
+
+func _promener(delta: float) -> void:
+	var d := Vector2.ZERO
+	if not ui.dialogue_ouvert():
+		for x in [[KEY_W, Vector2(0, -1)], [KEY_S, Vector2(0, 1)], [KEY_A, Vector2(-1, 0)], [KEY_D, Vector2(1, 0)]]:
+			if Input.is_physical_key_pressed(x[0]):
+				d += x[1]
+	var v := d.normalized().rotated(-lacet) * (5.8 if Input.is_key_pressed(KEY_SHIFT) else 2.6)
+	var sol := monde.hauteur(_pieton.position.x, _pieton.position.z)
+	var porte := _pieton.is_on_floor() or _pieton.position.y <= sol + 0.02
+	if porte:
+		_chute = 0.0
+		if Input.is_physical_key_pressed(KEY_SPACE) and not ui.dialogue_ouvert():
+			_chute = 4.6
+	else:
+		_chute -= 14.0 * delta
+	_pieton.velocity = Vector3(v.x, _chute, v.y)
+	var avant := _pieton.position
+	_pieton.move_and_slide()
+	# une marche : on essaie la même avancée 45 cm plus haut
+	var voulu := v.length() * delta
+	var fait := Vector2(_pieton.position.x - avant.x, _pieton.position.z - avant.z).length()
+	if porte and _chute <= 0.0 and voulu > 0.001 and fait < voulu * 0.6:
+		var pas_v := Vector3(v.x, 0, v.y) * delta
+		var t := Transform3D(Basis(), avant)
+		if not _pieton.test_move(t, Vector3(0, 0.45, 0)) and not _pieton.test_move(t.translated(Vector3(0, 0.45, 0)), pas_v * 2.0):
+			_pieton.position = avant + Vector3(0, 0.45, 0) + pas_v
+			_pieton.move_and_collide(Vector3(0, -0.45, 0))
+	sol = monde.hauteur(_pieton.position.x, _pieton.position.z)
+	if _pieton.position.y < sol:
+		_pieton.position.y = sol
+		_chute = maxf(_chute, 0.0)
+	cam.position = cam.position.lerp(_pieton.position + Vector3(0, 1.62, 0), 1.0 - exp(-delta * 22.0)) if cam.position.distance_to(_pieton.position) < 4.0 else _pieton.position + Vector3(0, 1.62, 0)
+	_orienter()
+	_animer_habitants(delta)
+
+
+## Ceux devant qui les portes s'ouvrent : le promeneur et les habitants.
+func _qui_passe() -> Array:
+	var l := []
+	if marche:
+		l.append(_pieton.position)
+		for id in _passants:
+			if vue.noeuds.has(id):
+				l.append(vue.noeuds[id].position)
+	return l
+
+
+func _animer_habitants(delta: float) -> void:
+	_parle_a = 0
+	var court := 2.6
+	for id in creation.elements:
+		var e: Dictionary = creation.elements[id]
+		if e.g != "pnj" or not vue.noeuds.has(id):
+			continue
+		var n: Node3D = vue.noeuds[id]
+		var dist := n.position.distance_to(_pieton.position)
+		if dist > 60.0:
+			continue
+		if not _passants.has(id):
+			_passants[id] = {"attente": randf_range(0.5, 4.0), "dit": 0.0}
+		var q: Dictionary = _passants[id]
+		q.dit = float(q.dit) - delta
+		if dist < court and (n.position - _pieton.position).normalized().dot(-cam.basis.z) > 0.5:
+			court = dist
+			_parle_a = id
+		var p := n.get_node("perso") as Personnage
+		if dist < 4.5 and float(q.dit) <= 0.0 and not e.get("passant", []).is_empty() and not ui.dialogue_ouvert():
+			p.dire(str((e.passant as Array).pick_random()), 5.0)
+			q.dit = randf_range(16.0, 30.0)
+		var r := float(e.get("rayon", 0.0))
+		if r > 0.0:
+			_flaner(n, p, e, q, r, delta)
+	ui.invite(_parle_a)
+
+
+## Va et vient autour de sa place, s'arrête, repart ; jamais à travers un mur.
+func _flaner(n: Node3D, p: Personnage, e: Dictionary, q: Dictionary, r: float, delta: float) -> void:
+	if not q.has("but"):
+		q.attente = float(q.attente) - delta
+		if float(q.attente) > 0.0 or ui.dialogue_ouvert():
+			return
+		var but := Vector2(float(e.x), float(e.z)) + Vector2.from_angle(randf() * TAU) * r * sqrt(randf())
+		var o := n.position + Vector3.UP * 0.9
+		var v := Vector3(but.x - o.x, 0, but.y - o.z)
+		var mur := vue.viser(o, v.normalized(), [], VueCreation.PLEIN, v.length() + 0.4)
+		if not mur.is_empty() and o.distance_to(mur.p) < v.length() + 0.4 or v.length() < 0.8:
+			q.attente = 0.3
+			return
+		q.but = but
+		p.etat = Personnage.ETAT_MARCHE
+	var d: Vector2 = q.but - Vector2(n.position.x, n.position.z)
+	var pas_ := 1.25 * delta
+	if d.length() <= pas_:
+		q.erase("but")
+		q.attente = randf_range(2.0, 7.0)
+		VueCreation.posture(p, str(e.get("posture", "debout")), str(e.get("main", "")))
+		return
+	d = d.normalized()
+	n.rotation.y = lerp_angle(n.rotation.y, atan2(d.x, d.y), 1.0 - exp(-delta * 8.0))
+	n.position.x += d.x * pas_
+	n.position.z += d.y * pas_
+	var bas := vue.viser(n.position + Vector3.UP * 0.6, Vector3.DOWN, [], VueCreation.PLEIN, 2.0)
+	if not bas.is_empty():
+		n.position.y = bas.p.y
+
+
+func _parler(id: int) -> void:
+	var e: Dictionary = creation.elements[id]
+	var n: Node3D = vue.noeuds[id]
+	var v := _pieton.position - n.position
+	if not str(e.get("posture", "debout")).begins_with("g:"):
+		n.rotation.y = atan2(v.x, v.z)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	ui.parler(e, _passants.get(id, {}))

@@ -28,6 +28,7 @@ MODULES = {
                  "materiaux": {"Item_Res_Planche": 4, "Item_Res_Poutre": 1}, "travail": 8, "talent": "menuiserie"},
     "trappe": {"nom": "Plancher à trappe", "famille": "sol", "place": "case", "rang": 0,
                "materiaux": {"Item_Res_Planche": 3, "Item_Res_Poutre": 1}, "travail": 8, "talent": "menuiserie"},
+    "tremie": {"nom": "Vide (trémie)", "famille": "vide", "place": "case", "rang": 0, "materiaux": {}, "travail": 0, "talent": ""},
     # ---- murs (rang 1)
     "mur_clayonnage": {"nom": "Mur de clayonnage", "famille": "mur", "place": "bord", "rang": 1, "bloque": True,
                        "materiaux": {"Item_Res_Bois": 4, "Item_Res_Fibre": 3}, "travail": 6, "talent": ""},
@@ -191,7 +192,8 @@ def maison_rue(nom, desc, w, d, niveaux, toit, degres, axe="z", sol="sol_dalles"
         for i in range(w):
             for j in range(d):
                 if (i, j) == (0, 1) and n == 0 and escalier and len(niveaux) > 1:
-                    m.append({"t": "escalier", "i": 0, "j": 1, "n": 0, "c": 0})
+                    # porte sur la rue dans la même travée : l'escalier part du fond, pour laisser l'entrée libre
+                    m.append({"t": "escalier", "i": 0, "j": 1, "n": 0, "c": 2 if ouv.get(("S", 0)) == "porte" else 0})
                 elif (i, j) == (1, 1) and n == 1 and len(niveaux) > 2:
                     m.append({"t": "escalier", "i": 1, "j": 1, "n": 1, "c": 0})
                 elif (i, j) == creux or ((i, j) == (1, 1) and n == 2):

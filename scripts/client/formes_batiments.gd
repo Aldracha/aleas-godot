@@ -81,12 +81,23 @@ static func mesh(m: Dictionary) -> Mesh:
 				for b in [[Vector3(2.0, 0.12, 0.55), Vector3(0, -0.06, -0.725)], [Vector3(2.0, 0.12, 0.55), Vector3(0, -0.06, 0.725)],
 						[Vector3(0.55, 0.12, 0.9), Vector3(-0.725, -0.06, 0)], [Vector3(0.55, 0.12, 0.9), Vector3(0.725, -0.06, 0)]]:
 					Formes._prim(st, Formes._boite(b[0]), Transform3D(Basis(), b[1]), COULEURS.plancher)
+			"tremie":                                 # l'ouverture elle-même ne se dessine pas ; ce cadre la montre pendant qu'on la place
+				for b in [[Vector3(2.0, 0.12, 0.08), Vector3(0, -0.06, -0.96)], [Vector3(2.0, 0.12, 0.08), Vector3(0, -0.06, 0.96)],
+						[Vector3(0.08, 0.12, 1.84), Vector3(-0.96, -0.06, 0)], [Vector3(0.08, 0.12, 1.84), Vector3(0.96, -0.06, 0)]]:
+					Formes._prim(st, Formes._boite(b[0]), Transform3D(Basis(), b[1]), COULEURS.poteau)
 			"escalier":
-				for k in 8:
-					var y := 3.0 * (k + 1) / 8.0
-					Formes._prim(st, Formes._boite(Vector3(1.4, 0.1, 0.28)), _tr(0, y - 0.05, 0.85 - 0.25 * k), COULEURS.plancher)
+				# 3 m de long pour monter 3 m (Batiments.LONG_ESCALIER) : du bord d'arrivée (z = -1) à 1 m dans la case de devant ;
+				# un sol dessous, des marches de bois sur deux limons, une main courante de chaque côté
+				Formes._prim(st, Formes._boite(Vector3(2.0, 0.11, 2.0)), _tr(0, -0.065, 0), COULEURS.plancher.darkened(0.08), 0.0)
+				var pente := Basis(Vector3.RIGHT, PI / 4.0)
+				for k in 14:
+					var y := 3.0 * (k + 1) / 14.0
+					Formes._prim(st, Formes._boite(Vector3(1.5, 0.06, 0.27)), _tr(0, y - 0.03, 2.0 - 3.0 * (k + 0.5) / 14.0), COULEURS.plancher.darkened(0.05 * (k % 2)))
 				for x in [-0.72, 0.72]:
-					Formes._prim(st, Formes._boite(Vector3(0.08, 0.25, 2.3)), Transform3D(Basis(Vector3.RIGHT, -atan(3.0 / 2.0)), Vector3(x, 1.5, 0.0)), COULEURS.poteau)
+					Formes._prim(st, Formes._boite(Vector3(0.09, 0.2, 4.1)), Transform3D(pente, Vector3(x, 1.38, 0.5)), COULEURS.poteau)
+					Formes._prim(st, Formes._boite(Vector3(0.08, 0.08, 4.1)), Transform3D(pente, Vector3(x, 2.4, 0.5)), COULEURS.poteau)
+					for q in 4:
+						Formes._prim(st, Formes._boite(Vector3(0.06, 0.95, 0.06)), _tr(x, 0.55 + 0.95 * q, 1.9 - 0.95 * q), COULEURS.poteau)
 			"echelle":
 				for x in [-0.28, 0.28]:
 					Formes._prim(st, Formes._boite(Vector3(0.07, 3.3, 0.07)), _tr(x, 1.65, -0.85), COULEURS.poteau)
@@ -536,6 +547,8 @@ static func assembler(s: Dictionary, modules: Array, battants := true, loin := f
 	_simple = loin
 	var st := SurfaceTool.new()
 	for m in modules:
+		if m.t == "tremie":
+			continue
 		st.append_from(en_memoire(m), 0, transformation(s, m))
 		if battants and str(m.t).ends_with("_porte"):      # aperçus et chantiers : la porte, fermée
 			st.append_from(_battant_en_memoire(), 0, transformation(s, m) * _tr(-0.48, 0, 0))

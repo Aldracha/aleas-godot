@@ -1,0 +1,2374 @@
+{
+ "_note": "Fichier généré par outils/generer_creation.py : modifier le script, pas ce fichier. Catalogue du mode créatif.",
+ "rayons": [
+  [
+   "modeles",
+   "Modèles"
+  ],
+  [
+   "batiments",
+   "Bâtiments"
+  ],
+  [
+   "maison",
+   "Murs de maison"
+  ],
+  [
+   "escaliers",
+   "Escaliers"
+  ],
+  [
+   "murs",
+   "Murs et remparts"
+  ],
+  [
+   "mobilier",
+   "Mobilier"
+  ],
+  [
+   "table",
+   "Table et cuisine"
+  ],
+  [
+   "menu",
+   "Livres et objets"
+  ],
+  [
+   "rue",
+   "Rue et marché"
+  ],
+  [
+   "metiers",
+   "Métiers"
+  ],
+  [
+   "lumieres",
+   "Lumières"
+  ],
+  [
+   "mural",
+   "Au mur"
+  ],
+  [
+   "nature",
+   "Nature et champs"
+  ],
+  [
+   "pieces",
+   "Pièces de bâtiment"
+  ],
+  [
+   "personnages",
+   "Personnages"
+  ]
+ ],
+ "catalogue": {
+  "kit:Table_Large": {
+   "nom": "Grande table",
+   "rayon": "mobilier"
+  },
+  "kit:Chair_1": {
+   "nom": "Chaise à dossier",
+   "rayon": "mobilier"
+  },
+  "kit:Stool": {
+   "nom": "Tabouret",
+   "rayon": "mobilier"
+  },
+  "kit:Bench": {
+   "nom": "Banc de bois",
+   "rayon": "mobilier"
+  },
+  "kit:Bed_Twin1": {
+   "nom": "Lit simple",
+   "rayon": "mobilier"
+  },
+  "kit:Bed_Twin2": {
+   "nom": "Lit simple, couverture",
+   "rayon": "mobilier"
+  },
+  "kit:Nightstand_Shelf": {
+   "nom": "Petite étagère sur pied",
+   "rayon": "mobilier"
+  },
+  "kit:Cabinet": {
+   "nom": "Buffet",
+   "rayon": "mobilier"
+  },
+  "kit:Bookcase_2": {
+   "nom": "Bibliothèque",
+   "rayon": "mobilier"
+  },
+  "kit:Chest_Wood": {
+   "nom": "Coffre de bois",
+   "rayon": "mobilier"
+  },
+  "kit:Peg_Rack": {
+   "nom": "Patère",
+   "rayon": "mobilier",
+   "mur": true
+  },
+  "kit:Shelf_Simple": {
+   "nom": "Étagère murale",
+   "rayon": "mobilier",
+   "mur": true
+  },
+  "kit:Shelf_Arch": {
+   "nom": "Étagère à consoles",
+   "rayon": "mobilier",
+   "mur": true
+  },
+  "kit:Shelf_Small_Bottles": {
+   "nom": "Étagère à fioles",
+   "rayon": "mobilier",
+   "mur": true
+  },
+  "kit:WeaponStand": {
+   "nom": "Râtelier d'armes",
+   "rayon": "mobilier"
+  },
+  "kit:Dummy": {
+   "nom": "Mannequin d'entraînement",
+   "rayon": "mobilier"
+  },
+  "kit:Cage_Small": {
+   "nom": "Petite cage",
+   "rayon": "mobilier"
+  },
+  "kit:Table_Plate": {
+   "nom": "Assiette",
+   "rayon": "table"
+  },
+  "kit:Table_Knife": {
+   "nom": "Couteau de table",
+   "rayon": "table"
+  },
+  "kit:Table_Fork": {
+   "nom": "Fourchette",
+   "rayon": "table"
+  },
+  "kit:Table_Spoon": {
+   "nom": "Cuillère",
+   "rayon": "table"
+  },
+  "kit:Mug": {
+   "nom": "Chope",
+   "rayon": "table"
+  },
+  "kit:Chalice": {
+   "nom": "Calice",
+   "rayon": "table"
+  },
+  "kit:Bottle_1": {
+   "nom": "Bouteille",
+   "rayon": "table"
+  },
+  "kit:Pot_1": {
+   "nom": "Marmite",
+   "rayon": "table"
+  },
+  "kit:Pot_1_Lid": {
+   "nom": "Marmite couverte",
+   "rayon": "table"
+  },
+  "kit:Cauldron": {
+   "nom": "Chaudron",
+   "rayon": "table"
+  },
+  "kit:Carrot": {
+   "nom": "Carotte",
+   "rayon": "table"
+  },
+  "kit:Vase_2": {
+   "nom": "Jarre",
+   "rayon": "table"
+  },
+  "kit:Vase_4": {
+   "nom": "Petit vase",
+   "rayon": "table"
+  },
+  "kit:Vase_Rubble_Medium": {
+   "nom": "Jarre brisée",
+   "rayon": "table"
+  },
+  "kit:Book_5": {
+   "nom": "Livre fermé",
+   "rayon": "menu"
+  },
+  "kit:Book_7": {
+   "nom": "Grand livre",
+   "rayon": "menu"
+  },
+  "kit:Book_Stack_1": {
+   "nom": "Pile de livres",
+   "rayon": "menu"
+  },
+  "kit:Book_Stack_2": {
+   "nom": "Petite pile de livres",
+   "rayon": "menu"
+  },
+  "kit:BookGroup_Medium_1": {
+   "nom": "Rangée de livres 1",
+   "rayon": "menu"
+  },
+  "kit:BookGroup_Medium_2": {
+   "nom": "Rangée de livres 2",
+   "rayon": "menu"
+  },
+  "kit:BookGroup_Medium_3": {
+   "nom": "Rangée de livres 3",
+   "rayon": "menu"
+  },
+  "kit:BookGroup_Small_1": {
+   "nom": "Quelques livres 1",
+   "rayon": "menu"
+  },
+  "kit:BookGroup_Small_2": {
+   "nom": "Quelques livres 2",
+   "rayon": "menu"
+  },
+  "kit:BookGroup_Small_3": {
+   "nom": "Quelques livres 3",
+   "rayon": "menu"
+  },
+  "kit:BookStand": {
+   "nom": "Lutrin de table",
+   "rayon": "menu"
+  },
+  "kit:Scroll_1": {
+   "nom": "Parchemin, ruban vert",
+   "rayon": "menu"
+  },
+  "kit:Scroll_2": {
+   "nom": "Parchemin, ruban rouge",
+   "rayon": "menu"
+  },
+  "kit:Potion_1": {
+   "nom": "Fiole ronde",
+   "rayon": "menu"
+  },
+  "kit:Potion_2": {
+   "nom": "Fiole haute",
+   "rayon": "menu"
+  },
+  "kit:Potion_4": {
+   "nom": "Fiole carrée",
+   "rayon": "menu"
+  },
+  "kit:SmallBottle": {
+   "nom": "Petite bouteille",
+   "rayon": "menu"
+  },
+  "kit:SmallBottles_1": {
+   "nom": "Petites bouteilles",
+   "rayon": "menu"
+  },
+  "kit:Coin": {
+   "nom": "Pièce",
+   "rayon": "menu"
+  },
+  "kit:Coin_Pile": {
+   "nom": "Tas de pièces",
+   "rayon": "menu"
+  },
+  "kit:Coin_Pile_2": {
+   "nom": "Petit tas de pièces",
+   "rayon": "menu"
+  },
+  "kit:Pouch_Large": {
+   "nom": "Sacoche",
+   "rayon": "menu"
+  },
+  "kit:Key_Gold": {
+   "nom": "Clé dorée",
+   "rayon": "menu"
+  },
+  "kit:Key_Metal": {
+   "nom": "Clé de fer",
+   "rayon": "menu"
+  },
+  "kit:Sword_Bronze": {
+   "nom": "Épée",
+   "rayon": "menu"
+  },
+  "kit:Axe_Bronze": {
+   "nom": "Hache",
+   "rayon": "menu"
+  },
+  "kit:Pickaxe_Bronze": {
+   "nom": "Pioche",
+   "rayon": "menu"
+  },
+  "kit:Chain_Coil": {
+   "nom": "Chaîne enroulée",
+   "rayon": "menu"
+  },
+  "kit:Rope_1": {
+   "nom": "Corde enroulée",
+   "rayon": "menu"
+  },
+  "kit:Rope_2": {
+   "nom": "Grande corde",
+   "rayon": "menu"
+  },
+  "kit:Rope_3": {
+   "nom": "Corde lovée",
+   "rayon": "menu"
+  },
+  "kit:Barrel": {
+   "nom": "Tonneau",
+   "rayon": "rue"
+  },
+  "kit:Barrel_Apples": {
+   "nom": "Tonneau de pommes",
+   "rayon": "rue"
+  },
+  "kit:Barrel_Holder": {
+   "nom": "Tonneaux sur chevalet",
+   "rayon": "rue"
+  },
+  "kit:Crate_Wooden": {
+   "nom": "Caisse",
+   "rayon": "rue"
+  },
+  "kit:Crate_Metal": {
+   "nom": "Caisse ferrée",
+   "rayon": "rue"
+  },
+  "kit:Prop_Crate": {
+   "nom": "Grosse caisse",
+   "rayon": "rue"
+  },
+  "kit:FarmCrate_Empty": {
+   "nom": "Cagette vide",
+   "rayon": "rue"
+  },
+  "kit:FarmCrate_Apple": {
+   "nom": "Cagette de pommes",
+   "rayon": "rue"
+  },
+  "kit:FarmCrate_Carrot": {
+   "nom": "Cagette de carottes",
+   "rayon": "rue"
+  },
+  "kit:Bag": {
+   "nom": "Sac",
+   "rayon": "rue"
+  },
+  "kit:Bucket_Wooden_1": {
+   "nom": "Seau de bois",
+   "rayon": "rue"
+  },
+  "kit:Bucket_Metal": {
+   "nom": "Seau de fer",
+   "rayon": "rue"
+  },
+  "kit:Stall_Empty": {
+   "nom": "Étal vide",
+   "rayon": "rue"
+  },
+  "kit:Stall_Cart_Empty": {
+   "nom": "Étal à roues",
+   "rayon": "rue"
+  },
+  "kit:Prop_Wagon": {
+   "nom": "Charrette",
+   "rayon": "rue"
+  },
+  "kit:Prop_WoodenFence_Single": {
+   "nom": "Barrière de bois",
+   "rayon": "rue"
+  },
+  "kit:Prop_WoodenFence_Extension1": {
+   "nom": "Barrière, suite 1",
+   "rayon": "rue"
+  },
+  "kit:Prop_WoodenFence_Extension2": {
+   "nom": "Barrière, suite 2",
+   "rayon": "rue"
+  },
+  "kit:Prop_MetalFence_Simple": {
+   "nom": "Grille simple",
+   "rayon": "rue"
+  },
+  "kit:Prop_MetalFence_Ornament": {
+   "nom": "Grille ouvragée",
+   "rayon": "rue"
+  },
+  "kit:Anvil": {
+   "nom": "Enclume",
+   "rayon": "metiers"
+  },
+  "kit:Anvil_Log": {
+   "nom": "Enclume sur billot",
+   "rayon": "metiers"
+  },
+  "kit:Whetstone": {
+   "nom": "Meule à aiguiser",
+   "rayon": "metiers"
+  },
+  "kit:Workbench": {
+   "nom": "Établi",
+   "rayon": "metiers"
+  },
+  "kit:Workbench_Drawers": {
+   "nom": "Tiroirs pour établi",
+   "rayon": "metiers"
+  },
+  "kit:Candle_1": {
+   "nom": "Bougie courte",
+   "rayon": "lumieres",
+   "flammes": [
+    [
+     0,
+     0.12,
+     0
+    ]
+   ]
+  },
+  "kit:Candle_2": {
+   "nom": "Bougie haute",
+   "rayon": "lumieres",
+   "flammes": [
+    [
+     0,
+     0.24,
+     0
+    ]
+   ]
+  },
+  "kit:CandleStick": {
+   "nom": "Bougeoir à anse",
+   "rayon": "lumieres",
+   "flammes": [
+    [
+     -0.0,
+     0.15,
+     0
+    ]
+   ]
+  },
+  "kit:CandleStick_Stand": {
+   "nom": "Grand chandelier",
+   "rayon": "lumieres",
+   "flammes": [
+    [
+     0,
+     1.28,
+     0
+    ]
+   ]
+  },
+  "kit:CandleStick_Triple": {
+   "nom": "Chandelier à trois branches",
+   "rayon": "lumieres",
+   "flammes": [
+    [
+     0,
+     0.45,
+     0
+    ],
+    [
+     -0.17,
+     0.4,
+     0
+    ],
+    [
+     0.17,
+     0.4,
+     0
+    ]
+   ]
+  },
+  "kit:Chandelier": {
+   "nom": "Lustre",
+   "rayon": "lumieres",
+   "flammes": [
+    [
+     0,
+     -1.0,
+     0
+    ]
+   ],
+   "plafond": true
+  },
+  "kit:Lantern_Wall": {
+   "nom": "Lanterne à potence",
+   "rayon": "lumieres",
+   "mur": true,
+   "flammes": [
+    [
+     0,
+     0.45,
+     1.05
+    ]
+   ]
+  },
+  "kit:Torch_Metal": {
+   "nom": "Torche en fer",
+   "rayon": "lumieres",
+   "mur": true,
+   "flammes": [
+    [
+     0,
+     0.36,
+     0.3
+    ]
+   ]
+  },
+  "kit:Banner_1": {
+   "nom": "Bannière à hampe",
+   "rayon": "mural",
+   "mur": true,
+   "tourne": -90
+  },
+  "kit:Banner_1_Cloth": {
+   "nom": "Bannière",
+   "rayon": "mural",
+   "mur": true
+  },
+  "kit:Banner_2": {
+   "nom": "Fanion à hampe",
+   "rayon": "mural",
+   "mur": true,
+   "tourne": -90
+  },
+  "kit:Banner_2_Cloth": {
+   "nom": "Fanion",
+   "rayon": "mural",
+   "mur": true
+  },
+  "kit:Shield_Wooden": {
+   "nom": "Bouclier",
+   "rayon": "mural",
+   "mur": true
+  },
+  "kit:Prop_Vine1": {
+   "nom": "Vigne haute",
+   "rayon": "mural",
+   "mur": true
+  },
+  "kit:Prop_Vine2": {
+   "nom": "Vigne en rideau",
+   "rayon": "mural",
+   "mur": true
+  },
+  "kit:Prop_Vine4": {
+   "nom": "Vigne large",
+   "rayon": "mural",
+   "mur": true
+  },
+  "kit:Prop_Vine5": {
+   "nom": "Petite vigne 1",
+   "rayon": "mural",
+   "mur": true
+  },
+  "kit:Prop_Vine6": {
+   "nom": "Petite vigne 2",
+   "rayon": "mural",
+   "mur": true
+  },
+  "kit:Prop_Vine9": {
+   "nom": "Petite vigne 3",
+   "rayon": "mural",
+   "mur": true
+  },
+  "kit:Stair_Interior_Simple": {
+   "nom": "Grand escalier, sans rampe",
+   "rayon": "escaliers",
+   "escalier": [
+    4.35,
+    3.0
+   ]
+  },
+  "kit:Stair_Interior_Rails": {
+   "nom": "Rampes du grand escalier",
+   "rayon": "escaliers"
+  },
+  "kit:Stair_Interior_Solid": {
+   "nom": "Grand escalier plein",
+   "rayon": "escaliers",
+   "escalier": [
+    4.35,
+    3.0
+   ]
+  },
+  "kit:Stair_Interior_SolidExtended": {
+   "nom": "Grand escalier plein, à palier",
+   "rayon": "escaliers",
+   "escalier": [
+    4.35,
+    3.0
+   ]
+  },
+  "kit:Stairs_Exterior_Straight": {
+   "nom": "Perron",
+   "rayon": "escaliers"
+  },
+  "kit:Stairs_Exterior_Straight_Center": {
+   "nom": "Perron, milieu",
+   "rayon": "escaliers"
+  },
+  "kit:Stairs_Exterior_Straight_L": {
+   "nom": "Perron, gauche",
+   "rayon": "escaliers"
+  },
+  "kit:Stairs_Exterior_Straight_R": {
+   "nom": "Perron, droite",
+   "rayon": "escaliers"
+  },
+  "kit:Stairs_Exterior_NoFirstStep": {
+   "nom": "Perron sans première marche",
+   "rayon": "escaliers"
+  },
+  "kit:Stairs_Exterior_Platform": {
+   "nom": "Palier de perron",
+   "rayon": "escaliers"
+  },
+  "kit:Stairs_Exterior_Platform45": {
+   "nom": "Palier en biais",
+   "rayon": "escaliers"
+  },
+  "kit:Stairs_Exterior_Platform45Clean": {
+   "nom": "Palier en biais, lisse",
+   "rayon": "escaliers"
+  },
+  "kit:Stairs_Exterior_PlatformU": {
+   "nom": "Palier en U",
+   "rayon": "escaliers"
+  },
+  "kit:Stairs_Exterior_SidePlatform": {
+   "nom": "Palier de côté",
+   "rayon": "escaliers"
+  },
+  "kit:Stairs_Exterior_Sides": {
+   "nom": "Joues de perron",
+   "rayon": "escaliers"
+  },
+  "kit:Stairs_Exterior_Sides45": {
+   "nom": "Joues de perron en biais",
+   "rayon": "escaliers"
+  },
+  "kit:Stairs_Exterior_SidesU": {
+   "nom": "Joues de perron en U",
+   "rayon": "escaliers"
+  },
+  "kit:Stairs_Exterior_SingleSide": {
+   "nom": "Joue de perron",
+   "rayon": "escaliers"
+  },
+  "kit:Stairs_Exterior_SingleSideThick": {
+   "nom": "Joue de perron épaisse",
+   "rayon": "escaliers"
+  },
+  "kit:Wall_Plaster_Straight": {
+   "nom": "Mur enduit",
+   "rayon": "pieces"
+  },
+  "kit:Wall_Plaster_Straight_Base": {
+   "nom": "Mur enduit à soubassement",
+   "rayon": "pieces"
+  },
+  "kit:Wall_Plaster_Straight_L": {
+   "nom": "Mur enduit, bout gauche",
+   "rayon": "pieces"
+  },
+  "kit:Wall_Plaster_Straight_R": {
+   "nom": "Mur enduit, bout droit",
+   "rayon": "pieces"
+  },
+  "kit:Wall_Plaster_WoodGrid": {
+   "nom": "Mur à colombage",
+   "rayon": "pieces"
+  },
+  "kit:Wall_Plaster_Door_Flat": {
+   "nom": "Mur enduit, porte droite",
+   "rayon": "pieces"
+  },
+  "kit:Wall_Plaster_Door_Round": {
+   "nom": "Mur enduit, porte ronde",
+   "rayon": "pieces"
+  },
+  "kit:Wall_Plaster_Door_RoundInset": {
+   "nom": "Mur enduit, porte en retrait",
+   "rayon": "pieces"
+  },
+  "kit:Wall_Plaster_Window_Thin_Round": {
+   "nom": "Mur enduit, fenêtre étroite",
+   "rayon": "pieces"
+  },
+  "kit:Wall_Plaster_Window_Wide_Flat": {
+   "nom": "Mur enduit, fenêtre large",
+   "rayon": "pieces"
+  },
+  "kit:Wall_Plaster_Window_Wide_Flat2": {
+   "nom": "Mur enduit, fenêtre large 2",
+   "rayon": "pieces"
+  },
+  "kit:Wall_Plaster_Window_Wide_Round": {
+   "nom": "Mur enduit, fenêtre cintrée",
+   "rayon": "pieces"
+  },
+  "kit:Wall_UnevenBrick_Straight": {
+   "nom": "Mur de moellons",
+   "rayon": "pieces"
+  },
+  "kit:Wall_UnevenBrick_Door_Flat": {
+   "nom": "Mur de moellons, porte droite",
+   "rayon": "pieces"
+  },
+  "kit:Wall_UnevenBrick_Door_Round": {
+   "nom": "Mur de moellons, porte ronde",
+   "rayon": "pieces"
+  },
+  "kit:Wall_UnevenBrick_Window_Thin_Round": {
+   "nom": "Mur de moellons, fenêtre étroite",
+   "rayon": "pieces"
+  },
+  "kit:Wall_UnevenBrick_Window_Wide_Flat": {
+   "nom": "Mur de moellons, fenêtre large",
+   "rayon": "pieces"
+  },
+  "kit:Wall_UnevenBrick_Window_Wide_Round": {
+   "nom": "Mur de moellons, fenêtre cintrée",
+   "rayon": "pieces"
+  },
+  "kit:Wall_Arch": {
+   "nom": "Arcade",
+   "rayon": "pieces"
+  },
+  "kit:Wall_BottomCover": {
+   "nom": "Plinthe de mur",
+   "rayon": "pieces"
+  },
+  "kit:Corner_Exterior_Brick": {
+   "nom": "Angle de pierre",
+   "rayon": "pieces"
+  },
+  "kit:Corner_Exterior_Wood": {
+   "nom": "Angle de bois",
+   "rayon": "pieces"
+  },
+  "kit:Corner_ExteriorWide_Brick": {
+   "nom": "Angle de pierre large",
+   "rayon": "pieces"
+  },
+  "kit:Corner_ExteriorWide_Wood": {
+   "nom": "Angle de bois large",
+   "rayon": "pieces"
+  },
+  "kit:Corner_Exterior_TopDown": {
+   "nom": "Angle, haut et bas",
+   "rayon": "pieces"
+  },
+  "kit:Corner_Exterior_TopOnly": {
+   "nom": "Angle, haut seul",
+   "rayon": "pieces"
+  },
+  "kit:Corner_Interior_Big": {
+   "nom": "Angle rentrant",
+   "rayon": "pieces"
+  },
+  "kit:Corner_Interior_Small": {
+   "nom": "Petit angle rentrant",
+   "rayon": "pieces"
+  },
+  "kit:Door_1_Flat": {
+   "nom": "Porte à claire-voie",
+   "rayon": "pieces"
+  },
+  "kit:Door_1_Round": {
+   "nom": "Porte à claire-voie ronde",
+   "rayon": "pieces"
+  },
+  "kit:Door_2_Flat": {
+   "nom": "Porte ferrée",
+   "rayon": "pieces"
+  },
+  "kit:Door_2_Round": {
+   "nom": "Porte ferrée ronde",
+   "rayon": "pieces"
+  },
+  "kit:Door_4_Flat": {
+   "nom": "Porte à croisillons",
+   "rayon": "pieces"
+  },
+  "kit:Door_4_Round": {
+   "nom": "Porte à croisillons ronde",
+   "rayon": "pieces"
+  },
+  "kit:Door_8_Flat": {
+   "nom": "Porte ajourée",
+   "rayon": "pieces"
+  },
+  "kit:Door_8_Round": {
+   "nom": "Porte ajourée ronde",
+   "rayon": "pieces"
+  },
+  "kit:DoorFrame_Flat_Brick": {
+   "nom": "Encadrement droit, pierre",
+   "rayon": "pieces"
+  },
+  "kit:DoorFrame_Flat_WoodDark": {
+   "nom": "Encadrement droit, bois",
+   "rayon": "pieces"
+  },
+  "kit:DoorFrame_Round_Brick": {
+   "nom": "Encadrement rond, pierre",
+   "rayon": "pieces"
+  },
+  "kit:DoorFrame_Round_WoodDark": {
+   "nom": "Encadrement rond, bois",
+   "rayon": "pieces"
+  },
+  "kit:Window_Thin_Flat1": {
+   "nom": "Fenêtre étroite droite",
+   "rayon": "pieces",
+   "mur": true
+  },
+  "kit:Window_Thin_Round1": {
+   "nom": "Fenêtre étroite ronde",
+   "rayon": "pieces",
+   "mur": true
+  },
+  "kit:Window_Wide_Flat1": {
+   "nom": "Fenêtre large droite",
+   "rayon": "pieces",
+   "mur": true
+  },
+  "kit:Window_Wide_Round1": {
+   "nom": "Fenêtre large ronde",
+   "rayon": "pieces",
+   "mur": true
+  },
+  "kit:Window_Roof_Thin": {
+   "nom": "Lucarne étroite",
+   "rayon": "pieces"
+  },
+  "kit:Window_Roof_Wide": {
+   "nom": "Lucarne large",
+   "rayon": "pieces"
+  },
+  "kit:WindowShutters_Thin_Flat_Closed": {
+   "nom": "Volets étroits fermés",
+   "rayon": "pieces",
+   "mur": true
+  },
+  "kit:WindowShutters_Thin_Flat_Open": {
+   "nom": "Volets étroits ouverts",
+   "rayon": "pieces",
+   "mur": true
+  },
+  "kit:WindowShutters_Thin_Round_Closed": {
+   "nom": "Volets étroits ronds fermés",
+   "rayon": "pieces",
+   "mur": true
+  },
+  "kit:WindowShutters_Thin_Round_Open": {
+   "nom": "Volets étroits ronds ouverts",
+   "rayon": "pieces",
+   "mur": true
+  },
+  "kit:WindowShutters_Wide_Flat_Closed": {
+   "nom": "Volets larges fermés",
+   "rayon": "pieces",
+   "mur": true
+  },
+  "kit:WindowShutters_Wide_Flat_Open": {
+   "nom": "Volets larges ouverts",
+   "rayon": "pieces",
+   "mur": true
+  },
+  "kit:WindowShutters_Wide_Round_Closed": {
+   "nom": "Volets larges ronds fermés",
+   "rayon": "pieces",
+   "mur": true
+  },
+  "kit:WindowShutters_Wide_Round_Open": {
+   "nom": "Volets larges ronds ouverts",
+   "rayon": "pieces",
+   "mur": true
+  },
+  "kit:Balcony_Simple_Straight": {
+   "nom": "Balcon simple",
+   "rayon": "pieces"
+  },
+  "kit:Balcony_Simple_Corner": {
+   "nom": "Balcon simple, angle",
+   "rayon": "pieces"
+  },
+  "kit:Balcony_Cross_Straight": {
+   "nom": "Balcon à croisillons",
+   "rayon": "pieces"
+  },
+  "kit:Balcony_Cross_Corner": {
+   "nom": "Balcon à croisillons, angle",
+   "rayon": "pieces"
+  },
+  "kit:Floor_WoodLight": {
+   "nom": "Plancher clair",
+   "rayon": "pieces"
+  },
+  "kit:Floor_WoodDark": {
+   "nom": "Plancher sombre",
+   "rayon": "pieces"
+  },
+  "kit:Floor_WoodDark_Half1": {
+   "nom": "Demi-plancher 1",
+   "rayon": "pieces"
+  },
+  "kit:Floor_WoodDark_Half2": {
+   "nom": "Demi-plancher 2",
+   "rayon": "pieces"
+  },
+  "kit:Floor_WoodDark_Half3": {
+   "nom": "Demi-plancher 3",
+   "rayon": "pieces"
+  },
+  "kit:Floor_Brick": {
+   "nom": "Sol de briques",
+   "rayon": "pieces"
+  },
+  "kit:Floor_RedBrick": {
+   "nom": "Sol de briques rouges",
+   "rayon": "pieces"
+  },
+  "kit:Floor_UnevenBrick": {
+   "nom": "Sol de moellons",
+   "rayon": "pieces"
+  },
+  "kit:HoleCover_Straight": {
+   "nom": "Rive de plancher",
+   "rayon": "pieces"
+  },
+  "kit:HoleCover_StraightHalf": {
+   "nom": "Rive de plancher, moitié",
+   "rayon": "pieces"
+  },
+  "kit:HoleCover_90Angle": {
+   "nom": "Rive de plancher, angle",
+   "rayon": "pieces"
+  },
+  "kit:HoleCover_90Half": {
+   "nom": "Rive de plancher, demi-angle",
+   "rayon": "pieces"
+  },
+  "kit:HoleCover_90Stairs": {
+   "nom": "Rive de plancher, escalier",
+   "rayon": "pieces"
+  },
+  "kit:Roof_Modular_RoundTiles": {
+   "nom": "Pan de tuiles",
+   "rayon": "pieces"
+  },
+  "kit:Roof_Tower_RoundTiles": {
+   "nom": "Flèche de tour",
+   "rayon": "pieces"
+  },
+  "kit:Roof_Dormer_RoundTile": {
+   "nom": "Toit de lucarne",
+   "rayon": "pieces"
+  },
+  "kit:Roof_Wooden_2x1": {
+   "nom": "Pan de bardeaux",
+   "rayon": "pieces"
+  },
+  "kit:Roof_Wooden_2x1_Center": {
+   "nom": "Bardeaux, faîte",
+   "rayon": "pieces"
+  },
+  "kit:Roof_Wooden_2x1_Center_Mirror": {
+   "nom": "Bardeaux, faîte inversé",
+   "rayon": "pieces"
+  },
+  "kit:Roof_Wooden_2x1_Corner": {
+   "nom": "Bardeaux, angle",
+   "rayon": "pieces"
+  },
+  "kit:Roof_Wooden_2x1_L": {
+   "nom": "Bardeaux, gauche",
+   "rayon": "pieces"
+  },
+  "kit:Roof_Wooden_2x1_Middle": {
+   "nom": "Bardeaux, milieu",
+   "rayon": "pieces"
+  },
+  "kit:Roof_Wooden_2x1_R": {
+   "nom": "Bardeaux, droite",
+   "rayon": "pieces"
+  },
+  "kit:Roof_Log": {
+   "nom": "Panne de toit",
+   "rayon": "pieces"
+  },
+  "kit:Roof_FrontSupports": {
+   "nom": "Consoles de pignon",
+   "rayon": "pieces"
+  },
+  "kit:Roof_Support2": {
+   "nom": "Console de toit",
+   "rayon": "pieces"
+  },
+  "kit:Roof_Front_Brick2": {
+   "nom": "Pignon de 2 m",
+   "rayon": "pieces"
+  },
+  "kit:Roof_Front_Brick4": {
+   "nom": "Pignon de 4 m",
+   "rayon": "pieces"
+  },
+  "kit:Roof_Front_Brick4_Half_L": {
+   "nom": "Pignon de 4 m, moitié gauche",
+   "rayon": "pieces"
+  },
+  "kit:Roof_Front_Brick4_Half_R": {
+   "nom": "Pignon de 4 m, moitié droite",
+   "rayon": "pieces"
+  },
+  "kit:Roof_Front_Brick6": {
+   "nom": "Pignon de 6 m",
+   "rayon": "pieces"
+  },
+  "kit:Roof_Front_Brick6_Half_L": {
+   "nom": "Pignon de 6 m, moitié gauche",
+   "rayon": "pieces"
+  },
+  "kit:Roof_Front_Brick6_Half_R": {
+   "nom": "Pignon de 6 m, moitié droite",
+   "rayon": "pieces"
+  },
+  "kit:Roof_Front_Brick8": {
+   "nom": "Pignon de 8 m",
+   "rayon": "pieces"
+  },
+  "kit:Roof_Front_Brick8_Half_L": {
+   "nom": "Pignon de 8 m, moitié gauche",
+   "rayon": "pieces"
+  },
+  "kit:Roof_Front_Brick8_Half_R": {
+   "nom": "Pignon de 8 m, moitié droite",
+   "rayon": "pieces"
+  },
+  "kit:Overhang_Plaster_Long": {
+   "nom": "Encorbellement enduit",
+   "rayon": "pieces"
+  },
+  "kit:Overhang_Plaster_Short": {
+   "nom": "Encorbellement enduit court",
+   "rayon": "pieces"
+  },
+  "kit:Overhang_Plaster_Corner": {
+   "nom": "Encorbellement enduit, angle",
+   "rayon": "pieces"
+  },
+  "kit:Overhang_Plaster_Corner_Front": {
+   "nom": "Encorbellement enduit, angle avant",
+   "rayon": "pieces"
+  },
+  "kit:Overhang_UnevenBrick_Long": {
+   "nom": "Encorbellement de moellons",
+   "rayon": "pieces"
+  },
+  "kit:Overhang_UnevenBrick_Short": {
+   "nom": "Encorbellement de moellons court",
+   "rayon": "pieces"
+  },
+  "kit:Overhang_UnevenBrick_Corner": {
+   "nom": "Encorbellement de moellons, angle",
+   "rayon": "pieces"
+  },
+  "kit:Overhang_UnevenBrick_Corner_Front": {
+   "nom": "Encorbellement de moellons, angle avant",
+   "rayon": "pieces"
+  },
+  "kit:Overhang_Roof_Plaster": {
+   "nom": "Avancée de toit enduite",
+   "rayon": "pieces"
+  },
+  "kit:Overhang_Roof_UnevenBricks": {
+   "nom": "Avancée de toit en moellons",
+   "rayon": "pieces"
+  },
+  "kit:Overhang_RoofIncline_Plaster": {
+   "nom": "Avancée inclinée enduite",
+   "rayon": "pieces"
+  },
+  "kit:Overhang_RoofIncline_UnevenBricks": {
+   "nom": "Avancée inclinée en moellons",
+   "rayon": "pieces"
+  },
+  "kit:Overhang_Side_Plaster_Long_L": {
+   "nom": "Joue enduite longue, gauche",
+   "rayon": "pieces"
+  },
+  "kit:Overhang_Side_Plaster_Long_R": {
+   "nom": "Joue enduite longue, droite",
+   "rayon": "pieces"
+  },
+  "kit:Overhang_Side_Plaster_Short_L": {
+   "nom": "Joue enduite courte, gauche",
+   "rayon": "pieces"
+  },
+  "kit:Overhang_Side_Plaster_Short_R": {
+   "nom": "Joue enduite courte, droite",
+   "rayon": "pieces"
+  },
+  "kit:Overhang_Side_UnevenBrick_Long_L": {
+   "nom": "Joue de moellons longue, gauche",
+   "rayon": "pieces"
+  },
+  "kit:Overhang_Side_UnevenBrick_Long_R": {
+   "nom": "Joue de moellons longue, droite",
+   "rayon": "pieces"
+  },
+  "kit:Overhang_Side_UnevenBrick_Short_L": {
+   "nom": "Joue de moellons courte, gauche",
+   "rayon": "pieces"
+  },
+  "kit:Overhang_Side_UnevenBrick_Short_R": {
+   "nom": "Joue de moellons courte, droite",
+   "rayon": "pieces"
+  },
+  "kit:Prop_Support": {
+   "nom": "Console de bois",
+   "rayon": "pieces"
+  },
+  "kit:Prop_Chimney": {
+   "nom": "Cheminée de toit",
+   "rayon": "pieces"
+  },
+  "kit:Prop_Chimney2": {
+   "nom": "Cheminée de toit haute",
+   "rayon": "pieces"
+  },
+  "kit:Prop_Brick1": {
+   "nom": "Pierre isolée 1",
+   "rayon": "pieces"
+  },
+  "kit:Prop_Brick2": {
+   "nom": "Pierre isolée 2",
+   "rayon": "pieces"
+  },
+  "kit:Prop_Brick3": {
+   "nom": "Pierre isolée 3",
+   "rayon": "pieces"
+  },
+  "kit:Prop_Brick4": {
+   "nom": "Pierre isolée 4",
+   "rayon": "pieces"
+  },
+  "kit:Prop_ExteriorBorder_Straight1": {
+   "nom": "Bordure droite 1",
+   "rayon": "pieces"
+  },
+  "kit:Prop_ExteriorBorder_Straight2": {
+   "nom": "Bordure droite 2",
+   "rayon": "pieces"
+  },
+  "kit:Prop_ExteriorBorder_Corner": {
+   "nom": "Bordure d'angle",
+   "rayon": "pieces"
+  },
+  "forme:table_longue": {
+   "nom": "Longue table",
+   "rayon": "mobilier"
+  },
+  "forme:table": {
+   "nom": "Table",
+   "rayon": "mobilier"
+  },
+  "forme:gueridon": {
+   "nom": "Guéridon",
+   "rayon": "mobilier"
+  },
+  "forme:chaise": {
+   "nom": "Chaise paillée",
+   "rayon": "mobilier"
+  },
+  "forme:fauteuil": {
+   "nom": "Fauteuil",
+   "rayon": "mobilier"
+  },
+  "forme:tabouret": {
+   "nom": "Tabouret rond",
+   "rayon": "mobilier"
+  },
+  "forme:banc": {
+   "nom": "Banc",
+   "rayon": "mobilier"
+  },
+  "forme:lit": {
+   "nom": "Paillasse",
+   "rayon": "mobilier"
+  },
+  "forme:lit_bois": {
+   "nom": "Lit de bois",
+   "rayon": "mobilier"
+  },
+  "forme:grand_lit": {
+   "nom": "Grand lit",
+   "rayon": "mobilier"
+  },
+  "forme:berceau": {
+   "nom": "Berceau",
+   "rayon": "mobilier"
+  },
+  "forme:armoire": {
+   "nom": "Armoire",
+   "rayon": "mobilier"
+  },
+  "forme:commode": {
+   "nom": "Commode",
+   "rayon": "mobilier"
+  },
+  "forme:etagere": {
+   "nom": "Étagère",
+   "rayon": "mobilier"
+  },
+  "forme:coffre": {
+   "nom": "Coffre",
+   "rayon": "mobilier"
+  },
+  "forme:paravent": {
+   "nom": "Paravent",
+   "rayon": "mobilier"
+  },
+  "forme:ratelier": {
+   "nom": "Râtelier",
+   "rayon": "mobilier"
+  },
+  "forme:comptoir": {
+   "nom": "Comptoir",
+   "rayon": "mobilier"
+  },
+  "forme:portemanteau": {
+   "nom": "Portemanteau",
+   "rayon": "mobilier",
+   "mur": true
+  },
+  "forme:etagere_murale": {
+   "nom": "Étagère murale garnie",
+   "rayon": "mobilier",
+   "mur": true
+  },
+  "forme:miroir": {
+   "nom": "Miroir d'étain",
+   "rayon": "mobilier",
+   "mur": true
+  },
+  "forme:tonnelet": {
+   "nom": "Tonnelet sur chevalet",
+   "rayon": "table"
+  },
+  "forme:panier": {
+   "nom": "Panier",
+   "rayon": "table"
+  },
+  "forme:livres": {
+   "nom": "Livres empilés",
+   "rayon": "menu"
+  },
+  "forme:ballot": {
+   "nom": "Ballot",
+   "rayon": "menu"
+  },
+  "forme:fleche": {
+   "nom": "Flèche",
+   "rayon": "menu"
+  },
+  "forme:outil_pelle": {
+   "nom": "Pelle",
+   "rayon": "menu"
+  },
+  "forme:outil_faucille": {
+   "nom": "Faucille",
+   "rayon": "menu"
+  },
+  "forme:outil_scie": {
+   "nom": "Scie",
+   "rayon": "menu"
+  },
+  "forme:outil_seau": {
+   "nom": "Seau à anse",
+   "rayon": "menu"
+  },
+  "forme:outil_lance": {
+   "nom": "Lance",
+   "rayon": "menu"
+  },
+  "forme:outil_arc": {
+   "nom": "Arc",
+   "rayon": "menu"
+  },
+  "forme:outil_gourdin": {
+   "nom": "Gourdin",
+   "rayon": "menu"
+  },
+  "forme:outil_canne": {
+   "nom": "Canne à pêche",
+   "rayon": "menu"
+  },
+  "forme:outil_couteau": {
+   "nom": "Couteau",
+   "rayon": "menu"
+  },
+  "forme:tonneau": {
+   "nom": "Tonneau cerclé",
+   "rayon": "rue"
+  },
+  "forme:caisse": {
+   "nom": "Caisse de planches",
+   "rayon": "rue"
+  },
+  "forme:etal": {
+   "nom": "Étal couvert",
+   "rayon": "rue"
+  },
+  "forme:panneau": {
+   "nom": "Panneau d'affichage",
+   "rayon": "rue"
+  },
+  "forme:panneau_vente": {
+   "nom": "Panneau de vente",
+   "rayon": "rue"
+  },
+  "forme:borne_pierre": {
+   "nom": "Borne de pierre",
+   "rayon": "rue"
+  },
+  "forme:piquet": {
+   "nom": "Piquet",
+   "rayon": "rue"
+  },
+  "forme:borne": {
+   "nom": "Borne de bois",
+   "rayon": "rue"
+  },
+  "forme:brouette": {
+   "nom": "Brouette",
+   "rayon": "rue"
+  },
+  "forme:charrette": {
+   "nom": "Charrette à bras",
+   "rayon": "rue"
+  },
+  "forme:carriole": {
+   "nom": "Carriole",
+   "rayon": "rue"
+  },
+  "forme:barque": {
+   "nom": "Barque",
+   "rayon": "rue"
+  },
+  "forme:boite_aux_lettres": {
+   "nom": "Boîte aux lettres sur pied",
+   "rayon": "rue"
+  },
+  "forme:boite_murale": {
+   "nom": "Boîte aux lettres murale",
+   "rayon": "rue",
+   "mur": true
+  },
+  "forme:enseigne_barbier": {
+   "nom": "Enseigne de barbier",
+   "rayon": "rue"
+  },
+  "forme:lutrin_registre": {
+   "nom": "Lutrin du registre",
+   "rayon": "rue"
+  },
+  "forme:autel": {
+   "nom": "Autel",
+   "rayon": "rue"
+  },
+  "forme:tombe": {
+   "nom": "Tombe",
+   "rayon": "rue"
+  },
+  "forme:pot_fleurs": {
+   "nom": "Pot de fleurs",
+   "rayon": "rue"
+  },
+  "forme:jardiniere": {
+   "nom": "Jardinière",
+   "rayon": "rue"
+  },
+  "forme:forge": {
+   "nom": "Forge",
+   "rayon": "metiers"
+  },
+  "forme:bas_fourneau": {
+   "nom": "Bas fourneau",
+   "rayon": "metiers"
+  },
+  "forme:charbonniere": {
+   "nom": "Charbonnière",
+   "rayon": "metiers"
+  },
+  "forme:fourneau": {
+   "nom": "Fourneau de cuisine",
+   "rayon": "metiers"
+  },
+  "forme:four_pain": {
+   "nom": "Four à pain",
+   "rayon": "metiers"
+  },
+  "forme:etabli": {
+   "nom": "Établi de menuisier",
+   "rayon": "metiers"
+  },
+  "forme:billot": {
+   "nom": "Billot",
+   "rayon": "metiers"
+  },
+  "forme:metier_tisser": {
+   "nom": "Métier à tisser",
+   "rayon": "metiers"
+  },
+  "forme:chevalet": {
+   "nom": "Chevalet de peintre",
+   "rayon": "metiers"
+  },
+  "forme:table_architecte": {
+   "nom": "Table d'architecte",
+   "rayon": "metiers"
+  },
+  "forme:atelier": {
+   "nom": "Atelier couvert",
+   "rayon": "metiers"
+  },
+  "forme:reserve": {
+   "nom": "Réserve",
+   "rayon": "metiers"
+  },
+  "forme:collet": {
+   "nom": "Collet",
+   "rayon": "metiers"
+  },
+  "forme:cage_piege": {
+   "nom": "Cage-piège",
+   "rayon": "metiers"
+  },
+  "forme:lanterne": {
+   "nom": "Lanterne sur pied",
+   "rayon": "lumieres",
+   "lumiere": true
+  },
+  "forme:torche_pied": {
+   "nom": "Torche sur pied",
+   "rayon": "lumieres",
+   "lumiere": true
+  },
+  "forme:brasero": {
+   "nom": "Brasero",
+   "rayon": "lumieres",
+   "lumiere": true
+  },
+  "forme:chandelier": {
+   "nom": "Chandelier sur pied",
+   "rayon": "lumieres",
+   "lumiere": true
+  },
+  "forme:bougeoir": {
+   "nom": "Bougeoir",
+   "rayon": "lumieres",
+   "lumiere": true
+  },
+  "forme:lanterne_murale": {
+   "nom": "Lanterne murale",
+   "rayon": "lumieres",
+   "mur": true,
+   "lumiere": true
+  },
+  "forme:feu_de_camp": {
+   "nom": "Feu de camp",
+   "rayon": "lumieres",
+   "lumiere": true
+  },
+  "forme:blason": {
+   "nom": "Écu mural",
+   "rayon": "mural",
+   "mur": true
+  },
+  "forme:panneau_mural": {
+   "nom": "Panneau mural",
+   "rayon": "mural",
+   "mur": true
+  },
+  "forme:enseigne": {
+   "nom": "Enseigne de bois",
+   "rayon": "mural",
+   "mur": true
+  },
+  "forme:pin": {
+   "nom": "Pin",
+   "rayon": "nature"
+  },
+  "forme:chene": {
+   "nom": "Chêne",
+   "rayon": "nature"
+  },
+  "forme:rocher": {
+   "nom": "Rocher",
+   "rayon": "nature"
+  },
+  "forme:buisson_baies": {
+   "nom": "Buisson",
+   "rayon": "nature"
+  },
+  "forme:souche": {
+   "nom": "Souche",
+   "rayon": "nature"
+  },
+  "forme:filon_cuivre": {
+   "nom": "Filon de cuivre",
+   "rayon": "nature"
+  },
+  "forme:filon_fer": {
+   "nom": "Filon de fer",
+   "rayon": "nature"
+  },
+  "forme:champ_1_seigle": {
+   "nom": "Seigle en herbe",
+   "rayon": "nature"
+  },
+  "forme:champ_3_seigle": {
+   "nom": "Seigle mûr",
+   "rayon": "nature"
+  },
+  "forme:champ_1_lin": {
+   "nom": "Lin jeune",
+   "rayon": "nature"
+  },
+  "forme:champ_3_lin": {
+   "nom": "Lin en fleur",
+   "rayon": "nature"
+  },
+  "forme:champ_1_chou": {
+   "nom": "Jeunes choux",
+   "rayon": "nature"
+  },
+  "forme:champ_3_chou": {
+   "nom": "Choux",
+   "rayon": "nature"
+  },
+  "forme:enclos": {
+   "nom": "Enclos",
+   "rayon": "nature"
+  },
+  "forme:poulailler": {
+   "nom": "Poulailler",
+   "rayon": "nature"
+  },
+  "forme:abri": {
+   "nom": "Appentis de branches",
+   "rayon": "nature"
+  },
+  "forme:hutte": {
+   "nom": "Hutte ronde",
+   "rayon": "nature"
+  },
+  "forme:cabane": {
+   "nom": "Cabane de rondins",
+   "rayon": "nature"
+  },
+  "compo:escalier_kit": {
+   "nom": "Grand escalier à rampe",
+   "rayon": "escaliers",
+   "p": [
+    [
+     "long",
+     "Longueur",
+     4.35,
+     4.35,
+     4.35,
+     0.01
+    ],
+    [
+     "haut",
+     "Hauteur",
+     3,
+     3,
+     3,
+     0.1
+    ]
+   ],
+   "escalier": [
+    4.35,
+    3.0
+   ]
+  },
+  "compo:escalier_court": {
+   "nom": "Escalier court, 3 m",
+   "rayon": "escaliers",
+   "p": [
+    [
+     "long",
+     "Longueur",
+     3,
+     1.2,
+     8,
+     0.1
+    ],
+    [
+     "haut",
+     "Hauteur",
+     3,
+     0.4,
+     6,
+     0.1
+    ],
+    [
+     "larg",
+     "Largeur",
+     1.6,
+     0.7,
+     4,
+     0.1
+    ],
+    [
+     "rampe",
+     "Rampe",
+     1,
+     0,
+     1,
+     1
+    ]
+   ],
+   "escalier": [
+    4.35,
+    3.0
+   ]
+  },
+  "compo:escalier_meunier": {
+   "nom": "Escalier de meunier, 2 m",
+   "rayon": "escaliers",
+   "p": [
+    [
+     "long",
+     "Longueur",
+     2,
+     1.2,
+     8,
+     0.1
+    ],
+    [
+     "haut",
+     "Hauteur",
+     3,
+     0.4,
+     6,
+     0.1
+    ],
+    [
+     "larg",
+     "Largeur",
+     1.1,
+     0.7,
+     4,
+     0.1
+    ],
+    [
+     "rampe",
+     "Rampe",
+     1,
+     0,
+     1,
+     1
+    ]
+   ],
+   "escalier": [
+    4.35,
+    3.0
+   ]
+  },
+  "compo:echelle": {
+   "nom": "Échelle",
+   "rayon": "escaliers",
+   "p": [
+    [
+     "haut",
+     "Hauteur",
+     3.3,
+     1,
+     9,
+     0.1
+    ]
+   ]
+  },
+  "compo:tour": {
+   "nom": "Tour de rempart",
+   "rayon": "murs",
+   "p": [
+    [
+     "r",
+     "Rayon",
+     2.8,
+     1.5,
+     6,
+     0.1
+    ],
+    [
+     "haut",
+     "Hauteur",
+     9,
+     3,
+     24,
+     0.25
+    ],
+    [
+     "cotes",
+     "Côtés",
+     8,
+     4,
+     16,
+     4
+    ],
+    [
+     "toit",
+     "Toit",
+     0,
+     0,
+     1,
+     1
+    ],
+    [
+     "creneaux",
+     "Créneaux",
+     1,
+     0,
+     1,
+     1
+    ]
+   ]
+  },
+  "compo:escalier_rempart": {
+   "nom": "Escalier de rempart",
+   "rayon": "escaliers",
+   "p": [
+    [
+     "long",
+     "Longueur",
+     9.6,
+     2,
+     24,
+     0.5
+    ],
+    [
+     "larg",
+     "Largeur",
+     1.8,
+     1,
+     5,
+     0.1
+    ],
+    [
+     "haut",
+     "Hauteur",
+     5,
+     0.5,
+     16,
+     0.25
+    ],
+    [
+     "palier",
+     "Palier en haut",
+     1,
+     0,
+     1,
+     1
+    ],
+    [
+     "cote",
+     "Palier décalé",
+     0,
+     -1,
+     1,
+     1
+    ]
+   ]
+  },
+  "compo:escalier_pierre": {
+   "nom": "Escalier de pierre",
+   "rayon": "escaliers",
+   "p": [
+    [
+     "long",
+     "Longueur",
+     3,
+     0.6,
+     14,
+     0.2
+    ],
+    [
+     "larg",
+     "Largeur",
+     2,
+     0.8,
+     8,
+     0.1
+    ],
+    [
+     "haut",
+     "Hauteur",
+     1.5,
+     0.3,
+     10,
+     0.1
+    ]
+   ]
+  },
+  "compo:pilier": {
+   "nom": "Pilier de pierre",
+   "rayon": "murs",
+   "p": [
+    [
+     "l",
+     "Largeur",
+     0.7,
+     0.3,
+     2.5,
+     0.05
+    ],
+    [
+     "haut",
+     "Hauteur",
+     2.6,
+     0.5,
+     12,
+     0.1
+    ],
+    [
+     "boule",
+     "Boule",
+     1,
+     0,
+     1,
+     1
+    ]
+   ]
+  },
+  "compo:dalle": {
+   "nom": "Dallage",
+   "rayon": "murs",
+   "p": [
+    [
+     "long",
+     "Longueur",
+     4,
+     0.5,
+     30,
+     0.5
+    ],
+    [
+     "larg",
+     "Largeur",
+     4,
+     0.5,
+     30,
+     0.5
+    ],
+    [
+     "haut",
+     "Épaisseur",
+     0.12,
+     0.05,
+     6,
+     0.05
+    ],
+    [
+     "matiere",
+     "Matière",
+     0,
+     0,
+     5,
+     1
+    ]
+   ]
+  },
+  "compo:clocher": {
+   "nom": "Clocher",
+   "rayon": "murs",
+   "p": [
+    [
+     "cote",
+     "Côté",
+     4.6,
+     3,
+     8,
+     0.1
+    ],
+    [
+     "haut",
+     "Hauteur",
+     15,
+     8,
+     30,
+     0.5
+    ]
+   ]
+  },
+  "compo:pont": {
+   "nom": "Pont de pierre",
+   "rayon": "murs",
+   "p": [
+    [
+     "long",
+     "Longueur",
+     27,
+     8,
+     60,
+     1
+    ],
+    [
+     "larg",
+     "Largeur",
+     5.4,
+     2,
+     10,
+     0.2
+    ],
+    [
+     "fleche",
+     "Bombé",
+     1.1,
+     0,
+     4,
+     0.1
+    ]
+   ]
+  },
+  "compo:puits": {
+   "nom": "Puits",
+   "rayon": "rue"
+  },
+  "compo:etal_marchande": {
+   "nom": "Étal de la marchande",
+   "rayon": "rue"
+  },
+  "compo:etal_1": {
+   "nom": "Étal de fruits",
+   "rayon": "rue"
+  },
+  "compo:etal_2": {
+   "nom": "Étal de poterie",
+   "rayon": "rue"
+  },
+  "compo:etal_3": {
+   "nom": "Étal de grains",
+   "rayon": "rue"
+  },
+  "compo:etal_4": {
+   "nom": "Étal de quincaillerie",
+   "rayon": "rue"
+  },
+  "compo:cour_1": {
+   "nom": "Charrette chargée",
+   "rayon": "rue"
+  },
+  "compo:cour_3": {
+   "nom": "Caisses empilées",
+   "rayon": "rue"
+  },
+  "compo:cour_4": {
+   "nom": "Établi garni",
+   "rayon": "metiers"
+  }
+ },
+ "murs": {
+  "muret": {
+   "nom": "Muret de pierre",
+   "genre": "plein",
+   "haut": 0.9,
+   "ep": 0.42,
+   "matiere": 5,
+   "chaperon": "dalle"
+  },
+  "mur_moellons": {
+   "nom": "Mur de moellons",
+   "genre": "plein",
+   "haut": 2.4,
+   "ep": 0.36,
+   "matiere": 5,
+   "chaperon": "tuiles"
+  },
+  "mur_pierre": {
+   "nom": "Mur de pierre taillée",
+   "genre": "plein",
+   "haut": 2.8,
+   "ep": 0.5,
+   "matiere": 3,
+   "chaperon": "dalle"
+  },
+  "mur_brique": {
+   "nom": "Mur de briques",
+   "genre": "plein",
+   "haut": 2.2,
+   "ep": 0.32,
+   "matiere": 4,
+   "chaperon": "dalle"
+  },
+  "mur_enduit": {
+   "nom": "Mur enduit",
+   "genre": "plein",
+   "haut": 2.4,
+   "ep": 0.34,
+   "matiere": 6,
+   "chaperon": "tuiles"
+  },
+  "enceinte": {
+   "nom": "Mur d'enceinte",
+   "genre": "plein",
+   "haut": 4.5,
+   "ep": 1.0,
+   "matiere": 3,
+   "chaperon": "",
+   "creneaux": true
+  },
+  "rempart": {
+   "nom": "Rempart",
+   "genre": "rempart",
+   "haut": 7.0,
+   "ep": 2.4,
+   "matiere": 3,
+   "chaperon": "",
+   "creneaux": true,
+   "tours": true
+  },
+  "palissade": {
+   "nom": "Palissade de rondins",
+   "genre": "palissade",
+   "haut": 2.8,
+   "ep": 0.22
+  },
+  "cloture": {
+   "nom": "Clôture de bois",
+   "genre": "lisses",
+   "haut": 1.1,
+   "ep": 0.12
+  },
+  "claie": {
+   "nom": "Claie tressée",
+   "genre": "claie",
+   "haut": 1.2,
+   "ep": 0.1
+  },
+  "grille": {
+   "nom": "Grille de fer sur muret",
+   "genre": "grille",
+   "haut": 2.0,
+   "ep": 0.34,
+   "matiere": 3
+  },
+  "maison_pierre": {
+   "nom": "Mur de moellons",
+   "genre": "maison",
+   "haut": 3.0,
+   "ep": 0.4,
+   "mat": "pierre"
+  },
+  "maison_colombage": {
+   "nom": "Mur à colombage",
+   "genre": "maison",
+   "haut": 3.0,
+   "ep": 0.4,
+   "mat": "colombage"
+  },
+  "maison_brique": {
+   "nom": "Mur de briques",
+   "genre": "maison",
+   "haut": 3.0,
+   "ep": 0.4,
+   "mat": "brique"
+  },
+  "maison_taille": {
+   "nom": "Mur de pierre taillée",
+   "genre": "maison",
+   "haut": 3.0,
+   "ep": 0.4,
+   "mat": "pierre_taille"
+  },
+  "maison_bois": {
+   "nom": "Mur de planches",
+   "genre": "maison",
+   "haut": 3.0,
+   "ep": 0.4,
+   "mat": "bois"
+  },
+  "maison_rondins": {
+   "nom": "Mur de rondins",
+   "genre": "maison",
+   "haut": 3.0,
+   "ep": 0.32,
+   "mat": "rondins"
+  },
+  "maison_clayonnage": {
+   "nom": "Mur de clayonnage",
+   "genre": "maison",
+   "haut": 3.0,
+   "ep": 0.16,
+   "mat": "clayonnage"
+  },
+  "maison_cloison": {
+   "nom": "Cloison de planches",
+   "genre": "maison",
+   "haut": 3.0,
+   "ep": 0.1,
+   "mat": "cloison"
+  },
+  "haie": {
+   "nom": "Haie taillée",
+   "genre": "haie",
+   "haut": 1.4,
+   "ep": 0.7
+  }
+ },
+ "ouvertures": {
+  "passage": {
+   "nom": "Passage libre",
+   "larg": 2.0,
+   "haut": 3.0
+  },
+  "portillon": {
+   "nom": "Portillon",
+   "larg": 1.1,
+   "haut": 1.2,
+   "battants": 1
+  },
+  "porte": {
+   "nom": "Porte de bois",
+   "larg": 1.2,
+   "haut": 2.1,
+   "battants": 1
+  },
+  "cochere": {
+   "nom": "Porte cochère",
+   "larg": 3.0,
+   "haut": 2.8,
+   "battants": 2
+  },
+  "arche": {
+   "nom": "Arche",
+   "larg": 2.6,
+   "haut": 3.2,
+   "arc": true
+  },
+  "fortifiee": {
+   "nom": "Porte fortifiée",
+   "larg": 3.6,
+   "haut": 4.2,
+   "arc": true,
+   "battants": 2,
+   "herse": true,
+   "bannieres": true,
+   "tours": true
+  }
+ },
+ "panneaux": [
+  [
+   "plein",
+   "Panneau plein"
+  ],
+  [
+   "fenetre",
+   "Fenêtre"
+  ],
+  [
+   "vitrine",
+   "Vitrine"
+  ],
+  [
+   "comptoir",
+   "Comptoir sur la rue"
+  ],
+  [
+   "baie",
+   "Grande ouverture"
+  ],
+  [
+   "porte",
+   "Porte de maison"
+  ]
+ ],
+ "matieres_mur": [
+  [
+   5,
+   "Moellons"
+  ],
+  [
+   3,
+   "Pierre taillée"
+  ],
+  [
+   4,
+   "Briques"
+  ],
+  [
+   6,
+   "Enduit"
+  ],
+  [
+   10,
+   "Planches"
+  ]
+ ],
+ "postures": [
+  [
+   "debout",
+   "Debout"
+  ],
+  [
+   "bras_croises",
+   "Debout, bras croisés"
+  ],
+  [
+   "mains_jointes",
+   "Debout, mains jointes"
+  ],
+  [
+   "assis_siege",
+   "Assis sur un siège"
+  ],
+  [
+   "assis",
+   "Assis par terre"
+  ],
+  [
+   "agenouille",
+   "Un genou à terre"
+  ],
+  [
+   "a_genoux",
+   "À genoux"
+  ],
+  [
+   "allonge",
+   "Allongé"
+  ],
+  [
+   "salue",
+   "Salue"
+  ],
+  [
+   "montre",
+   "Montre du doigt"
+  ],
+  [
+   "danse",
+   "Danse"
+  ],
+  [
+   "g:marteau",
+   "Martèle"
+  ],
+  [
+   "g:cuisine",
+   "Cuisine"
+  ],
+  [
+   "g:tissage",
+   "Tisse"
+  ],
+  [
+   "g:scie",
+   "Scie"
+  ],
+  [
+   "g:rabot",
+   "Rabote"
+  ],
+  [
+   "g:taille_pierre",
+   "Taille la pierre"
+  ],
+  [
+   "g:hache",
+   "Fend du bois"
+  ],
+  [
+   "g:creuse",
+   "Creuse"
+  ],
+  [
+   "g:recolte",
+   "Moissonne"
+  ],
+  [
+   "g:seme",
+   "Sème"
+  ],
+  [
+   "g:arrose",
+   "Arrose"
+  ],
+  [
+   "g:cueille",
+   "Cueille"
+  ],
+  [
+   "g:manger",
+   "Mange"
+  ],
+  [
+   "g:boire",
+   "Boit"
+  ]
+ ],
+ "metiers": [
+  "Aubergiste",
+  "Serveuse",
+  "Forgeron",
+  "Boulanger",
+  "Boucher",
+  "Marchand",
+  "Tisserand",
+  "Menuisier",
+  "Tailleur de pierre",
+  "Paysan",
+  "Garde",
+  "Capitaine",
+  "Prêtre",
+  "Scribe",
+  "Herboriste",
+  "Barbier",
+  "Musicien",
+  "Voyageur",
+  "Mendiant",
+  "Noble",
+  "Enfant"
+ ],
+ "mains": [
+  [
+   "",
+   "Rien"
+  ],
+  [
+   "Item_Out_HachePierre",
+   "Hache"
+  ],
+  [
+   "Item_Out_Pioche",
+   "Pioche"
+  ],
+  [
+   "Item_Out_Faucille",
+   "Faucille"
+  ],
+  [
+   "Item_Out_Pelle",
+   "Pelle"
+  ],
+  [
+   "Item_Arm_Lance",
+   "Lance"
+  ],
+  [
+   "Item_Arm_Epee",
+   "Épée"
+  ],
+  [
+   "/Item_Out_Torche",
+   "Torche allumée"
+  ]
+ ]
+}

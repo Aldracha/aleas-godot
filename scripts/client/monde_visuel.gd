@@ -9,6 +9,7 @@ const TRONCON := 128.0          # la végétation est rangée par carrés : on n
 var monde: Monde
 var terrain: Node3D           # Terrain3D (extension)
 var grottes: GrottesVisuel
+var creatif := false            # mode créatif : ni ville ni habitants, le projet les pose lui-même
 var sous_terre := false        # on est dans une grotte : le dehors ne s'affiche plus
 var soleil: DirectionalLight3D
 var lune: DirectionalLight3D
@@ -48,7 +49,10 @@ func _ready() -> void:
 	grottes = GrottesVisuel.new(monde)
 	add_child(grottes)
 	_vegetation()
-	_village()
+	if creatif:
+		_cimetiere()
+	else:
+		_village()
 
 
 # ================================================================ relief

@@ -28,6 +28,8 @@ static func pour(s: Dictionary) -> bool:
 
 
 static func graine(s: Dictionary) -> int:
+	if int(s.get("graine", 0)) != 0:
+		return int(s.graine)              # mode créatif : la maison garde ses couleurs quand on la déplace
 	return absi(hash(Vector2i(roundi(float(s.x) * 10.0), roundi(float(s.z) * 10.0))))
 
 
@@ -98,8 +100,17 @@ static func assembler(s: Dictionary, modules: Array, loin := false) -> ArrayMesh
 			"sol":
 				if not loin:
 					_sol(a, s, m)
+			"vide":
+				pass
 			_:
-				if not (loin and f == "acces"):
+				if loin:
+					pass
+				elif m.t == "escalier":
+					# un escalier court dans le style du kit, et un sol sous les marches
+					escalier(a, FormesBatiments.transformation(s, m) * Transform3D(Basis(), Vector3(0, 0, 2.0)), Batiments.LONG_ESCALIER, 3.0, 1.6, true, _bois)
+					if not s.modules.any(func(x): return int(x.i) == int(m.i) and int(x.j) == int(m.j) and int(x.n) == int(m.n) and Batiments.def(x.t).get("famille", "") == "sol"):
+						_sol(a, s, {"t": _sol_voisin(s, int(m.n)), "i": m.i, "j": m.j, "n": m.n})
+				else:
 					_ancien(a, s, m, loin)
 	if not loin:
 		for cle in angles:
@@ -136,13 +147,24 @@ static func _echanges(t: String, etage: bool) -> Dictionary:
 
 
 static func _mur(a: Kits.Assemblage, s: Dictionary, m: Dictionary, d: Vector2, T: Dictionary, g: int, loin: bool, ouverts: Dictionary) -> bool:
-	var mat := FormesBatiments.matiere(m.t)
-	var o := FormesBatiments.ouverture(m.t)
-	if not str(m.t).begins_with("mur_") or not mat in ["colombage", "brique", "pierre", "pierre_taille", "bois"] or o in ["baie", "comptoir"]:
+	if not du_kit(m.t):
 		return false
 	var p := _pose_mur(s, m, d)
 	if int(m.c) >= 4:
 		p = p * Transform3D(Basis().scaled(Vector3(sqrt(2.0), 1, 1)), Vector3.ZERO)
+	panneau(a, p, m, T, g, loin, _voisin_ouvert(m, ouverts))
+	return true
+
+
+## Le kit a-t-il un panneau pour ce mur ?
+static func du_kit(t: String) -> bool:
+	return t.begins_with("mur_") and FormesBatiments.matiere(t) in ["colombage", "brique", "pierre", "pierre_taille", "bois"] and not FormesBatiments.ouverture(t) in ["baie", "comptoir"]
+
+
+## Un panneau de 2 m posé en `p` (le long de x, la rue vers +z). m : {t, i, j, n, c}. serre : son voisin a une ouverture.
+static func panneau(a: Kits.Assemblage, p: Transform3D, m: Dictionary, T: Dictionary, g: int, loin := false, serre := false, vigne := true) -> void:
+	var mat := FormesBatiments.matiere(m.t)
+	var o := FormesBatiments.ouverture(m.t)
 	var etage := int(m.n) > 0
 	var x := _echanges(m.t, etage)
 	var teintes := T.duplicate()
@@ -152,13 +174,13 @@ static func _mur(a: Kits.Assemblage, s: Dictionary, m: Dictionary, d: Vector2, T
 		teintes[Kits.MOELLONS] = Color(1.16, 1.12, 1.05)
 	if loin:
 		_mur_loin(a, p, mat, o, teintes, x, etage)
-		return true
+		return
 	var corps := "Wall_Plaster_" if mat == "colombage" else "Wall_UnevenBrick_"
 	var v := posmod(g / 7 + int(m.i) * 3 + int(m.j) * 5 + int(m.c), 3)
 	var rond := (g / 11) % 4 == 0 and mat != "bois"           # une maison sur quatre a des ouvertures en plein cintre
 	match o:
 		"":
-			if int(m.c) < 4 and mat != "bois":
+			if vigne and int(m.c) < 4 and mat != "bois":
 				_vigne(a, p, m, g)
 			if mat != "colombage":
 				a.piece("Wall_UnevenBrick_Straight", p, teintes, x)
@@ -171,7 +193,6 @@ static func _mur(a: Kits.Assemblage, s: Dictionary, m: Dictionary, d: Vector2, T
 			a.piece("DoorFrame_Round_WoodDark" if rond else "DoorFrame_Flat_WoodDark", p, teintes)
 		"fenetre", "vitrine":
 			# les volets débordent sur le mur d'à côté : seulement s'il est plein
-			var serre := _voisin_ouvert(m, ouverts)
 			if o == "fenetre" and serre and int(m.c) < 4 and not rond and g % 3 == 0:
 				a.piece(corps + "Window_Thin_Round", p, teintes, x)
 				a.piece("Window_Thin_Round1", p, teintes)
@@ -188,7 +209,6 @@ static func _mur(a: Kits.Assemblage, s: Dictionary, m: Dictionary, d: Vector2, T
 			if o == "vitrine":
 				a.piece("Window_Roof_Wide", p * Transform3D(Basis().scaled(Vector3(1.25, 1, 1)), Vector3(-0.06, 0.14, 0.1)), {Kits.BOIS: VOLETS[(g / 5) % VOLETS.size()]})
 				a.poutre(Vector3(1.7, 0.06, 0.46), p * Transform3D(Basis(), Vector3(0, 0.98, 0.36)), false)
-	return true
 
 
 static func _voisin_ouvert(m: Dictionary, ouverts: Dictionary) -> bool:
@@ -253,6 +273,14 @@ static func _angle(a: Kits.Assemblage, s: Dictionary, cle: Vector3i, e: Dictiona
 
 
 # ================================================================ sols
+## Le sol le plus courant de cet étage.
+static func _sol_voisin(s: Dictionary, n: int) -> String:
+	for m in s.modules:
+		if int(m.n) == n and Batiments.def(m.t).get("famille", "") == "sol" and m.t != "trappe":
+			return str(m.t)
+	return "plancher"
+
+
 static func _sol(a: Kits.Assemblage, s: Dictionary, m: Dictionary) -> void:
 	if m.has("q"):
 		_ancien(a, s, m, false)
@@ -274,6 +302,37 @@ static func _sol(a: Kits.Assemblage, s: Dictionary, m: Dictionary) -> void:
 		var b := Basis(Vector3.UP, d * PI * 0.5)
 		var z1 := 1.0 if int(m.n) == 0 else 0.97          # à l'étage, elle reste derrière la façade
 		a.pan([t * (b * Vector3(-1, 0, z1)), t * (b * Vector3(1, 0, z1)), t * (b * Vector3(1, -h, z1)), t * (b * Vector3(-1, -h, z1))], b * Vector3.RIGHT, Vector3.DOWN, couche, teinte.darkened(0.2))
+
+
+# ================================================================ escaliers
+## Un escalier de bois dans le style du kit, à la longueur et à la hauteur voulues : il part de l'origine et monte vers -z.
+## Marches épaisses qui débordent, deux limons sombres, et une rampe à balustres de chaque côté.
+static func escalier(a: Kits.Assemblage, t: Transform3D, long: float, haut: float, larg: float, rampe := true, bois := Color.WHITE) -> void:
+	var nb := maxi(2, roundi(haut / clampf(0.216 * 4.35 / long * haut / 3.0, 0.2, 0.27)))
+	var h := haut / nb
+	var p := long / nb
+	var sombre := bois * Color(0.78, 0.74, 0.72)
+	for k in nb:
+		a.poutre(Vector3(larg, 0.075, p + 0.07), t * Transform3D(Basis(), Vector3(0, h * (k + 1) - 0.0375, -p * (k + 0.5) + 0.03)), false, bois * (1.0 if k % 2 else 0.93), 0.23 * k)
+	var ang := atan2(haut, long)
+	var incline := Basis(Vector3.RIGHT, ang)
+	var l := Vector2(long, haut).length()
+	var bas := Vector3(0, -0.13 * cos(ang), 0.06)          # le limon passe sous le nez des marches
+	for sg in [-1.0, 1.0]:
+		var x: float = sg * (larg * 0.5 - 0.17)
+		a.poutre(Vector3(0.11, 0.24, l - 0.1), t * Transform3D(incline, Vector3(x, haut * 0.5, -long * 0.5) + bas), true, sombre)
+		if not rampe:
+			continue
+		var xr: float = sg * (larg * 0.5 - 0.055)
+		for e in [[0.02, 1.08], [long - 0.09, haut + 0.94]]:           # les deux poteaux
+			var pied := 0.0 if e[0] < 0.1 else haut - 0.12
+			a.poutre(Vector3(0.12, e[1] - pied, 0.12), t * Transform3D(Basis(), Vector3(xr, (e[1] + pied) * 0.5, -e[0])), false, bois)
+			a.poutre(Vector3(0.17, 0.05, 0.17), t * Transform3D(Basis(), Vector3(xr, e[1] + 0.02, -e[0])), false, bois)
+		a.poutre(Vector3(0.09, 0.09, l - 0.12), t * Transform3D(incline, Vector3(xr, haut * 0.5 + 0.93, -long * 0.5 - 0.03)), false, bois)
+		for k in range(1, nb - 1):
+			var y := h * (k + 1)
+			var haut_b := 0.93 + haut * (p * (k + 0.5)) / long - y
+			a.poutre(Vector3(0.05, haut_b, 0.05), t * Transform3D(Basis(), Vector3(xr, y + haut_b * 0.5 - 0.02, -p * (k + 0.5))), false, bois)
 
 
 # ================================================================ pignons et toits
@@ -419,7 +478,7 @@ static func _pan_de_toit(a: Kits.Assemblage, genre: String, h0: float, h1: float
 				uv = uv.map(func(v): return Vector2(v.y, v.x) * 0.5)
 			else:
 				uv = uv.map(func(v): return v * Vector2(0.5, 0.62))
-			a.quad(q, uv, cu, teinte if genre == "tuile" else _bardeau(2))
+			a.quad(q, uv, cu, teinte if genre == "tuile" else (Color(1.0, 0.93, 0.82) if cu == Kits.CHAUME else _bardeau(2)))
 			continue
 		match genre:
 			"tuile": _tuiles(a, pt, x0, x1, long, teinte)

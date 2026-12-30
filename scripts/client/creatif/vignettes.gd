@@ -1,0 +1,225 @@
+class_name Vignettes
+extends Node
+## Les petites images en 3D du catalogue créatif : chacune est photographiée une fois, à la demande, sur un plateau à part.
+##   vignettes.demander("kit:Barrel", func(t): image.texture = t)
+## Clés : objets du catalogue, « bat:rue_taverne » (plan), « mur:muret » (style), « ouv:arche », « pnj:<apparence> »,
+## « modele:<n> » (n-ième modèle de la bibliothèque).
+
+const COTE := 144
+const BUSTE := AABB(Vector3(-0.4, 0.85, -0.2), Vector3(0.8, 0.95, 0.4))
+
+static var _images := {}                # clé -> ImageTexture, gardées d'un projet à l'autre
+
+var _vue: SubViewport
+var _cam: Camera3D
+var _scene: Node3D
+var _file: Array = []                   # [[clé, retour], …]
+var _en_cours := false
+
+
+func _init() -> void:
+	_vue = SubViewport.new()
+	_vue.size = Vector2i(COTE, COTE)
+	_vue.own_world_3d = true
+	_vue.transparent_bg = true
+	_vue.msaa_3d = Viewport.MSAA_4X
+	_vue.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(_vue)
+	eclairer(_vue)
+	_cam = Camera3D.new()
+	_cam.fov = 28
+	_vue.add_child(_cam)
+	_scene = Node3D.new()
+	_vue.add_child(_scene)
+
+
+static func eclairer(vue: SubViewport) -> void:
+	var we := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color(0, 0, 0, 0)
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color("dfe4f0")
+	e.ambient_light_energy = 0.55
+	we.environment = e
+	vue.add_child(we)
+	var l := DirectionalLight3D.new()
+	l.rotation = Vector3(-0.75, 0.75, 0)
+	l.light_energy = 1.0
+	vue.add_child(l)
+
+
+static func oublier(cle: String) -> void:
+	for k in _images.keys():
+		if str(k).begins_with(cle):
+			_images.erase(k)
+
+
+func demander(cle: String, retour: Callable) -> void:
+	if _images.has(cle):
+		retour.call(_images[cle])
+		return
+	_file.append([cle, retour])
+
+
+## Ce qu'on attendait pour un rayon qu'on vient de quitter n'est plus utile.
+func vider() -> void:
+	_file.clear()
+
+
+func _process(_d: float) -> void:
+	if not _en_cours and not _file.is_empty():
+		_photographier()
+
+
+func _photographier() -> void:
+	_en_cours = true
+	var x: Array = _file.pop_front()
+	var cle: String = x[0]
+	if not _images.has(cle):
+		var c := contenu(cle)
+		if c:
+			_scene.add_child(c)
+			if cle.begins_with("pnj:"):
+				var p := c.find_child("perso", true, false) as Personnage
+				for k in 90:                       # son corps se compose à côté
+					await get_tree().process_frame
+					if p == null or p._sq != null and k > 3:
+						break
+			cadrer(_cam, encombrement(c) if not cle.begins_with("pnj:") else BUSTE, cle)
+			_vue.render_target_update_mode = SubViewport.UPDATE_ONCE
+			await RenderingServer.frame_post_draw
+			var im := _vue.get_texture().get_image() if DisplayServer.get_name() != "headless" else null
+			_images[cle] = ImageTexture.create_from_image(im) if im else PlaceholderTexture2D.new()
+			_scene.remove_child(c)
+			c.queue_free()
+	if _images.has(cle) and (x[1] as Callable).is_valid():
+		(x[1] as Callable).call(_images[cle])
+	_en_cours = false
+
+
+static func cadrer(cam: Camera3D, b: AABB, cle := "", tour := 0.62) -> void:
+	var r := maxf(0.05, b.size.length() * 0.5)
+	var c := b.get_center()
+	var dir := Vector3(sin(tour), 0.42, cos(tour)).normalized()
+	if cle.begins_with("pnj:"):
+		dir = Vector3(sin(tour - 0.3), 0.08, cos(tour - 0.3)).normalized()
+	cam.near = maxf(0.01, r * 0.05)
+	cam.far = r * 40.0
+	cam.look_at_from_position(c + dir * r / sin(deg_to_rad(cam.fov * 0.5)) * 0.92, c)
+
+
+static func encombrement(n: Node3D) -> AABB:
+	var b := AABB()
+	var premier := true
+	for m in n.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if mi.mesh == null or not mi.visible:
+			continue
+		var t := mi.transform
+		var p := mi.get_parent()
+		while p and p != n:
+			if p is Node3D:
+				t = (p as Node3D).transform * t
+			p = p.get_parent()
+		var x := t * mi.mesh.get_aabb()
+		b = x if premier else b.merge(x)
+		premier = false
+	return b if not premier else AABB(Vector3(-0.5, 0, -0.5), Vector3.ONE)
+
+
+static func _mi(m: Mesh, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = m
+	mi.material_override = mat
+	return mi
+
+
+## Le modèle à montrer pour une clé (un nœud neuf, à soi), ou null.
+static func contenu(cle: String) -> Node3D:
+	var n := Node3D.new()
+	var quoi := cle.get_slice(":", 0)
+	var nom := cle.substr(quoi.length() + 1)
+	match quoi:
+		"kit", "forme", "compo":
+			var m := FormesCreation.mesh(cle)
+			if m == null:
+				return null
+			n.add_child(_mi(m, FormesCreation.materiau(cle)))
+		"bat":
+			_batiment(n, {"g": "batiment", "plan": nom, "x": 0.0, "z": 0.0, "graine": 1 + absi(hash(nom)), "habit": Creation.habit_de(nom)})
+		"mur":
+			var S: Dictionary = Creation.D().murs[nom]
+			var l := 7.0 if str(S.genre) == "rempart" else (3.2 if float(S.haut) < 3.0 else 5.0)
+			var e := {"g": "mur", "style": nom, "points": [[-l, 0.0], [l * 0.35, 0.0], [l * 0.9, -l * 0.55]]}
+			if str(S.genre) == "maison":
+				e.points = [[-2.0, 0.0], [2.0, 0.0], [2.0, -3.0]]
+				e.pans = {"0:1:0": "fenetre"} if nom != "maison_cloison" else {"0:1:0": "porte"}
+				e.graine = 7
+			if S.get("tours", false):
+				e.tours = {"1": {"r": 2.6}}
+				e.alt = float(S.haut)
+			_mur(n, e)
+		"pan":
+			_mur(n, {"g": "mur", "style": "maison_pierre", "points": [[-1.0, 0.0], [1.0, 0.0]], "pans": {"0:0:0": nom}, "graine": 12})
+		"ouv":
+			var O: Dictionary = Creation.D().ouvertures[nom]
+			var h := float(O.haut)
+			_mur(n, {"g": "mur", "style": {"portillon": "muret", "passage": "muret", "porte": "mur_enduit", "cochere": "mur_pierre", "arche": "mur_pierre", "fortifiee": "enceinte"}[nom], "haut": {"portillon": 0.9, "passage": 0.9}.get(nom, h + 1.0),
+				"points": [[-float(O.larg) - 0.8, 0.0], [float(O.larg) + 0.8, 0.0]], "ouv": [{"s": 0, "u": 0.5, "t": nom, "tours": false}]})
+		"pnj":
+			var p := Personnage.creer(nom, "")
+			p.name = "perso"
+			p.calme = 0.9
+			n.add_child(p)
+		"modele":
+			var L := Creation.bibliotheque() if not nom.begins_with("jeu") else Creation.modeles_du_jeu()
+			var k := int(nom.trim_prefix("jeu"))
+			if k >= L.size():
+				return null
+			_modele(n, L[k])
+	return n
+
+
+static func _batiment(n: Node3D, e: Dictionary) -> void:
+	var s := Creation.structure(1, e, FormesCreation.Plat.new())
+	if s.modules.is_empty():
+		return
+	var ville := HabitVille.pour(s)
+	var mi := _mi(HabitVille.assembler(s, s.modules, true) if ville else FormesBatiments.assembler(s, s.modules, true, true), Kits.materiau() if ville else Formes.materiau())
+	mi.position = Vector3(s.x, 0.0, s.z)
+	mi.rotation.y = s.a
+	n.add_child(mi)
+
+
+static func _mur(n: Node3D, e: Dictionary) -> void:
+	var r := FormesMurs.assembler(e, FormesCreation.Plat.new())
+	for k in ["mur", "battants"]:
+		if r[k] and r[k].get_surface_count() > 0:
+			n.add_child(_mi(r[k], Kits.materiau()))
+
+
+static func _modele(n: Node3D, M: Dictionary) -> void:
+	for e in M.elements:
+		match str(e.g):
+			"batiment":
+				_batiment(n, e)
+			"mur":
+				_mur(n, e)
+			"objet":
+				if M.genre == "batiment":
+					continue                        # derrière les murs
+				var m := FormesCreation.mesh(str(e.c), e.get("p", {}))
+				if m:
+					var mi := _mi(m, FormesCreation.materiau(str(e.c)))
+					VueCreation.placer(mi, e)
+					mi.scale = Vector3.ONE * float(e.get("e", 1.0))
+					n.add_child(mi)
+			"pnj":
+				if M.genre == "batiment":
+					continue
+				var p := Personnage.creer(str(e.skin), "")
+				p.name = "perso"
+				if M.elements.size() > 1:
+					VueCreation.placer(p, e)
+				n.add_child(p)

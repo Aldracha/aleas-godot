@@ -1,0 +1,557 @@
+class_name VueCreation
+extends Node3D
+## Ce qu'on voit d'un projet créatif : un nœud par élément, et de quoi viser chacun (corps physiques fixes). Les couches :
+## 1 = plein (arrête aussi le promeneur), 2 = se vise seulement (personnages, battants, vigne).
+
+const PLEIN := 1
+const VISE := 2
+
+signal avance(fait: int, total: int)
+
+var creation: Creation
+var monde: Monde
+var visuel: MondeVisuel
+var noeuds := {}                       # numéro -> Node3D
+var coupe := -1                        # étage du haut encore montré (-1 : tout ; 9 : tout sauf les toits)
+var nuit := false
+var _formes := {}                      # clé -> ConcavePolygonShape3D
+var _cadres: Array[MeshInstance3D] = []
+var _mat_cadre: StandardMaterial3D
+
+
+func _init(c: Creation, m: Monde, v: MondeVisuel) -> void:
+	creation = c
+	monde = m
+	visuel = v
+
+
+func _ready() -> void:
+	_mat_cadre = trait_visible(Color("ffd76a"))
+
+
+static func trait_visible(c: Color, dessus := true) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = c
+	m.no_depth_test = dessus
+	m.disable_fog = true
+	if c.a < 1.0:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.render_priority = 10 if dessus else 0
+	return m
+
+
+## Tout construire, un peu à chaque image : la fenêtre reste vivante pendant le chargement.
+func tout() -> void:
+	var ids := creation.elements.keys()
+	var t := Time.get_ticks_msec()
+	for k in ids.size():
+		refaire(ids[k])
+		if Time.get_ticks_msec() - t > 40:
+			avance.emit(k + 1, ids.size())
+			await get_tree().process_frame
+			t = Time.get_ticks_msec()
+	avance.emit(ids.size(), ids.size())
+	creation.change.connect(func(l): for i in l: refaire(i))
+
+
+func refaire(id: int) -> void:
+	if not creation.elements.has(id):
+		_retirer(id)
+		return
+	var e: Dictionary = creation.elements[id]
+	var ancien: Node3D = noeuds.get(id)
+	if ancien and is_instance_valid(ancien) and ancien.has_meta("e"):
+		var a: Dictionary = ancien.get_meta("e")
+		if e.g in ["objet", "pnj"] and a.g == e.g and _memes(a, e, ["x", "y", "z", "a", "rx", "rz", "dans", "nom", "metier", "dialogue", "passant", "role", "rayon"] if e.g == "pnj" else ["x", "y", "z", "a", "rx", "rz", "dans"]):
+			ancien.set_meta("e", e)              # il n'a fait que bouger
+			placer(ancien, e)
+			if e.g == "pnj":
+				(ancien.get_node("perso") as Personnage).etiquette.text = str(e.get("nom", ""))
+			_couper_un(id)
+			return
+	_retirer(id)
+	var n: Node3D = null
+	match str(e.g):
+		"objet": n = _objet(id, e)
+		"batiment": n = _batiment(id, e)
+		"mur": n = _mur(id, e)
+		"pnj": n = _pnj(id, e)
+		"coupe":
+			visuel_ressource(int(e.res), true)
+			n = Node3D.new()                     # rien à voir : de quoi remettre l'arbre si on annule
+			add_child(n)
+	if n:
+		n.set_meta("e", e)
+		noeuds[id] = n
+		_couper_un(id)
+
+
+static func _memes(a: Dictionary, b: Dictionary, sauf: Array) -> bool:
+	for k in a:
+		if not k in sauf and (not b.has(k) or b[k] != a[k]):
+			return false
+	for k in b:
+		if not k in sauf and not a.has(k):
+			return false
+	return true
+
+
+func _retirer(id: int) -> void:
+	var n: Node3D = noeuds.get(id)
+	if n == null:
+		return
+	noeuds.erase(id)
+	if not is_instance_valid(n):
+		return
+	var e: Dictionary = n.get_meta("e", {})
+	if e.get("g", "") == "batiment":
+		visuel.retirer_structure(id)
+	elif e.get("g", "") == "coupe":
+		visuel_ressource(int(e.res), false)
+		n.queue_free()
+	else:
+		n.queue_free()
+
+
+## Un arbre ou un rocher de la carte, enlevé (sans laisser de souche) ou remis.
+func visuel_ressource(res: int, enlever: bool) -> void:
+	var x: Array = visuel._index.get(res, [])
+	if x.is_empty():
+		return
+	var cache := Transform3D(Basis().scaled(Vector3.ZERO), (x[2] as Transform3D).origin)
+	x[3].multimesh.set_instance_transform(x[1], cache if enlever else x[2])
+	if x[4] and x[0] == "buisson_baies":
+		x[4].multimesh.set_instance_transform(x[1], cache if enlever else x[2])
+
+
+# ================================================================ poser les nœuds
+static func placer(n: Node3D, e: Dictionary) -> void:
+	n.position = Vector3(float(e.x), float(e.get("y", 0.0)), float(e.z))
+	n.basis = base(e)
+
+
+static func base(e: Dictionary) -> Basis:
+	return Basis(Vector3.UP, deg_to_rad(float(e.get("a", 0.0)))) * Basis(Vector3.RIGHT, deg_to_rad(float(e.get("rx", 0.0)))) * Basis(Vector3.BACK, deg_to_rad(float(e.get("rz", 0.0))))
+
+
+func _corps(id: int, couche: int, forme: Shape3D, ou: Node3D) -> StaticBody3D:
+	var b := StaticBody3D.new()
+	b.collision_layer = couche
+	b.collision_mask = 0
+	b.set_meta("id", id)
+	b.set_meta("couche", couche)
+	var c := CollisionShape3D.new()
+	c.shape = forme
+	b.add_child(c)
+	ou.add_child(b)
+	return b
+
+
+func _forme(cle: String, mesh: Mesh, e := 1.0) -> Shape3D:
+	var k := cle if is_equal_approx(e, 1.0) else "%s x%.3f" % [cle, e]
+	if cle == "" or not _formes.has(k):
+		var f := mesh.get_faces()
+		if not is_equal_approx(e, 1.0):
+			for i in f.size():
+				f[i] *= e
+		var s := ConcavePolygonShape3D.new()
+		s.backface_collision = true
+		s.set_faces(f)
+		if cle == "":
+			return s
+		_formes[k] = s
+	return _formes[k]
+
+
+func _objet(id: int, e: Dictionary) -> Node3D:
+	var c := str(e.c)
+	var p: Dictionary = e.get("p", {})
+	var m := FormesCreation.mesh(c, p)
+	var n := Node3D.new()
+	var t := float(e.get("e", 1.0))
+	if m and m.get_surface_count() > 0:
+		var mi := MeshInstance3D.new()
+		mi.mesh = m
+		mi.material_override = FormesCreation.materiau(c)
+		mi.scale = Vector3.ONE * t
+		var r := FormesCreation.boite(c, p).size.length() * t
+		if r < 4.0:
+			mi.visibility_range_end = maxf(28.0, r * 45.0)
+		if r < 0.6:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(mi)
+		var montee := FormesCreation.montee(c, p)
+		_corps(id, VISE if c.contains("Vine") or c.contains("champ") else PLEIN, _pente(montee, t) if not montee.is_empty() else _forme(c + (JSON.stringify(p) if not p.is_empty() else ""), m, t), n)
+	_flammes(n, c, e, t)
+	placer(n, e)
+	add_child(n)
+	return n
+
+
+## Un escalier se monte comme une pente : le pied ne bute pas sur chaque marche.
+static func _pente(m: Array, t: float) -> Shape3D:
+	var x: float = m[2] * 0.5 * t
+	var L: float = m[0] * t
+	var H: float = m[1] * t
+	var s := ConcavePolygonShape3D.new()
+	s.backface_collision = true
+	s.set_faces(PackedVector3Array([Vector3(-x, 0, 0), Vector3(x, 0, 0), Vector3(x, H, -L), Vector3(-x, 0, 0), Vector3(x, H, -L), Vector3(-x, H, -L)]))
+	return s
+
+
+## Bougies, torches, lanternes et foyers : ils s'allument à la nuit, ou selon le réglage « feu ».
+func _flammes(n: Node3D, c: String, e: Dictionary, t: float) -> void:
+	var L: Array = FormesCreation.fiche(c).get("flammes", [])
+	var type := c.trim_prefix("forme:")
+	var portee := 6.0
+	var taille := 0.42
+	if c.begins_with("forme:"):
+		var d: Dictionary = Donnees.lumieres.lumieres.get(type, Donnees.lumieres.foyers.get(type, {}))
+		if type == "feu_de_camp":
+			L = [[0, 0.35, 0]]
+			portee = 9.0
+			taille = 1.8
+		elif d.has("flamme"):
+			L = [d.flamme]
+			portee = float(d.get("portee", 7.0))
+			taille = 1.5 if type == "brasero" or Donnees.lumieres.foyers.has(type) else 0.75
+	for k in L.size():
+		var f := Flamme.creer(portee * maxf(t, 0.6), taille * t)
+		f.position = Vector3(float(L[k][0]), float(L[k][1]), float(L[k][2])) * t
+		f.set_meta("feu", str(e.get("feu", "nuit")))
+		if k > 0:
+			f.lumiere.light_energy = 0.0
+		f.visible = f.get_meta("feu") == "toujours" or (nuit and f.get_meta("feu") == "nuit")
+		f.add_to_group("flammes_creation")
+		n.add_child(f)
+
+
+func regler_nuit(oui: bool) -> void:
+	if oui == nuit:
+		return
+	nuit = oui
+	for f in get_tree().get_nodes_in_group("flammes_creation"):
+		f.visible = f.get_meta("feu") == "toujours" or (nuit and f.get_meta("feu") == "nuit")
+
+
+func _pnj(id: int, e: Dictionary) -> Node3D:
+	var n := Node3D.new()
+	var p := Personnage.creer(str(e.get("skin", "voyageur")), str(e.get("nom", "")))
+	p.name = "perso"
+	p.etiquette.modulate = Color("f0e0b0")
+	n.add_child(p)
+	posture(p, str(e.get("posture", "debout")), str(e.get("main", "")))
+	var b := CapsuleShape3D.new()
+	b.radius = 0.32
+	b.height = maxf(1.0, p.hauteur())
+	var corps := _corps(id, VISE, b, n)
+	(corps.get_child(0) as Node3D).position.y = b.height * 0.5
+	placer(n, e)
+	add_child(n)
+	return n
+
+
+static func posture(p: Personnage, quoi: String, main := "") -> void:
+	p.haut = 0
+	p.siege = false
+	match quoi:
+		"mains_jointes":
+			p.etat = Personnage.ETAT_REPOS
+			p.haut = 2
+		"assis_siege":
+			p.etat = Personnage.ETAT_ASSIS
+			p.siege = true
+		"debout":
+			p.etat = Personnage.ETAT_REPOS
+		_:
+			if quoi.begins_with("g:"):
+				p.etat = Gestes.BASE + maxi(0, Gestes.LISTE.find(quoi.substr(2)))
+			else:
+				p.etat = Gestes.ETATS.get(quoi, 0)
+	p.tenir(main)
+
+
+func _mur(id: int, e: Dictionary) -> Node3D:
+	var n := Node3D.new()
+	if FormesMaison.est(e):                       # un nœud par étage, et le toit : la vue en coupe les ôte comme ceux d'un bâtiment
+		var M := FormesMaison.assembler(e, monde)
+		for quoi in ["groupes", "battants"]:
+			for k in M[quoi]:
+				if M[quoi][k].get_surface_count() == 0:
+					continue
+				var mi := MeshInstance3D.new()
+				mi.name = k if quoi == "groupes" else "b" + str(k).substr(1)
+				mi.mesh = M[quoi][k]
+				mi.material_override = Kits.materiau()
+				n.add_child(mi)
+				_corps(id, PLEIN if quoi == "groupes" else VISE, _forme("", mi.mesh), mi)
+		add_child(n)
+		return n
+	var r := FormesMurs.assembler(e, monde)
+	for k in ["mur", "battants"]:
+		var m: Mesh = r[k]
+		if m == null or m.get_surface_count() == 0:
+			continue
+		var mi := MeshInstance3D.new()
+		mi.mesh = m
+		mi.material_override = Kits.materiau()
+		n.add_child(mi)
+		_corps(id, PLEIN if k == "mur" else VISE, _forme("", m), n)
+	add_child(n)
+	return n
+
+
+func _batiment(id: int, e: Dictionary) -> Node3D:
+	if Creation.plan_de(e).is_empty():
+		return null
+	var s := Creation.structure(id, e, monde)
+	visuel.ajouter_structure(s)
+	var n: Node3D = visuel._structures[id]
+	n.set_meta("s", s)
+	var groupes := {}
+	for m in s.modules:
+		var cle: String = "toit" if Batiments.def(m.t).get("famille", "") in ["toit", "pignon"] else "e%d" % int(m.n)
+		if not groupes.has(cle):
+			groupes[cle] = []
+		groupes[cle].append(m)
+	for c in n.get_children():
+		if not c is MeshInstance3D:
+			continue
+		var nom := String(c.name)
+		var mi := c as MeshInstance3D
+		var forme := ConcavePolygonShape3D.new()
+		forme.backface_collision = true
+		if nom == "fondation":
+			forme.set_faces(mi.mesh.get_faces())
+		elif nom == "toit":
+			forme.set_faces((mi.get_child(0) as MeshInstance3D).mesh.get_faces() if mi.get_child_count() > 0 and mi.get_child(0) is MeshInstance3D else mi.mesh.get_faces())
+		else:
+			forme.set_faces(faces(s, groupes.get(nom, [])))
+		_corps(id, PLEIN, forme, mi)
+	return n
+
+
+## Les murs, sols et escaliers d'un étage, en quelques faces simples (repère du bâtiment) : on les vise et on s'y cogne.
+static func faces(s: Dictionary, modules: Array) -> PackedVector3Array:
+	var f := PackedVector3Array()
+	var cases := HabitVille.cases_de(s)
+	var ville := HabitVille.pour(s)
+	var boite := func(T: Transform3D, x0: float, x1: float, y0: float, y1: float, z0: float, z1: float) -> void:
+		var p := []
+		for q in [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]]:
+			p.append(T * Vector3(q[0], q[1], q[2]))
+		for q in [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [4, 5, 6, 7], [0, 1, 2, 3]]:
+			for k in [0, 1, 2, 0, 2, 3]:
+				f.append(p[q[k]])
+	for m in modules:
+		var dm := Batiments.def(m.t)
+		var T := FormesBatiments.transformation(s, m)
+		match str(dm.get("famille", "")):
+			"mur":
+				var o := str(dm.get("ouverture", ""))
+				var d := HabitVille._dehors(m, cases) if ville else Vector2.ZERO
+				var e := FormesBatiments.epaisseur(m.t) * 0.5
+				var z := [-e, e]
+				if d != Vector2.ZERO and str(m.t).begins_with("mur_") and FormesBatiments.matiere(m.t) in ["colombage", "brique", "pierre", "pierre_taille", "bois"] and not o in ["baie", "comptoir"]:
+					T = HabitVille._pose_mur(s, m, d)
+					z = [-0.31, 0.09]
+				var l := sqrt(2.0) if int(m.c) >= 4 else 1.0
+				match o:
+					"porte", "baie":
+						var g := 0.55 if o == "porte" else 0.86
+						var h := 2.2 if o == "porte" else 2.6
+						boite.call(T, -l, -g, 0.0, 3.0, z[0], z[1])
+						boite.call(T, g, l, 0.0, 3.0, z[0], z[1])
+						boite.call(T, -g, g, h, 3.0, z[0], z[1])
+					"libre", "garde":
+						boite.call(T, -l, -l + 0.12, 0.0, 3.0, -0.1, 0.1)
+						boite.call(T, l - 0.12, l, 0.0, 3.0, -0.1, 0.1)
+						if m.t != "garde_corps":
+							boite.call(T, -l, l, 2.7, 3.0, -0.1, 0.1)
+						if m.t != "portique":
+							boite.call(T, -l, l, 0.0, 1.0, -0.05, 0.05)
+					_:
+						if m.t == "garde_corps":
+							boite.call(T, -l, l, 0.0, 1.0, -0.05, 0.05)
+						else:
+							boite.call(T, -l, l, 0.0, 3.0, z[0], z[1])
+			"sol":
+				T.basis = Basis()
+				var c := [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]
+				var q := int(m.get("q", -1))
+				for t in ([[0, 1, 2], [0, 2, 3]] if q < 0 else [[(q + 3) % 4, q, (q + 1) % 4]]):
+					for y in [0.0, -0.12]:
+						for k in t:
+							f.append(T * (c[k] + Vector3(0, y, 0)))
+			"acces":
+				if m.t == "escalier":
+					for k in [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]:
+						f.append(T * k)
+					for k in [Vector3(-0.8, 0, 2), Vector3(0.8, 0, 2), Vector3(0.8, 3, -1), Vector3(-0.8, 0, 2), Vector3(0.8, 3, -1), Vector3(-0.8, 3, -1)]:
+						f.append(T * k)
+				else:
+					boite.call(T, -0.3, 0.3, 0.0, 3.0, -0.95, -0.85)
+	return f
+
+
+# ================================================================ vue en coupe
+func couper(n: int) -> void:
+	coupe = n
+	for id in noeuds:
+		_couper_un(id)
+
+
+func _couper_un(id: int) -> void:
+	var n: Node3D = noeuds.get(id)
+	if n == null or not is_instance_valid(n):
+		return
+	var e: Dictionary = n.get_meta("e")
+	if Creation.conteneur(e):
+		for c in n.get_children():
+			if not c is MeshInstance3D or c.name == "fondation":
+				continue
+			var nom := String(c.name)
+			var vu := coupe < 0 or not (nom == "toit" or (nom[0] in ["e", "b"] and int(nom.substr(1)) > coupe))
+			c.visible = vu
+			for b in c.get_children():
+				if b is StaticBody3D:
+					b.collision_layer = int(b.get_meta("couche")) if vu else 0
+	elif e.has("dans") and creation.elements.has(int(e.dans)):
+		var bat: Dictionary = creation.elements[int(e.dans)]
+		var vu := coupe < 0 or float(e.get("y", 0.0)) < Creation.sol_de(bat, monde) + 3.0 * (coupe + 1) - 0.25
+		n.visible = vu
+		for b in n.get_children():
+			if b is StaticBody3D:
+				b.collision_layer = int(b.get_meta("couche")) if vu else 0
+
+
+# ================================================================ viser
+## Ce que rencontre un rayon : {id (0 : le sol), p, n}, ou {} (le ciel). sauf : numéros ignorés.
+func viser(o: Vector3, dir: Vector3, sauf := [], couches := PLEIN | VISE, portee := 400.0) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(o, o + dir * portee, couches)
+	var res := {}
+	for essai in 24:
+		var r := get_world_3d().direct_space_state.intersect_ray(q)
+		if r.is_empty():
+			break
+		var id := int(r.collider.get_meta("id", 0))
+		if id in sauf:
+			q.exclude = q.exclude + [r.rid]
+			continue
+		res = {"id": id, "p": r.position, "n": r.normal}
+		if res.n.dot(dir) > 0.0:
+			res.n = -res.n
+		break
+	var s := sol(o, dir, portee)
+	if s != Vector3.INF and (res.is_empty() or o.distance_to(s) < o.distance_to(res.p)):
+		return {"id": 0, "p": s, "n": normale(s.x, s.z)}
+	return res
+
+
+## Là où le rayon touche le terrain (ou l'eau), ou INF.
+func sol(o: Vector3, dir: Vector3, portee := 400.0) -> Vector3:
+	var t := 0.0
+	var avant := 0.0
+	while t < portee:
+		var p := o + dir * t
+		var h := maxf(monde.hauteur(p.x, p.z), monde.niveau_eau - 0.05)
+		if p.y <= h:
+			for k in 12:
+				var m := (avant + t) * 0.5
+				var q := o + dir * m
+				if q.y <= maxf(monde.hauteur(q.x, q.z), monde.niveau_eau - 0.05):
+					t = m
+				else:
+					avant = m
+			var r := o + dir * t
+			return Vector3(r.x, monde.hauteur(r.x, r.z), r.z)
+		avant = t
+		t += clampf((p.y - h) * 0.5, 0.25, 12.0)
+	return Vector3.INF
+
+
+func normale(x: float, z: float) -> Vector3:
+	return Vector3(monde.hauteur(x - 0.5, z) - monde.hauteur(x + 0.5, z), 1.0, monde.hauteur(x, z - 0.5) - monde.hauteur(x, z + 0.5)).normalized()
+
+
+## L'arbre ou le rocher de la carte le plus proche du rayon (son numéro), ou -1.
+func arbre_vise(o: Vector3, dir: Vector3) -> int:
+	var fin := sol(o, dir)
+	var portee := o.distance_to(fin) + 6.0 if fin != Vector3.INF else 200.0
+	var pris := {}
+	for e in creation.elements.values():
+		if e.g == "coupe":
+			pris[int(e.res)] = true
+	var mieux := -1
+	var note := INF
+	for r in monde.ressources:
+		if pris.has(int(r[0])) or (r.size() > 6 and int(r[6]) < 0):
+			continue
+		var p := Vector3(float(r[2]), 0.0, float(r[3]))
+		if Vector2(p.x - o.x, p.z - o.z).length() > portee:
+			continue
+		p.y = monde.hauteur(p.x, p.z)
+		var h := (6.0 if str(r[1]) in ["pin", "chene"] else 1.2) * float(r[5])
+		var l := (1.5 if str(r[1]) in ["pin", "chene"] else 1.1) * float(r[5])
+		var q := Geometry3D.get_closest_points_between_segments(o, o + dir * portee, p, p + Vector3.UP * h)
+		var d := q[0].distance_to(q[1])
+		if d < l and o.distance_to(q[0]) < note:
+			note = o.distance_to(q[0])
+			mieux = int(r[0])
+	return mieux
+
+
+# ================================================================ cadres de sélection
+## [transformation, boîte] d'un élément.
+func cadre(id: int) -> Array:
+	var e: Dictionary = creation.elements[id]
+	match str(e.g):
+		"objet":
+			var b := FormesCreation.boite(str(e.c), e.get("p", {}))
+			var t := float(e.get("e", 1.0))
+			return [Transform3D(base(e), Vector3(float(e.x), float(e.y), float(e.z))), AABB(b.position * t, b.size * t)]
+		"pnj":
+			return [Transform3D(base(e), Vector3(float(e.x), float(e.y), float(e.z))), AABB(Vector3(-0.35, 0, -0.35), Vector3(0.7, 1.95, 0.7))]
+		"batiment":
+			var P := Creation.plan_de(e)
+			return [Transform3D(base(e), Vector3(float(e.x), Creation.base_y(e, monde), float(e.z))), AABB(Vector3(-float(P.w), 0, -float(P.d)), Vector3(float(P.w) * 2.0, 3.0 * float(P.get("etages", 1)) + 1.5, float(P.d) * 2.0))]
+	var p := FormesMurs.points(e)
+	var b := AABB(Vector3(p[0].x, FormesMurs.sommet(e, monde, p[0]), p[0].y), Vector3.ZERO)
+	for q in p:
+		b = b.expand(Vector3(q.x, monde.hauteur(q.x, q.y), q.y)).expand(Vector3(q.x, FormesMurs.sommet(e, monde, q), q.y))
+	return [Transform3D(), b]
+
+
+func montrer_cadres(ids: Array) -> void:
+	for c in _cadres:
+		c.queue_free()
+	_cadres.clear()
+	for id in ids:
+		if not creation.elements.has(id):
+			continue
+		var mi := MeshInstance3D.new()
+		var im := ImmediateMesh.new()
+		im.surface_begin(Mesh.PRIMITIVE_LINES)
+		var e: Dictionary = creation.elements[id]
+		if e.g == "mur":
+			var p := FormesMurs.points(e)
+			for s in FormesMurs.nb_cotes(e):
+				var a := p[s]
+				var b := p[(s + 1) % p.size()]
+				for k in 8:
+					for q: Vector2 in [a.lerp(b, k / 8.0), a.lerp(b, (k + 1) / 8.0)]:
+						im.surface_add_vertex(Vector3(q.x, FormesMurs.sommet(e, monde, q) + 0.2, q.y))
+		else:
+			var c := cadre(id)
+			var b: AABB = (c[1] as AABB).grow(0.03)
+			for q in [[0, 1], [0, 2], [0, 4], [1, 3], [1, 5], [2, 3], [2, 6], [3, 7], [4, 5], [4, 6], [5, 7], [6, 7]]:
+				im.surface_add_vertex(b.get_endpoint(q[0]))
+				im.surface_add_vertex(b.get_endpoint(q[1]))
+			mi.transform = c[0]
+		im.surface_end()
+		mi.mesh = im
+		mi.material_override = _mat_cadre
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		_cadres.append(mi)

@@ -115,7 +115,8 @@ toutes les 4 secondes au plus).
 - **Escaliers praticables** : un escalier bâti est une rampe (scripts/commun/batiments.gd, `rampes`) ; on y entre par
   la première marche, on monte en marchant et on arrive à l'étage du dessus ; on redescend par le haut. On ne monte
   pas par le côté. Règle de l'éditeur : il faut un sol devant la première marche. Les escaliers des remparts de la
-  capitale utilisent le même mécanisme.
+  capitale utilisent le même mécanisme. Depuis le 30/12, l'escalier d'une maison fait **3 m de long** (au lieu de 2) : il
+  part 1 m avant sa case, avec un sol sous les marches et deux mains courantes ; laisser cette place libre.
 - **Nouveaux matériaux** (palette de l'éditeur, une ligne par matière : plein, fenêtre, porte) : colombage (pans de
   bois et torchis, croix de Saint-André), brique, pierre de taille, rondins ; pignons assortis ; **toit de bardeaux** ;
   sols **pavé** et **dallé**. Nouvel objet : brique (Berthe en vend). Le toit automatique de l'éditeur prend le pignon

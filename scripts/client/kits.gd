@@ -141,6 +141,42 @@ class Assemblage:
 		c.append_array(f[3])
 		_triangles(f[4], base)
 
+	## Coupe tout ce qui dépasse x = xmax (les triangles à cheval sont taillés, matière et relief compris).
+	func couper(xmax: float) -> void:
+		var V := PackedVector3Array()
+		var N := PackedVector3Array()
+		var U := PackedVector2Array()
+		var C := PackedColorArray()
+		var I := PackedInt32Array()
+		for f in range(0, i.size(), 3):
+			var q := [i[f], i[f + 1], i[f + 2]]
+			var garde := []                        # [sommet, normale, dépliage, couleur]
+			for k in 3:
+				var s0: int = q[k]
+				var s1: int = q[(k + 1) % 3]
+				var a := v[s0].x <= xmax
+				var b := v[s1].x <= xmax
+				if a:
+					garde.append([v[s0], n[s0], u[s0], c[s0]])
+				if a != b:
+					var r := (xmax - v[s0].x) / (v[s1].x - v[s0].x)
+					garde.append([v[s0].lerp(v[s1], r), n[s0].lerp(n[s1], r).normalized(), u[s0].lerp(u[s1], r), c[s0]])
+			if garde.size() < 3:
+				continue
+			var base := V.size()
+			for g in garde:
+				V.append(g[0])
+				N.append(g[1])
+				U.append(g[2])
+				C.append(g[3])
+			for k in range(1, garde.size() - 1):
+				I.append_array([base, base + k, base + k + 1])
+		v = V
+		n = N
+		u = U
+		c = C
+		i = I
+
 	func en_forme() -> Array:
 		return [v, n, u, c, i]
 

@@ -8,15 +8,16 @@ extends CanvasLayer
 ## (corps principal, aile basse…) : on règle la matière, la forme, le sens et la pente de chacun.
 
 signal ferme
+signal fait(plan: Dictionary)          # mode créatif : le plan validé
 
 const COUL := {"sol_terre": Color("7d5f3e"), "plancher": Color("b08a5a"), "trappe": Color("b08a5a"), "escalier": Color("d8b27a"),
-	"echelle": Color("8a6440"), "clayonnage": Color("b09060"), "bois": Color("6e4b2e"), "pierre": Color("8f8b82"),
+	"echelle": Color("8a6440"), "tremie": Color("211d1a"), "clayonnage": Color("b09060"), "bois": Color("6e4b2e"), "pierre": Color("8f8b82"),
 	"colombage": Color("e2d6bb"), "brique": Color("9c4a32"), "pierre_taille": Color("c4bba8"), "rondins": Color("7a5636"),
 	"sol_dalles": Color("9a968c"), "sol_paves": Color("817c72"), "cloison": Color("d9b98a")}
 const PALETTE := [["Sols", ["sol_terre", "sol_paves", "sol_dalles", "plancher", "trappe"]],
 	["Murs", ["clayonnage", "rondins", "bois", "colombage", "brique", "pierre", "pierre_taille", "cloison"]],
 	["Terrasses et halles", ["portique", "portique_garde", "garde_corps"]],
-	["Étages", ["escalier", "echelle"]]]
+	["Étages", ["escalier", "echelle", "tremie"]]]
 const SORTES := ["", "_fenetre", "_vitrine", "_comptoir", "_baie", "_porte"]
 const MATIERES := {"clayonnage": "Clayonnage", "rondins": "Rondins", "bois": "Bois", "colombage": "Colombage", "brique": "Brique", "pierre": "Pierre",
 	"pierre_taille": "Pierre taillée", "cloison": "Cloison (10 cm)"}
@@ -25,7 +26,8 @@ const TOITS := [["Chaume", "toit_chaume"], ["Tuiles", "toit_tuile"], ["Bardeaux"
 static var brouillon := {}             # le dernier plan dessiné (rouvrir la table le retrouve)
 
 var etat: EtatClient
-var mode := "dessin"
+var mode := "dessin"                   # dessin, agrandir, creation (mode créatif : ni coût ni talent)
+var ville := false                     # aperçu avec l'habit de la ville
 var batiment := {}
 var plan := {"nom": "", "w": 3, "d": 2, "modules": []}
 var di := 0
@@ -44,6 +46,7 @@ var erreurs: Array = []
 var _grille: Control
 var _apercu_vp: SubViewport
 var _apercu: MeshInstance3D
+var _cam: Camera3D
 var _boite_toit: VBoxContainer
 var _bilan: Label
 var _erreurs: Label
@@ -91,6 +94,36 @@ func ouvrir_agrandir(e: EtatClient, s: Dictionary) -> void:
 	_changer(false)
 
 
+## Mode créatif : retoucher un bâtiment posé (P : son plan), ou en dessiner un nouveau (P vide).
+func ouvrir_creation(P: Dictionary, nom: String, p_ville: bool) -> void:
+	mode = "creation"
+	ville = p_ville and Kits.disponible()
+	if P.is_empty():
+		plan = {"nom": nom, "w": 4, "d": 3, "modules": []}
+		for i in 4:
+			for j in 3:
+				plan.modules.append({"t": "plancher", "i": i, "j": j, "n": 0})
+		toit = "toit_tuile"
+		outil = "mur_pierre"
+	else:
+		plan = {"nom": nom, "w": int(P.w), "d": int(P.d), "modules": []}
+		toit = ""
+		for m in P.modules:
+			var c: Dictionary = (m as Dictionary).duplicate(true)
+			c.erase("f")
+			c.erase("m")
+			for k in ["i", "j", "n", "c", "q"]:
+				if c.has(k):
+					c[k] = int(c[k])
+			plan.modules.append(c)
+			if str(m.t).begins_with("toit_"):
+				toit = m.t
+		plan.toits = P.get("toits", {}).duplicate(true)
+		_garder_toit = plan.toits.is_empty()
+	_construire()
+	_changer(P.is_empty())
+
+
 # ================================================================ interface
 func _construire() -> void:
 	layer = 20
@@ -110,7 +143,7 @@ func _construire() -> void:
 	var gauche := VBoxContainer.new()
 	gauche.custom_minimum_size.x = 275
 	colonnes.add_child(gauche)
-	_entete(gauche, "Table d'architecte" if mode == "dessin" else "Agrandir : %s" % batiment.get("nom", ""))
+	_entete(gauche, "Table d'architecte" if mode != "agrandir" else "Agrandir : %s" % batiment.get("nom", ""))
 	for groupe in PALETTE:
 		_etiquette(gauche, groupe[0])
 		var grille_b := GridContainer.new()
@@ -195,10 +228,16 @@ func _construire() -> void:
 		barre.add_child(b)
 		_boutons_etage.append(b)
 	barre.add_child(VSeparator.new())
-	if mode == "dessin":
+	if mode != "agrandir":
 		_w = _spin(barre, "Largeur", int(plan.w))
 		_d = _spin(barre, "Profondeur", int(plan.d))
-	else:
+	if mode == "creation":                     # la barre serait trop longue : une ligne de plus
+		barre = HBoxContainer.new()
+		var ag := Label.new()
+		ag.text = "Agrandir d'une case :"
+		barre.add_child(ag)
+		centre.add_child(barre)
+	if mode != "dessin":
 		for cote in [["+ ouest", -1, 0], ["+ est", 1, 0], ["+ nord", 0, -1], ["+ sud", 0, 1]]:
 			var b := Button.new()
 			b.text = cote[0]
@@ -224,7 +263,7 @@ func _construire() -> void:
 	var droite := VBoxContainer.new()
 	droite.custom_minimum_size.x = 330
 	colonnes.add_child(droite)
-	if mode == "dessin":
+	if mode != "agrandir":
 		_nom = LineEdit.new()
 		_nom.placeholder_text = "Nom du plan"
 		_nom.text = str(plan.nom)
@@ -236,11 +275,9 @@ func _construire() -> void:
 	_apercu_vp = SubViewport.new()
 	_apercu_vp.own_world_3d = true
 	cadre.add_child(_apercu_vp)
-	var cam := Camera3D.new()
-	cam.position = Vector3(0, 9, 13)
-	cam.fov = 45
-	_apercu_vp.add_child(cam)
-	cam.look_at_from_position(cam.position, Vector3(0, 2, 0))
+	_cam = Camera3D.new()
+	_cam.fov = 45
+	_apercu_vp.add_child(_cam)
 	var soleil := DirectionalLight3D.new()
 	soleil.rotation_degrees = Vector3(-50, 35, 0)
 	_apercu_vp.add_child(soleil)
@@ -253,7 +290,7 @@ func _construire() -> void:
 	env.environment.ambient_light_energy = 0.6
 	_apercu_vp.add_child(env)
 	_apercu = MeshInstance3D.new()
-	_apercu.material_override = Formes.materiau()
+	_apercu.material_override = Kits.materiau() if ville else Formes.materiau()
 	_apercu_vp.add_child(_apercu)
 	droite.add_child(cadre)
 	_boite_toit = VBoxContainer.new()
@@ -271,7 +308,7 @@ func _construire() -> void:
 	_erreurs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	droite.add_child(_erreurs)
 	_valider = Button.new()
-	_valider.text = "Dessiner le plan (%s)" % _cout_texte() if mode == "dessin" else "Lancer les travaux"
+	_valider.text = "Dessiner le plan (%s)" % _cout_texte() if mode == "dessin" else ("Valider" if mode == "creation" else "Lancer les travaux")
 	_valider.pressed.connect(valider)
 	droite.add_child(_valider)
 	var fermer := Button.new()
@@ -345,6 +382,9 @@ func _etendre(dx: int, dz: int) -> void:
 		return
 	plan.w = int(plan.w) + absi(dx)
 	plan.d = int(plan.d) + absi(dz)
+	if _w:
+		_w.set_value_no_signal(int(plan.w))
+		_d.set_value_no_signal(int(plan.d))
 	if dx < 0 or dz < 0:
 		for m in plan.modules:
 			m.i = int(m.i) + (1 if dx < 0 else 0)
@@ -589,7 +629,7 @@ func _changer(refaire_toit := true) -> void:
 	_panneau_toit()
 	erreurs = Batiments.erreurs_plan(plan)
 	var complexe := Batiments.plan_complexe(plan) if not plan.modules.is_empty() else false
-	if complexe and not str(Donnees.construction.architecte.talent) in etat.talents:
+	if mode != "creation" and complexe and not str(Donnees.construction.architecte.talent) in etat.talents:
 		erreurs.append("Sans le talent Architecture, un plan reste simple : un seul niveau, 6 cases au plus.")
 	var b := Batiments.bilan(plan)
 	var mats := []
@@ -597,12 +637,19 @@ func _changer(refaire_toit := true) -> void:
 		mats.append("%d %s" % [int(b.materiaux[o]), Donnees.nom_objet(o).to_lower()])
 	var heures := float(b.travail) * float(Donnees.construction.reglages.facteur_duree)
 	_bilan.text = "%d x %d m · %d modules · environ %d h de travail\n%s" % [int(plan.w) * 2, int(plan.d) * 2, plan.modules.size(), roundi(heures), ", ".join(mats)]
+	if mode == "creation":
+		_bilan.text = "%d x %d m" % [int(plan.w) * 2, int(plan.d) * 2]
 	if mode == "agrandir":
 		_bilan.text += "\nCe qui est déjà bâti et reste dans le plan est gardé ; ce que tu retires est démoli."
 	_erreurs.text = "\n".join(erreurs.map(func(e): return "• " + str(e))) if not erreurs.is_empty() else "Plan bâtissable."
 	_erreurs.modulate = Color("f0a080") if not erreurs.is_empty() else Color("a0e0a0")
 	_valider.disabled = not erreurs.is_empty()
-	_apercu.mesh = FormesBatiments.assembler({"w": plan.w, "d": plan.d}, plan.modules)
+	var recul := maxf(1.0, maxf(float(plan.w), float(plan.d)) / 3.4)         # un grand bâtiment se regarde de plus loin
+	_cam.look_at_from_position(Vector3(0, 9, 13) * recul, Vector3(0, 2.0 + recul, 0))
+	if ville:
+		_apercu.mesh = HabitVille.assembler({"w": plan.w, "d": plan.d, "x": 0.0, "z": 0.0, "graine": 7, "modules": plan.modules}, plan.modules, true)
+	else:
+		_apercu.mesh = FormesBatiments.assembler({"w": plan.w, "d": plan.d}, plan.modules)
 	if mode == "dessin":
 		brouillon = plan.duplicate(true)
 	_grille.queue_redraw()
@@ -627,7 +674,9 @@ func _toit_couvre() -> bool:
 func valider() -> void:
 	if not erreurs.is_empty():
 		return
-	if mode == "dessin":
+	if mode == "creation":
+		fait.emit(plan.duplicate(true))
+	elif mode == "dessin":
 		Reseau.action_ext("dessiner_plan", [plan.duplicate(true)])
 	else:
 		Reseau.action_ext("agrandir", [int(batiment.id), plan.duplicate(true), di, dj])
