@@ -31,7 +31,7 @@ var _souris_avant := Vector2.ZERO
 var souris := Vector2.ZERO
 
 # --- outils
-var outil := "choisir"                   # choisir, poser, mur, ouverture, arbres
+var outil := "choisir"                   # choisir, poser, mur, route, ouverture, arbres
 var cle := ""                            # ce qu'on pose (catalogue), le style du mur, le type d'ouverture
 var pas := 0.0
 var pas_angle := 15.0
@@ -48,6 +48,7 @@ var _trace_dans := 0                     # tracé commencé dans cette maison, �
 var _trace_y := 0.0
 var _trace_t := 0
 var _graine_trace := 1
+var _main_levee := 0                     # points posés en tirant une route, bouton enfoncé
 
 # --- sélection
 var selection: Array = []
@@ -225,7 +226,10 @@ func _unhandled_input(e: InputEvent) -> void:
 			cam.position += (-cam.basis.x * e.relative.x + cam.basis.y * e.relative.y) * k
 		else:
 			souris = e.position
-			_glisser()
+			if outil == "route" and not _trace.is_empty() and e.button_mask & MOUSE_BUTTON_MASK_LEFT:
+				_tirer_route()
+			else:
+				_glisser()
 	elif e is InputEventMouseButton:
 		_bouton(e)
 	elif e is InputEventKey and e.pressed:
@@ -289,7 +293,7 @@ func _renoncer() -> void:
 		_glisse = {}
 		creation.abandonner()
 		choisir(selection)
-	elif outil == "mur" and not _trace.is_empty():
+	elif outil in ["mur", "route"] and not _trace.is_empty():
 		finir_mur()
 	elif outil != "choisir":
 		prendre("choisir")
@@ -332,7 +336,7 @@ func touche(e: InputEventKey) -> bool:
 		KEY_ESCAPE:
 			_renoncer()
 		KEY_ENTER, KEY_KP_ENTER:
-			if outil == "mur":
+			if outil in ["mur", "route"]:
 				finir_mur()
 		KEY_DELETE, KEY_BACKSPACE:
 			supprimer()
@@ -375,8 +379,9 @@ func _fleche(k: int, fin: bool) -> void:
 
 # ================================================================ choisir un outil
 func prendre(o: String, c := "") -> void:
-	if outil == "mur" and not _trace.is_empty():
+	if not _trace.is_empty():
 		_trace.clear()
+		_trace_vu = []
 		_montrer_trace()
 	outil = o
 	cle = c
@@ -441,7 +446,7 @@ func _viser_outil() -> void:
 					_fantome.position = Vector3(_place.x, _place.y, _place.z)
 					_fantome.basis = VueCreation.base({"a": _place.a})
 					_fantome.scale = Vector3.ONE * taille
-		"mur":
+		"mur", "route":
 			var h := _point_trace()
 			if h != Vector2.INF:
 				_trace_vu = [h]
@@ -664,7 +669,8 @@ func _presser(e: InputEventMouseButton) -> void:
 	match outil:
 		"poser":
 			poser_ici()
-		"mur":
+		"mur", "route":
+			_main_levee = 0
 			if e.double_click and _trace.size() > 1:
 				finir_mur()
 			else:
@@ -720,14 +726,15 @@ func poser_ici() -> Array:
 ## Les arbres et les rochers de la carte s'effacent là où l'on bâtit.
 func _degager(id: int) -> void:
 	var e: Dictionary = creation.elements.get(id, {})
-	if not e.get("g", "") in ["batiment", "mur"] or e.has("dans"):
+	if not e.get("g", "") in ["batiment", "mur", "route"] or e.has("dans"):
 		return
+	var tr := Routes.ligne(e) if e.g == "route" else PackedVector2Array()
 	var pris := {}
 	for x in creation.elements.values():
 		if x.g == "coupe":
 			pris[int(x.res)] = true
 	var c: Array = vue.cadre(id)
-	var b: AABB = (c[0] * c[1]).grow(4.0)
+	var b: AABB = (c[0] * c[1]).grow(4.0 + (Routes.larg(e) if e.g == "route" else 0.0))
 	var n := 0
 	for r in monde.ressources:
 		var q := Vector2(float(r[2]), float(r[3]))
@@ -737,6 +744,9 @@ func _degager(id: int) -> void:
 		var d := INF
 		if e.g == "batiment":
 			d = Batiments.distance(Creation.emprise(e), q.x, q.y)
+		elif e.g == "route":                          # le tronc hors du chemin suffit : les branches peuvent passer au-dessus
+			d = Routes.distance(tr, Routes.larg(e) * 0.5, Routes.plein(e), q)
+			marge = (0.7 if str(r[1]) in ["pin", "chene"] else 0.9) * float(r[5])
 		else:
 			var p := FormesMurs.points(e)
 			if Creation.conteneur(e) and Geometry2D.is_point_in_polygon(q, p):
@@ -785,8 +795,119 @@ func nouvel_element(c: String, p: Dictionary) -> Dictionary:
 	return {}
 
 
+# ================================================================ tracer une route
+func _point_route() -> Vector2:
+	var r := rayon()
+	var s := vue.sol(r[0], r[1])
+	if s == Vector3.INF:
+		return Vector2.INF
+	var q := Vector2(s.x, s.z)
+	if _trace.size() > 2 and q.distance_to(_trace[0]) < 1.6:
+		return _trace[0]
+	# un bout s'accroche à une autre route : à son extrémité, sinon en son milieu (Alt tenue : non)
+	if not Input.is_key_pressed(KEY_ALT):
+		var court := INF
+		var mieux := q
+		for id in vue.routes():
+			var R: Dictionary = vue.voirie.routes[id]
+			if not (R.rect as Rect2i).grow(3).has_point(Vector2i(q)) or Routes.plein(R.e):
+				continue
+			var l: PackedVector2Array = R.l
+			for b in ([] if FormesMurs.ferme(R.e) else [l[0], l[l.size() - 1]]):
+				if q.distance_to(b) < 2.4 and q.distance_to(b) - 3.0 < court:
+					court = q.distance_to(b) - 3.0
+					mieux = b
+			for k in l.size() - 1:
+				var c := Geometry2D.get_closest_point_to_segment(q, l[k], l[k + 1])
+				if c.distance_to(q) < maxf(1.0, Routes.larg(R.e) * 0.5) and c.distance_to(q) < court:
+					court = c.distance_to(q)
+					mieux = c
+		if court < INF:
+			return mieux
+	if pas > 0.0:
+		q = q.snapped(Vector2(pas, pas))
+	if not _trace.is_empty() and Input.is_key_pressed(KEY_SHIFT):
+		var o: Vector2 = _trace.back()
+		var base: float = (o - _trace[_trace.size() - 2]).angle() if _trace.size() > 1 else 0.0
+		var g := base + snappedf((q - o).angle() - base, deg_to_rad(15.0))
+		q = o + Vector2.from_angle(g) * (q - o).dot(Vector2.from_angle(g))
+	return q
+
+
+## Dessiner la route à main levée : un point tous les quelques mètres tant que le bouton est tenu.
+func _tirer_route() -> void:
+	var r := rayon()
+	var s := vue.sol(r[0], r[1])
+	if s == Vector3.INF:
+		return
+	var q := Vector2(s.x, s.z)
+	if q.distance_to(_trace.back()) > maxf(3.0, ui.route_larg if ui.route_larg > 0.0 else float(Creation.D().routes[cle].larg)):
+		_trace.append(q)
+		_main_levee += 1
+	_trace_vu = [q]
+	_montrer_trace()
+
+
+func _route_neuve(pts: Array, boucle: bool) -> Dictionary:
+	var e := {"g": "route", "genre": cle, "points": pts.map(func(q): return [q.x, q.y]), "ferme": boucle, "courbe": ui.route_courbe,
+		"larg": ui.route_larg if ui.route_larg > 0.0 else float(Creation.D().routes[cle].larg)}
+	if boucle:
+		e.plein = ui.route_place
+	if ui.route_bord != "" and cle != "herbe":
+		e.bord = ui.route_bord
+	return e
+
+
+func finir_route(boucle := false) -> void:
+	if _trace.size() > 1:
+		var e := _route_neuve(_trace, boucle)
+		creation.commencer("Tracer une route")
+		var id := creation.ajouter(e)
+		_degager(id)
+		creation.finir()
+		var eau := Routes.passages_d_eau(e, monde).size() if cle != "herbe" else 0
+		if eau > 0:
+			ui.message("Cette route traverse l'eau. Choisis-la, puis « Poser un pont ».")
+		elif boucle:
+			ui.message("Place posée." if e.plein else "Boucle posée.")
+	_trace.clear()
+	_trace_vu = []
+	_main_levee = 0
+	_montrer_trace()
+
+
+## Un pont à chaque endroit où cette route passe l'eau, dans l'axe et à la bonne longueur.
+func poser_ponts(id: int) -> int:
+	var e: Dictionary = creation.elements[id]
+	if not Routes.est(e):
+		return 0
+	var n := 0
+	creation.commencer("Poser un pont")
+	for p in Routes.passages_d_eau(e, monde):
+		if creation.elements.values().any(func(x): return x.g == "objet" and str(x.c).contains("pont") and Vector2(float(x.x) - p.x, float(x.z) - p.z).length() < p.long * 0.5):
+			continue
+		var pierre := str(e.genre) in ["pave", "dalles"]
+		var c := "compo:pont" if pierre else "compo:pont_bois"
+		var fond := 0.5
+		var dir := Vector2.from_angle(-deg_to_rad(p.a))
+		for k in 21:
+			var q: Vector2 = Vector2(p.x, p.z) + dir * p.long * (k / 20.0 - 0.5)
+			fond = maxf(fond, p.y - monde.hauteur(q.x, q.y) + 0.6)
+		var R := {"long": snappedf(p.long + (3.0 if pierre else 1.0), 0.5), "larg": Routes.larg(e) + (0.4 if pierre else 0.2), "fleche": snappedf(clampf(p.long * 0.04, 0.3, 1.6), 0.1)}
+		if not pierre:
+			R.pieux = snappedf(minf(fond, 14.0), 0.5)
+			R.rampe = 1.0
+		creation.ajouter({"g": "objet", "c": c, "x": p.x, "y": p.y, "z": p.z, "a": p.a, "p": R})
+		n += 1
+	creation.finir()
+	ui.message(("%d pont%s posé%s." % [n, "s" if n > 1 else "", "s" if n > 1 else ""]) if n > 0 else "Cette route ne traverse pas l'eau, ou elle a déjà son pont.")
+	return n
+
+
 # ================================================================ tracer un mur
 func _point_trace() -> Vector2:
+	if outil == "route":
+		return _point_route()
 	var r := rayon()
 	var s := vue.viser(r[0], r[1], [], VueCreation.PLEIN)
 	if s.is_empty():
@@ -872,6 +993,9 @@ func _refermer_au_carre() -> void:
 
 
 func finir_mur(boucle := false) -> void:
+	if outil == "route":
+		finir_route(boucle)
+		return
 	if boucle and _maison() and ui.maison_droits and _trace.size() > 2:
 		_refermer_au_carre()
 	if _trace.size() > 1:
@@ -917,16 +1041,22 @@ func _montrer_trace() -> void:
 	if _trace_mi:
 		_trace_mi.queue_free()
 		_trace_mi = null
-	if outil != "mur":
+	if outil != "route" and vue.voirie and vue.voirie.routes.has(-1):
+		vue.voirie.changer(-1, {})
+	if not outil in ["mur", "route"]:
 		return
 	var pts := _trace.duplicate()
 	if not _trace_vu.is_empty() and (pts.is_empty() or (_trace_vu[0] as Vector2).distance_to(pts.back()) > 0.1):
 		pts.append(_trace_vu[0])
 	if pts.is_empty():
+		if vue.voirie.routes.has(-1):
+			vue.voirie.changer(-1, {})
 		return
 	_trace_mi = Node3D.new()
 	add_child(_trace_mi)
-	if pts.size() > 1:
+	if outil == "route":
+		_montrer_route(pts)
+	elif pts.size() > 1:
 		var boucle: bool = pts.size() > 3 and (pts.back() as Vector2).is_equal_approx(pts[0])
 		if boucle:
 			pts.pop_back()
@@ -937,6 +1067,26 @@ func _montrer_trace() -> void:
 		ui.aide_vive(FormesMaison.compte(L) if _maison() else "%.1f m" % L)
 	for q in pts:
 		_trace_mi.add_child(_bille(Vector3(q.x, monde.hauteur(q.x, q.y) + 0.1, q.y), 0.14, Color("ffd76a")))
+
+
+## La route en cours se peint sur le sol, comme elle sera.
+func _montrer_route(pts: Array) -> void:
+	var boucle: bool = pts.size() > 3 and (pts.back() as Vector2).is_equal_approx(pts[0])
+	if boucle:
+		pts.pop_back()
+	var n := {}
+	if pts.size() > 1:
+		n = _route_neuve(pts, boucle)
+		var l := Routes.ligne(n)
+		var L := 0.0
+		for k in l.size() - 1:
+			L += l[k].distance_to(l[k + 1])
+		ui.aide_vive("%d m" % roundi(L))
+	else:
+		_trace_mi.add_child(_bille(Vector3(pts[0].x, monde.hauteur(pts[0].x, pts[0].y) + 0.1, pts[0].y), 0.2, Color("ffd76a")))
+	var avant: Dictionary = vue.voirie.routes.get(-1, {}).get("e", {})
+	if JSON.stringify(avant) != JSON.stringify(n):
+		vue.voirie.changer(-1, n)
 
 
 func _bille(p: Vector3, r: float, c: Color, forme := "bille") -> MeshInstance3D:
@@ -1114,7 +1264,7 @@ func changer_panneau() -> void:
 # ================================================================ choisir, déplacer
 func choisir(ids: Array) -> void:
 	selection = ids.filter(func(i): return creation.elements.has(i))
-	if selection.size() != 1 or creation.elements[selection[0]].g != "mur":
+	if selection.size() != 1 or not creation.elements[selection[0]].has("points"):
 		poignee = {}
 	vue.montrer_cadres(selection)
 	_refaire_poignees()
@@ -1139,6 +1289,8 @@ func _presser_choix(e: InputEventMouseButton) -> void:
 	var r := rayon()
 	var hit := vue.viser(r[0], r[1])
 	var id := int(hit.get("id", 0)) if not hit.is_empty() else 0
+	if id == 0 and not hit.is_empty():
+		id = vue.voirie.route_en(Vector2(hit.p.x, hit.p.z))
 	if e.ctrl_pressed and id != 0:
 		choisir(selection.filter(func(i): return i != id) if id in selection else selection + [id])
 		return
@@ -1172,7 +1324,7 @@ func _commencer_glisse(g: Dictionary) -> void:
 	g.depart = {}
 	for id in creation.avec_contenu(selection):
 		g.depart[id] = creation.elements[id]
-	creation.commencer({"libre": "Déplacer", "axe": "Déplacer", "anneau": "Tourner", "poignee": "Retoucher un mur"}[g.keys().filter(func(k): return k in ["libre", "axe", "anneau", "poignee"])[0]])
+	creation.commencer({"libre": "Déplacer", "axe": "Déplacer", "anneau": "Tourner", "poignee": "Retoucher un tracé"}[g.keys().filter(func(k): return k in ["libre", "axe", "anneau", "poignee"])[0]])
 	vue.set_meta("leger", true)
 	if g.has("axe"):
 		g.o = centre_selection()
@@ -1184,6 +1336,17 @@ func _commencer_glisse(g: Dictionary) -> void:
 
 func _relacher() -> void:
 	_presse = {}
+	if outil == "route" and not _trace.is_empty() and _main_levee > 0:
+		var q := _point_route()                       # dessinée d'un trait : le lâcher la termine
+		if q != Vector2.INF and q.distance_to(_trace.back()) > 0.3:
+			_trace.append(q)
+		var boucle: bool = _trace.size() > 3 and (_trace.back() as Vector2).distance_to(_trace[0]) < 1.6
+		if boucle:
+			_trace.pop_back()
+		if _main_levee > 1 or boucle:
+			_trace = Array(Routes.simplifier(PackedVector2Array(_trace), 0.45))
+		_main_levee = 0
+		finir_route(boucle)
 	if outil == "mur" and _trace.size() > 0 and Time.get_ticks_msec() - _trace_t > 180:
 		var q := _point_trace()                       # on a tiré le mur bouton enfoncé : le lâcher pose son bout
 		if q != Vector2.INF and q.distance_to(_trace.back()) > 0.8:
@@ -1239,7 +1402,7 @@ func _bouger_vue(id: int, e: Dictionary) -> void:
 		"batiment":
 			n.position = Vector3(float(e.x), Creation.base_y(e, monde), float(e.z))
 			n.rotation.y = deg_to_rad(float(e.a))
-		"mur":
+		"mur", "route":
 			vue.refaire(id)
 		_:
 			n.set_meta("e", e)
@@ -1250,7 +1413,7 @@ func _glisser_libre() -> void:
 	var id: int = _glisse.libre
 	var e: Dictionary = _glisse.depart[id]
 	var ids: Array = _glisse.depart.keys()
-	if e.g == "mur" or _glisse.depart.size() > 1 and e.g != "batiment":
+	if e.has("points") or _glisse.depart.size() > 1 and e.g != "batiment":
 		# plusieurs éléments, ou un mur : on glisse à plat
 		if not _glisse.has("p0"):
 			_glisse.y = _glisse_hauteur(e)
@@ -1303,7 +1466,7 @@ func _glisser_libre() -> void:
 
 
 func _glisse_hauteur(e: Dictionary) -> float:
-	if e.g == "mur":
+	if e.has("points"):
 		var p := FormesMurs.points(e)
 		return monde.hauteur(p[0].x, p[0].y)
 	return float(e.get("y", monde.hauteur(float(e.x), float(e.z))))
@@ -1362,7 +1525,7 @@ func supprimer() -> void:
 	if not poignee.is_empty():
 		var id: int = selection[0]
 		var e: Dictionary = creation.elements[id]
-		creation.commencer("Retoucher un mur")
+		creation.commencer("Retoucher un tracé")
 		if poignee.has("ouv"):
 			var l: Array = e.ouv.duplicate()
 			l.remove_at(int(poignee.ouv))
@@ -1414,7 +1577,7 @@ func _refaire_poignees() -> void:
 	for p in _poignees:
 		p.n.queue_free()
 	_poignees.clear()
-	if selection.size() != 1 or creation.elements[selection[0]].g != "mur":
+	if selection.size() != 1 or not creation.elements[selection[0]].has("points"):
 		return
 	var e: Dictionary = creation.elements[selection[0]]
 	var p := FormesMurs.points(e)
@@ -1424,7 +1587,9 @@ func _refaire_poignees() -> void:
 		var a := p[s]
 		var b := p[(s + 1) % p.size()]
 		if a.distance_to(b) > 2.0:
-			_ajouter_poignee({"milieu": s}, a.lerp(b, 0.5), 0.45, Color(1, 1, 1, 0.55), "bille", 0.6)
+			_ajouter_poignee({"milieu": s}, Routes.milieu(e, s) if e.g == "route" else a.lerp(b, 0.5), 0.45, Color(1, 1, 1, 0.55), "bille", 0.6)
+		if e.g == "route":
+			continue
 		for o in FormesMurs.ouvertures(e, s):
 			_ajouter_poignee({"ouv": int(o.i)}, a + (b - a).normalized() * float(o.m), 0.95, Color("ff8a3c") if poignee.get("ouv", -1) == int(o.i) else Color("7fd0ff"), "cube")
 
@@ -1482,6 +1647,12 @@ func _glisser_poignee() -> void:
 		if q == Vector3.INF:
 			return
 		var v := Vector2(q.x, q.z)
+		if e.g == "route":                             # sur le terrain, pas à la hauteur de départ
+			var r := rayon()
+			var s := vue.sol(r[0], r[1])
+			if s == Vector3.INF:
+				return
+			v = Vector2(s.x, s.z)
 		if pas > 0.0:
 			v = v.snapped(Vector2(pas, pas))
 		var pts: Array = (e.points as Array).duplicate()
@@ -1502,6 +1673,13 @@ func _couper_cote(s: int) -> void:
 	var pts: Array = e.points.duplicate()
 	var a: Array = pts[s]
 	var b: Array = pts[(s + 1) % pts.size()]
+	if e.g == "route":
+		var m := Routes.milieu(e, s)
+		pts.insert(s + 1, [m.x, m.y])
+		creation.commencer("Ajouter un point")
+		creation.modifier(id, {"points": pts})
+		creation.finir()
+		return
 	pts.insert(s + 1, [(float(a[0]) + float(b[0])) * 0.5, (float(a[1]) + float(b[1])) * 0.5])
 	var ouv := []
 	for o in e.get("ouv", []):
@@ -1541,6 +1719,9 @@ func _retirer_point(id: int, k: int) -> void:
 	var p := FormesMurs.points(e)
 	var ouv := []
 	pts.remove_at(k)
+	if e.g == "route":
+		creation.modifier(id, {"points": pts, "ferme": bool(e.get("ferme", false)) and pts.size() > 2})
+		return
 	var tours := {}
 	for x in e.get("tours", {}):
 		if int(x) != k:

@@ -120,6 +120,30 @@ static func _compo(nom: String, p: Dictionary) -> Mesh:
 			return _capitale(func(st, m): FormesCapitale._puits(st, {"x": 0, "z": 0}, m))
 		"pont":
 			return _capitale(func(st, m): FormesCapitale._pont(st, {"x": 0, "z": 0, "long": p.long, "larg": p.larg, "y0": 0.0, "fleche": p.fleche}, m))
+		"pont_bois":
+			# le tablier va d'un bout à l'autre selon x, bombé comme le pont de pierre ; pieux enfoncés dans l'eau
+			var nb := maxi(4, roundi(p.long / 0.3))
+			var y := func(x: float) -> float: return p.fleche * (1.0 - pow(x / (p.long * 0.5), 2.0))
+			for k in nb:
+				var x: float = -p.long * 0.5 + (k + 0.5) * p.long / nb
+				a.poutre(Vector3(p.long / nb - 0.02, 0.08, p.larg + 0.1 * (k % 3) * 0.5), Transform3D(Basis(Vector3.BACK, atan2(y.call(x + 0.1) - y.call(x - 0.1), 0.2)), Vector3(x, y.call(x) - 0.03, 0)), k % 5 == 2, Color(1.05, 1.02, 0.98).darkened(0.05 * ((k * 7) % 4)), 0.13 * k)
+			var travees := maxi(2, roundi(p.long / 2.6))
+			for sg in [-1.0, 1.0]:
+				var z: float = sg * (p.larg * 0.5 - 0.08)
+				for k in travees + 1:
+					var x: float = lerpf(-p.long * 0.5 + 0.15, p.long * 0.5 - 0.15, float(k) / travees)
+					var h: float = 1.05 if p.rampe > 0.5 else 0.05
+					var bas: float = 1.2 if k in [0, travees] else p.pieux
+					a.poutre(Vector3(0.18, h + bas, 0.18), Transform3D(Basis(), Vector3(x, y.call(x) + (h - bas) * 0.5, z + sg * 0.09)), true, Color.WHITE, 0.2 * k)
+					if k < travees:
+						var x1: float = lerpf(-p.long * 0.5 + 0.15, p.long * 0.5 - 0.15, float(k + 1) / travees)
+						var b := Basis(Vector3.BACK, atan2(y.call(x1) - y.call(x), x1 - x))
+						var m := Vector3((x + x1) * 0.5, (y.call(x) + y.call(x1)) * 0.5, 0)
+						var L := Vector2(x1 - x, y.call(x1) - y.call(x)).length()
+						a.poutre(Vector3(L + 0.05, 0.22, 0.14), Transform3D(b, m + Vector3(0, -0.2, z)), true)
+						if p.rampe > 0.5:
+							a.poutre(Vector3(L + 0.05, 0.1, 0.12), Transform3D(b, m + Vector3(0, 0.98, z + sg * 0.09)))
+							a.poutre(Vector3(L + 0.05, 0.07, 0.07), Transform3D(b, m + Vector3(0, 0.5, z + sg * 0.09)))
 		"tour":
 			FormesMurs.tour(a, Vector2.ZERO, p.r, -1.4, p.haut, int(p.cotes), p.toit > 0.5, p.creneaux > 0.5, [], Kits.APPAREIL, FormesMurs.PIERRE)
 		"pilier":

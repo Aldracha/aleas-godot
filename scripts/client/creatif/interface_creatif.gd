@@ -17,6 +17,10 @@ var coller_maisons := true
 var angles_droits := false
 var mur_haut := 0.0                       # 0 : la hauteur du style
 var mur_tours := true
+var route_larg := 0.0                   # 0 : la largeur habituelle du genre
+var route_courbe := true
+var route_place := true
+var route_bord := ""
 var maison_etages := 1
 var maison_droits := true
 var maison_sol := true
@@ -381,6 +385,9 @@ func articles(r: String) -> Array:
 					l.append(["mur:" + str(s), str(Creation.D().murs[s].nom)])
 			for o in Creation.D().ouvertures:
 				l.append(["ouv:" + str(o), str(Creation.D().ouvertures[o].nom)])
+		"routes":
+			for s in Creation.D().routes:
+				l.append(["route:" + str(s), str(Creation.D().routes[s].nom)])
 		"personnages":
 			var B := Creation.bibliotheque()
 			for k in B.size():
@@ -478,6 +485,7 @@ func _cle_outil() -> String:
 	match c.outil:
 		"poser": return c.cle
 		"mur": return "mur:" + c.cle
+		"route": return "route:" + c.cle
 		"ouverture": return "ouv:" + c.cle
 		"panneau": return "pan:" + c.cle
 	return ""
@@ -489,6 +497,10 @@ func choisir_article(cle: String) -> void:
 	elif cle.begins_with("mur:"):
 		c.prendre("mur", cle.substr(4))
 		mur_haut = 0.0
+		_options()
+	elif cle.begins_with("route:"):
+		c.prendre("route", cle.substr(6))
+		route_larg = 0.0
 		_options()
 	elif cle.begins_with("ouv:"):
 		c.prendre("ouverture", cle.substr(4))
@@ -516,7 +528,7 @@ func _options() -> void:
 		b.add_theme_font_size_override("font_size", 12)
 		b.toggled.connect(f)
 		_options_rayon.add_child(b)
-	_options_rayon.visible = rayon in ["batiments", "maison", "murs", "modeles"] and _cherche.text == ""
+	_options_rayon.visible = rayon in ["batiments", "maison", "murs", "routes", "modeles"] and _cherche.text == ""
 	_serrer.call_deferred()
 	match rayon:
 		"batiments":
@@ -536,6 +548,17 @@ func _options() -> void:
 			var s := _nombre(mur_haut if mur_haut > 0.0 else float(S.get("haut", 1.0)), 0.3, 20.0, 0.1, "m", func(v): mur_haut = v)
 			_options_rayon.add_child(s)
 			_options_rayon.add_child(texte("Clique chaque angle ; clic droit ou Entrée pour finir ; reviens au premier point pour fermer.", 12, Color(1, 1, 1, 0.55)))
+		"routes":
+			_options_rayon.add_child(texte("Largeur", 12))
+			var G: Dictionary = Creation.D().routes.get(c.cle if c.outil == "route" else "terre", {})
+			_options_rayon.add_child(_nombre(route_larg if route_larg > 0.0 else float(G.get("larg", 3.0)), 0.8, 24.0, 0.2, "m", func(v): route_larg = v))
+			coche.call("Souple", route_courbe, func(v): route_courbe = v, "Le tracé ondule par tes points. Sinon : des bouts droits, aux angles arrondis.")
+			coche.call("Boucle remplie : une place", route_place, func(v): route_place = v, "Quand tu reviens au premier point.")
+			_options_rayon.add_child(texte("Bordure", 12))
+			var lb := liste(Creation.D().bordures, route_bord, func(v): route_bord = v)
+			lb.custom_minimum_size.x = 130
+			_options_rayon.add_child(lb)
+			_options_rayon.add_child(texte("Dessine bouton enfoncé, ou clique point par point.", 12, Color(1, 1, 1, 0.55)))
 		"modeles":
 			_options_rayon.add_child(texte("Tes modèles servent dans tous tes projets.", 12, Color(1, 1, 1, 0.6)))
 			_options_rayon.add_child(bouton("Supprimer le modèle choisi", func():
@@ -581,6 +604,8 @@ func outil_change() -> void:
 			_aide.text = "Clique un panneau de mur, dans une maison ou un bâtiment, pour le changer · clic droit : arrêter"
 		"mur":
 			_aide.text = "Clic, ou tirer bouton enfoncé : ajouter un angle · clic droit ou Entrée : finir · sur le premier point : fermer · Maj : angles réguliers"
+		"route":
+			_aide.text = "Tirer bouton enfoncé : dessiner d'un trait · clic : ajouter un point · clic droit ou Entrée : finir · premier point : une place · Maj : angles réguliers · Alt : sans s'accrocher"
 		"ouverture":
 			_aide.text = "Clique sur un mur, un rempart ou une clôture pour y ouvrir ce passage · clic droit : arrêter"
 		"arbres":
@@ -712,6 +737,8 @@ func _rafraichir() -> void:
 		var e: Dictionary = c.creation.elements.get(id, {})
 		if e.get("g", "") == "mur" and FormesMaison.est(e):
 			sig += str([e.get("ferme"), e.get("y") != null, FormesMaison.rectangle(FormesMurs.points(e))])
+		if e.get("g", "") == "route":
+			sig += str([e.get("ferme"), e.get("plein"), e.get("genre")])
 		sig += "%d %s %s/" % [id, e.get("g", ""), str([e.get("c", ""), e.get("style", ""), e.get("ouv", []).size(), (e.get("points", []) as Array).size(), e.has("alt"), e.get("tours", {}).keys()]) if e.get("g", "") != "batiment" else str(e.get("modules", []).size())]
 	if c.poignee.has("ouv") and c.selection.size() == 1:
 		var l: Array = c.creation.elements[c.selection[0]].get("ouv", [])
@@ -742,6 +769,7 @@ func _construire_inspecteur() -> void:
 		"objet": _regler_objet(id)
 		"batiment": _regler_batiment(id)
 		"mur": _regler_mur(id)
+		"route": _regler_route(id)
 		"pnj": _regler_pnj(id)
 
 
@@ -953,6 +981,45 @@ func _regler_mur(id: int) -> void:
 		ouvrir_rayon("murs")
 		c.prendre("ouverture", "arche" if FormesMurs.haut(_e(id)) > 3.0 else "portillon")]])
 	_ligne_boutons([["Ranger dans mes modèles", _ranger]])
+
+
+func _regler_route(id: int) -> void:
+	var e := _e(id)
+	if c.poignee.has("point"):
+		_titre("Point %d" % (int(c.poignee.point) + 1), false)
+		_ligne_boutons([["Supprimer ce point", c.supprimer], ["Revenir à la route", func():
+			c.poignee = {}
+			c.choisir(c.selection)]])
+		return
+	_titre(Routes.nom(e))
+	_corps_droite.add_child(texte("Boules jaunes : points à faire glisser. Boules blanches : ajouter un point.", 11, Color(1, 1, 1, 0.6)))
+	(_corps_droite.get_child(-1) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD
+	_texte_lie("Nom", func(): return _e(id).get("nom", ""), func(t):
+		c.modifier(id, {"nom": t if t != "" else null}, "Renommer")
+		_signature = ""
+		a_rafraichir(), "Rue du Four")
+	_ligne("Sol", liste(Creation.D().routes.keys().map(func(k): return [k, Creation.D().routes[k].nom]), str(e.genre), func(v): c.modifier(id, {"genre": v}, "Changer de sol")))
+	if not Routes.plein(e):
+		_champ("Largeur", func(): return Routes.larg(_e(id)), func(v): c.modifier(id, {"larg": v}, "Changer la largeur"), 0.8, 24.0, 0.2, "m")
+	_ligne("Bordure", liste(Creation.D().bordures, str(e.get("bord", "")), func(v): c.modifier(id, {"bord": v if v != "" else null}, "Changer la bordure")))
+	_coche("Souple", func(): return _e(id).get("courbe", true), func(v): c.modifier(id, {"courbe": v}), "Le tracé ondule par ses points. Sinon : des bouts droits, aux angles arrondis.")
+	if (e.points as Array).size() > 2:
+		_coche("Fermée en boucle", func(): return _e(id).get("ferme", false), func(v): c.modifier(id, {"ferme": v}))
+	if FormesMurs.ferme(e):
+		_coche("Remplie : une place", func(): return _e(id).get("plein", false), func(v): c.modifier(id, {"plein": v}))
+	_ligne_boutons([["Passer dessus", func(): _ordre_route(id, 1)], ["Passer dessous", func(): _ordre_route(id, -1)]])
+	if not Routes.passages_d_eau(e, c.monde).is_empty():
+		_ligne_boutons([["Poser un pont", func(): c.poser_ponts(id)]])
+	_ligne_boutons([["Ranger dans mes modèles", _ranger]])
+
+
+## Aux croisements : cette route par-dessus toutes les autres, ou dessous.
+func _ordre_route(id: int, sens: int) -> void:
+	var r := 0
+	for x in c.creation.elements.values():
+		if x.g == "route":
+			r = maxi(r, int(x.get("rang", 0))) if sens > 0 else mini(r, int(x.get("rang", 0)))
+	c.modifier(id, {"rang": r + sens}, "Changer l'ordre")
 
 
 func _regler_maison(id: int) -> void:
@@ -1214,6 +1281,7 @@ func _montrer_aide() -> void:
 			["Meubler", "Choisis un bâtiment, puis « Aménager l'intérieur » : le toit s'ôte. Ce que tu y poses le suivra partout."],
 			["Maisons", "Rayon « Murs de maison » : tire un mur, il se remplit de panneaux de 2 m. Reviens au premier point pour fermer la pièce : sol et toit se font seuls. « Fenêtre », « Porte »… changent le panneau cliqué, aussi dans les bâtiments de la ville."],
 			["Escaliers", "Pose un escalier dans une maison : l'étage du dessus s'ouvre tout seul."],
+			["Routes et chemins", "Dessine la route d'un trait, bouton enfoncé, ou point par point. Revenir au premier point fait une place. Les rues de la capitale se modifient pareil : clique dessus."],
 			["Murs et remparts", "Clique chaque angle. Un mur choisi montre des boules (angles) et des cubes (portes) à faire glisser."],
 			["Raccourcis", "Ctrl+Z, Ctrl+Y · Ctrl+D dupliquer · Ctrl+C, Ctrl+V · Suppr · F s'approcher · V se promener · H cacher l'interface · Tab catalogue · Ctrl+S"]]:
 		v.add_child(texte(x[0], 13, DORE))

@@ -104,6 +104,9 @@ static func cadrer(cam: Camera3D, b: AABB, cle := "", tour := 0.62) -> void:
 	var dir := Vector3(sin(tour), 0.42, cos(tour)).normalized()
 	if cle.begins_with("pnj:"):
 		dir = Vector3(sin(tour - 0.3), 0.08, cos(tour - 0.3)).normalized()
+	if cle.begins_with("route:"):                     # vue de plus haut, et de plus près : c'est un sol
+		dir = Vector3(sin(tour) * 0.8, 1.0, cos(tour) * 0.8).normalized()
+		r *= 0.66
 	cam.near = maxf(0.01, r * 0.05)
 	cam.far = r * 40.0
 	cam.look_at_from_position(c + dir * r / sin(deg_to_rad(cam.fov * 0.5)) * 0.92, c)
@@ -160,6 +163,23 @@ static func contenu(cle: String) -> Node3D:
 				e.tours = {"1": {"r": 2.6}}
 				e.alt = float(S.haut)
 			_mur(n, e)
+		"route":
+			var P := FormesCreation.Plat.new()
+			var pre := PlaneMesh.new()
+			pre.size = Vector2(8, 8)
+			pre.orientation = PlaneMesh.FACE_Y
+			var e := {"g": "route", "genre": nom, "points": [[-3.6, 2.6], [-0.8, 1.2], [0.6, -1.2], [3.6, -2.4]], "larg": minf(3.0, float(Creation.D().routes[nom].larg)), "bord": "pierres" if nom in ["pave", "dalles"] else ""}
+			var herbe := Routes.matiere(int(Creation.D().routes[nom].get("sol", 0)) if nom == "herbe" else 0).duplicate()
+			herbe.uv1_scale = Vector3.ONE * 8.0 * Routes.ECHELLES[0]
+			n.add_child(_mi(pre, herbe))
+			if nom == "herbe":                         # une route à demi effacée
+				e.genre = "terre"
+				e.points = [[-3.6, 2.6], [-0.8, 1.2], [0.0, 0.0]]
+			n.add_child(_mi(Routes.ruban(e, P, 0.02), Routes.matiere(int(Routes.genre(e).sol))))
+			if nom == "ornieres":
+				n.add_child(_mi(Routes.ruban(e.merged({"larg": 0.7}, true), P, 0.03), Routes.matiere(0)))
+			if str(e.bord) != "":
+				n.add_child(_mi(Routes.bordure(e, P), Kits.materiau()))
 		"pan":
 			_mur(n, {"g": "mur", "style": "maison_pierre", "points": [[-1.0, 0.0], [1.0, 0.0]], "pans": {"0:0:0": nom}, "graine": 12})
 		"ouv":
@@ -206,6 +226,8 @@ static func _modele(n: Node3D, M: Dictionary) -> void:
 				_batiment(n, e)
 			"mur":
 				_mur(n, e)
+			"route":
+				n.add_child(_mi(Routes.ruban(e, FormesCreation.Plat.new(), 0.12), Routes.matiere(int(Routes.genre(e).sol))))
 			"objet":
 				if M.genre == "batiment":
 					continue                        # derrière les murs

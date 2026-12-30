@@ -10,6 +10,7 @@ extends RefCounted
 ##   mur      : style, points [[x, z]], ferme, haut, ep, alt (sommet de niveau, sinon il suit le sol), matiere, creneaux, chaperon,
 ##              tours {rang du point: {r, sup, cotes, toit}}, ouv [{s: côté, u: place de 0 à 1, t, larg, haut, …}], envers
 ##              (les murs de maison ont leurs propres champs : voir FormesMaison)
+##   route    : genre, points, larg, courbe, ferme, plein (une place), bord, rang, nom (voir Routes)
 ##   pnj      : nom, metier, skin, x, y, z, a, posture, main, rayon, passant [phrases], dialogue {debut, revoir, repliques}, dans, role
 ##   coupe    : res (arbre ou rocher de la carte, enlevé)
 
@@ -17,7 +18,7 @@ signal change(ids: Array)             # éléments posés, modifiés ou retirés
 
 const DOSSIER := "user://creations"
 const BIBLIOTHEQUE := "user://creations/bibliotheque.json"
-const VERSION := 1
+const VERSION := 2                    # 2 : les rues et les chemins sont des éléments
 const HISTOIRE_MAX := 300
 
 var nom := "Ma ville"
@@ -251,7 +252,7 @@ static func transforme(e: Dictionary, d: Vector3, da := 0.0, pivot := Vector2.ZE
 	var r := e.duplicate()
 	var tourne := func(x: float, z: float) -> Vector2:
 		return pivot + (Vector2(x, z) - pivot).rotated(-deg_to_rad(da)) + Vector2(d.x, d.z)
-	if e.g == "mur":
+	if e.has("points"):
 		r.points = (e.points as Array).map(func(q):
 			var v: Vector2 = tourne.call(float(q[0]), float(q[1]))
 			return [v.x, v.y])
@@ -318,7 +319,7 @@ func modele(ids: Array, nom_m: String, monde: Monde) -> Dictionary:
 		var bas := INF
 		for id in tous:
 			var e: Dictionary = elements[id]
-			for q in (e.points if e.g == "mur" else ([[e.x, e.z]] if e.has("x") else [])):
+			for q in (e.points if e.has("points") else ([[e.x, e.z]] if e.has("x") else [])):
 				c += Vector2(float(q[0]), float(q[1]))
 				n += 1
 			bas = minf(bas, float(e.get("y", INF)))
@@ -467,6 +468,8 @@ static func ouvrir(ch: String) -> Creation:
 			e.dans = int(e.dans)
 		c.elements[id] = e
 		c._prochain = maxi(c._prochain, id + 1)
+	if int(j.get("version", 1)) < 2:                 # projet d'avant : les rues étaient dans le sol
+		c._voies_du_jeu()
 	return c
 
 
@@ -520,7 +523,14 @@ static func modeles_du_jeu() -> Array:
 static func vide(p_nom: String) -> Creation:
 	var c := Creation.new()
 	c.nom = p_nom
+	c._voies_du_jeu()
 	return c
+
+
+func _voies_du_jeu() -> void:
+	for e in Routes.du_jeu():
+		elements[_prochain] = e
+		_prochain += 1
 
 
 ## Toute la ville, pièce par pièce : maisons, enceinte, tours, portes, escaliers, monuments, étals, lanternes, habitants.
@@ -630,6 +640,7 @@ static func copie_capitale(monde: Monde, p_nom := "Ma ville") -> Creation:
 	for g in C.get("gardes", []):
 		if g.has("x"):
 			pnj.call("garde", str(g.nom), "garde", float(g.x), float(g.z), deg_to_rad(float(g.get("angle", 90))), "Garde")
+	c._voies_du_jeu()
 	return c
 
 

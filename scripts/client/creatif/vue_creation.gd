@@ -11,6 +11,7 @@ signal avance(fait: int, total: int)
 var creation: Creation
 var monde: Monde
 var visuel: MondeVisuel
+var voirie: SolCreation                # les routes, peintes sur le terrain
 var noeuds := {}                       # numéro -> Node3D
 var coupe := -1                        # étage du haut encore montré (-1 : tout ; 9 : tout sauf les toits)
 var nuit := false
@@ -27,6 +28,37 @@ func _init(c: Creation, m: Monde, v: MondeVisuel) -> void:
 
 func _ready() -> void:
 	_mat_cadre = trait_visible(Color("ffd76a"))
+	voirie = SolCreation.new(monde, visuel.terrain)
+
+
+func _process(_d: float) -> void:
+	if voirie.a_peindre() and not get_viewport().disable_3d:
+		peindre()
+
+
+## Repeint le sol là où des routes ont changé, puis refait les bordures d'alentour (elles s'ouvrent aux croisements).
+func peindre() -> void:
+	voirie.peindre()
+	for id in voirie.routes:
+		if id > 0 and noeuds.has(id) and str(voirie.routes[id].e.get("bord", "")) != "" and voirie.peints.intersects(voirie.routes[id].rect):
+			_border(id, noeuds[id], voirie.routes[id].e)
+
+
+## Les routes du projet (sans celle qu'on est en train de tracer).
+func routes() -> Array:
+	return voirie.ordre.filter(func(i): return i > 0)
+
+
+func _border(id: int, n: Node3D, e: Dictionary) -> void:
+	for x in n.get_children():
+		x.queue_free()
+	if str(e.get("bord", "")) == "":
+		return
+	var m := Routes.bordure(e, monde, func(q: Vector2) -> bool: return not voirie.croise(q, id))
+	if m and m.get_surface_count() > 0:
+		var mi := Vignettes._mi(m, Kits.materiau())
+		mi.visibility_range_end = 160.0
+		n.add_child(mi)
 
 
 static func trait_visible(c: Color, dessus := true) -> StandardMaterial3D:
@@ -51,6 +83,7 @@ func tout() -> void:
 			avance.emit(k + 1, ids.size())
 			await get_tree().process_frame
 			t = Time.get_ticks_msec()
+	peindre()
 	avance.emit(ids.size(), ids.size())
 	creation.change.connect(func(l): for i in l: refaire(i))
 
@@ -76,6 +109,10 @@ func refaire(id: int) -> void:
 		"objet": n = _objet(id, e)
 		"batiment": n = _batiment(id, e)
 		"mur": n = _mur(id, e)
+		"route":
+			voirie.changer(id, e)
+			n = Node3D.new()
+			add_child(n)
 		"pnj": n = _pnj(id, e)
 		"coupe":
 			visuel_ressource(int(e.res), true)
@@ -105,7 +142,10 @@ func _retirer(id: int) -> void:
 	if not is_instance_valid(n):
 		return
 	var e: Dictionary = n.get_meta("e", {})
-	if e.get("g", "") == "batiment":
+	if e.get("g", "") == "route":
+		voirie.changer(id, {})
+		n.queue_free()
+	elif e.get("g", "") == "batiment":
 		visuel.retirer_structure(id)
 	elif e.get("g", "") == "coupe":
 		visuel_ressource(int(e.res), false)
@@ -534,7 +574,19 @@ func montrer_cadres(ids: Array) -> void:
 		var im := ImmediateMesh.new()
 		im.surface_begin(Mesh.PRIMITIVE_LINES)
 		var e: Dictionary = creation.elements[id]
-		if e.g == "mur":
+		if e.g == "route":                        # les deux bords, sur le terrain
+			var l := Routes.ligne(e)
+			for sg in ([0.0] if Routes.plein(e) else [-1.0, 1.0]):
+				var avant := Vector3.INF
+				for k in l.size():
+					var t := (l[mini(k + 1, l.size() - 1)] - l[maxi(k - 1, 0)]).normalized()
+					var q: Vector2 = l[k] + Vector2(-t.y, t.x) * sg * Routes.larg(e) * 0.5
+					var v := Vector3(q.x, monde.hauteur(q.x, q.y) + 0.12, q.y)
+					if avant != Vector3.INF:
+						im.surface_add_vertex(avant)
+						im.surface_add_vertex(v)
+					avant = v
+		elif e.g == "mur":
 			var p := FormesMurs.points(e)
 			for s in FormesMurs.nb_cotes(e):
 				var a := p[s]

@@ -84,9 +84,20 @@ func _faire(c: String, v: String) -> void:
 		"dire":
 			for id in sc.creation.elements:
 				print(" ms ", id, " ", sc.creation.elements[id])
+		"ponts": sc.poser_ponts(sc.selection[0])
+		"bord": sc.ui.route_bord = v
 		"etages": sc.ui.maison_etages = int(v)
+		"tracer":                         # genre,x,z,x,z,…[,boucle] : pose une route
+			var pts := []
+			for k in range(1, f.size() - 1, 2):
+				pts.append(Vector2(f[k], f[k + 1]))
+			sc.prendre("route", v.get_slice(",", 0))
+			sc._trace = pts
+			sc.finir_route(v.ends_with("boucle"))
+			sc.choisir([])
+			sc.prendre("choisir")
 		"finir": sc.finir_mur(v == "boucle")
-		"choisir": sc.choisir([_trouver(v)])
+		"choisir": sc.choisir([_trouver(v)] if v != "" else [])
 		"poignee":
 			sc.poignee = {v.get_slice(",", 0): int(v.get_slice(",", 1))}
 			sc._refaire_poignees()

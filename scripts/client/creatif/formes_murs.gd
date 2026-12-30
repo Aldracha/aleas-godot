@@ -40,6 +40,8 @@ static func ep(e: Dictionary) -> float:
 
 ## Altitude du sommet du mur en ce point.
 static func sommet(e: Dictionary, monde: Monde, p: Vector2) -> float:
+	if Routes.est(e):
+		return monde.hauteur(p.x, p.y)
 	if FormesMaison.est(e):
 		return FormesMaison.base(e, monde) + FormesMaison.E * FormesMaison.niveaux(e)
 	return float(e.alt) if e.has("alt") else monde.hauteur(p.x, p.y) + haut(e)

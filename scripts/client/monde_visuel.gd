@@ -62,11 +62,13 @@ func _relief() -> void:
 	t.name = "Relief"
 	var assets: Resource = ClassDB.instantiate("Terrain3DAssets")
 	var noms := ["herbe", "roche", "terre", "sable", "pave"]
+	if creatif:
+		noms = Routes.MATIERES                     # en plus : dalles, gravier, boue
 	for i in noms.size():
 		var ta: Resource = ClassDB.instantiate("Terrain3DTextureAsset")
 		ta.set_name(noms[i])
 		ta.set_albedo_texture(load("res://monde/textures/%s.png" % noms[i]))
-		ta.set_uv_scale([0.12, 0.08, 0.15, 0.15, 0.58][i])
+		ta.set_uv_scale(Routes.ECHELLES[i])
 		ta.set_roughness(0.0)
 		assets.set_texture_asset(i, ta)
 		if i == 0:

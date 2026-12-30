@@ -6,7 +6,7 @@ Une ligne de pièce : « Pièce = Nom | options » ; options : m (se pose contre
 import json, os
 
 RAYONS = [
-    ("modeles", "Modèles"), ("batiments", "Bâtiments"), ("maison", "Murs de maison"), ("escaliers", "Escaliers"), ("murs", "Murs et remparts"), ("mobilier", "Mobilier"), ("table", "Table et cuisine"),
+    ("modeles", "Modèles"), ("batiments", "Bâtiments"), ("maison", "Murs de maison"), ("escaliers", "Escaliers"), ("murs", "Murs et remparts"), ("routes", "Routes et chemins"), ("mobilier", "Mobilier"), ("table", "Table et cuisine"),
     ("menu", "Livres et objets"), ("rue", "Rue et marché"), ("metiers", "Métiers"), ("lumieres", "Lumières"), ("mural", "Au mur"),
     ("nature", "Nature et champs"), ("pieces", "Pièces de bâtiment"), ("personnages", "Personnages")]
 
@@ -398,7 +398,8 @@ COMPOS = [
     ("pilier", "Pilier de pierre", "murs", "", [["l", "Largeur", 0.7, 0.3, 2.5, 0.05], ["haut", "Hauteur", 2.6, 0.5, 12, 0.1], ["boule", "Boule", 1, 0, 1, 1]]),
     ("dalle", "Dallage", "murs", "", [["long", "Longueur", 4, 0.5, 30, 0.5], ["larg", "Largeur", 4, 0.5, 30, 0.5], ["haut", "Épaisseur", 0.12, 0.05, 6, 0.05], ["matiere", "Matière", 0, 0, 5, 1]]),
     ("clocher", "Clocher", "murs", "", [["cote", "Côté", 4.6, 3, 8, 0.1], ["haut", "Hauteur", 15, 8, 30, 0.5]]),
-    ("pont", "Pont de pierre", "murs", "", [["long", "Longueur", 27, 8, 60, 1], ["larg", "Largeur", 5.4, 2, 10, 0.2], ["fleche", "Bombé", 1.1, 0, 4, 0.1]]),
+    ("pont", "Pont de pierre", "routes", "", [["long", "Longueur", 27, 8, 60, 1], ["larg", "Largeur", 5.4, 2, 10, 0.2], ["fleche", "Bombé", 1.1, 0, 4, 0.1]]),
+    ("pont_bois", "Pont de bois", "routes", "", [["long", "Longueur", 12, 3, 40, 0.5], ["larg", "Largeur", 2.6, 1, 6, 0.2], ["fleche", "Bombé", 0.4, 0, 3, 0.1], ["rampe", "Garde-corps", 1, 0, 1, 1], ["pieux", "Pieux", 4, 0.5, 14, 0.5]]),
     ("puits", "Puits", "rue", "", []),
     ("etal_marchande", "Étal de la marchande", "rue", "", []),
     ("etal_1", "Étal de fruits", "rue", "", []),
@@ -447,6 +448,22 @@ OUVERTURES = {
 PANNEAUX = [["plein", "Panneau plein"], ["fenetre", "Fenêtre"], ["vitrine", "Vitrine"], ["comptoir", "Comptoir sur la rue"], ["baie", "Grande ouverture"], ["porte", "Porte de maison"]]
 MATIERES_MUR = [[5, "Moellons"], [3, "Pierre taillée"], [4, "Briques"], [6, "Enduit"], [10, "Planches"]]
 
+# ------------------------------------------------------------------ routes : peintes sur le terrain (scripts/client/creatif/sol_creation.gd)
+# sol : texture (0 herbe, 1 roche, 2 terre, 3 sable, 4 pavés, 5 dalles, 6 gravier, 7 boue) ; use : bord irrégulier, en mètres ;
+# force : ce qu'on voit encore du sol d'avant (1 = rien) ; milieu : pareil, au milieu, entre les roues
+ROUTES = {
+    "pave": {"nom": "Rue pavée", "sol": 4, "larg": 4.6},
+    "dalles": {"nom": "Allée de dalles", "sol": 5, "larg": 2.6},
+    "gravier": {"nom": "Allée de gravier", "sol": 6, "larg": 2.6, "use": 0.12},
+    "terre": {"nom": "Chemin de terre", "sol": 2, "larg": 3.0, "use": 0.35},
+    "ornieres": {"nom": "Chemin de charrettes", "sol": 2, "larg": 3.6, "use": 0.25, "milieu": 0.35},
+    "sentier": {"nom": "Sentier", "sol": 2, "larg": 1.4, "use": 0.3, "force": 0.8},
+    "boue": {"nom": "Chemin boueux", "sol": 7, "larg": 3.0, "use": 0.45},
+    "sable": {"nom": "Piste de sable", "sol": 3, "larg": 2.6, "use": 0.35},
+    "herbe": {"nom": "Effacer : remettre l'herbe", "sol": 0, "larg": 5.0, "use": 0.3},
+}
+BORDURES = [["", "Aucune"], ["pierres", "Pierres taillées"], ["cailloux", "Cailloux"], ["rondins", "Rondins"]]
+
 # ------------------------------------------------------------------ personnages
 POSTURES = [
     ["debout", "Debout"], ["bras_croises", "Debout, bras croisés"], ["mains_jointes", "Debout, mains jointes"], ["assis_siege", "Assis sur un siège"], ["assis", "Assis par terre"],
@@ -494,7 +511,7 @@ def main():
             o["escalier"] = [4.35, 3.0]
         objets["compo:" + cle] = o
     d = {"_note": "Fichier généré par outils/generer_creation.py : modifier le script, pas ce fichier. Catalogue du mode créatif.",
-         "rayons": RAYONS, "catalogue": objets, "murs": MURS, "ouvertures": OUVERTURES, "panneaux": PANNEAUX, "matieres_mur": MATIERES_MUR, "postures": POSTURES, "metiers": METIERS, "mains": MAINS}
+         "rayons": RAYONS, "catalogue": objets, "murs": MURS, "ouvertures": OUVERTURES, "panneaux": PANNEAUX, "routes": ROUTES, "bordures": BORDURES, "matieres_mur": MATIERES_MUR, "postures": POSTURES, "metiers": METIERS, "mains": MAINS}
     with open(os.path.join(ici, "donnees", "p26_creation.json"), "w", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False, indent=1)
     print(len(objets), "objets")

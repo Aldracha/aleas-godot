@@ -22,6 +22,10 @@
    "Murs et remparts"
   ],
   [
+   "routes",
+   "Routes et chemins"
+  ],
+  [
    "mobilier",
    "Mobilier"
   ],
@@ -1910,7 +1914,7 @@
   },
   "compo:pont": {
    "nom": "Pont de pierre",
-   "rayon": "murs",
+   "rayon": "routes",
    "p": [
     [
      "long",
@@ -1935,6 +1939,52 @@
      0,
      4,
      0.1
+    ]
+   ]
+  },
+  "compo:pont_bois": {
+   "nom": "Pont de bois",
+   "rayon": "routes",
+   "p": [
+    [
+     "long",
+     "Longueur",
+     12,
+     3,
+     40,
+     0.5
+    ],
+    [
+     "larg",
+     "Largeur",
+     2.6,
+     1,
+     6,
+     0.2
+    ],
+    [
+     "fleche",
+     "Bombé",
+     0.4,
+     0,
+     3,
+     0.1
+    ],
+    [
+     "rampe",
+     "Garde-corps",
+     1,
+     0,
+     1,
+     1
+    ],
+    [
+     "pieux",
+     "Pieux",
+     4,
+     0.5,
+     14,
+     0.5
     ]
    ]
   },
@@ -2188,6 +2238,80 @@
   [
    "porte",
    "Porte de maison"
+  ]
+ ],
+ "routes": {
+  "pave": {
+   "nom": "Rue pavée",
+   "sol": 4,
+   "larg": 4.6
+  },
+  "dalles": {
+   "nom": "Allée de dalles",
+   "sol": 5,
+   "larg": 2.6
+  },
+  "gravier": {
+   "nom": "Allée de gravier",
+   "sol": 6,
+   "larg": 2.6,
+   "use": 0.12
+  },
+  "terre": {
+   "nom": "Chemin de terre",
+   "sol": 2,
+   "larg": 3.0,
+   "use": 0.35
+  },
+  "ornieres": {
+   "nom": "Chemin de charrettes",
+   "sol": 2,
+   "larg": 3.6,
+   "use": 0.25,
+   "milieu": 0.35
+  },
+  "sentier": {
+   "nom": "Sentier",
+   "sol": 2,
+   "larg": 1.4,
+   "use": 0.3,
+   "force": 0.8
+  },
+  "boue": {
+   "nom": "Chemin boueux",
+   "sol": 7,
+   "larg": 3.0,
+   "use": 0.45
+  },
+  "sable": {
+   "nom": "Piste de sable",
+   "sol": 3,
+   "larg": 2.6,
+   "use": 0.35
+  },
+  "herbe": {
+   "nom": "Effacer : remettre l'herbe",
+   "sol": 0,
+   "larg": 5.0,
+   "use": 0.3
+  }
+ },
+ "bordures": [
+  [
+   "",
+   "Aucune"
+  ],
+  [
+   "pierres",
+   "Pierres taillées"
+  ],
+  [
+   "cailloux",
+   "Cailloux"
+  ],
+  [
+   "rondins",
+   "Rondins"
   ]
  ],
  "matieres_mur": [

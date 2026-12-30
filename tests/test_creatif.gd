@@ -234,7 +234,8 @@ func _ready() -> void:
 	print("== La scène")
 	get_window().size = Vector2i(1280, 720)
 	print("  fenêtre ", get_viewport().get_visible_rect().size)
-	var petit := Creation.vide("Scène")
+	var petit := Creation.new()                        # sans les rues de la carte
+	petit.nom = "Scène"
 	petit.ajouter({"g": "batiment", "plan": "rue_echoppe", "nom": "Échoppe", "x": 430.0, "z": 520.0, "a": 0.0, "habit": "ville", "graine": 3})
 	petit.ajouter({"g": "mur", "style": "muret", "points": [[440, 520], [450, 520]], "ferme": false})
 	petit.ajouter({"g": "pnj", "nom": "Aubin", "skin": Apparence.habiller("voyageur", "Aubin"), "x": 436.0, "y": m.hauteur(436, 526), "z": 526.0, "a": 0.0, "posture": "debout"})
@@ -314,6 +315,7 @@ func _ready() -> void:
 	sc.supprimer()
 	ok("Un angle de moins, la porte reste", petit.elements[mur].points.size() == 3 and petit.elements[mur].ouv.size() == 1 and int(petit.elements[mur].ouv[0].s) == 0, str(petit.elements[mur].ouv))
 	await _maisons(sc, petit, m)
+	await _routes(sc, petit, m)
 	# matières, arbres
 	sc.matiere_batiment(1, "bas", "brique")
 	ok("Le bas passe en briques, portes et fenêtres comprises", petit.elements[1].modules.filter(func(x): return int(x.n) == 0 and str(x.t).begins_with("mur_")).all(func(x): return str(x.t).begins_with("mur_brique")))
@@ -537,3 +539,132 @@ func _monter(sc: Creatif, d: Vector3, lacet: float, duree: float) -> float:
 	var h := sc._pieton.position.y
 	sc.basculer_marche()
 	return h
+
+
+## Rues, chemins et places : tracer, peindre le sol, retoucher, passer l'eau, annuler.
+func _routes(sc: Creatif, c: Creation, m: Monde) -> void:
+	print("== Routes et chemins")
+	var sol := func(x: float, z: float) -> int:
+		return sc.visuel.terrain.get_data().get_control_base_id(Vector3(x, 0, z)) if sc.visuel.terrain.get_data().get_control_blend(Vector3(x, 0, z)) < 0.5 else sc.visuel.terrain.get_data().get_control_overlay_id(Vector3(x, 0, z))
+	sc.vue.peindre()
+	ok("Sans route, la place est en terre et la campagne en herbe", sol.call(430, 520) == 2 and sol.call(529, 521) == 0 and sol.call(338, 440) != 2, str([sol.call(430, 520), sol.call(529, 521), sol.call(338, 440)]))
+	var jeu := Routes.du_jeu()
+	ok("Les rues, les chemins et la place du jeu deviennent des routes", jeu.size() == 19 and jeu.back().plein and jeu.any(func(e): return e.nom == "Rue Haute" and e.genre == "pave") and jeu.any(func(e): return e.nom == "Chemin du Lac" and e.genre == "terre"))
+	# le sol repeint est celui du jeu
+	var projet := Creation.vide("Rues")
+	var S := SolCreation.new(m, sc.visuel.terrain)
+	for id in projet.elements:
+		S.changer(id, projet.elements[id])
+	var t0 := Time.get_ticks_msec()
+	S.peindre()
+	var ms := Time.get_ticks_msec() - t0
+	var vrai := m.octets("controle").to_int32_array()
+	var pareil := 0
+	var pris := 0
+	var lu := func(l: PackedInt32Array, x: int, z: int) -> int:
+		var v := l[z * m.taille + x]
+		return (v >> 22) & 31 if ((v >> 14) & 255) > 127 and ((v >> 22) & 31) != 1 else (v >> 27) & 31
+	for z in range(440, 600):
+		for x in range(350, 510):
+			var a: int = lu.call(vrai, x, z)
+			var b: int = lu.call(S._sol, x, z)
+			if a == 4 or b == 4:                          # au bord, à une case près
+				pris += 1
+				var autre := S._sol if a == 4 else vrai
+				pareil += 1 if a == b or [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)].any(func(q): return lu.call(autre, x + q.x, z + q.y) == 4) else 0
+	ok("Repeintes, les rues de la capitale sont à leur place", float(pareil) / pris > 0.99, "%d cases sur %d, tout le sol en %d ms" % [pareil, pris, ms])
+	sc.vue.voirie._salir(Rect2i(0, 0, m.taille, m.taille))
+	sc.vue.peindre()
+	# une route tracée point par point
+	sc.prendre("route", "pave")
+	sc._trace = [Vector2(530, 560), Vector2(545, 556), Vector2(556, 566)]
+	sc.finir_mur()
+	var id: int = c.elements.keys().max()
+	var e: Dictionary = c.elements[id]
+	sc.vue.peindre()
+	ok("Une rue tracée se peint", Routes.est(e) and sol.call(530, 560) == 4 and sol.call(545, 556) == 4 and sol.call(545, 548) != 4, str(e))
+	var l := Routes.ligne(e)
+	ok("Son tracé passe par ses points", l[0] == Vector2(530, 560) and l[l.size() - 1] == Vector2(556, 566) and Array(l).any(func(q): return q.distance_to(Vector2(545, 556)) < 0.05))
+	# élargie, déplacée, annulée
+	sc.modifier(id, {"larg": 9.0})
+	sc.vue.peindre()
+	ok("Élargie, elle couvre plus de sol", sol.call(545, 552.4) == 4)
+	c.annuler()
+	c.annuler()
+	sc.vue.peindre()
+	ok("Annuler rend le terrain d'avant", not c.elements.has(id) and sol.call(530, 560) != 4 and sol.call(545, 556) != 4)
+	c.retablir()
+	sc.prendre("choisir")
+	sc.vue.peindre()
+	ok("Un clic sur la rue la choisit", sc.vue.voirie.route_en(Vector2(545, 557)) == id and sc.vue.voirie.route_en(Vector2(545, 570)) == 0)
+	sc.choisir([id])
+	ok("Ses poignées : trois points, deux milieux", sc._poignees.size() == 5, str(sc._poignees.size()))
+	sc._couper_cote(0)
+	ok("Un point de plus, sur la route", c.elements[id].points.size() == 4 and Routes.distance(l, 0.0, false, Vector2(c.elements[id].points[1][0], c.elements[id].points[1][1])) < 0.1)
+	sc.choisir([id])
+	sc.poignee = {"point": 1}
+	sc.supprimer()
+	ok("Un point de moins", c.elements[id].points.size() == 3)
+	# croisement : la dernière passe dessus, puis dessous
+	var b := c.ajouter({"g": "route", "genre": "gravier", "points": [[545, 545], [545, 575]], "larg": 3.0, "bord": "pierres"})
+	sc.vue.peindre()
+	ok("Au croisement, la dernière passe dessus", sol.call(545, 556) == 6 and sol.call(545, 548) == 6)
+	sc.ui._ordre_route(b, -1)
+	sc.vue.peindre()
+	ok("Ou dessous, si on veut", sol.call(545, 556) == 4 and sol.call(545, 548) == 6)
+	ok("Sa bordure s'ouvre au croisement", sc.vue.noeuds[b].get_child_count() > 0 and sc.vue.voirie.croise(Vector2(545, 556), b) and not sc.vue.voirie.croise(Vector2(545, 548), b))
+	# une place
+	sc.prendre("route", "dalles")
+	sc._trace = [Vector2(520, 580), Vector2(532, 580), Vector2(532, 590), Vector2(520, 590)]
+	sc.finir_mur(true)
+	sc.vue.peindre()
+	var pl: int = c.elements.keys().max()
+	ok("Refermée, c'est une place pleine", Routes.plein(c.elements[pl]) and sol.call(526, 585) == 5 and sol.call(526, 594) != 5)
+	# à la souris, d'un trait
+	sc.prendre("route", "sentier")
+	var vue := sc.get_viewport().get_visible_rect().size
+	_regarder(sc, Vector3(540, m.hauteur(540, 610) + 24.0, 610.01), Vector3(540, m.hauteur(540, 610), 610))
+	sc.souris = Vector2(vue.x * 0.3, vue.y * 0.35)
+	var clic := InputEventMouseButton.new()
+	clic.button_index = MOUSE_BUTTON_LEFT
+	clic.position = sc.souris
+	sc._presser(clic)
+	for k in 30:
+		sc.souris = Vector2(vue.x * lerpf(0.3, 0.7, k / 29.0), vue.y * (0.35 + 0.1 * sin(k * 0.2)))
+		sc._tirer_route()
+	sc._relacher()
+	var tr: Dictionary = c.elements[c.elements.keys().max()]
+	ok("Dessinée d'un trait, elle garde peu de points", tr.genre == "sentier" and tr.points.size() in range(3, 9) and sc._trace.is_empty() and not sc.vue.voirie.routes.has(-1), "%d points" % tr.points.size())
+	# les arbres sur le passage
+	var arbre: Array = m.ressources.filter(func(r): return str(r[1]) == "chene" and (r.size() < 7))[0]
+	sc.prendre("route", "terre")
+	sc._trace = [Vector2(float(arbre[2]) - 8.0, float(arbre[3])), Vector2(float(arbre[2]) + 8.0, float(arbre[3]))]
+	sc.finir_mur()
+	ok("L'arbre en travers du chemin s'en va", c.elements.values().any(func(x): return x.g == "coupe" and int(x.res) == int(arbre[0])))
+	c.annuler()
+	ok("Et revient avec l'annulation", not c.elements.values().any(func(x): return x.g == "coupe" and int(x.res) == int(arbre[0])))
+	# un pont
+	var P: Dictionary = Donnees.capitale.ponts[0]
+	var r := c.ajouter({"g": "route", "genre": "terre", "points": [[float(P.x) - 35.0, float(P.z)], [float(P.x) + 35.0, float(P.z)]], "larg": 3.0})
+	var n := sc.poser_ponts(r)
+	var pont: Dictionary = c.elements[c.elements.keys().max()]
+	ok("Un pont se pose là où la route passe l'eau", n == 1 and pont.c == "compo:pont_bois" and absf(float(pont.x) - float(P.x)) < 6.0 and float(pont.p.long) > 12.0 and float(pont.p.long) < 45.0, str(pont))
+	ok("Un seul à la fois", sc.poser_ponts(r) == 0)
+	var fm := FormesCreation.mesh("compo:pont_bois", pont.p)
+	ok("Le pont a ses pieux et son tablier", fm.get_aabb().size.y > 2.0 and absf(fm.get_aabb().size.x - float(pont.p.long)) < 0.5, str(fm.get_aabb()))
+	# un projet d'avant, sans routes, les retrouve en s'ouvrant
+	var vieux := Creation.new()
+	vieux.nom = "Essai ancien"
+	vieux.ajouter({"g": "objet", "c": "kit:Barrel", "x": 430.0, "y": 9.0, "z": 520.0, "a": 0.0})
+	var j := vieux.en_json()
+	j.version = 1
+	DirAccess.make_dir_recursive_absolute(Creation.DOSSIER)
+	Creation._ecrire(Creation.DOSSIER.path_join("essai-ancien.json"), JSON.stringify(j))
+	var ouvert := Creation.ouvrir(Creation.DOSSIER.path_join("essai-ancien.json"))
+	ok("Un projet d'avant retrouve ses rues", ouvert.elements.size() == 20)
+	ouvert.enregistrer()
+	ok("Une seule fois", Creation.ouvrir(ouvert.fichier).elements.size() == 20)
+	Creation.effacer(ouvert.fichier)
+	sc.prendre("choisir")
+	c.retirer(c.elements.keys().filter(func(k): return Routes.est(c.elements[k]) or str(c.elements[k].get("c", "")).contains("pont")))
+	sc.vue.peindre()

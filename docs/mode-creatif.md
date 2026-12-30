@@ -60,6 +60,22 @@ palissade, clôture, claie, grille, haie ; et six passages, du portillon à la p
 montre des boules (angles) et des cubes (portes) à faire glisser ; à droite, hauteur, épaisseur, créneaux, tours, chemin de
 ronde. Les remparts de la capitale se modifient de la même façon.
 
+## Routes, chemins et places
+
+- Rayon « Routes et chemins » : rue pavée, dalles, gravier, chemin de terre, chemin de charrettes (herbe entre les roues),
+  sentier, chemin boueux, piste de sable, et « Effacer : remettre l'herbe ».
+- On **dessine d'un trait, bouton enfoncé**, ou point par point (clic droit ou Entrée pour finir). La route se peint sur le
+  terrain pendant qu'on la trace. Revenir au premier point fait une **place**.
+- Un bout s'accroche tout seul à une route voisine (Alt tenue : non). Maj : angles réguliers.
+- Largeur, tracé souple ou à angles arrondis, bordure (pierres taillées, cailloux, rondins) ; la bordure s'ouvre aux croisements.
+- Une route choisie montre des boules jaunes à faire glisser et des boules blanches pour ajouter un point. « Passer dessus »,
+  « Passer dessous » règlent les croisements.
+- **Poser un pont** : quand la route traverse l'eau, un pont se met dans l'axe, à la bonne longueur (de pierre pour une rue
+  pavée ou dallée, de bois sinon).
+- **Les rues, la place et les chemins du jeu sont des routes comme les autres** : on clique dessus pour les reprendre. Un projet
+  commencé avant cette version les retrouve en s'ouvrant.
+- Les arbres et les rochers sur le passage s'enlèvent ; ils reviennent si on annule.
+
 ## Bâtiments
 
 - « Nouveau bâtiment » ouvre la table d'architecte, sans limite de ressources.
@@ -77,13 +93,14 @@ qu'il lance aux passants et **dialogues à choix**, qu'on essaie aussitôt. V po
 - Une création **n'est pas encore la ville du jeu** : il faudra un pas de plus, qui écrit le projet dans les données du serveur
   (murs qui arrêtent, portes, parcelles, prix, habitants).
 - On travaille seul sur un projet ; à deux, on se passe le fichier.
-- Le relief et les rues ne se modifient pas.
+- Le relief ne se modifie pas : une route suit la pente du terrain.
 
 ## Pour le code
 
 - `scenes/creatif.tscn`, `scripts/client/creatif/` : `creation.gd` (le projet, ses éléments, l'historique, les fichiers),
   `creatif.gd` (gestes et outils), `vue_creation.gd` (ce qu'on voit et ce qu'on touche), `formes_murs.gd` (murs et remparts),
-  `formes_maison.gd` (murs de maison), `formes_creation.gd` (objets), `interface_creatif.gd`, `vignettes.gd`, `atelier_pnj.gd`.
+  `formes_maison.gd` (murs de maison), `routes.gd` (tracé des routes), `sol_creation.gd` (les peint sur le terrain), `formes_creation.gd` (objets), `interface_creatif.gd`, `vignettes.gd`, `atelier_pnj.gd`.
 - `outils/generer_creation.py` écrit le catalogue (`donnees/p26_creation.json`) ; `outils/vitrine/modeles.tscn` écrit les
   modèles fournis (`donnees/p27_modeles.json`).
+- `outils/textures_routes.py` fait les sols de dalles, de gravier et de boue (`monde/textures/`).
 - Essais : `tests/test_creatif.tscn`. Captures : `outils/vitrine/creatif.tscn -- --suite "…"`, `outils/vitrine/murs.tscn`.
