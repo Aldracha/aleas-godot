@@ -652,6 +652,18 @@ func _routes(sc: Creatif, c: Creation, m: Monde) -> void:
 	ok("Un seul à la fois", sc.poser_ponts(r) == 0)
 	var fm := FormesCreation.mesh("compo:pont_bois", pont.p)
 	ok("Le pont a ses pieux et son tablier", fm.get_aabb().size.y > 2.0 and absf(fm.get_aabb().size.x - float(pont.p.long)) < 0.5, str(fm.get_aabb()))
+	# on le traverse à pied, dans les deux sens, sans jamais descendre dans l'eau ; et un pont en biais, ailleurs sur la rivière
+	var biais := c.ajouter({"g": "route", "genre": "pave", "points": [[float(P.x) - 30.0, float(P.z) - 40.0], [float(P.x) + 30.0, float(P.z) - 50.0]], "larg": 3.6})
+	ok("Un pont de pierre pour une rue pavée, en biais", sc.poser_ponts(biais) == 1 and c.elements[c.elements.keys().max()].c == "compo:pont")
+	for k in 4:
+		await get_tree().physics_frame
+	for x in [r, biais]:
+		var tr2 := Routes.ligne(c.elements[x])
+		for sens in [1, -1]:
+			var A := tr2[0] if sens > 0 else tr2[tr2.size() - 1]
+			var B := tr2[tr2.size() - 1] if sens > 0 else tr2[0]
+			var bas := await _traverser(sc, m, A, B)
+			ok("Le pont se traverse à pied (%s, sens %d)" % [c.elements[x].genre, sens], bas[0] > m.niveau_eau + 0.3 and bas[1] < 3.0, "au plus bas %.2f m, eau à %.2f, reste %.1f m" % [bas[0], m.niveau_eau, bas[1]])
 	# un projet d'avant, sans routes, les retrouve en s'ouvrant
 	var vieux := Creation.new()
 	vieux.nom = "Essai ancien"
@@ -668,3 +680,32 @@ func _routes(sc: Creatif, c: Creation, m: Monde) -> void:
 	sc.prendre("choisir")
 	c.retirer(c.elements.keys().filter(func(k): return Routes.est(c.elements[k]) or str(c.elements[k].get("c", "")).contains("pont")))
 	sc.vue.peindre()
+
+
+## Marche de A à B ; rend la hauteur la plus basse et la distance qui restait à la fin.
+func _traverser(sc: Creatif, m: Monde, A: Vector2, B: Vector2) -> Array:
+	sc.cam.position = Vector3(A.x, m.hauteur(A.x, A.y) + 0.4, A.y)
+	sc.basculer_marche()
+	sc.lacet = atan2(-(B - A).x, -(B - A).y)
+	var e := InputEventKey.new()
+	e.physical_keycode = KEY_W
+	e.pressed = true
+	Input.parse_input_event(e)
+	var bas := INF
+	var t := 0.0
+	var ici := A
+	while t < A.distance_to(B) / 2.6 + 3.0 and ici.distance_to(B) > 1.0:
+		sc._promener(1.0 / 30.0)
+		t += 1.0 / 30.0
+		ici = Vector2(sc._pieton.position.x, sc._pieton.position.z)
+		bas = minf(bas, sc._pieton.position.y)
+		if Engine.get_process_frames() % 4 == 0:
+			await get_tree().process_frame
+		else:
+			await get_tree().physics_frame
+	e = e.duplicate()
+	e.pressed = false
+	Input.parse_input_event(e)
+	await get_tree().process_frame
+	sc.basculer_marche()
+	return [bas, ici.distance_to(B)]
