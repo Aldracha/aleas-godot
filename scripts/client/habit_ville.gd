@@ -147,7 +147,7 @@ static func _echanges(t: String, etage: bool) -> Dictionary:
 
 
 static func _mur(a: Kits.Assemblage, s: Dictionary, m: Dictionary, d: Vector2, T: Dictionary, g: int, loin: bool, ouverts: Dictionary) -> bool:
-	if not du_kit(m.t):
+	if not du_kit(m.t) and not m.has("kit"):
 		return false
 	var p := _pose_mur(s, m, d)
 	if int(m.c) >= 4:
@@ -175,6 +175,11 @@ static func panneau(a: Kits.Assemblage, p: Transform3D, m: Dictionary, T: Dictio
 	if loin:
 		_mur_loin(a, p, mat, o, teintes, x, etage)
 		return
+	if m.has("kit"):                                   # une forme choisie dans le mode créatif
+		var q := PanneauxKit.lire(str(m.kit))
+		if not q.is_empty():
+			PanneauxKit.dessiner(a, p, m.t, q, etage, T, g, serre)
+			return
 	var corps := "Wall_Plaster_" if mat == "colombage" else "Wall_UnevenBrick_"
 	var v := posmod(g / 7 + int(m.i) * 3 + int(m.j) * 5 + int(m.c), 3)
 	var rond := (g / 11) % 4 == 0 and mat != "bois"           # une maison sur quatre a des ouvertures en plein cintre
@@ -673,6 +678,14 @@ static func etal() -> Mesh:
 ## Le battant d'une porte de la ville, avec sa charnière à x = 0.
 static func battant(s: Dictionary, m: Dictionary) -> Mesh:
 	var g := graine(s)
+	var q := PanneauxKit.lire(str(m.get("kit", "")))
+	if not q.is_empty():
+		var b := PanneauxKit.battant(q, g)
+		if b.is_empty():
+			return null
+		var a := Kits.Assemblage.new()
+		a.piece(b[0], Transform3D(Basis(), b[1] + Vector3(0.51, 0, 0)), {Kits.FERRONNERIE: FER})
+		return a.maillage()
 	var rond := (g / 11) % 4 == 0 and FormesBatiments.matiere(m.t) != "bois"
 	var nom: String = ["Door_1", "Door_4", "Door_8"][(g / 13) % 3]
 	return Kits.maillage(nom + ("_Round" if rond else "_Flat"), {Kits.FERRONNERIE: FER})

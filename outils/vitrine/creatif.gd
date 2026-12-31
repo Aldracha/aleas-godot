@@ -63,6 +63,9 @@ func _faire(c: String, v: String) -> void:
 		"attends":
 			await get_tree().create_timer(float(v)).timeout
 		"rayon": sc.ui.ouvrir_rayon(v)
+		"famille":
+			sc.ui._famille[sc.ui.rayon] = v
+			sc.ui._remplir()
 		"gabarit":                        # gabarit:genre,nom — un modèle neuf dans un dossier d'essai
 			MesModeles.gabarit(v.get_slice(",", 0), v.get_slice(",", 1))
 		"element":
@@ -72,7 +75,7 @@ func _faire(c: String, v: String) -> void:
 			sc.creation.ajouter(x)
 		"separer": print("etage ", sc.separer_etage(int(v)))
 		"dessus": print("etage ", sc.etage_dessus(int(v)))
-		"modif": sc.modifier(int(v.get_slice("|", 0)), JSON.parse_string(v.get_slice("|", 1)))
+		"modif": sc.modifier(int(v.get_slice("|", 0)), JSON.parse_string(v.substr(v.find("|") + 1)))
 		"copier": sc.ui.refaire_dans_blender(v)
 		"fiche":
 			sc.ui.regler_modele(v)

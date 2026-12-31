@@ -561,6 +561,20 @@ func placement(c: String, ou: Vector2, sauf := [], angle := NAN, garde_haut := N
 	var leve := -boite.position.y * ech if boite.position.y < -0.005 and str(F.get("rayon", "")) != "pieces" and ref.begins_with("kit:") else 0.0
 	var a := base + t if is_nan(angle) else angle
 	var res := {"dans": dans}
+	if F.has("toit") and hit.id != 0:                                           # une lucarne, une cheminée : dans le sens de la pente
+		var x := Aimant.pan(self, hit, sauf)
+		if not x.is_empty():
+			res.merge(Aimant.sur_le_toit(F.toit, x.p, x.n, t if is_nan(angle) else 0.0))
+			res.y += plus
+			if res.has("p") and creation.elements[hit.id].has("graine"):           # ses tuiles sont celles de la maison
+				res.p.teinte = (int(creation.elements[hit.id].graine) / 3) % HabitVille.TOITS.size()
+			return res
+	if ui.aimant and genre == "kit" and F.has("aimant") and is_equal_approx(ech, 1.0) and not Input.is_key_pressed(KEY_ALT):
+		var x := Aimant.place(self, ref, hit, t if is_nan(angle) else angle, not is_nan(angle), sauf)
+		if not x.is_empty():
+			res.merge(x)
+			res.y += plus
+			return res
 	if F.get("mur", false):
 		if absf(n.y) < 0.6:
 			a = rad_to_deg(atan2(n.x, n.z)) + (t if is_nan(angle) else 0.0)
@@ -910,6 +924,8 @@ func nouvel_element(c: String, p: Dictionary) -> Dictionary:
 			var e := {"g": "objet", "c": c, "x": p.x, "y": p.y, "z": p.z, "a": p.a}
 			if not is_equal_approx(taille, 1.0):
 				e.e = taille
+			if p.has("p"):
+				e.p = p.p
 			if int(p.dans) != 0:
 				e.dans = int(p.dans)
 			return e
@@ -1361,7 +1377,6 @@ func _panneau_ote(o: Vector3, d: Vector3, loin: float) -> Dictionary:
 		var e: Dictionary = creation.elements[id]
 		if e.g != "mur" or not e.has("pans") or not (e.pans as Dictionary).values().any(func(x): return x in ["vide", "garde"]):
 			continue
-		var p := FormesMurs.points(e)
 		var y := FormesMaison.base(e, monde)
 		for k in e.pans:
 			if not e.pans[k] in ["vide", "garde"]:
@@ -1369,6 +1384,7 @@ func _panneau_ote(o: Vector3, d: Vector3, loin: float) -> Dictionary:
 			var x: PackedStringArray = str(k).split(":")
 			var s := int(x[0])
 			var n := int(x[2])
+			var p := FormesMaison.contour(e, mini(n, FormesMaison.niveaux(e) - 1))
 			if s >= FormesMurs.nb_cotes(e) or n > FormesMaison.niveaux(e) or (n == FormesMaison.niveaux(e) and str(e.get("toit", "")) != "terrasse"):
 				continue
 			if vue.coupe >= 0 and vue.coupe < 9 and n + creation.rang_etage(id) > vue.coupe:
@@ -1403,10 +1419,22 @@ func _panneaux_du_clic() -> Array:
 	if not _place.has("s"):
 		return []
 	var e: Dictionary = creation.elements[_place.id]
-	if not Input.is_key_pressed(KEY_SHIFT) and cle != "pignon":
+	if not Input.is_key_pressed(KEY_SHIFT) and not cle in ["pignon", "avance"]:
 		return [int(_place.k)]
-	var p := FormesMurs.points(e)
+	var p := _contour_vise(e)
 	return range(FormesMaison.decouper(p[_place.s].distance_to(p[(int(_place.s) + 1) % p.size()])).size())
+
+
+## Le contour de l'étage visé (il peut avancer sur la rue).
+func _contour_vise(e: Dictionary) -> PackedVector2Array:
+	return FormesMaison.contour(e, clampi(int(_place.n), 0, FormesMaison.niveaux(e) - 1))
+
+
+## L'étage que « Étage qui avance » fera bouger ici, ou -1.
+func _etage_avance(e: Dictionary) -> int:
+	var premier := 0 if e.has("sur") else 1
+	var N := FormesMaison.niveaux(e)
+	return clampi(int(_place.n), premier, N - 1) if N > premier else -1
 
 
 func _montrer_panneau() -> void:
@@ -1424,8 +1452,13 @@ func _montrer_panneau() -> void:
 		var e: Dictionary = creation.elements[_place.id]
 		if int(_place.n) == FormesMaison.niveaux(e):
 			haut = 1.0
+		if cle == "avance":
+			if _etage_avance(e) < 0:
+				return
+			M.origin.y += (_etage_avance(e) - int(_place.n)) * FormesMaison.E
+			haut = 2.96
 		if _panneaux_du_clic().size() > 1:                 # tout le côté
-			var p := FormesMurs.points(e)
+			var p := FormesMaison.contour(e, maxi(0, _etage_avance(e))) if cle == "avance" else _contour_vise(e)
 			var q := p[_place.s].lerp(p[(int(_place.s) + 1) % p.size()], 0.5)
 			l = p[_place.s].distance_to(p[(int(_place.s) + 1) % p.size()])
 			M.origin = Vector3(q.x, M.origin.y, q.y)
@@ -1445,6 +1478,14 @@ func changer_panneau() -> void:
 	if quoi == "pignon":
 		_changer_pignon()
 		return
+	if quoi == "avance":
+		_changer_avance()
+		return
+	if PanneauxKit.est(quoi):
+		quoi = ui.panneau_kit(quoi)
+		if quoi.begins_with("kit:balcon") and int(_place.n if _place.has("n") else Creation.plan_de(e).modules[_place.module].n) == 0 and not e.has("sur"):
+			ui.message("Un balcon se met à l'étage : vise un panneau plus haut.")
+			return
 	var garde: bool = _place.has("s") and int(_place.n) == FormesMaison.niveaux(e)
 	if garde and not quoi in ["", "garde", "vide"]:
 		ui.message("C'est le bord d'une terrasse : « Sans mur » ôte le garde-corps, « Garde-corps » le remet.")
@@ -1452,17 +1493,17 @@ func changer_panneau() -> void:
 	creation.commencer("Changer un panneau")
 	if e.g == "mur" and (quoi in ["vide", "garde"] or _panneaux_du_clic().size() > 1):
 		var pans: Dictionary = e.get("pans", {}).duplicate()
-		var p := FormesMurs.points(e)
+		var p := _contour_vise(e)
 		var l := FormesMaison.decouper(p[_place.s].distance_to(p[(int(_place.s) + 1) % p.size()]))
 		for k in _panneaux_du_clic():
 			var c := "%d:%d:%d" % [_place.s, k, _place.n]
 			if quoi == "" or (garde and quoi == "garde" and str(e.get("garde", "bois")) != ""):
 				pans.erase(c)
-			elif quoi in ["vide", "garde"] or float(l[k].l) >= 1.5:
+			elif quoi in ["vide", "garde"] or (_tient(quoi, l[k])):
 				pans[c] = quoi
 		creation.modifier(_place.id, {"pans": pans})
 	elif e.g == "mur":
-		if float(_place.l) < 1.5 and quoi != "":
+		if quoi != "" and not _tient(quoi, _place.get("q", {"l": _place.l, "coupe": 0.0})):
 			ui.message("Ce morceau est trop court pour une ouverture : allonge le mur ou choisis un panneau entier.")
 		else:
 			var pans: Dictionary = e.get("pans", {}).duplicate()
@@ -1486,13 +1527,57 @@ func changer_panneau() -> void:
 		var l: Array = P.modules.duplicate()
 		var m: Dictionary = l[_place.module].duplicate()
 		var t := "mur_" + FormesBatiments.matiere(m.t) + ("_" + quoi if quoi != "" else "")
-		if not str(m.t).begins_with("mur_") or not Donnees.construction.modules.has(t):
+		m.erase("kit")
+		if PanneauxKit.est(quoi):
+			t = PanneauxKit.type(PanneauxKit.lire(quoi), FormesBatiments.matiere(m.t))
+			m.kit = quoi
+		if m.has("kit") and str(e.get("habit", "ville")) != "ville":
+			ui.message("Ce bâtiment de campagne n'est pas fait avec le kit : ces formes vont dans les maisons de la ville et dans celles que tu traces.")
+		elif not str(m.t).begins_with("mur_") or not Donnees.construction.modules.has(t):
 			ui.message("Cette matière n'a pas ce panneau.")
 		else:
 			m.t = t
 			l[_place.module] = m
 			creation.modifier(_place.id, {"modules": l, "w": int(P.w), "d": int(P.d), "etages": int(P.get("etages", 1)), "toits": P.get("toits", {})})
 	creation.finir()
+
+
+## Ce panneau a-t-il la place de cette forme ? Un morceau coupé ne prend que les murs sans ouverture du kit.
+func _tient(quoi: String, q: Dictionary) -> bool:
+	var K := PanneauxKit.lire(quoi)
+	if K.is_empty():
+		return float(q.l) >= 1.5
+	return float(q.coupe) == 0.0 or not PanneauxKit.ouvert(K)
+
+
+## Le côté visé avance sur la rue à partir de cet étage, ou recule s'il avançait déjà d'autant.
+func _changer_avance() -> void:
+	var e: Dictionary = creation.elements[_place.id]
+	if e.g != "mur" or not _place.has("s"):
+		ui.message("Un étage avance sur les maisons que tu traces, pas encore sur les bâtiments tout faits.")
+		return
+	var n := _etage_avance(e)
+	if n < 0:
+		ui.message("Il faut un étage : clique la maison, mets « Étages » à 2, puis reviens ici.")
+		return
+	var d: float = ui.avancee
+	var l := FormesMaison.prolonge(e, int(_place.s))
+	var av: Dictionary = e.get("avance", {}).duplicate()
+	var deja: bool = l.all(func(s): return is_equal_approx(float(av.get("%d:%d" % [s, n], 0.0)), d)) and str(e.get("dessous", "")) == ui.dessous
+	for s in l:
+		if deja:
+			av.erase("%d:%d" % [s, n])
+		else:
+			av["%d:%d" % [s, n]] = d
+	var essai := e.duplicate()
+	essai.avance = av
+	if not deja and not FormesMaison.avance_possible(essai):
+		ui.message("Pas la place d'avancer autant ici.")
+		return
+	creation.commencer("Reculer l'étage" if deja else "Faire avancer l'étage")
+	creation.modifier(_place.id, {"avance": av if not av.is_empty() else null, "dessous": ui.dessous if ui.dessous != "" else null})
+	creation.finir()
+	_dire_souci(_place.id)
 
 
 ## Le mur visé monte en pignon jusqu'au toit, ou redevient un pan de toit.
@@ -1536,8 +1621,25 @@ func separer_etage(id: int) -> int:
 		return 0
 	creation.commencer("Séparer l'étage")
 	var h := e.duplicate(true)
-	for k in ["trous", "pans", "dy", "nom", "mat_haut"]:
+	for k in ["trous", "pans", "dy", "nom", "mat_haut", "avance", "dessous"]:
 		h.erase(k)
+	var av := {}                                         # l'étage emporte ce qu'il avançait ; son tracé est celui du dessous
+	var av_bas := {}
+	var ronds := str(e.get("dessous", "")) == ""
+	var p0 := FormesMaison.contour(e, N - 2)
+	for k in e.get("avance", {}):
+		var x: PackedStringArray = str(k).split(":")
+		if int(x[1]) == N - 1:
+			av[x[0] + ":0"] = e.avance[k]
+			var nb := FormesMaison.decouper(p0[int(x[0])].distance_to(p0[(int(x[0]) + 1) % p0.size()])).size()
+			ronds = ronds and range(nb).all(func(i): return Encorbellement.arrondi(e, int(x[0]), i, N - 1))
+		else:
+			av_bas[k] = e.avance[k]
+	if e.has("avance"):
+		h.points = Array(p0).map(func(q): return [q.x, q.y])
+	if not av.is_empty():
+		h.avance = av
+		h.dessous = "arrondi" if ronds else "consoles"
 	h.merge({"niveaux": 1, "sur": id, "y": FormesMaison.base(e, monde) + FormesMaison.E * (N - 1), "style": _style_de(FormesMaison.matiere(e, N - 1), str(e.style))}, true)
 	var bas := {}
 	var pans := {}
@@ -1549,7 +1651,7 @@ func separer_etage(id: int) -> int:
 			bas[k] = e.pans[k]
 	if not pans.is_empty():
 		h.pans = pans
-	creation.modifier(id, {"niveaux": N - 1, "pans": bas, "toit": "terrasse", "pignons": null, "toit_max": null})
+	creation.modifier(id, {"niveaux": N - 1, "pans": bas, "avance": av_bas if not av_bas.is_empty() else null, "toit": "terrasse", "pignons": null, "toit_max": null})
 	var neuf := creation.ajouter(h)
 	for i in creation.elements.keys():                   # ce qui est posé là-haut suit l'étage
 		var x: Dictionary = creation.elements[i]
@@ -1567,9 +1669,9 @@ func separer_etage(id: int) -> int:
 func etage_dessus(id: int) -> int:
 	var e: Dictionary = creation.elements[id]
 	creation.commencer("Ajouter un étage")
-	var h := {"g": "mur", "style": _style_de(FormesMaison.matiere(e, FormesMaison.niveaux(e) - 1), str(e.style)), "points": (e.points as Array).duplicate(true), "ferme": true, "niveaux": 1, "graine": FormesMaison.graine(e),
+	var h := {"g": "mur", "style": _style_de(FormesMaison.matiere(e, FormesMaison.niveaux(e) - 1), str(e.style)), "points": Array(FormesMaison.sommet(e)).map(func(q): return [q.x, q.y]), "ferme": true, "niveaux": 1, "graine": FormesMaison.graine(e),
 		"sol": "plancher", "sur": id, "y": FormesMaison.dessus(e, monde)}
-	for k in ["toit", "pente", "pignons", "envers", "garde", "toit_max"]:
+	for k in ["toit", "pente", "pignons", "envers", "garde", "toit_max", "angle", "angles"]:
 		if e.has(k):
 			h[k] = e[k]
 	creation.modifier(id, {"toit": "terrasse", "pignons": null, "toit_max": null})
@@ -1795,8 +1897,10 @@ func _glisser_libre() -> void:
 	n.x = p.x
 	n.y = p.y
 	n.z = p.z
-	if F.get("mur", false):
+	if F.get("mur", false) or F.has("aimant") or F.has("toit"):
 		n.a = p.a
+	if p.has("p"):
+		n.p = (e.get("p", {}) as Dictionary).merged(p.p, true)
 	if int(p.dans) != 0:
 		n.dans = int(p.dans)
 	else:
@@ -2042,6 +2146,18 @@ func _couper_cote(s: int) -> void:
 	if e.get("pignons") is Array:
 		creation.modifier(id, {"pignons": FormesToit.pignons(e).map(func(x): return x if x <= s else x + 1) + ([s + 1] if s in FormesToit.pignons(e) else [])})
 	creation.modifier(id, {"points": pts, "ouv": ouv, "tours": tours, "pans": _pans_decales(e, s, 1)} if FormesMaison.est(e) else {"points": pts, "ouv": ouv, "tours": tours})
+	if e.has("avance"):                                  # les deux moitiés avancent comme le côté
+		var av := {}
+		for k in e.avance:
+			var x: PackedStringArray = str(k).split(":")
+			for s2 in ([s, s + 1] if int(x[0]) == s else [int(x[0]) + (1 if int(x[0]) > s else 0)]):
+				av["%d:%s" % [s2, x[1]]] = e.avance[k]
+		creation.modifier(id, {"avance": av})
+	if e.has("angles"):
+		var an := {}
+		for k in e.angles:
+			an[str(int(k) + (1 if int(k) > s else 0))] = e.angles[k]
+		creation.modifier(id, {"angles": an})
 	creation.finir()
 
 
@@ -2069,6 +2185,21 @@ func _retirer_point(id: int, k: int) -> void:
 				if not y in l:
 					l.append(y)
 			creation.modifier(id, {"pignons": l if l.size() < nb - 1 else []})
+		if e.has("avance"):
+			var nb: int = (e.points as Array).size()
+			var av := {}
+			for x in e.avance:
+				var y: PackedStringArray = str(x).split(":")
+				var s := int(y[0])
+				s = (nb - 2 if s in [0, nb - 1] else s - 1) if k == 0 else (s - 1 if s >= k else s)
+				av["%d:%s" % [s, y[1]]] = maxf(float(e.avance[x]), float(av.get("%d:%s" % [s, y[1]], 0.0)))
+			creation.modifier(id, {"avance": av})
+		if e.has("angles"):
+			var an := {}
+			for x in e.angles:
+				if int(x) != k:
+					an[str(int(x) - (1 if int(x) > k else 0))] = e.angles[x]
+			creation.modifier(id, {"angles": an})
 		e = creation.elements[id]
 	var pts: Array = e.points.duplicate()
 	var p := FormesMurs.points(e)

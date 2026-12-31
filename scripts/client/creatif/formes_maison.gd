@@ -8,6 +8,9 @@ extends RefCounted
 ## (escaliers), portes_ouvertes ; dessus : toit (« » : ouvert, toit_tuile…, terrasse), pente, pignons [côtés] (absent : deux pans
 ## sur un rectangle, sinon un pan par mur), toit_max (hauteur où le toit est coupé), garde (bois, muret, creneaux, « »), sol_haut.
 ## Un étage à part est une autre maison posée dessus : sur (numéro de celle du dessous), y (altitude de son sol).
+## Morceaux du kit : pans peut aussi valoir « kit:… » (PanneauxKit) ; avance {« côté:étage » : mètres}, un étage qui avance sur la
+## rue (Encorbellement), et ceux du dessus avec lui ; dessous (« » arrondi, consoles) ; angle (« » selon le mur, bois, bois_large,
+## pierre, pierre_large, aucun), angles {point: le sien}.
 
 const P := 2.0                      # un panneau
 const E := 3.0                      # un étage
@@ -80,6 +83,96 @@ static func dessus(e: Dictionary, monde: Monde) -> float:
 	return base(e, monde) + E * niveaux(e)
 
 
+## De combien chaque côté avance à l'étage n : ce qu'on lui a donné, et tout ce qu'ont pris les étages d'en dessous.
+static func avances(e: Dictionary, n: int) -> PackedFloat32Array:
+	var r := PackedFloat32Array()
+	r.resize(FormesMurs.nb_cotes(e))
+	for k in e.get("avance", {}):
+		var x: PackedStringArray = str(k).split(":")
+		if int(x[0]) < r.size() and int(x[1]) <= n and (int(x[1]) > 0 or e.has("sur")):
+			r[int(x[0])] += float(e.avance[k])
+	return r
+
+
+## Le contour de l'étage n : le tracé, et les côtés qui avancent. Autant de points que le tracé.
+static func contour(e: Dictionary, n: int) -> PackedVector2Array:
+	var p := FormesMurs.points(e)
+	if not e.has("avance"):
+		return p
+	var d := avances(e, n)
+	if not Array(d).any(func(x): return x > 0.001):
+		return p
+	var q := _decale(e, p, d)
+	for s in d.size():                                    # le tracé est devenu trop petit pour ces avancées : on y renonce
+		if (q[(s + 1) % q.size()] - q[s]).dot(p[(s + 1) % p.size()] - p[s]) <= 0.0:
+			return p
+	return q
+
+
+static func _decale(e: Dictionary, p: PackedVector2Array, d: PackedFloat32Array) -> PackedVector2Array:
+	var clos := FormesMurs.ferme(e)
+	var sg := FormesMurs.sens(e)
+	var q := PackedVector2Array()
+	for k in p.size():
+		var av := k > 0 or clos
+		var ap := k < p.size() - 1 or clos
+		q.append(coin_decale(p, k, d[(k - 1 + p.size()) % p.size()] if av else 0.0, d[k] if ap else 0.0, sg, av, ap))
+	return q
+
+
+## Ces avancées tiennent-elles, sans mur qui se replie ni murs qui se croisent ?
+static func avance_possible(e: Dictionary) -> bool:
+	var p := FormesMurs.points(e)
+	for n in niveaux(e):
+		var d := avances(e, n)
+		var q := _decale(e, p, d)
+		for s in d.size():
+			if (q[(s + 1) % q.size()] - q[s]).dot((p[(s + 1) % p.size()] - p[s]).normalized()) < 0.4:
+				return false
+		if FormesMurs.ferme(e) and Geometry2D.triangulate_polygon(q).is_empty():
+			return false
+	return true
+
+
+## Les côtés dans le prolongement de s (un angle tout droit entre eux), s compris : ils avancent ensemble.
+static func prolonge(e: Dictionary, s: int) -> Array:
+	var p := FormesMurs.points(e)
+	var nb := FormesMurs.nb_cotes(e)
+	var clos := FormesMurs.ferme(e)
+	var res := [s]
+	for sens in [1, -1]:
+		var ici := s
+		for x in nb - 1:
+			var suite: int = ici + sens
+			if not clos and (suite < 0 or suite >= nb):
+				break
+			suite = posmod(suite, nb)
+			if suite in res or absf((p[(ici + 1) % p.size()] - p[ici]).normalized().cross((p[(suite + 1) % p.size()] - p[suite]).normalized())) > 0.12:
+				break
+			res.append(suite)
+			ici = suite
+	return res
+
+
+## Le point k quand le côté d'avant avance de d0 et celui d'après de d1.
+static func coin_decale(p: PackedVector2Array, k: int, d0: float, d1: float, sg: float, av := true, ap := true) -> Vector2:
+	var n0 := FormesMurs._normale(p[(k - 1 + p.size()) % p.size()], p[k], sg)
+	var n1 := FormesMurs._normale(p[k], p[(k + 1) % p.size()], sg)
+	if not av:
+		return p[k] + n1 * d1
+	if not ap:
+		return p[k] + n0 * d0
+	var det := n0.cross(n1)
+	if absf(det) < 0.12:                                  # tout droit : les deux côtés avancent ensemble
+		return p[k] + (n0 + n1).normalized() * (d0 + d1) * 0.5
+	return p[k] + Vector2(d0 * n1.y - d1 * n0.y, n0.x * d1 - n1.x * d0) / det
+
+
+## Le contour du haut : ce que couvrent le toit ou la terrasse.
+static func sommet(e: Dictionary) -> PackedVector2Array:
+	return contour(e, niveaux(e) - 1)
+
+
 static func matiere(e: Dictionary, n: int) -> String:
 	var m := str(e.get("mat_haut", FormesMurs.style(e).mat)) if n > 0 else str(FormesMurs.style(e).mat)
 	return m if not MesModeles.est(m) or MesModeles.existe(m) else "bois"
@@ -100,6 +193,9 @@ static func type_panneau(e: Dictionary, s: int, k: int, n: int) -> String:
 	var mat := matiere(e, n)
 	var m := "mur_" + mat
 	var o := str(e.get("pans", {}).get("%d:%d:%d" % [s, k, n], ""))
+	if PanneauxKit.est(o):
+		var x := PanneauxKit.lire(o)
+		return m if x.is_empty() else PanneauxKit.type(x, mat)
 	if MesModeles.est(o):                             # un panneau fait par un joueur, posé là
 		return o if MesModeles.existe(o) else m
 	if MesModeles.est(mat):
@@ -125,12 +221,16 @@ static func assembler(e: Dictionary, monde: Monde, sur := [], vite := false) -> 
 	var sg := FormesMurs.sens(e)
 	var N := niveaux(e)
 	var res := {"groupes": {}, "battants": {}}
-	var trace := PackedVector2Array(p)
 	for n in N:
+		var dessous := p
+		p = contour(e, n)
+		var trace := PackedVector2Array(p)
 		var a := Kits.Assemblage.new()
 		var b := Kits.Assemblage.new()
 		var y := y0 + E * n
 		var mat := MesModeles.angle(matiere(e, n))
+		if p != dessous:
+			Encorbellement.dessiner(a, e, n, dessous, p, y, MesModeles.angle(matiere(e, maxi(0, n - 1))), T, bois)
 		for s in FormesMurs.nb_cotes(e):
 			var p0 := p[s]
 			var p1 := p[(s + 1) % p.size()]
@@ -162,6 +262,23 @@ static func assembler(e: Dictionary, monde: Monde, sur := [], vite := false) -> 
 				var ty := type_panneau(e, s, k, n)
 				var serre := _ouvert(type_panneau(e, s, k - 1, n)) if k > 0 else false
 				serre = serre or (k < l.size() - 1 and (_ouvert(type_panneau(e, s, k + 1, n)) or l[k + 1].coupe > 0.0)) or L < 3.0
+				var du_kit := PanneauxKit.lire(str(e.get("pans", {}).get("%d:%d:%d" % [s, k, n], "")))
+				if ty == "mur_colombage" and du_kit.is_empty() and Encorbellement.arrondi(e, s, k, n + 1):
+					du_kit = PanneauxKit.lire("kit:uni")              # sous un arrondi : ni écharpe ni poteau, comme dans le kit
+				if not du_kit.is_empty() and (q.coupe == 0.0 or not PanneauxKit.ouvert(du_kit)):
+					var cotes_ := [k - 1, k + 1] if vers > 0.0 else [k + 1, k - 1]
+					var voisins := cotes_.map(func(x): return str(e.get("pans", {}).get("%d:%d:%d" % [s, x, n], "")).begins_with("kit:balcon") and x >= 0 and x < l.size() and l[x].coupe == 0.0)
+					if q.coupe > 0.0:
+						var b_ := Kits.Assemblage.new()
+						PanneauxKit.dessiner(b_, Transform3D(), ty, du_kit, n > 0, T, g)
+						b_.couper(-P * 0.5 + float(q.coupe))
+						a.forme(b_.en_forme(), M)
+					else:
+						PanneauxKit.dessiner(a, M, ty, du_kit, n > 0, T, g, serre, voisins)
+					var bat := PanneauxKit.battant(du_kit, g)
+					if not bat.is_empty():
+						b.piece(bat[0], M * Transform3D(Basis(Vector3.UP, -1.75 if e.get("portes_ouvertes", false) else 0.0), bat[1]), {Kits.FERRONNERIE: HabitVille.FER})
+					continue
 				_panneau(a, M, ty, {"t": ty, "i": k, "j": s, "n": n, "c": 0}, T, g, serre, q.coupe)
 				if MesModeles.est(ty):
 					if q.coupe == 0.0:
@@ -184,7 +301,15 @@ static func assembler(e: Dictionary, monde: Monde, sur := [], vite := false) -> 
 				continue
 			var av := k > 0 or clos
 			var ap := k < p.size() - 1 or clos
-			_poteau(a, p[k], FormesMurs._normale(p[(k - 1 + p.size()) % p.size()], p[k], sg) if av else Vector2.ZERO, FormesMurs._normale(p[k], p[(k + 1) % p.size()], sg) if ap else Vector2.ZERO, y, mat, bois)
+			var n1 := FormesMurs._normale(p[(k - 1 + p.size()) % p.size()], p[k], sg) if av else Vector2.ZERO
+			var n2 := FormesMurs._normale(p[k], p[(k + 1) % p.size()], sg) if ap else Vector2.ZERO
+			var genre := str(e.get("angles", {}).get(str(k), e.get("angle", "")))
+			if genre == "aucun":
+				continue
+			var sort := av and ap and n1.dot((p[(k + 1) % p.size()] - p[k])) < 0.0          # l'angle sort vers la rue
+			if genre != "" and PanneauxKit.angle(a, p[k], y, n1, n2, genre, sort, bois):
+				continue
+			_poteau(a, p[k], n1, n2, y, {"": mat, "bois": "colombage", "bois_large": "colombage", "pierre": "pierre", "pierre_large": "pierre"}[genre], bois)
 		if clos and str(e.get("sol", "plancher")) != "":
 			_sol(a, trace, y, str(e.get("sol", "plancher")) if n == 0 else "plancher", n > 0 or e.has("sur"), _trous(e, n))
 		if clos and n == N - 1 and str(e.get("toit", "")) == "" and str(e.get("sol", "plancher")) != "" and e.get("plafond", false):
@@ -192,7 +317,7 @@ static func assembler(e: Dictionary, monde: Monde, sur := [], vite := false) -> 
 		res.groupes["e%d" % n] = a.maillage()
 		if not b.vide():
 			res.battants["e%d" % n] = b.maillage()
-	var toit := str(e.get("toit", ""))
+	var toit := str(e.get("toit", ""))                       # p est maintenant le contour du haut
 	if clos and toit != "":
 		var r := Kits.Assemblage.new()
 		var mat := MesModeles.angle(matiere(e, N - 1))
@@ -228,7 +353,7 @@ static func bouts(p: PackedVector2Array) -> Array:
 
 ## Les côtés où le mur monte en pignon, tels qu'on les voit.
 static func pignons_vus(e: Dictionary) -> Array:
-	var p := FormesMurs.points(e)
+	var p := sommet(e)
 	return bouts(p) if not e.get("pignons") is Array and rectangle(p) else FormesToit.pignons(e)
 
 
@@ -468,13 +593,13 @@ static func _toit(a: Kits.Assemblage, p: PackedVector2Array, y: float, genre: St
 # ================================================================ viser un panneau
 ## Le panneau sous ce point du monde : {s, k, n, q (découpe), p0, t, nrm, y}, ou {}.
 static func panneau_en(e: Dictionary, monde: Monde, p: Vector3) -> Dictionary:
-	var pts := FormesMurs.points(e)
 	var court := 0.9
 	var res := {}
 	var y := base(e, monde)
 	var n := floori((p.y - y) / E)
 	if n < 0 or n > niveaux(e) or (n == niveaux(e) and str(e.get("toit", "")) != "terrasse"):       # le garde-corps d'une terrasse compte comme un étage
 		return {}
+	var pts := contour(e, mini(n, niveaux(e) - 1))
 	for s in FormesMurs.nb_cotes(e):
 		var a := pts[s]
 		var b := pts[(s + 1) % pts.size()]
@@ -497,4 +622,4 @@ static func dedans(e: Dictionary, monde: Monde, p: Vector3) -> bool:
 	if not est(e) or not FormesMurs.ferme(e):
 		return false
 	var y := base(e, monde)
-	return p.y > y - 0.35 and p.y < y + E * niveaux(e) + 4.0 and Geometry2D.is_point_in_polygon(Vector2(p.x, p.z), FormesMurs.points(e))
+	return p.y > y - 0.35 and p.y < y + E * niveaux(e) + 4.0 and Geometry2D.is_point_in_polygon(Vector2(p.x, p.z), contour(e, clampi(floori((p.y - y + 0.35) / E), 0, niveaux(e) - 1)))

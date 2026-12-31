@@ -146,6 +146,7 @@ Stairs_Exterior_SidesU = Joues de perron en U
 Stairs_Exterior_SingleSide = Joue de perron
 Stairs_Exterior_SingleSideThick = Joue de perron épaisse""",
     "pieces": """
+# Murs
 Wall_Plaster_Straight = Mur enduit
 Wall_Plaster_Straight_Base = Mur enduit à soubassement
 Wall_Plaster_Straight_L = Mur enduit, bout gauche
@@ -166,6 +167,7 @@ Wall_UnevenBrick_Window_Wide_Flat = Mur de moellons, fenêtre large
 Wall_UnevenBrick_Window_Wide_Round = Mur de moellons, fenêtre cintrée
 Wall_Arch = Arcade
 Wall_BottomCover = Plinthe de mur
+# Angles
 Corner_Exterior_Brick = Angle de pierre
 Corner_Exterior_Wood = Angle de bois
 Corner_ExteriorWide_Brick = Angle de pierre large
@@ -174,6 +176,7 @@ Corner_Exterior_TopDown = Angle, haut et bas
 Corner_Exterior_TopOnly = Angle, haut seul
 Corner_Interior_Big = Angle rentrant
 Corner_Interior_Small = Petit angle rentrant
+# Portes
 Door_1_Flat = Porte à claire-voie
 Door_1_Round = Porte à claire-voie ronde
 Door_2_Flat = Porte ferrée
@@ -186,12 +189,13 @@ DoorFrame_Flat_Brick = Encadrement droit, pierre
 DoorFrame_Flat_WoodDark = Encadrement droit, bois
 DoorFrame_Round_Brick = Encadrement rond, pierre
 DoorFrame_Round_WoodDark = Encadrement rond, bois
+# Fenêtres et volets
 Window_Thin_Flat1 = Fenêtre étroite droite | m
 Window_Thin_Round1 = Fenêtre étroite ronde | m
 Window_Wide_Flat1 = Fenêtre large droite | m
 Window_Wide_Round1 = Fenêtre large ronde | m
-Window_Roof_Thin = Lucarne étroite
-Window_Roof_Wide = Lucarne large
+Window_Roof_Thin = Auvent de fenêtre étroit | m
+Window_Roof_Wide = Auvent de fenêtre large | m
 WindowShutters_Thin_Flat_Closed = Volets étroits fermés | m
 WindowShutters_Thin_Flat_Open = Volets étroits ouverts | m
 WindowShutters_Thin_Round_Closed = Volets étroits ronds fermés | m
@@ -200,6 +204,7 @@ WindowShutters_Wide_Flat_Closed = Volets larges fermés | m
 WindowShutters_Wide_Flat_Open = Volets larges ouverts | m
 WindowShutters_Wide_Round_Closed = Volets larges ronds fermés | m
 WindowShutters_Wide_Round_Open = Volets larges ronds ouverts | m
+# Balcons et planchers
 Balcony_Simple_Straight = Balcon simple
 Balcony_Simple_Corner = Balcon simple, angle
 Balcony_Cross_Straight = Balcon à croisillons
@@ -212,14 +217,35 @@ Floor_WoodDark_Half3 = Demi-plancher 3
 Floor_Brick = Sol de briques
 Floor_RedBrick = Sol de briques rouges
 Floor_UnevenBrick = Sol de moellons
+Floor_WoodLight_OverhangCorner = Plancher clair, coin d'encorbellement 1
+Floor_WoodLight_OverhangCorner2 = Plancher clair, coin d'encorbellement 2
+Floor_WoodDark_OverhangCorner = Plancher sombre, coin d'encorbellement 1
+Floor_WoodDark_OverhangCorner2 = Plancher sombre, coin d'encorbellement 2
 HoleCover_Straight = Rive de plancher
 HoleCover_StraightHalf = Rive de plancher, moitié
 HoleCover_90Angle = Rive de plancher, angle
 HoleCover_90Half = Rive de plancher, demi-angle
 HoleCover_90Stairs = Rive de plancher, escalier
+# Toits
 Roof_Modular_RoundTiles = Pan de tuiles
 Roof_Tower_RoundTiles = Flèche de tour
-Roof_Dormer_RoundTile = Toit de lucarne
+Roof_RoundTile_2x1 = Toit de tuiles, 2 × 1 m
+Roof_RoundTile_2x1_Long = Toit de tuiles, 2 × 1 m, long débord
+Roof_2x4_RoundTile = Toit de tuiles, 2 × 4 m
+Roof_RoundTiles_4x4 = Toit de tuiles, 4 × 4 m
+Roof_RoundTiles_4x6 = Toit de tuiles, 4 × 6 m
+Roof_RoundTiles_4x8 = Toit de tuiles, 4 × 8 m
+Roof_RoundTiles_6x4 = Toit de tuiles, 6 × 4 m
+Roof_RoundTiles_6x6 = Toit de tuiles, 6 × 6 m
+Roof_RoundTiles_6x8 = Toit de tuiles, 6 × 8 m
+Roof_RoundTiles_6x10 = Toit de tuiles, 6 × 10 m
+Roof_RoundTiles_6x12 = Toit de tuiles, 6 × 12 m
+Roof_RoundTiles_6x14 = Toit de tuiles, 6 × 14 m
+Roof_RoundTiles_8x8 = Toit de tuiles, 8 × 8 m
+Roof_RoundTiles_8x10 = Toit de tuiles, 8 × 10 m
+Roof_RoundTiles_8x12 = Toit de tuiles, 8 × 12 m
+Roof_RoundTiles_8x14 = Toit de tuiles, 8 × 14 m
+Roof_Dormer_RoundTile = Lucarne, la pièce seule
 Roof_Wooden_2x1 = Pan de bardeaux
 Roof_Wooden_2x1_Center = Bardeaux, faîte
 Roof_Wooden_2x1_Center_Mirror = Bardeaux, faîte inversé
@@ -230,6 +256,7 @@ Roof_Wooden_2x1_R = Bardeaux, droite
 Roof_Log = Panne de toit
 Roof_FrontSupports = Consoles de pignon
 Roof_Support2 = Console de toit
+# Pignons
 Roof_Front_Brick2 = Pignon de 2 m
 Roof_Front_Brick4 = Pignon de 4 m
 Roof_Front_Brick4_Half_L = Pignon de 4 m, moitié gauche
@@ -240,6 +267,7 @@ Roof_Front_Brick6_Half_R = Pignon de 6 m, moitié droite
 Roof_Front_Brick8 = Pignon de 8 m
 Roof_Front_Brick8_Half_L = Pignon de 8 m, moitié gauche
 Roof_Front_Brick8_Half_R = Pignon de 8 m, moitié droite
+# Encorbellements
 Overhang_Plaster_Long = Encorbellement enduit
 Overhang_Plaster_Short = Encorbellement enduit court
 Overhang_Plaster_Corner = Encorbellement enduit, angle
@@ -260,6 +288,7 @@ Overhang_Side_UnevenBrick_Long_L = Joue de moellons longue, gauche
 Overhang_Side_UnevenBrick_Long_R = Joue de moellons longue, droite
 Overhang_Side_UnevenBrick_Short_L = Joue de moellons courte, gauche
 Overhang_Side_UnevenBrick_Short_R = Joue de moellons courte, droite
+# Cheminées et détails
 Prop_Support = Console de bois
 Prop_Chimney = Cheminée de toit
 Prop_Chimney2 = Cheminée de toit haute
@@ -271,6 +300,13 @@ Prop_ExteriorBorder_Straight1 = Bordure droite 1
 Prop_ExteriorBorder_Straight2 = Bordure droite 2
 Prop_ExteriorBorder_Corner = Bordure d'angle""",
 }
+
+# Comment une pièce de bâtiment s'emboîte (scripts/client/creatif/aimant.gd) : la première règle qui convient.
+AIMANTS = [("Overhang_Roof", "sol"), ("Overhang_Plaster_Corner", "angle"), ("Overhang_UnevenBrick_Corner", "angle"), ("Overhang_", "mur"), ("Wall_", "mur"), ("Corner_", "angle"), ("DoorFrame_", "mur"), ("Door_", "porte"),
+           ("Window", "mur"), ("Balcony_", "sol"), ("HoleCover_", "sol"), ("Floor_", "sol"), ("Roof_Front_", "pignon"), ("Roof_Wooden_2x1", "mur"), ("Roof_Support2", "mur"), ("Roof_FrontSupports", "pignon"), ("Roof_Dormer", ""), ("Roof_Modular", ""), ("Roof_Log", ""), ("Roof_", "libre"),
+           ("Prop_Support", "mur"), ("Prop_ExteriorBorder", "mur"), ("Stairs_Exterior_", "libre")]
+# Ce qui se pose sur un toit : tourne (degrés), bas : points du dessous [x, y] à enfoncer.
+SUR_TOIT = {"Prop_Chimney": {"tourne": 90, "bas": [[-0.5, 0.0], [0.45, 1.21]]}, "Prop_Chimney2": {"tourne": 90, "bas": [[-0.5, 0.0], [0.45, 1.2]]}}
 
 # Où brûlent les bougies et les torches des kits : [[x, y, z], …] ; la première éclaire.
 FLAMMES = {"Candle_1": [[0, 0.12, 0]], "Candle_2": [[0, 0.24, 0]], "CandleStick": [[-0.0, 0.15, 0]], "CandleStick_Stand": [[0, 1.28, 0]], "CandleStick_Triple": [[0, 0.45, 0], [-0.17, 0.4, 0], [0.17, 0.4, 0]],
@@ -425,6 +461,7 @@ Petal_5 = Fleur tombée, rose""",
 
 # ------------------------------------------------------------------ ensembles composés par le code (scripts/client/creatif/formes_creation.gd)
 # p : réglages [clé, nom, défaut, minimum, maximum, pas]
+NB_TOITS = 4                         # HabitVille.TOITS
 COMPOS = [
     ("escalier_kit", "Grand escalier à rampe", "escaliers", "e", [["long", "Longueur", 4.35, 4.35, 4.35, 0.01], ["haut", "Hauteur", 3, 3, 3, 0.1]]),
     ("escalier_court", "Escalier court, 3 m", "escaliers", "e", [["long", "Longueur", 3, 1.2, 8, 0.1], ["haut", "Hauteur", 3, 0.4, 6, 0.1], ["larg", "Largeur", 1.6, 0.7, 4, 0.1], ["rampe", "Rampe", 1, 0, 1, 1]]),
@@ -438,6 +475,7 @@ COMPOS = [
     ("clocher", "Clocher", "murs", "", [["cote", "Côté", 4.6, 3, 8, 0.1], ["haut", "Hauteur", 15, 8, 30, 0.5]]),
     ("pont", "Pont de pierre", "routes", "", [["long", "Longueur", 27, 8, 60, 1], ["larg", "Largeur", 5.4, 2, 10, 0.2], ["fleche", "Bombé", 1.1, 0, 4, 0.1]]),
     ("pont_bois", "Pont de bois", "routes", "", [["long", "Longueur", 12, 3, 40, 0.5], ["larg", "Largeur", 2.6, 1, 6, 0.2], ["fleche", "Bombé", 0.4, 0, 3, 0.1], ["rampe", "Garde-corps", 1, 0, 1, 1], ["pieux", "Pieux", 4, 0.5, 14, 0.5]]),
+    ("lucarne", "Lucarne à poser sur un toit", "pieces", "Toits", [["pente", "Pente du toit", 40, 15, 60, 1], ["teinte", "Couleur des tuiles", 0, 0, NB_TOITS, 1]]),
     ("puits", "Puits", "rue", "", []),
     ("etal_marchande", "Étal de la marchande", "rue", "", []),
     ("etal_1", "Étal de fruits", "rue", "", []),
@@ -484,7 +522,29 @@ OUVERTURES = {
 }
 # Ce que peut devenir un panneau de 2 m, dans une maison tracée ou dans un bâtiment.
 PANNEAUX = [["plein", "Panneau plein"], ["fenetre", "Fenêtre"], ["vitrine", "Vitrine"], ["comptoir", "Comptoir sur la rue"], ["baie", "Grande ouverture"], ["porte", "Porte de maison"],
-             ["vide", "Sans mur"], ["garde", "Garde-corps"], ["pignon", "Pignon ou pan de toit"]]
+             ["vide", "Sans mur"], ["garde", "Garde-corps"], ["avance", "Étage qui avance"], ["pignon", "Pignon ou pan de toit"]]
+# Toutes les formes de mur du kit, à mettre à la place d'un panneau (scripts/client/creatif/panneaux_kit.gd).
+# e : la pièce enduite ; m : la même en moellons (sinon la matière du mur prend la place de l'enduit) ; o : ouverture ;
+# cadre : la fenêtre du kit (ou « pierre » pour une porte) ; trou : [demi-largeur, bas, haut] à percer dans un mur plein.
+FORMES_MUR = {
+    "uni": {"nom": "Mur uni", "groupe": "Murs du kit", "e": "Wall_Plaster_Straight_Base", "m": "Wall_UnevenBrick_Straight"},
+    "soubassement": {"nom": "Mur à soubassement", "groupe": "Murs du kit", "e": "Wall_Plaster_Straight_Base"},
+    "poutres": {"nom": "Pans de bois en V", "groupe": "Murs du kit", "e": "Wall_Plaster_Straight"},
+    "echarpe_g": {"nom": "Écharpe vers la droite", "groupe": "Murs du kit", "e": "Wall_Plaster_Straight_L"},
+    "echarpe_d": {"nom": "Écharpe vers la gauche", "groupe": "Murs du kit", "e": "Wall_Plaster_Straight_R"},
+    "claire_voie": {"nom": "Claire-voie", "groupe": "Murs du kit", "e": "Wall_Plaster_WoodGrid", "o": "fenetre"},
+    "arcade": {"nom": "Arcade de bois", "groupe": "Murs du kit", "e": "Wall_Arch", "o": "baie"},
+    "arche": {"nom": "Arche ouverte", "groupe": "Murs du kit", "e": "Wall_Plaster_Door_Round", "m": "Wall_UnevenBrick_Door_Round", "o": "baie", "rond": True, "cadre": "pierre"},
+    "porte_droite": {"nom": "Porte droite", "groupe": "Portes du kit", "e": "Wall_Plaster_Door_Flat", "m": "Wall_UnevenBrick_Door_Flat", "o": "porte"},
+    "porte_ronde": {"nom": "Porte ronde", "groupe": "Portes du kit", "e": "Wall_Plaster_Door_Round", "m": "Wall_UnevenBrick_Door_Round", "o": "porte", "rond": True},
+    "porte_retrait": {"nom": "Porte en retrait", "groupe": "Portes du kit", "e": "Wall_Plaster_Door_RoundInset", "o": "porte", "rond": True},
+    "balcon": {"nom": "Porte et balcon", "groupe": "Portes du kit", "e": "Wall_Plaster_Door_Flat", "m": "Wall_UnevenBrick_Door_Flat", "o": "porte"},
+    "fenetre_large": {"nom": "Fenêtre large", "groupe": "Fenêtres du kit", "e": "Wall_Plaster_Window_Wide_Flat", "m": "Wall_UnevenBrick_Window_Wide_Flat", "o": "fenetre", "cadre": "Window_Wide_Flat1", "large": True},
+    "fenetre_poutres": {"nom": "Fenêtre à pans de bois", "groupe": "Fenêtres du kit", "e": "Wall_Plaster_Window_Wide_Flat2", "o": "fenetre", "cadre": "Window_Wide_Flat1", "large": True},
+    "fenetre_cintree": {"nom": "Fenêtre cintrée", "groupe": "Fenêtres du kit", "e": "Wall_Plaster_Window_Wide_Round", "m": "Wall_UnevenBrick_Window_Wide_Round", "o": "fenetre", "cadre": "Window_Wide_Round1", "large": True, "rond": True},
+    "fenetre_etroite": {"nom": "Fenêtre étroite", "groupe": "Fenêtres du kit", "e": "Wall_Plaster_Straight_Base", "m": "Wall_UnevenBrick_Straight", "o": "fenetre", "cadre": "Window_Thin_Flat1", "trou": [0.33, 1.07, 2.43]},
+    "fenetre_etroite_ronde": {"nom": "Fenêtre étroite ronde", "groupe": "Fenêtres du kit", "e": "Wall_Plaster_Window_Thin_Round", "m": "Wall_UnevenBrick_Window_Thin_Round", "o": "fenetre", "cadre": "Window_Thin_Round1", "rond": True},
+}
 MATIERES_MUR = [[5, "Moellons"], [3, "Pierre taillée"], [4, "Briques"], [6, "Enduit"], [10, "Planches"]]
 
 # ------------------------------------------------------------------ routes : peintes sur le terrain (scripts/client/creatif/sol_creation.gd)
@@ -516,7 +576,12 @@ MAINS = [["", "Rien"], ["Item_Out_HachePierre", "Hache"], ["Item_Out_Pioche", "P
 
 
 def lignes(texte):
+    """Les pièces d'un rayon ; une ligne « # Titre » ouvre une famille, lue dans lignes.famille."""
+    lignes.famille = ""
     for l in texte.strip().splitlines():
+        if l.startswith("#"):
+            lignes.famille = l[1:].strip()
+            continue
         cle, reste = [x.strip() for x in l.split("=", 1)]
         nom, _, opt = [x.strip() for x in reste.partition("|")]
         yield cle, nom, opt
@@ -547,6 +612,14 @@ def main():
                     o["plafond"] = True
                 if "l" in opt:
                     o["lumiere"] = True
+                if lignes.famille:
+                    o["famille"] = lignes.famille
+                if genre == "kit":
+                    aim = next((g for debut, g in AIMANTS if cle.startswith(debut)), "")
+                    if aim:
+                        o["aimant"] = aim
+                    if cle in SUR_TOIT:
+                        o["toit"] = SUR_TOIT[cle]
                 if "x" in opt.split():                # remplacé : on ne le propose plus, les projets qui l'ont le gardent
                     o["cache"] = True
                 objets["%s:%s" % (genre, cle)] = o
@@ -554,11 +627,15 @@ def main():
         o = {"nom": nom, "rayon": rayon}
         if p:
             o["p"] = p
-        if "e" in opt:
+        if opt == "e":
             o["escalier"] = [4.35, 3.0]
+        elif opt:
+            o["famille"] = opt
+        if cle == "lucarne":
+            o["toit"] = {"pente": True}
         objets["compo:" + cle] = o
     d = {"_note": "Fichier généré par outils/generer_creation.py : modifier le script, pas ce fichier. Catalogue du mode créatif.",
-         "rayons": RAYONS, "catalogue": objets, "murs": MURS, "ouvertures": OUVERTURES, "panneaux": PANNEAUX, "routes": ROUTES, "bordures": BORDURES, "matieres_mur": MATIERES_MUR, "postures": POSTURES, "metiers": METIERS, "mains": MAINS}
+         "rayons": RAYONS, "catalogue": objets, "murs": MURS, "ouvertures": OUVERTURES, "panneaux": PANNEAUX, "formes_mur": FORMES_MUR, "routes": ROUTES, "bordures": BORDURES, "matieres_mur": MATIERES_MUR, "postures": POSTURES, "metiers": METIERS, "mains": MAINS}
     with open(os.path.join(ici, "donnees", "p26_creation.json"), "w", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False, indent=1)
     print(len(objets), "objets")

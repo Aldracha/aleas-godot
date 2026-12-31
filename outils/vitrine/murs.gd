@@ -222,3 +222,52 @@ func toits() -> void:
 			e.niveaux = 2
 		_mur(e, plat)
 	_vue([-9.0, 30.0, 46.0, -9.0, 0.0, 0.0])
+
+
+## Toutes les formes de mur du kit, enduites puis en moellons : --jeu formes
+func formes() -> void:
+	var plat := FormesCreation.Plat.new()
+	var L: Array = Creation.D().formes_mur.keys()
+	for r in 2:
+		for k in L.size():
+			var x := (k % 9) * 2.6 - 11.0
+			var z := -r * 9.0 - (k / 9) * 4.5
+			_mur({"g": "mur", "style": ["maison_colombage", "maison_pierre"][r], "points": [[x, z], [x + 2, z]], "pans": {"0:0:0": "kit:" + str(L[k])}, "graine": 12, "sur": 1, "y": 0.0}, plat)
+	_vue([0.0, 9.0, 16.0, 0.0, 0.5, -5.0])
+
+
+## Étages qui avancent, balcons, angles : --jeu avancees
+func avancees() -> void:
+	var plat := FormesCreation.Plat.new()
+	var pans := {"0:1:0": "porte", "0:3:0": "fenetre", "0:1:1": "kit:balcon", "0:2:1": "kit:balcon", "0:0:1": "fenetre", "3:1:1": "fenetre", "3:1:0": "fenetre"}
+	var L := [
+		{"style": "maison_colombage", "points": [[0, 0], [8, 0], [8, -6], [0, -6]], "avance": {"0:1": 1.0, "3:1": 1.0}, "angle": "bois"},
+		{"style": "maison_pierre", "mat_haut": "colombage", "points": [[0, 0], [8, 0], [8, -6], [0, -6]], "avance": {"0:1": 1.0}, "pans": pans, "angle": "pierre"},
+		{"style": "maison_pierre", "mat_haut": "colombage", "points": [[0, 0], [8, 0], [8, -6], [0, -6]], "avance": {"0:1": 1.0, "1:1": 1.0, "2:1": 1.0, "3:1": 1.0}, "dessous": "consoles", "angle": "pierre_large"},
+		{"style": "maison_pierre", "mat_haut": "colombage", "niveaux": 3, "points": [[0, 0], [6, 0], [6, -6], [0, -6]], "avance": {"0:1": 0.6, "0:2": 0.6, "3:1": 0.6, "3:2": 0.6}},
+		{"style": "maison_colombage", "points": [[2, 0], [6, 0], [8, -2], [8, -5], [6, -7], [2, -7], [0, -5], [0, -2]], "avance": {"0:1": 0.8, "1:1": 0.8, "2:1": 0.8, "7:1": 0.8, "6:1": 0.8}},
+		{"style": "maison_brique", "points": [[0, 0], [8, 0], [8, -8], [4, -8], [4, -4], [0, -4]], "mat_haut": "colombage", "avance": {"0:1": 2.0, "1:1": 1.0, "3:1": 0.5, "4:1": 0.5}},
+	]
+	for k in L.size():
+		var e := {"g": "mur", "ferme": true, "niveaux": 2, "graine": 77 + k * 31, "sol": "plancher", "toit": "toit_tuile"}
+		e.merge(L[k], true)
+		e.points = (e.points as Array).map(func(q): return [(k % 3) * 14.0 - 18 + q[0], -(k / 3) * 17.0 + q[1]])
+		_mur(e, plat)
+	_vue([-6.0, 5.0, 17.0, -4.0, 3.0, -4.0])
+
+
+## Une maison montée pièce par pièce sur le quadrillage de l'aimant : --jeu pieces
+func pieces() -> void:
+	var L := [["Wall_Plaster_Door_Round", 0, 0, 0, 0], ["DoorFrame_Round_WoodDark", 0, 0, 0, 0], ["Overhang_Plaster_Short", 2, 0, 0, 0], ["Corner_Exterior_Wood", -1, 0, 0, 0],
+		["Overhang_Side_Plaster_Short_R", 2, 0, 0, 0], ["Wall_Plaster_Straight_Base", 3, 0, -1, 90], ["Wall_Plaster_Straight_Base", 3, 0, -3, 90], ["Wall_Plaster_Straight_Base", -1, 0, -1, 270], ["Wall_Plaster_Straight_Base", -1, 0, -3, 270],
+		["Floor_WoodDark", 0, 0, -1, 0], ["Floor_WoodDark", 2, 0, -1, 0], ["Floor_WoodDark", 0, 0, -3, 0], ["Floor_WoodDark", 2, 3, -1, 0], ["Floor_WoodDark", 0, 3, -1, 0], ["Floor_WoodDark", 0, 3, 1, 0], ["Balcony_Simple_Straight", 0, 3, 1, 0], ["Balcony_Simple_Straight", 0, 3, 1, 270],
+		["Prop_Support", 0, 0, 0, 0], ["Wall_Plaster_Door_Flat", 0, 3, 0, 0], ["Wall_Plaster_Window_Wide_Round", 2, 3, 1, 0], ["Window_Wide_Round1", 2, 3, 1, 0], ["WindowShutters_Wide_Round_Open", 2, 3, 1, 0], ["Wall_Plaster_Straight", 3, 3, -1, 90], ["Wall_Plaster_Straight", 3, 3, -3, 90],
+		["Wall_Plaster_Straight", -1, 3, -1, 270], ["Wall_Plaster_Straight", -1, 3, -3, 270], ["Roof_RoundTiles_4x4", 1, 6, -2, 0], ["Roof_Front_Brick4", 1, 6, 0, 0], ["Corner_Exterior_Wood", 3, 3, 0, 90]]
+	for x in L:
+		var mi := MeshInstance3D.new()
+		mi.mesh = Kits.maillage(x[0])
+		mi.material_override = Kits.materiau()
+		mi.position = Vector3(x[1], x[2], x[3])
+		mi.rotation.y = deg_to_rad(x[4])
+		add_child(mi)
+	_vue([7.0, 5.0, 11.0, 1.0, 3.6, -1.0])

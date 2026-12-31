@@ -107,6 +107,30 @@ static func _faire(c: String, p: Dictionary) -> Mesh:
 	return null
 
 
+## La lucarne du kit, allongée vers l'arrière et taillée à la pente du toit. Origine : au milieu de son seuil, sur le toit ; elle
+## regarde vers +z, le bas de la pente.
+static func _lucarne(a: Kits.Assemblage, pente: float, teinte: Color) -> void:
+	const FOND := 0.5                   # derrière, la pièce est taillée en biais : on prend une tranche entière, et on la répète
+	const PAS := 0.6
+	var t := {Kits.TUILES: teinte}
+	var b := Kits.Assemblage.new()
+	b.piece("Roof_Dormer_RoundTile", Transform3D(), t)
+	b.tailler([Vector4(-1, 0, 0, -FOND)])
+	var tranche := Kits.Assemblage.new()
+	tranche.piece("Roof_Dormer_RoundTile", Transform3D(), t)
+	tranche.tailler([Vector4(-1, 0, 0, -FOND), Vector4(1, 0, 0, FOND + PAS + 0.08)])
+	var fin := 1.62 - 2.7 / tan(pente)
+	for k in range(1, clampi(ceili((FOND - fin) / PAS), 0, 14) + 1):
+		b.forme(tranche.en_forme(), Transform3D(Basis(), Vector3(-PAS * k, 0, 0)))
+	for sg in [-1.0, 1.0]:                             # les joues
+		var z: float = 0.715 * sg
+		FormesMurs._face(b, [Vector3(fin, 1.5, z), Vector3(1.5, 1.5, z), Vector3(1.5, -1.0, z), Vector3(fin, -1.0, z)], Vector3(0, 0, sg), Vector3.RIGHT, Vector3.DOWN, Kits.ENDUIT, Color.WHITE)
+	var r := Kits.Assemblage.new()
+	r.forme(b.en_forme(), Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(0, -0.07, -1.62)))
+	r.tailler([Vector4(0, -cos(pente), -sin(pente), 0.12)])
+	a.forme(r.en_forme())
+
+
 ## Un dessin de FormesCapitale, fait autour de l'origine.
 static func _capitale(dessin: Callable) -> Mesh:
 	var garde := FormesCapitale._kit
@@ -174,6 +198,8 @@ static func _compo(nom: String, p: Dictionary) -> Mesh:
 			FormesMurs.tour(a, Vector2.ZERO, p.r, -1.4, p.haut, int(p.cotes), p.toit > 0.5, p.creneaux > 0.5, [], Kits.APPAREIL, FormesMurs.PIERRE)
 		"pilier":
 			FormesMurs.pilier(a, Vector2.ZERO, 0.0, p.l, -0.4, p.haut, Kits.APPAREIL, FormesMurs.PIERRE, p.boule > 0.5)
+		"lucarne":
+			_lucarne(a, deg_to_rad(p.pente), HabitVille.TOITS[clampi(int(p.teinte), 0, HabitVille.TOITS.size() - 1)])
 		"escalier_kit":
 			a.piece("Stair_Interior_Simple", Transform3D())
 			a.piece("Stair_Interior_Rails", Transform3D())

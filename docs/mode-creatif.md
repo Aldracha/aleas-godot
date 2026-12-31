@@ -66,6 +66,28 @@ Maison choisie, à droite, **« Dessus »** : toit de tuiles, de bardeaux, de ch
 - **« Sans mur »** et **« Garde-corps »** ouvrent un panneau : préau, balcon, galerie. Une poutre et des poteaux portent le dessus.
 - **Maj + clic** avec un panneau change tout le côté, à cet étage.
 
+### Tous les morceaux du kit
+
+Au-dessus des cartes, des boutons rangent le rayon par familles.
+
+- **Murs, portes et fenêtres du kit** : 17 formes à cliquer sur un panneau, avec leurs réglages au-dessus des cartes. Matière (celle du
+  mur, ou une autre), battant, encadrement de bois ou de pierre, volets, auvent. Écharpes, claire-voie, arcade, arche, porte en
+  retrait… Elles vont aussi dans les bâtiments de la ville. Un morceau coupé ne prend que les murs sans ouverture.
+- **« Étage qui avance »** : un clic sur un mur, à l'étage, et tout ce côté avance de 0,25 à 2 m ; reclique, il recule. Planchers, angles
+  et toit suivent, sur toutes les formes. Les étages du dessus avancent avec lui, et peuvent avancer encore. Dessous : un arrondi avec
+  ses aisseliers, ou des consoles ; au-dessus d'une porte ou d'une fenêtre, toujours des consoles.
+- **« Porte et balcon »** : balustres ou croisillons ; deux balcons voisins n'en font qu'un.
+- **« Angles »**, dans la fiche de la maison : poteau de bois ou chaîne de pierre, fins ou gros, ou aucun. Boule jaune choisie : cet angle seul.
+
+### Pièces de bâtiment, une par une
+
+Les 176 pièces du kit sont au catalogue. Dans « Pièces de bâtiment », elles **s'emboîtent** : murs bout à bout ou d'équerre, angles, planchers,
+encorbellements, balcons, fenêtres et portes dans leur mur, étages. Elles se calent sur une autre pièce, sur une maison tracée ou sur un
+bâtiment. **Alt** tenue, ou « Aimant » éteint : pose libre. Viser un mur avec un mur le pose par-dessus.
+
+**« Lucarne à poser sur un toit »** et les cheminées se tournent vers le bas de la pente ; la lucarne se taille à la pente du toit et prend la
+couleur de ses tuiles.
+
 ## Escaliers
 
 - **Grand escalier du kit** (4,35 m, à sa vraie taille), **escalier court** (3 m) et **escalier de meunier** (2 m) dans le même
@@ -124,15 +146,15 @@ qu'il lance aux passants et **dialogues à choix**, qu'on essaie aussitôt. V po
 - Une création **n'est pas encore la ville du jeu** : il faudra un pas de plus, qui écrit le projet dans les données du serveur
   (murs qui arrêtent, portes, parcelles, prix, habitants).
 - On travaille seul sur un projet ; à deux, on se passe le fichier.
-- Terrasses, étages à part et panneaux ôtés vont dans les maisons qu'on trace, pas dans les bâtiments tout faits.
+- Terrasses, étages à part, étages qui avancent et panneaux ôtés vont dans les maisons qu'on trace, pas dans les bâtiments tout faits.
 - Le relief ne se modifie pas : une route suit la pente du terrain.
 
 ## Pour le code
 
 - `scenes/creatif.tscn`, `scripts/client/creatif/` : `creation.gd` (le projet, ses éléments, l'historique, les fichiers),
   `creatif.gd` (gestes et outils), `vue_creation.gd` (ce qu'on voit et ce qu'on touche), `formes_murs.gd` (murs et remparts),
-  `formes_maison.gd` (murs de maison), `toits.gd` (où les pans se rencontrent), `formes_toit.gd` (toits, terrasses, garde-corps), `routes.gd` (tracé des routes), `sol_creation.gd` (les peint sur le terrain), `formes_creation.gd` (objets), `interface_creatif.gd`, `vignettes.gd`, `atelier_pnj.gd`.
+  `formes_maison.gd` (murs de maison), `toits.gd` (où les pans se rencontrent), `formes_toit.gd` (toits, terrasses, garde-corps), `panneaux_kit.gd` (formes de mur, balcons, angles), `encorbellement.gd` (étages qui avancent), `aimant.gd` (pièces qui s'emboîtent, lucarnes), `routes.gd` (tracé des routes), `sol_creation.gd` (les peint sur le terrain), `formes_creation.gd` (objets), `interface_creatif.gd`, `vignettes.gd`, `atelier_pnj.gd`.
 - `outils/generer_creation.py` écrit le catalogue (`donnees/p26_creation.json`) ; `outils/vitrine/modeles.tscn` écrit les
   modèles fournis (`donnees/p27_modeles.json`).
 - `outils/textures_routes.py` fait les sols de dalles, de gravier et de boue (`monde/textures/`).
-- Essais : `tests/test_creatif.tscn`, `tests/test_toits.tscn`. Captures : `outils/vitrine/creatif.tscn -- --suite "…"`, `outils/vitrine/murs.tscn`.
+- Essais : `tests/test_creatif.tscn`, `tests/test_toits.tscn`, `tests/test_morceaux.tscn`. Captures : `outils/vitrine/creatif.tscn -- --suite "…"`, `outils/vitrine/murs.tscn`.

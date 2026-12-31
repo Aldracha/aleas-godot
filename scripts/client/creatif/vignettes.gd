@@ -200,6 +200,22 @@ static func contenu(cle: String) -> Node3D:
 			if nom == "pignon":
 				_mur(n, {"g": "mur", "style": "maison_colombage", "points": [[-2.0, -1.6], [2.0, -1.6], [2.0, 1.6], [-2.0, 1.6]], "ferme": true, "niveaux": 1, "graine": 12, "sol": "", "toit": "toit_tuile", "pignons": [2]})
 				return n
+			if nom == "avance":
+				_mur(n, {"g": "mur", "style": "maison_pierre", "mat_haut": "colombage", "points": [[-2.0, 0.0], [2.0, 0.0], [2.0, -2.5]], "niveaux": 2, "avance": {"0:1": 1.0}, "graine": 12})
+				return n
+			if PanneauxKit.est(nom):
+				var q := PanneauxKit.lire(nom)
+				if q.is_empty():
+					return null
+				var a := Kits.Assemblage.new()
+				var T := {Kits.ENDUIT: HabitVille.ENDUITS[0], Kits.BOIS: HabitVille.CHARPENTES[0]}
+				var ty := PanneauxKit.type(q, "colombage")
+				PanneauxKit.dessiner(a, Transform3D(), ty, q, nom == "kit:balcon", T, 12)
+				var b := PanneauxKit.battant(q, 12)
+				if not b.is_empty():
+					a.piece(b[0], Transform3D(Basis(), b[1]), {Kits.FERRONNERIE: HabitVille.FER})
+				n.add_child(_mi(a.maillage(), Kits.materiau()))
+				return n
 			if nom in ["vide", "garde"]:
 				_mur(n, {"g": "mur", "style": "maison_pierre", "points": [[-2.0, 0.0], [2.0, 0.0]], "pans": {"0:0:0": nom, "0:1:0": nom}, "graine": 12})
 				return n

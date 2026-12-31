@@ -10,6 +10,10 @@ const MURS_BAT := [["pierre", "Pierre"], ["pierre_taille", "Pierre taillée"], [
 const TOITS_BAT := [["toit_tuile", "Tuiles"], ["toit_bardeaux", "Bardeaux"], ["toit_chaume", "Chaume"]]
 const DESSUS := [["toit_tuile", "Toit de tuiles"], ["toit_bardeaux", "Toit de bardeaux"], ["toit_chaume", "Toit de chaume"], ["terrasse", "Terrasse"], ["", "Ouvert (rien)"]]
 const GARDES := [["bois", "En bois"], ["muret", "Muret"], ["creneaux", "Créneaux"], ["", "Aucun"]]
+const ANGLES := [["", "Selon le mur"], ["bois", "Poteau de bois"], ["bois_large", "Gros poteau"], ["pierre", "Chaîne de pierre"], ["pierre_large", "Grosse chaîne"], ["aucun", "Aucun"]]
+const DESSOUS := [["", "Arrondi"], ["consoles", "Consoles"]]
+const BATTANTS := [["", "Selon la maison"], ["1", "Claire-voie"], ["2", "Ferrée"], ["4", "À croisillons"], ["8", "Ajourée"], ["sans", "Sans porte"]]
+const VOLETS := [["", "Selon la place"], ["ouverts", "Ouverts"], ["fermes", "Fermés"], ["sans", "Aucun"]]
 const VUES := [[-1, "Tout voir"], [9, "Sans les toits"], [0, "Rez-de-chaussée"], [1, "Jusqu'au 1er étage"], [2, "Jusqu'au 2e étage"]]
 const SAISONS := [["printemps", "Printemps"], ["ete", "Été"], ["automne", "Automne"], ["hiver", "Hiver"]]
 
@@ -29,6 +33,15 @@ var maison_etages := 1
 var maison_droits := true
 var maison_sol := true
 var maison_dessus := "toit_tuile"          # ce qui couvre une maison qu'on vient de fermer
+var avancee := 1.0                        # « Étage qui avance » : de combien
+var dessous := ""                         # et ce qui le porte : arrondi, ou consoles
+var kit_mat := ""                         # les formes de mur du kit : matière, battant, encadrement, volets, auvent, balcon
+var kit_battant := ""
+var kit_cadre := ""
+var kit_volets := ""
+var kit_auvent := false
+var kit_rampe := ""
+var aimant := true                        # les pièces de bâtiment s'emboîtent
 var atelier: AtelierPnj
 var fiche_modele: AtelierModele
 var mesures: Label                        # F3
@@ -41,6 +54,8 @@ var _corps_droite: VBoxContainer
 var _cartes: HFlowContainer
 var _defil: ScrollContainer
 var _options_rayon: HBoxContainer
+var _familles: HFlowContainer             # les familles d'un rayon chargé
+var _famille := {}                        # rayon -> famille montrée ("" : tout)
 var _onglets := {}
 var _cherche: LineEdit
 var _aide: Label
@@ -316,6 +331,10 @@ func _catalogue() -> void:
 		_grand = not _grand
 		_taille_catalogue(), "Plus ou moins de lignes"))
 	onglets.add_child(bouton("Replier", basculer_catalogue, "Tab"))
+	_familles = HFlowContainer.new()
+	_familles.add_theme_constant_override("h_separation", 3)
+	_familles.add_theme_constant_override("v_separation", 3)
+	v.add_child(_familles)
 	_options_rayon = HBoxContainer.new()
 	_options_rayon.add_theme_constant_override("separation", 10)
 	v.add_child(_options_rayon)
@@ -385,6 +404,8 @@ func articles(r: String) -> Array:
 					l.append(["mur:" + str(s), str(Creation.D().murs[s].nom)])
 			for x in Creation.D().panneaux:
 				l.append(["pan:" + str(x[0]), str(x[1])])
+			for x in Creation.D().formes_mur:
+				l.append(["pan:kit:" + str(x), str(Creation.D().formes_mur[x].nom)])
 			l.append_array(_mes_panneaux())
 		"murs":
 			for s in Creation.D().murs:
@@ -418,6 +439,63 @@ func articles(r: String) -> Array:
 	return l
 
 
+## La famille d'une carte, dans les rayons qui en ont beaucoup ("" ailleurs).
+func famille_de(r: String, cle: String) -> String:
+	if r == "pieces":
+		return str(Creation.D().catalogue.get(cle, {}).get("famille", ""))
+	if r != "maison":
+		return ""
+	if cle.begins_with("mur:"):
+		return "Murs à tracer"
+	if cle.begins_with("pan:perso:"):
+		return "Mes panneaux"
+	if cle in ["pan:avance", "pan:kit:balcon"]:
+		return "Avancées et balcons"
+	if cle.begins_with("pan:kit:"):
+		return str(Creation.D().formes_mur[cle.substr(8)].groupe)
+	return "Panneaux"
+
+
+## Les boutons des familles, au-dessus des cartes.
+func _montrer_familles(l: Array) -> void:
+	for x in _familles.get_children():
+		x.queue_free()
+	var F := []
+	for a in l:
+		var f := famille_de(rayon, a[0])
+		if f != "" and not f in F:
+			F.append(f)
+	_familles.visible = F.size() > 1
+	if not _familles.visible:
+		return
+	if not _famille.get(rayon, "") in F:
+		_famille[rayon] = ""
+	for f in [""] + F:
+		var b := bouton("Tout" if f == "" else f, func():
+			_famille[rayon] = f
+			_remplir(), "", true)
+		b.add_theme_font_size_override("font_size", 11)
+		b.set_pressed_no_signal(_famille.get(rayon, "") == f)
+		_familles.add_child(b)
+
+
+## Une forme de mur du kit, avec les réglages du rayon : « kit:porte_ronde|brique|2|pierre ».
+func panneau_kit(forme: String) -> String:
+	var q := PanneauxKit.lire(forme)
+	if q.is_empty():
+		return forme
+	var a := ""
+	var b := ""
+	match str(q.F.get("o", "")):
+		"porte":
+			a = kit_battant
+			b = kit_rampe if q.id == "balcon" else kit_cadre
+		"fenetre" when q.F.has("cadre"):
+			a = kit_volets
+			b = "auvent" if kit_auvent else ""
+	return PanneauxKit.ecrire(q.id, kit_mat, a, b)
+
+
 ## Un par un : les panneaux de mur ajoutés par le joueur.
 func _mes_panneaux() -> Array:
 	var l := []
@@ -444,8 +522,12 @@ func _remplir() -> void:
 			for a in articles(r[0]):
 				if Donnees._simplifier(a[1]).contains(q) and not l.any(func(x): return x[0] == a[0]):
 					l.append(a)
+		_familles.visible = false
 	else:
 		l = articles(rayon)
+		_montrer_familles(l)
+		if _famille.get(rayon, "") != "":
+			l = l.filter(func(a): return famille_de(rayon, a[0]) == _famille[rayon])
 		match rayon:
 			"batiments":
 				_cartes.add_child(_carte_plus("Nouveau bâtiment", func(): c.dessiner(0)))
@@ -537,6 +619,7 @@ func choisir_article(cle: String) -> void:
 		c.prendre("ouverture", cle.substr(4))
 	elif cle.begins_with("pan:"):
 		c.prendre("panneau", cle.substr(4))
+		_options()
 	else:
 		c.prendre("poser", cle)
 
@@ -559,11 +642,38 @@ func _options() -> void:
 		b.add_theme_font_size_override("font_size", 12)
 		b.toggled.connect(f)
 		_options_rayon.add_child(b)
-	_options_rayon.visible = rayon in ["batiments", "maison", "murs", "routes", "arbres", "nature", "rochers", "modeles", "perso"] and _cherche.text == ""
+	var choix := func(nom: String, l: Array, v: Variant, f: Callable) -> void:
+		_options_rayon.add_child(texte(nom, 12))
+		var o := liste(l, v, f)
+		o.custom_minimum_size.x = 132
+		_options_rayon.add_child(o)
+	_options_rayon.visible = rayon in ["batiments", "maison", "murs", "routes", "arbres", "nature", "rochers", "modeles", "perso", "pieces"] and _cherche.text == ""
 	_serrer.call_deferred()
 	match rayon:
 		"batiments":
 			coche.call("Coller aux maisons voisines", coller_maisons, func(v): coller_maisons = v, "Près d'une maison, la nouvelle vient s'aligner contre elle.")
+		"maison" when c.outil == "panneau" and c.cle == "avance":
+			_options_rayon.add_child(texte("Avance de", 12))
+			_options_rayon.add_child(_nombre(avancee, 0.25, 2.0, 0.25, "m", func(v): avancee = v))
+			choix.call("Porté par", DESSOUS, dessous, func(v): dessous = v)
+			_options_rayon.add_child(texte("Clique un mur à l'étage : tout le côté avance, le toit suit. Reclique : il recule.", 12, Color(1, 1, 1, 0.55)))
+		"maison" when c.outil == "panneau" and PanneauxKit.est(c.cle):
+			var F: Dictionary = PanneauxKit.lire(c.cle).get("F", {})
+			choix.call("Matière", [["", "Celle du mur"], ["colombage", "Enduit"], ["pierre", "Moellons"], ["pierre_taille", "Pierre taillée"], ["brique", "Briques"], ["bois", "Planches"]], kit_mat, func(v): kit_mat = v)
+			match str(F.get("o", "")):
+				"porte":
+					choix.call("Porte", BATTANTS, kit_battant, func(v): kit_battant = v)
+					if c.cle == "kit:balcon":
+						choix.call("Balcon", [["", "Balustres"], ["croisillons", "Croisillons"]], kit_rampe, func(v): kit_rampe = v)
+					else:
+						choix.call("Encadrement", [["", "En bois"], ["pierre", "En pierre"]], kit_cadre, func(v): kit_cadre = v)
+				"fenetre" when F.has("cadre"):
+					choix.call("Volets", VOLETS, kit_volets, func(v): kit_volets = v)
+					coche.call("Auvent", kit_auvent, func(v): kit_auvent = v, "Un petit toit de planches au-dessus.")
+			_options_rayon.add_child(texte("Clique un panneau. Maj : tout le côté.", 12, Color(1, 1, 1, 0.55)))
+		"pieces":
+			coche.call("Aimant", aimant, func(v): aimant = v, "Les pièces s'emboîtent sur les murs et entre elles, tous les 2 m. Alt tenue : libre.")
+			_options_rayon.add_child(texte("Les pièces du kit une par une, à emboîter. Alt tenue : pose libre. Molette ou R : tourner.", 12, Color(1, 1, 1, 0.55)))
 		"maison":
 			coche.call("Angles droits", maison_droits, func(v): maison_droits = v, "Chaque mur d'équerre avec le premier. Maj tenue : par pas de 15°.")
 			_options_rayon.add_child(texte("Étages", 12))
@@ -660,9 +770,15 @@ func outil_change() -> void:
 	var ici := _cle_outil()
 	for k in _choisies:
 		_choisies[k].set_pressed_no_signal(k == ici)
+	if rayon == "maison" and _options_rayon:
+		_options()
 	match c.outil:
+		"panneau" when c.cle == "avance":
+			_aide.text = "Clique le mur d'un étage : tout ce côté avance sur la rue · clic droit : arrêter"
 		"poser" when c.cle.begins_with("nature:"):
 			_aide.text = "Clic : poser · tirer bouton enfoncé : semer · molette ou R : tourner · Alt+molette : taille · clic droit : arrêter"
+		"poser" when aimant and FormesCreation.fiche(c.cle).has("aimant"):
+			_aide.text = "Clic : poser, emboîté · Alt tenue : libre · molette ou R : tourner · Ctrl+molette : hauteur · clic droit : arrêter"
 		"poser":
 			_aide.text = "Clic : poser · molette ou R : tourner · Ctrl+molette : hauteur · Alt+molette : taille · clic droit : arrêter"
 		"panneau":
@@ -1122,6 +1238,9 @@ func _regler_maison(id: int) -> void:
 	if clos:
 		_ligne("Sol", liste([["plancher", "Plancher"], ["dalles", "Dalles"], ["paves", "Pavés"], ["terre", "Terre battue"], ["", "Aucun"]], str(e.get("sol", "plancher")), func(v): c.modifier(id, {"sol": v})))
 		_dessus(id)
+	_ligne("Angles", liste(ANGLES, str(e.get("angle", "")), func(v): c.modifier(id, {"angle": v if v != "" else null}, "Changer les angles")))
+	if e.has("avance"):
+		_ligne("Étages portés par", liste(DESSOUS, "consoles" if str(e.get("dessous", "")) == "consoles" else "", func(v): c.modifier(id, {"dessous": v if v != "" else ("arrondi" if e.has("sur") else null)})))
 	_coche("Portes ouvertes", func(): return _e(id).get("portes_ouvertes", false), func(v): c.modifier(id, {"portes_ouvertes": v}))
 	_coche("Fermé en boucle", func(): return _e(id).get("ferme", false), func(v): c.modifier(id, {"ferme": v}))
 	_coche("Retourné (la rue de l'autre côté)", func(): return _e(id).get("envers", false), func(v): c.modifier(id, {"envers": v}))
@@ -1229,6 +1348,12 @@ func _tours(id: int, oui: bool) -> void:
 func _regler_angle(id: int, k: int) -> void:
 	_titre("Angle %d" % (k + 1), false)
 	if FormesMaison.est(_e(id)):
+		_ligne("Angle", liste([["", "Comme la maison"]] + ANGLES.slice(1), str(_e(id).get("angles", {}).get(str(k), "")), func(v):
+			var l: Dictionary = _e(id).get("angles", {}).duplicate()
+			l.erase(str(k))
+			if v != "":
+				l[str(k)] = v
+			c.modifier(id, {"angles": l if not l.is_empty() else null}, "Changer un angle")))
 		_ligne_boutons([["Supprimer cet angle", c.supprimer], ["Revenir au mur", func():
 			c.poignee = {}
 			c.choisir(c.selection)]])
@@ -1568,6 +1693,7 @@ func _montrer_aide() -> void:
 			["Maisons", "Rayon « Murs de maison » : tire un mur, il se remplit de panneaux de 2 m. Reviens au premier point pour fermer la pièce : sol et toit se font seuls. « Fenêtre », « Porte »… changent le panneau cliqué, aussi dans les bâtiments de la ville. Maj + clic : tout le côté."],
 			["Toits et terrasses", "Clique la maison, puis « Dessus », à droite : toit, terrasse ou rien. « Pignon ou pan de toit » (rayon « Murs de maison ») change la forme du toit mur par mur."],
 			["Étages différents", "« Séparer l'étage du haut » ou « Ajouter un étage à part » : cet étage a ses propres murs à tirer. Ce qui dépasse dessous devient une terrasse. « Sans mur » et « Garde-corps » ouvrent un panneau."],
+			["Morceaux du kit", "« Murs de maison » : portes, fenêtres, écharpes, arcades, balcons, à cliquer sur un panneau. « Étage qui avance » pousse un côté sur la rue. « Pièces de bâtiment » : les mêmes une par une, qui s'emboîtent (Alt tenue : libre)."],
 			["Escaliers", "Pose un escalier dans une maison : l'étage du dessus s'ouvre tout seul."],
 			["Routes et chemins", "Dessine la route d'un trait, bouton enfoncé, ou point par point. Revenir au premier point fait une place. Les rues de la capitale se modifient pareil : clique dessus."],
 			["Arbres et plantes", "Clique pour en poser un, ou tire bouton enfoncé pour semer ; la largeur du semis se règle au-dessus du catalogue."],

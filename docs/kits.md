@@ -14,7 +14,7 @@ La licence a été lue dans chaque archive le 29/12/2026.
 ## Comment c'est fait
 
 - `outils/kits_quaternius.py "<Village>.zip" "<Props>.zip"` lit les archives et écrit `modeles/kits/` : `pieces.gz`
-  (249 pièces, 2,5 Mo), `matieres.webp` (16 matières de 1024 px) et `reliefs.webp`. Les archives ne sont pas dans le dépôt.
+  (269 pièces, 3,1 Mo ; toutes celles du Medieval Village MegaKit), `matieres.webp` (16 matières de 1024 px) et `reliefs.webp`. Les archives ne sont pas dans le dépôt.
 - `scripts/client/kits.gd` : pièces, matériau unique (`kits.gdshader`), et `Kits.Assemblage`, qui soude des pièces en **une
   seule surface**. Une maison entière = un seul appel de dessin (plus ses vitres et ses battants).
 - `scripts/client/habit_ville.gd` : habille les modules d'un plan (`mur_*`, `toit_*`, portes, planchers…). **Les plans, les

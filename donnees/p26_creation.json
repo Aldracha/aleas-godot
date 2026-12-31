@@ -944,571 +944,973 @@
   },
   "kit:Stairs_Exterior_Straight": {
    "nom": "Perron",
-   "rayon": "escaliers"
+   "rayon": "escaliers",
+   "aimant": "libre"
   },
   "kit:Stairs_Exterior_Straight_Center": {
    "nom": "Perron, milieu",
-   "rayon": "escaliers"
+   "rayon": "escaliers",
+   "aimant": "libre"
   },
   "kit:Stairs_Exterior_Straight_L": {
    "nom": "Perron, gauche",
-   "rayon": "escaliers"
+   "rayon": "escaliers",
+   "aimant": "libre"
   },
   "kit:Stairs_Exterior_Straight_R": {
    "nom": "Perron, droite",
-   "rayon": "escaliers"
+   "rayon": "escaliers",
+   "aimant": "libre"
   },
   "kit:Stairs_Exterior_NoFirstStep": {
    "nom": "Perron sans première marche",
-   "rayon": "escaliers"
+   "rayon": "escaliers",
+   "aimant": "libre"
   },
   "kit:Stairs_Exterior_Platform": {
    "nom": "Palier de perron",
-   "rayon": "escaliers"
+   "rayon": "escaliers",
+   "aimant": "libre"
   },
   "kit:Stairs_Exterior_Platform45": {
    "nom": "Palier en biais",
-   "rayon": "escaliers"
+   "rayon": "escaliers",
+   "aimant": "libre"
   },
   "kit:Stairs_Exterior_Platform45Clean": {
    "nom": "Palier en biais, lisse",
-   "rayon": "escaliers"
+   "rayon": "escaliers",
+   "aimant": "libre"
   },
   "kit:Stairs_Exterior_PlatformU": {
    "nom": "Palier en U",
-   "rayon": "escaliers"
+   "rayon": "escaliers",
+   "aimant": "libre"
   },
   "kit:Stairs_Exterior_SidePlatform": {
    "nom": "Palier de côté",
-   "rayon": "escaliers"
+   "rayon": "escaliers",
+   "aimant": "libre"
   },
   "kit:Stairs_Exterior_Sides": {
    "nom": "Joues de perron",
-   "rayon": "escaliers"
+   "rayon": "escaliers",
+   "aimant": "libre"
   },
   "kit:Stairs_Exterior_Sides45": {
    "nom": "Joues de perron en biais",
-   "rayon": "escaliers"
+   "rayon": "escaliers",
+   "aimant": "libre"
   },
   "kit:Stairs_Exterior_SidesU": {
    "nom": "Joues de perron en U",
-   "rayon": "escaliers"
+   "rayon": "escaliers",
+   "aimant": "libre"
   },
   "kit:Stairs_Exterior_SingleSide": {
    "nom": "Joue de perron",
-   "rayon": "escaliers"
+   "rayon": "escaliers",
+   "aimant": "libre"
   },
   "kit:Stairs_Exterior_SingleSideThick": {
    "nom": "Joue de perron épaisse",
-   "rayon": "escaliers"
+   "rayon": "escaliers",
+   "aimant": "libre"
   },
   "kit:Wall_Plaster_Straight": {
    "nom": "Mur enduit",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Murs",
+   "aimant": "mur"
   },
   "kit:Wall_Plaster_Straight_Base": {
    "nom": "Mur enduit à soubassement",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Murs",
+   "aimant": "mur"
   },
   "kit:Wall_Plaster_Straight_L": {
    "nom": "Mur enduit, bout gauche",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Murs",
+   "aimant": "mur"
   },
   "kit:Wall_Plaster_Straight_R": {
    "nom": "Mur enduit, bout droit",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Murs",
+   "aimant": "mur"
   },
   "kit:Wall_Plaster_WoodGrid": {
    "nom": "Mur à colombage",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Murs",
+   "aimant": "mur"
   },
   "kit:Wall_Plaster_Door_Flat": {
    "nom": "Mur enduit, porte droite",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Murs",
+   "aimant": "mur"
   },
   "kit:Wall_Plaster_Door_Round": {
    "nom": "Mur enduit, porte ronde",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Murs",
+   "aimant": "mur"
   },
   "kit:Wall_Plaster_Door_RoundInset": {
    "nom": "Mur enduit, porte en retrait",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Murs",
+   "aimant": "mur"
   },
   "kit:Wall_Plaster_Window_Thin_Round": {
    "nom": "Mur enduit, fenêtre étroite",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Murs",
+   "aimant": "mur"
   },
   "kit:Wall_Plaster_Window_Wide_Flat": {
    "nom": "Mur enduit, fenêtre large",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Murs",
+   "aimant": "mur"
   },
   "kit:Wall_Plaster_Window_Wide_Flat2": {
    "nom": "Mur enduit, fenêtre large 2",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Murs",
+   "aimant": "mur"
   },
   "kit:Wall_Plaster_Window_Wide_Round": {
    "nom": "Mur enduit, fenêtre cintrée",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Murs",
+   "aimant": "mur"
   },
   "kit:Wall_UnevenBrick_Straight": {
    "nom": "Mur de moellons",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Murs",
+   "aimant": "mur"
   },
   "kit:Wall_UnevenBrick_Door_Flat": {
    "nom": "Mur de moellons, porte droite",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Murs",
+   "aimant": "mur"
   },
   "kit:Wall_UnevenBrick_Door_Round": {
    "nom": "Mur de moellons, porte ronde",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Murs",
+   "aimant": "mur"
   },
   "kit:Wall_UnevenBrick_Window_Thin_Round": {
    "nom": "Mur de moellons, fenêtre étroite",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Murs",
+   "aimant": "mur"
   },
   "kit:Wall_UnevenBrick_Window_Wide_Flat": {
    "nom": "Mur de moellons, fenêtre large",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Murs",
+   "aimant": "mur"
   },
   "kit:Wall_UnevenBrick_Window_Wide_Round": {
    "nom": "Mur de moellons, fenêtre cintrée",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Murs",
+   "aimant": "mur"
   },
   "kit:Wall_Arch": {
    "nom": "Arcade",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Murs",
+   "aimant": "mur"
   },
   "kit:Wall_BottomCover": {
    "nom": "Plinthe de mur",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Murs",
+   "aimant": "mur"
   },
   "kit:Corner_Exterior_Brick": {
    "nom": "Angle de pierre",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Angles",
+   "aimant": "angle"
   },
   "kit:Corner_Exterior_Wood": {
    "nom": "Angle de bois",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Angles",
+   "aimant": "angle"
   },
   "kit:Corner_ExteriorWide_Brick": {
    "nom": "Angle de pierre large",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Angles",
+   "aimant": "angle"
   },
   "kit:Corner_ExteriorWide_Wood": {
    "nom": "Angle de bois large",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Angles",
+   "aimant": "angle"
   },
   "kit:Corner_Exterior_TopDown": {
    "nom": "Angle, haut et bas",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Angles",
+   "aimant": "angle"
   },
   "kit:Corner_Exterior_TopOnly": {
    "nom": "Angle, haut seul",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Angles",
+   "aimant": "angle"
   },
   "kit:Corner_Interior_Big": {
    "nom": "Angle rentrant",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Angles",
+   "aimant": "angle"
   },
   "kit:Corner_Interior_Small": {
    "nom": "Petit angle rentrant",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Angles",
+   "aimant": "angle"
   },
   "kit:Door_1_Flat": {
    "nom": "Porte à claire-voie",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Portes",
+   "aimant": "porte"
   },
   "kit:Door_1_Round": {
    "nom": "Porte à claire-voie ronde",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Portes",
+   "aimant": "porte"
   },
   "kit:Door_2_Flat": {
    "nom": "Porte ferrée",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Portes",
+   "aimant": "porte"
   },
   "kit:Door_2_Round": {
    "nom": "Porte ferrée ronde",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Portes",
+   "aimant": "porte"
   },
   "kit:Door_4_Flat": {
    "nom": "Porte à croisillons",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Portes",
+   "aimant": "porte"
   },
   "kit:Door_4_Round": {
    "nom": "Porte à croisillons ronde",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Portes",
+   "aimant": "porte"
   },
   "kit:Door_8_Flat": {
    "nom": "Porte ajourée",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Portes",
+   "aimant": "porte"
   },
   "kit:Door_8_Round": {
    "nom": "Porte ajourée ronde",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Portes",
+   "aimant": "porte"
   },
   "kit:DoorFrame_Flat_Brick": {
    "nom": "Encadrement droit, pierre",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Portes",
+   "aimant": "mur"
   },
   "kit:DoorFrame_Flat_WoodDark": {
    "nom": "Encadrement droit, bois",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Portes",
+   "aimant": "mur"
   },
   "kit:DoorFrame_Round_Brick": {
    "nom": "Encadrement rond, pierre",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Portes",
+   "aimant": "mur"
   },
   "kit:DoorFrame_Round_WoodDark": {
    "nom": "Encadrement rond, bois",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Portes",
+   "aimant": "mur"
   },
   "kit:Window_Thin_Flat1": {
    "nom": "Fenêtre étroite droite",
    "rayon": "pieces",
-   "mur": true
+   "mur": true,
+   "famille": "Fenêtres et volets",
+   "aimant": "mur"
   },
   "kit:Window_Thin_Round1": {
    "nom": "Fenêtre étroite ronde",
    "rayon": "pieces",
-   "mur": true
+   "mur": true,
+   "famille": "Fenêtres et volets",
+   "aimant": "mur"
   },
   "kit:Window_Wide_Flat1": {
    "nom": "Fenêtre large droite",
    "rayon": "pieces",
-   "mur": true
+   "mur": true,
+   "famille": "Fenêtres et volets",
+   "aimant": "mur"
   },
   "kit:Window_Wide_Round1": {
    "nom": "Fenêtre large ronde",
    "rayon": "pieces",
-   "mur": true
+   "mur": true,
+   "famille": "Fenêtres et volets",
+   "aimant": "mur"
   },
   "kit:Window_Roof_Thin": {
-   "nom": "Lucarne étroite",
-   "rayon": "pieces"
+   "nom": "Auvent de fenêtre étroit",
+   "rayon": "pieces",
+   "mur": true,
+   "famille": "Fenêtres et volets",
+   "aimant": "mur"
   },
   "kit:Window_Roof_Wide": {
-   "nom": "Lucarne large",
-   "rayon": "pieces"
+   "nom": "Auvent de fenêtre large",
+   "rayon": "pieces",
+   "mur": true,
+   "famille": "Fenêtres et volets",
+   "aimant": "mur"
   },
   "kit:WindowShutters_Thin_Flat_Closed": {
    "nom": "Volets étroits fermés",
    "rayon": "pieces",
-   "mur": true
+   "mur": true,
+   "famille": "Fenêtres et volets",
+   "aimant": "mur"
   },
   "kit:WindowShutters_Thin_Flat_Open": {
    "nom": "Volets étroits ouverts",
    "rayon": "pieces",
-   "mur": true
+   "mur": true,
+   "famille": "Fenêtres et volets",
+   "aimant": "mur"
   },
   "kit:WindowShutters_Thin_Round_Closed": {
    "nom": "Volets étroits ronds fermés",
    "rayon": "pieces",
-   "mur": true
+   "mur": true,
+   "famille": "Fenêtres et volets",
+   "aimant": "mur"
   },
   "kit:WindowShutters_Thin_Round_Open": {
    "nom": "Volets étroits ronds ouverts",
    "rayon": "pieces",
-   "mur": true
+   "mur": true,
+   "famille": "Fenêtres et volets",
+   "aimant": "mur"
   },
   "kit:WindowShutters_Wide_Flat_Closed": {
    "nom": "Volets larges fermés",
    "rayon": "pieces",
-   "mur": true
+   "mur": true,
+   "famille": "Fenêtres et volets",
+   "aimant": "mur"
   },
   "kit:WindowShutters_Wide_Flat_Open": {
    "nom": "Volets larges ouverts",
    "rayon": "pieces",
-   "mur": true
+   "mur": true,
+   "famille": "Fenêtres et volets",
+   "aimant": "mur"
   },
   "kit:WindowShutters_Wide_Round_Closed": {
    "nom": "Volets larges ronds fermés",
    "rayon": "pieces",
-   "mur": true
+   "mur": true,
+   "famille": "Fenêtres et volets",
+   "aimant": "mur"
   },
   "kit:WindowShutters_Wide_Round_Open": {
    "nom": "Volets larges ronds ouverts",
    "rayon": "pieces",
-   "mur": true
+   "mur": true,
+   "famille": "Fenêtres et volets",
+   "aimant": "mur"
   },
   "kit:Balcony_Simple_Straight": {
    "nom": "Balcon simple",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Balcons et planchers",
+   "aimant": "sol"
   },
   "kit:Balcony_Simple_Corner": {
    "nom": "Balcon simple, angle",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Balcons et planchers",
+   "aimant": "sol"
   },
   "kit:Balcony_Cross_Straight": {
    "nom": "Balcon à croisillons",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Balcons et planchers",
+   "aimant": "sol"
   },
   "kit:Balcony_Cross_Corner": {
    "nom": "Balcon à croisillons, angle",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Balcons et planchers",
+   "aimant": "sol"
   },
   "kit:Floor_WoodLight": {
    "nom": "Plancher clair",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Balcons et planchers",
+   "aimant": "sol"
   },
   "kit:Floor_WoodDark": {
    "nom": "Plancher sombre",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Balcons et planchers",
+   "aimant": "sol"
   },
   "kit:Floor_WoodDark_Half1": {
    "nom": "Demi-plancher 1",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Balcons et planchers",
+   "aimant": "sol"
   },
   "kit:Floor_WoodDark_Half2": {
    "nom": "Demi-plancher 2",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Balcons et planchers",
+   "aimant": "sol"
   },
   "kit:Floor_WoodDark_Half3": {
    "nom": "Demi-plancher 3",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Balcons et planchers",
+   "aimant": "sol"
   },
   "kit:Floor_Brick": {
    "nom": "Sol de briques",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Balcons et planchers",
+   "aimant": "sol"
   },
   "kit:Floor_RedBrick": {
    "nom": "Sol de briques rouges",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Balcons et planchers",
+   "aimant": "sol"
   },
   "kit:Floor_UnevenBrick": {
    "nom": "Sol de moellons",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Balcons et planchers",
+   "aimant": "sol"
+  },
+  "kit:Floor_WoodLight_OverhangCorner": {
+   "nom": "Plancher clair, coin d'encorbellement 1",
+   "rayon": "pieces",
+   "famille": "Balcons et planchers",
+   "aimant": "sol"
+  },
+  "kit:Floor_WoodLight_OverhangCorner2": {
+   "nom": "Plancher clair, coin d'encorbellement 2",
+   "rayon": "pieces",
+   "famille": "Balcons et planchers",
+   "aimant": "sol"
+  },
+  "kit:Floor_WoodDark_OverhangCorner": {
+   "nom": "Plancher sombre, coin d'encorbellement 1",
+   "rayon": "pieces",
+   "famille": "Balcons et planchers",
+   "aimant": "sol"
+  },
+  "kit:Floor_WoodDark_OverhangCorner2": {
+   "nom": "Plancher sombre, coin d'encorbellement 2",
+   "rayon": "pieces",
+   "famille": "Balcons et planchers",
+   "aimant": "sol"
   },
   "kit:HoleCover_Straight": {
    "nom": "Rive de plancher",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Balcons et planchers",
+   "aimant": "sol"
   },
   "kit:HoleCover_StraightHalf": {
    "nom": "Rive de plancher, moitié",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Balcons et planchers",
+   "aimant": "sol"
   },
   "kit:HoleCover_90Angle": {
    "nom": "Rive de plancher, angle",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Balcons et planchers",
+   "aimant": "sol"
   },
   "kit:HoleCover_90Half": {
    "nom": "Rive de plancher, demi-angle",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Balcons et planchers",
+   "aimant": "sol"
   },
   "kit:HoleCover_90Stairs": {
    "nom": "Rive de plancher, escalier",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Balcons et planchers",
+   "aimant": "sol"
   },
   "kit:Roof_Modular_RoundTiles": {
    "nom": "Pan de tuiles",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Toits"
   },
   "kit:Roof_Tower_RoundTiles": {
    "nom": "Flèche de tour",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Toits",
+   "aimant": "libre"
+  },
+  "kit:Roof_RoundTile_2x1": {
+   "nom": "Toit de tuiles, 2 × 1 m",
+   "rayon": "pieces",
+   "famille": "Toits",
+   "aimant": "libre"
+  },
+  "kit:Roof_RoundTile_2x1_Long": {
+   "nom": "Toit de tuiles, 2 × 1 m, long débord",
+   "rayon": "pieces",
+   "famille": "Toits",
+   "aimant": "libre"
+  },
+  "kit:Roof_2x4_RoundTile": {
+   "nom": "Toit de tuiles, 2 × 4 m",
+   "rayon": "pieces",
+   "famille": "Toits",
+   "aimant": "libre"
+  },
+  "kit:Roof_RoundTiles_4x4": {
+   "nom": "Toit de tuiles, 4 × 4 m",
+   "rayon": "pieces",
+   "famille": "Toits",
+   "aimant": "libre"
+  },
+  "kit:Roof_RoundTiles_4x6": {
+   "nom": "Toit de tuiles, 4 × 6 m",
+   "rayon": "pieces",
+   "famille": "Toits",
+   "aimant": "libre"
+  },
+  "kit:Roof_RoundTiles_4x8": {
+   "nom": "Toit de tuiles, 4 × 8 m",
+   "rayon": "pieces",
+   "famille": "Toits",
+   "aimant": "libre"
+  },
+  "kit:Roof_RoundTiles_6x4": {
+   "nom": "Toit de tuiles, 6 × 4 m",
+   "rayon": "pieces",
+   "famille": "Toits",
+   "aimant": "libre"
+  },
+  "kit:Roof_RoundTiles_6x6": {
+   "nom": "Toit de tuiles, 6 × 6 m",
+   "rayon": "pieces",
+   "famille": "Toits",
+   "aimant": "libre"
+  },
+  "kit:Roof_RoundTiles_6x8": {
+   "nom": "Toit de tuiles, 6 × 8 m",
+   "rayon": "pieces",
+   "famille": "Toits",
+   "aimant": "libre"
+  },
+  "kit:Roof_RoundTiles_6x10": {
+   "nom": "Toit de tuiles, 6 × 10 m",
+   "rayon": "pieces",
+   "famille": "Toits",
+   "aimant": "libre"
+  },
+  "kit:Roof_RoundTiles_6x12": {
+   "nom": "Toit de tuiles, 6 × 12 m",
+   "rayon": "pieces",
+   "famille": "Toits",
+   "aimant": "libre"
+  },
+  "kit:Roof_RoundTiles_6x14": {
+   "nom": "Toit de tuiles, 6 × 14 m",
+   "rayon": "pieces",
+   "famille": "Toits",
+   "aimant": "libre"
+  },
+  "kit:Roof_RoundTiles_8x8": {
+   "nom": "Toit de tuiles, 8 × 8 m",
+   "rayon": "pieces",
+   "famille": "Toits",
+   "aimant": "libre"
+  },
+  "kit:Roof_RoundTiles_8x10": {
+   "nom": "Toit de tuiles, 8 × 10 m",
+   "rayon": "pieces",
+   "famille": "Toits",
+   "aimant": "libre"
+  },
+  "kit:Roof_RoundTiles_8x12": {
+   "nom": "Toit de tuiles, 8 × 12 m",
+   "rayon": "pieces",
+   "famille": "Toits",
+   "aimant": "libre"
+  },
+  "kit:Roof_RoundTiles_8x14": {
+   "nom": "Toit de tuiles, 8 × 14 m",
+   "rayon": "pieces",
+   "famille": "Toits",
+   "aimant": "libre"
   },
   "kit:Roof_Dormer_RoundTile": {
-   "nom": "Toit de lucarne",
-   "rayon": "pieces"
+   "nom": "Lucarne, la pièce seule",
+   "rayon": "pieces",
+   "famille": "Toits"
   },
   "kit:Roof_Wooden_2x1": {
    "nom": "Pan de bardeaux",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Toits",
+   "aimant": "mur"
   },
   "kit:Roof_Wooden_2x1_Center": {
    "nom": "Bardeaux, faîte",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Toits",
+   "aimant": "mur"
   },
   "kit:Roof_Wooden_2x1_Center_Mirror": {
    "nom": "Bardeaux, faîte inversé",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Toits",
+   "aimant": "mur"
   },
   "kit:Roof_Wooden_2x1_Corner": {
    "nom": "Bardeaux, angle",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Toits",
+   "aimant": "mur"
   },
   "kit:Roof_Wooden_2x1_L": {
    "nom": "Bardeaux, gauche",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Toits",
+   "aimant": "mur"
   },
   "kit:Roof_Wooden_2x1_Middle": {
    "nom": "Bardeaux, milieu",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Toits",
+   "aimant": "mur"
   },
   "kit:Roof_Wooden_2x1_R": {
    "nom": "Bardeaux, droite",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Toits",
+   "aimant": "mur"
   },
   "kit:Roof_Log": {
    "nom": "Panne de toit",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Toits"
   },
   "kit:Roof_FrontSupports": {
    "nom": "Consoles de pignon",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Toits",
+   "aimant": "pignon"
   },
   "kit:Roof_Support2": {
    "nom": "Console de toit",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Toits",
+   "aimant": "mur"
   },
   "kit:Roof_Front_Brick2": {
    "nom": "Pignon de 2 m",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Pignons",
+   "aimant": "pignon"
   },
   "kit:Roof_Front_Brick4": {
    "nom": "Pignon de 4 m",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Pignons",
+   "aimant": "pignon"
   },
   "kit:Roof_Front_Brick4_Half_L": {
    "nom": "Pignon de 4 m, moitié gauche",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Pignons",
+   "aimant": "pignon"
   },
   "kit:Roof_Front_Brick4_Half_R": {
    "nom": "Pignon de 4 m, moitié droite",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Pignons",
+   "aimant": "pignon"
   },
   "kit:Roof_Front_Brick6": {
    "nom": "Pignon de 6 m",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Pignons",
+   "aimant": "pignon"
   },
   "kit:Roof_Front_Brick6_Half_L": {
    "nom": "Pignon de 6 m, moitié gauche",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Pignons",
+   "aimant": "pignon"
   },
   "kit:Roof_Front_Brick6_Half_R": {
    "nom": "Pignon de 6 m, moitié droite",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Pignons",
+   "aimant": "pignon"
   },
   "kit:Roof_Front_Brick8": {
    "nom": "Pignon de 8 m",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Pignons",
+   "aimant": "pignon"
   },
   "kit:Roof_Front_Brick8_Half_L": {
    "nom": "Pignon de 8 m, moitié gauche",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Pignons",
+   "aimant": "pignon"
   },
   "kit:Roof_Front_Brick8_Half_R": {
    "nom": "Pignon de 8 m, moitié droite",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Pignons",
+   "aimant": "pignon"
   },
   "kit:Overhang_Plaster_Long": {
    "nom": "Encorbellement enduit",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Encorbellements",
+   "aimant": "mur"
   },
   "kit:Overhang_Plaster_Short": {
    "nom": "Encorbellement enduit court",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Encorbellements",
+   "aimant": "mur"
   },
   "kit:Overhang_Plaster_Corner": {
    "nom": "Encorbellement enduit, angle",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Encorbellements",
+   "aimant": "angle"
   },
   "kit:Overhang_Plaster_Corner_Front": {
    "nom": "Encorbellement enduit, angle avant",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Encorbellements",
+   "aimant": "angle"
   },
   "kit:Overhang_UnevenBrick_Long": {
    "nom": "Encorbellement de moellons",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Encorbellements",
+   "aimant": "mur"
   },
   "kit:Overhang_UnevenBrick_Short": {
    "nom": "Encorbellement de moellons court",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Encorbellements",
+   "aimant": "mur"
   },
   "kit:Overhang_UnevenBrick_Corner": {
    "nom": "Encorbellement de moellons, angle",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Encorbellements",
+   "aimant": "angle"
   },
   "kit:Overhang_UnevenBrick_Corner_Front": {
    "nom": "Encorbellement de moellons, angle avant",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Encorbellements",
+   "aimant": "angle"
   },
   "kit:Overhang_Roof_Plaster": {
    "nom": "Avancée de toit enduite",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Encorbellements",
+   "aimant": "sol"
   },
   "kit:Overhang_Roof_UnevenBricks": {
    "nom": "Avancée de toit en moellons",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Encorbellements",
+   "aimant": "sol"
   },
   "kit:Overhang_RoofIncline_Plaster": {
    "nom": "Avancée inclinée enduite",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Encorbellements",
+   "aimant": "sol"
   },
   "kit:Overhang_RoofIncline_UnevenBricks": {
    "nom": "Avancée inclinée en moellons",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Encorbellements",
+   "aimant": "sol"
   },
   "kit:Overhang_Side_Plaster_Long_L": {
    "nom": "Joue enduite longue, gauche",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Encorbellements",
+   "aimant": "mur"
   },
   "kit:Overhang_Side_Plaster_Long_R": {
    "nom": "Joue enduite longue, droite",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Encorbellements",
+   "aimant": "mur"
   },
   "kit:Overhang_Side_Plaster_Short_L": {
    "nom": "Joue enduite courte, gauche",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Encorbellements",
+   "aimant": "mur"
   },
   "kit:Overhang_Side_Plaster_Short_R": {
    "nom": "Joue enduite courte, droite",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Encorbellements",
+   "aimant": "mur"
   },
   "kit:Overhang_Side_UnevenBrick_Long_L": {
    "nom": "Joue de moellons longue, gauche",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Encorbellements",
+   "aimant": "mur"
   },
   "kit:Overhang_Side_UnevenBrick_Long_R": {
    "nom": "Joue de moellons longue, droite",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Encorbellements",
+   "aimant": "mur"
   },
   "kit:Overhang_Side_UnevenBrick_Short_L": {
    "nom": "Joue de moellons courte, gauche",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Encorbellements",
+   "aimant": "mur"
   },
   "kit:Overhang_Side_UnevenBrick_Short_R": {
    "nom": "Joue de moellons courte, droite",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Encorbellements",
+   "aimant": "mur"
   },
   "kit:Prop_Support": {
    "nom": "Console de bois",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Cheminées et détails",
+   "aimant": "mur"
   },
   "kit:Prop_Chimney": {
    "nom": "Cheminée de toit",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Cheminées et détails",
+   "toit": {
+    "tourne": 90,
+    "bas": [
+     [
+      -0.5,
+      0.0
+     ],
+     [
+      0.45,
+      1.21
+     ]
+    ]
+   }
   },
   "kit:Prop_Chimney2": {
    "nom": "Cheminée de toit haute",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Cheminées et détails",
+   "toit": {
+    "tourne": 90,
+    "bas": [
+     [
+      -0.5,
+      0.0
+     ],
+     [
+      0.45,
+      1.2
+     ]
+    ]
+   }
   },
   "kit:Prop_Brick1": {
    "nom": "Pierre isolée 1",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Cheminées et détails"
   },
   "kit:Prop_Brick2": {
    "nom": "Pierre isolée 2",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Cheminées et détails"
   },
   "kit:Prop_Brick3": {
    "nom": "Pierre isolée 3",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Cheminées et détails"
   },
   "kit:Prop_Brick4": {
    "nom": "Pierre isolée 4",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Cheminées et détails"
   },
   "kit:Prop_ExteriorBorder_Straight1": {
    "nom": "Bordure droite 1",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Cheminées et détails",
+   "aimant": "mur"
   },
   "kit:Prop_ExteriorBorder_Straight2": {
    "nom": "Bordure droite 2",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Cheminées et détails",
+   "aimant": "mur"
   },
   "kit:Prop_ExteriorBorder_Corner": {
    "nom": "Bordure d'angle",
-   "rayon": "pieces"
+   "rayon": "pieces",
+   "famille": "Cheminées et détails",
+   "aimant": "mur"
   },
   "forme:table_longue": {
    "nom": "Longue table",
@@ -2330,6 +2732,32 @@
     ]
    ]
   },
+  "compo:lucarne": {
+   "nom": "Lucarne à poser sur un toit",
+   "rayon": "pieces",
+   "p": [
+    [
+     "pente",
+     "Pente du toit",
+     40,
+     15,
+     60,
+     1
+    ],
+    [
+     "teinte",
+     "Couleur des tuiles",
+     0,
+     0,
+     4,
+     1
+    ]
+   ],
+   "famille": "Toits",
+   "toit": {
+    "pente": true
+   }
+  },
   "compo:puits": {
    "nom": "Puits",
    "rayon": "rue"
@@ -2590,10 +3018,141 @@
    "Garde-corps"
   ],
   [
+   "avance",
+   "Étage qui avance"
+  ],
+  [
    "pignon",
    "Pignon ou pan de toit"
   ]
  ],
+ "formes_mur": {
+  "uni": {
+   "nom": "Mur uni",
+   "groupe": "Murs du kit",
+   "e": "Wall_Plaster_Straight_Base",
+   "m": "Wall_UnevenBrick_Straight"
+  },
+  "soubassement": {
+   "nom": "Mur à soubassement",
+   "groupe": "Murs du kit",
+   "e": "Wall_Plaster_Straight_Base"
+  },
+  "poutres": {
+   "nom": "Pans de bois en V",
+   "groupe": "Murs du kit",
+   "e": "Wall_Plaster_Straight"
+  },
+  "echarpe_g": {
+   "nom": "Écharpe vers la droite",
+   "groupe": "Murs du kit",
+   "e": "Wall_Plaster_Straight_L"
+  },
+  "echarpe_d": {
+   "nom": "Écharpe vers la gauche",
+   "groupe": "Murs du kit",
+   "e": "Wall_Plaster_Straight_R"
+  },
+  "claire_voie": {
+   "nom": "Claire-voie",
+   "groupe": "Murs du kit",
+   "e": "Wall_Plaster_WoodGrid",
+   "o": "fenetre"
+  },
+  "arcade": {
+   "nom": "Arcade de bois",
+   "groupe": "Murs du kit",
+   "e": "Wall_Arch",
+   "o": "baie"
+  },
+  "arche": {
+   "nom": "Arche ouverte",
+   "groupe": "Murs du kit",
+   "e": "Wall_Plaster_Door_Round",
+   "m": "Wall_UnevenBrick_Door_Round",
+   "o": "baie",
+   "rond": true,
+   "cadre": "pierre"
+  },
+  "porte_droite": {
+   "nom": "Porte droite",
+   "groupe": "Portes du kit",
+   "e": "Wall_Plaster_Door_Flat",
+   "m": "Wall_UnevenBrick_Door_Flat",
+   "o": "porte"
+  },
+  "porte_ronde": {
+   "nom": "Porte ronde",
+   "groupe": "Portes du kit",
+   "e": "Wall_Plaster_Door_Round",
+   "m": "Wall_UnevenBrick_Door_Round",
+   "o": "porte",
+   "rond": true
+  },
+  "porte_retrait": {
+   "nom": "Porte en retrait",
+   "groupe": "Portes du kit",
+   "e": "Wall_Plaster_Door_RoundInset",
+   "o": "porte",
+   "rond": true
+  },
+  "balcon": {
+   "nom": "Porte et balcon",
+   "groupe": "Portes du kit",
+   "e": "Wall_Plaster_Door_Flat",
+   "m": "Wall_UnevenBrick_Door_Flat",
+   "o": "porte"
+  },
+  "fenetre_large": {
+   "nom": "Fenêtre large",
+   "groupe": "Fenêtres du kit",
+   "e": "Wall_Plaster_Window_Wide_Flat",
+   "m": "Wall_UnevenBrick_Window_Wide_Flat",
+   "o": "fenetre",
+   "cadre": "Window_Wide_Flat1",
+   "large": true
+  },
+  "fenetre_poutres": {
+   "nom": "Fenêtre à pans de bois",
+   "groupe": "Fenêtres du kit",
+   "e": "Wall_Plaster_Window_Wide_Flat2",
+   "o": "fenetre",
+   "cadre": "Window_Wide_Flat1",
+   "large": true
+  },
+  "fenetre_cintree": {
+   "nom": "Fenêtre cintrée",
+   "groupe": "Fenêtres du kit",
+   "e": "Wall_Plaster_Window_Wide_Round",
+   "m": "Wall_UnevenBrick_Window_Wide_Round",
+   "o": "fenetre",
+   "cadre": "Window_Wide_Round1",
+   "large": true,
+   "rond": true
+  },
+  "fenetre_etroite": {
+   "nom": "Fenêtre étroite",
+   "groupe": "Fenêtres du kit",
+   "e": "Wall_Plaster_Straight_Base",
+   "m": "Wall_UnevenBrick_Straight",
+   "o": "fenetre",
+   "cadre": "Window_Thin_Flat1",
+   "trou": [
+    0.33,
+    1.07,
+    2.43
+   ]
+  },
+  "fenetre_etroite_ronde": {
+   "nom": "Fenêtre étroite ronde",
+   "groupe": "Fenêtres du kit",
+   "e": "Wall_Plaster_Window_Thin_Round",
+   "m": "Wall_UnevenBrick_Window_Thin_Round",
+   "o": "fenetre",
+   "cadre": "Window_Thin_Round1",
+   "rond": true
+  }
+ },
  "routes": {
   "pave": {
    "nom": "Rue pavée",

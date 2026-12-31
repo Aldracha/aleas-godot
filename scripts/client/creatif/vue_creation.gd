@@ -499,7 +499,7 @@ static func faces(s: Dictionary, modules: Array) -> PackedVector3Array:
 				var d := HabitVille._dehors(m, cases) if ville else Vector2.ZERO
 				var e := FormesBatiments.epaisseur(m.t) * 0.5
 				var z := [-e, e]
-				if d != Vector2.ZERO and str(m.t).begins_with("mur_") and FormesBatiments.matiere(m.t) in ["colombage", "brique", "pierre", "pierre_taille", "bois"] and not o in ["baie", "comptoir"]:
+				if d != Vector2.ZERO and str(m.t).begins_with("mur_") and FormesBatiments.matiere(m.t) in ["colombage", "brique", "pierre", "pierre_taille", "bois"] and (not o in ["baie", "comptoir"] or m.has("kit")):
 					T = HabitVille._pose_mur(s, m, d)
 					z = [-0.31, 0.09]
 				var l := sqrt(2.0) if int(m.c) >= 4 else 1.0

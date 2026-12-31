@@ -2,6 +2,7 @@
 """Prépare pour le jeu les kits de Quaternius (licence CC0, domaine public) :
 
   python3 -I outils/kits_quaternius.py "Medieval Village MegaKit[Standard].zip" "Fantasy Props MegaKit[Standard].zip"
+  … --pieces : refait seulement pieces.gz, sans toucher aux images
 
 Écrit dans modeles/kits/ :
   matieres.webp   les 16 matières des deux kits, rangées en 4 x 4 : le jeu en fait un seul matériau (kits.gdshader)
@@ -25,7 +26,7 @@ MATIERES = {
 }
 PLANCHES, CHAUME = 10, 11            # deux matières composées ici
 VERRE = "MI_WindowGlass"             # les vitres restent des trous : on voit au travers, comme avant
-SANS = re.compile(r"^(Roof_RoundTiles_|Roof_RoundTile_|Roof_2x4|Book_Simplified|.*OverhangCorner)")      # pièces inutiles ici (toits d'un seul tenant)
+SANS = re.compile(r"^Book_Simplified")      # pièces inutiles ici
 
 
 def lire_zip(chemins):
@@ -166,8 +167,12 @@ def pieces(F):
 
 def main():
     SORTIE.mkdir(parents=True, exist_ok=True)
-    F = lire_zip(sys.argv[1:])
-    moy = matieres(F)
+    F = lire_zip([x for x in sys.argv[1:] if x != "--pieces"])
+    if "--pieces" in sys.argv:
+        b = gzip.decompress((SORTIE / "pieces.gz").read_bytes())
+        moy = json.loads(b[4:4 + struct.unpack("<I", b[:4])[0]])["moyennes"]
+    else:
+        moy = matieres(F)
     P, blocs = pieces(F)
     t = json.dumps({"moyennes": moy, "pieces": P}, separators=(",", ":")).encode()
     with open(SORTIE / "pieces.gz", "wb") as f:
