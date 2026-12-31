@@ -181,26 +181,63 @@ class Assemblage:
 
 	## Coupe tout ce qui dépasse x = xmax (les triangles à cheval sont taillés, matière et relief compris).
 	func couper(xmax: float) -> void:
+		tailler([Vector4(1, 0, 0, xmax)])
+
+	## Ne garde que ce qui est du bon côté de tous ces plans (x, y, z : la normale ; w : la distance ; gardé si n·p <= w).
+	func tailler(plans: Array) -> void:
 		for m in autres:
-			autres[m].couper(xmax)
+			autres[m].tailler(plans)
+		var nb := v.size()
+		var dehors := PackedByteArray()                # un bit par plan
+		dehors.resize(nb)
+		for q in plans.size():
+			var P: Vector4 = plans[q]
+			var no := Vector3(P.x, P.y, P.z)
+			var bit := 1 << q
+			for s in nb:
+				if no.dot(v[s]) > P.w:
+					dehors[s] |= bit
+		var neuf := PackedInt32Array()
+		neuf.resize(nb)
+		neuf.fill(-1)
 		var V := PackedVector3Array()
 		var N := PackedVector3Array()
 		var U := PackedVector2Array()
 		var C := PackedColorArray()
 		var I := PackedInt32Array()
 		for f in range(0, i.size(), 3):
-			var q := [i[f], i[f + 1], i[f + 2]]
-			var garde := []                        # [sommet, normale, dépliage, couleur]
-			for k in 3:
-				var s0: int = q[k]
-				var s1: int = q[(k + 1) % 3]
-				var a := v[s0].x <= xmax
-				var b := v[s1].x <= xmax
-				if a:
-					garde.append([v[s0], n[s0], u[s0], c[s0]])
-				if a != b:
-					var r := (xmax - v[s0].x) / (v[s1].x - v[s0].x)
-					garde.append([v[s0].lerp(v[s1], r), n[s0].lerp(n[s1], r).normalized(), u[s0].lerp(u[s1], r), c[s0]])
+			var a := i[f]
+			var b := i[f + 1]
+			var d := i[f + 2]
+			if dehors[a] & dehors[b] & dehors[d]:
+				continue
+			if dehors[a] | dehors[b] | dehors[d] == 0:
+				for s in [a, b, d]:
+					if neuf[s] < 0:
+						neuf[s] = V.size()
+						V.append(v[s])
+						N.append(n[s])
+						U.append(u[s])
+						C.append(c[s])
+					I.append(neuf[s])
+				continue
+			var garde := [[v[a], n[a], u[a]], [v[b], n[b], u[b]], [v[d], n[d], u[d]]]
+			for P: Vector4 in plans:
+				var no := Vector3(P.x, P.y, P.z)
+				var suite := []
+				for k in garde.size():
+					var g0: Array = garde[k]
+					var g1: Array = garde[(k + 1) % garde.size()]
+					var d0: float = no.dot(g0[0]) - P.w
+					var d1: float = no.dot(g1[0]) - P.w
+					if d0 <= 0.0:
+						suite.append(g0)
+					if (d0 <= 0.0) != (d1 <= 0.0):
+						var r := d0 / (d0 - d1)
+						suite.append([(g0[0] as Vector3).lerp(g1[0], r), (g0[1] as Vector3).lerp(g1[1], r).normalized(), (g0[2] as Vector2).lerp(g1[2], r)])
+				garde = suite
+				if garde.size() < 3:
+					break
 			if garde.size() < 3:
 				continue
 			var base := V.size()
@@ -208,7 +245,7 @@ class Assemblage:
 				V.append(g[0])
 				N.append(g[1])
 				U.append(g[2])
-				C.append(g[3])
+				C.append(c[a])
 			for k in range(1, garde.size() - 1):
 				I.append_array([base, base + k, base + k + 1])
 		v = V

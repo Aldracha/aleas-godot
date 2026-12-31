@@ -523,7 +523,7 @@ static func _bardeau(k: int) -> Color:
 
 
 ## Des tuiles rondes : chacune est une petite voûte, posée sur le rang du dessous.
-static func _tuiles(a: Kits.Assemblage, pt: Callable, x0: float, x1: float, long: float, teinte: Color) -> void:
+static func _tuiles(a: Kits.Assemblage, pt: Callable, x0: float, x1: float, long: float, teinte: Color, rang := 0) -> void:
 	var nx := maxi(1, roundi((x1 - x0) / 0.4))
 	var nr := maxi(1, roundi(long / 0.62))
 	var l := (x1 - x0) / nx
@@ -532,10 +532,10 @@ static func _tuiles(a: Kits.Assemblage, pt: Callable, x0: float, x1: float, long
 	var bombe := arc.map(func(f): return sin(PI * f) * 0.1)
 	for r in nr:
 		for q in nx:
-			var alea := (r * 7 + q * 5 + roundi(long * 10.0)) % 12
+			var alea := ((r + rang) * 7 + q * 5 + roundi(long * 10.0)) % 12
 			var cu := float(alea % 6)
 			var cv := 0.14 + 0.25 * float(alea / 3 % 3)
-			var c := teinte.darkened(0.05 * ((r * 3 + q * 2) % 4))
+			var c := teinte.darkened(0.05 * (((r + rang) * 3 + q * 2) % 4))
 			var bas := []
 			var haut := []
 			for k in 5:
@@ -576,21 +576,21 @@ static func _tuiles(a: Kits.Assemblage, pt: Callable, x0: float, x1: float, long
 				a.i.append_array([j0, j0 + 2, j0 + 1, j0 + 2, j0 + 3, j0 + 1])
 
 
-static func _bardeaux(a: Kits.Assemblage, pt: Callable, x0: float, x1: float, long: float) -> void:
+static func _bardeaux(a: Kits.Assemblage, pt: Callable, x0: float, x1: float, long: float, rang := 0) -> void:
 	var nr := maxi(1, roundi(long / 0.38))
 	var hr := long / nr
 	for r in nr:
 		var x := x0
 		var k := 0
 		while x < x1 - 0.01:
-			var l: float = [0.27, 0.34, 0.22, 0.3, 0.25][(k * 2 + r * 3) % 5]
+			var l: float = [0.27, 0.34, 0.22, 0.3, 0.25][(k * 2 + (r + rang) * 3) % 5]
 			if x1 - x - l < 0.12:
 				l = x1 - x
 			var xa := x + 0.006
 			var xb := x + l - 0.006
-			var bas: float = r * hr - 0.02 - 0.03 * ((k * 3 + r) % 3)
-			var c := _bardeau(k * 3 + r)
-			var du := 0.31 * k + 0.17 * r
+			var bas: float = r * hr - 0.02 - 0.03 * ((k * 3 + r + rang) % 3)
+			var c := _bardeau(k * 3 + r + rang)
+			var du := 0.31 * k + 0.17 * (r + rang)
 			var A: Vector3 = pt.call(xa, bas, 0.085)
 			var B: Vector3 = pt.call(xb, bas, 0.085)
 			a.quad([pt.call(xa, (r + 1) * hr, 0.03), pt.call(xb, (r + 1) * hr, 0.03), B, A], [Vector2(du + 0.2, du), Vector2(du + 0.2, du + l * 0.5), Vector2(du, du + l * 0.5), Vector2(du, du)], Kits.PLANCHES, c)

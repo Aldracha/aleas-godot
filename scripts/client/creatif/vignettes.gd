@@ -197,6 +197,12 @@ static func contenu(cle: String) -> Node3D:
 				n.add_child(_mi(Routes.bordure(e, P), Kits.materiau()))
 		"pan":
 			nom = cle.substr(4)
+			if nom == "pignon":
+				_mur(n, {"g": "mur", "style": "maison_colombage", "points": [[-2.0, -1.6], [2.0, -1.6], [2.0, 1.6], [-2.0, 1.6]], "ferme": true, "niveaux": 1, "graine": 12, "sol": "", "toit": "toit_tuile", "pignons": [2]})
+				return n
+			if nom in ["vide", "garde"]:
+				_mur(n, {"g": "mur", "style": "maison_pierre", "points": [[-2.0, 0.0], [2.0, 0.0]], "pans": {"0:0:0": nom, "0:1:0": nom}, "graine": 12})
+				return n
 			_mur(n, {"g": "mur", "style": "maison_pierre", "points": [[-1.0, 0.0], [1.0, 0.0]], "pans": {"0:0:0": nom}, "graine": 12})
 		"ouv":
 			var O: Dictionary = Creation.D().ouvertures[nom]

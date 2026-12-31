@@ -359,12 +359,12 @@ func _process(delta: float) -> void:
 		_toast_t -= delta
 		_toast.modulate.a = clampf(_toast_t, 0.0, 1.0)
 	if _perf.visible:
-		_perf.text = "%d i/s · %.1f ms\nappels de dessin : %d\nobjets visibles : %d\nping : %s\njoueurs vus : %d\nrecalages : %d (max %.2f m)\nmémoire vidéo : %d Mo" % [
+		_perf.text = "%d i/s · %.1f ms\nappels de dessin : %d\nobjets visibles : %d\nping : %s\njoueurs vus : %d\nrecalages : %d (max %.2f m)\nmémoire vidéo : %d Mo\nlumières : %d sur %d" % [
 			Engine.get_frames_per_second(), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
 			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 			Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
 			"local" if Reseau.est_serveur() else "%d ms" % Reseau.rtt_ms, etat.autres.size(), etat.corrections, etat.ecart_max,
-			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576]
+			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576, Flamme.allumees, maxi(0, Flamme.budget)]
 
 
 func invite(texte: String) -> void:

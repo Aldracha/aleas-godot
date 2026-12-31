@@ -38,12 +38,33 @@ avant-arrière) ; **T** montre les anneaux pour le tourner et le pencher.
   tire (« 7 m : 3 panneaux + 1 m »). Le reste est coupé dans le modèle et refermé. S'il ne manque que quelques centimètres
   (moins de 35), les panneaux s'étirent un peu, sans morceau en plus.
 - Un poteau ou une chaîne de pierres se met à chaque angle.
-- Trois angles puis le premier point : la maison se ferme d'équerre, avec son sol, ses étages et son toit. Le toit ne se fait
-  que sur un rectangle.
+- Trois angles puis le premier point : la maison se ferme d'équerre, avec son sol, ses étages et ce qu'on a choisi dans
+  « Dessus ». Toutes les formes ont un toit.
 - « Fenêtre », « Vitrine », « Porte », « Panneau plein »… : on clique ensuite les panneaux à changer. **Marche aussi sur les
   bâtiments de la ville.**
 - Un mur commencé **sur le plancher d'une maison** devient une cloison de cette maison.
 - Mur choisi : boules jaunes aux angles pour l'étirer ; à droite, matières, étages, sol, toit, pente, portes ouvertes.
+
+### Toits et terrasses
+
+Maison choisie, à droite, **« Dessus »** : toit de tuiles, de bardeaux, de chaume, terrasse, ou rien.
+
+- **Forme du toit** : un pan par mur (toutes les formes : en L, en T, à huit côtés…), deux pans et deux pignons (rectangle), un
+  seul pan. « Pignon ou pan de toit », dans « Murs de maison », change un mur à la fois.
+- **Pente**, et **« Coupé à plat à »** : le toit s'arrête à cette hauteur, avec une plateforme au milieu. Utile sur une grande maison,
+  où un toit entier monte très haut.
+- **Terrasse** : garde-corps en bois, muret, créneaux ou aucun. « Sans mur » ôte un morceau de garde-corps (l'arrivée d'un
+  escalier), « Garde-corps » le remet.
+
+### Des étages différents
+
+- **« Séparer l'étage du haut »** : le dernier étage devient une maison à lui, posée sur l'autre, avec ses fenêtres et ses meubles.
+  Ses murs se tirent seuls. Ce qui dépasse dessous devient une **terrasse** (ou un toit bas, au choix dans « Dessus »).
+- **« Ajouter un étage à part »** : un étage de plus, au même contour, à tirer ensuite. Le toit monte avec lui.
+- Tracer une maison fermée **sur une terrasse** fait aussi un étage à part.
+- « Régler », en haut de la fiche, passe d'un étage à l'autre. Déplacer, copier ou supprimer la maison du bas emporte tout.
+- **« Sans mur »** et **« Garde-corps »** ouvrent un panneau : préau, balcon, galerie. Une poutre et des poteaux portent le dessus.
+- **Maj + clic** avec un panneau change tout le côté, à cet étage.
 
 ## Escaliers
 
@@ -103,14 +124,15 @@ qu'il lance aux passants et **dialogues à choix**, qu'on essaie aussitôt. V po
 - Une création **n'est pas encore la ville du jeu** : il faudra un pas de plus, qui écrit le projet dans les données du serveur
   (murs qui arrêtent, portes, parcelles, prix, habitants).
 - On travaille seul sur un projet ; à deux, on se passe le fichier.
+- Terrasses, étages à part et panneaux ôtés vont dans les maisons qu'on trace, pas dans les bâtiments tout faits.
 - Le relief ne se modifie pas : une route suit la pente du terrain.
 
 ## Pour le code
 
 - `scenes/creatif.tscn`, `scripts/client/creatif/` : `creation.gd` (le projet, ses éléments, l'historique, les fichiers),
   `creatif.gd` (gestes et outils), `vue_creation.gd` (ce qu'on voit et ce qu'on touche), `formes_murs.gd` (murs et remparts),
-  `formes_maison.gd` (murs de maison), `routes.gd` (tracé des routes), `sol_creation.gd` (les peint sur le terrain), `formes_creation.gd` (objets), `interface_creatif.gd`, `vignettes.gd`, `atelier_pnj.gd`.
+  `formes_maison.gd` (murs de maison), `toits.gd` (où les pans se rencontrent), `formes_toit.gd` (toits, terrasses, garde-corps), `routes.gd` (tracé des routes), `sol_creation.gd` (les peint sur le terrain), `formes_creation.gd` (objets), `interface_creatif.gd`, `vignettes.gd`, `atelier_pnj.gd`.
 - `outils/generer_creation.py` écrit le catalogue (`donnees/p26_creation.json`) ; `outils/vitrine/modeles.tscn` écrit les
   modèles fournis (`donnees/p27_modeles.json`).
 - `outils/textures_routes.py` fait les sols de dalles, de gravier et de boue (`monde/textures/`).
-- Essais : `tests/test_creatif.tscn`. Captures : `outils/vitrine/creatif.tscn -- --suite "…"`, `outils/vitrine/murs.tscn`.
+- Essais : `tests/test_creatif.tscn`, `tests/test_toits.tscn`. Captures : `outils/vitrine/creatif.tscn -- --suite "…"`, `outils/vitrine/murs.tscn`.

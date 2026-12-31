@@ -339,6 +339,7 @@ func _allumer(s: Dictionary, n: Node3D) -> void:
 		fl = Flamme.creer(float(L.get("portee", 6.0)), 0.75 if s.type == "lanterne" else (1.5 if foyer or s.type == "brasero" else 1.0))
 		fl.name = "flamme"
 		fl.position = Vector3(float(L.flamme[0]), float(L.flamme[1]), float(L.flamme[2]))
+		fl.pied = maxf(0.2, fl.position.y)
 		fl.s_entend = foyer or s.type == "brasero"
 		n.add_child(fl)
 	fl.visible = not s.get("eteint", false) if foyer else bool(s.get("allume", false))
@@ -787,6 +788,7 @@ func _village() -> void:
 			var fv := Flamme.creer(8.5, 0.75)
 			var pos_f: Array = Donnees.lumieres.lumieres.lanterne.flamme
 			fv.position = Vector3(float(pos_f[0]), float(pos_f[1]), float(pos_f[2]))
+			fv.pied = fv.position.y
 			fv.visible = false
 			lan.add_child(fv)
 			_flammes_ville.append(fv)
@@ -999,7 +1001,7 @@ func regler_heure(heure: float, lever := 6.0, coucher := 18.0) -> void:
 	grottes.regler(sous_terre, vue_fp, jour)
 	Flamme.sous_terre = sous_terre
 	var cam := get_viewport().get_camera_3d()
-	Flamme.gerer(cam.global_position if cam else Vector3.ZERO, jour, get_process_delta_time())
+	Flamme.gerer(cam.global_position if cam else Vector3.ZERO, jour, get_process_delta_time(), cam)
 	# les lanternes de la ville s'allument au coucher du soleil
 	var nuit := int(Lumieres.il_fait_nuit(heure, {"lever": lever, "coucher": coucher}))
 	if nuit != _nuit_ville:

@@ -483,7 +483,8 @@ OUVERTURES = {
     "fortifiee": {"nom": "Porte fortifiée", "larg": 3.6, "haut": 4.2, "arc": True, "battants": 2, "herse": True, "bannieres": True, "tours": True},
 }
 # Ce que peut devenir un panneau de 2 m, dans une maison tracée ou dans un bâtiment.
-PANNEAUX = [["plein", "Panneau plein"], ["fenetre", "Fenêtre"], ["vitrine", "Vitrine"], ["comptoir", "Comptoir sur la rue"], ["baie", "Grande ouverture"], ["porte", "Porte de maison"]]
+PANNEAUX = [["plein", "Panneau plein"], ["fenetre", "Fenêtre"], ["vitrine", "Vitrine"], ["comptoir", "Comptoir sur la rue"], ["baie", "Grande ouverture"], ["porte", "Porte de maison"],
+             ["vide", "Sans mur"], ["garde", "Garde-corps"], ["pignon", "Pignon ou pan de toit"]]
 MATIERES_MUR = [[5, "Moellons"], [3, "Pierre taillée"], [4, "Briques"], [6, "Enduit"], [10, "Planches"]]
 
 # ------------------------------------------------------------------ routes : peintes sur le terrain (scripts/client/creatif/sol_creation.gd)

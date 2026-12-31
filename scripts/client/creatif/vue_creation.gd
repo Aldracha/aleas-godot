@@ -88,7 +88,22 @@ func tout() -> void:
 	creation.change.connect(func(l): for i in l: refaire(i))
 
 
+var vite := false                      # pendant qu'on étire un mur : les toits restent sans relief
+
+
+## Refait un élément ; un étage à part qui a bougé fait refaire aussi le toit ou la terrasse du dessous.
 func refaire(id: int) -> void:
+	var a: Dictionary = noeuds[id].get_meta("e", {}) if is_instance_valid(noeuds.get(id)) else {}
+	_refaire(id)
+	var e: Dictionary = creation.elements.get(id, {})
+	if vite or (not a.has("sur") and not e.has("sur")) or (a.get("sur") == e.get("sur") and a.get("points") == e.get("points")):
+		return
+	for i in ([int(a.get("sur", 0))] if a.get("sur") == e.get("sur") else [int(a.get("sur", 0)), int(e.get("sur", 0))]):
+		if creation.elements.has(i) and noeuds.has(i):
+			_refaire(i)
+
+
+func _refaire(id: int) -> void:
 	if not creation.elements.has(id):
 		_retirer(id)
 		return
@@ -338,8 +353,11 @@ func _flammes(n: Node3D, c: String, e: Dictionary, t: float) -> void:
 		var f := Flamme.creer(portee * maxf(t, 0.6), taille * t)
 		f.position = Vector3(float(L[k][0]), float(L[k][1]), float(L[k][2])) * t
 		f.set_meta("feu", str(e.get("feu", "nuit")))
+		f.pied = maxf(0.15, f.position.y)
 		if k > 0:
-			f.lumiere.light_energy = 0.0
+			f.eclaire = false                       # un chandelier à trois branches : une seule lumière, plus forte
+		elif L.size() > 1:
+			f.force *= 1.0 + 0.25 * (L.size() - 1)
 		f.visible = f.get_meta("feu") == "toujours" or (nuit and f.get_meta("feu") == "nuit")
 		f.add_to_group("flammes_creation")
 		n.add_child(f)
@@ -402,7 +420,8 @@ static func posture(p: Personnage, quoi: String, main := "") -> void:
 func _mur(id: int, e: Dictionary) -> Node3D:
 	var n := Node3D.new()
 	if FormesMaison.est(e):                       # un nœud par étage, et le toit : la vue en coupe les ôte comme ceux d'un bâtiment
-		var M := FormesMaison.assembler(e, monde)
+		var M := FormesMaison.assembler(e, monde, creation.contours_sur(id) if FormesMurs.ferme(e) else [], vite)
+		n.set_meta("souci", str(M.get("souci", "")))
 		for quoi in ["groupes", "battants"]:
 			for k in M[quoi]:
 				if M[quoi][k].get_surface_count() == 0:
@@ -535,18 +554,22 @@ func _couper_un(id: int) -> void:
 		return
 	var e: Dictionary = n.get_meta("e")
 	if Creation.conteneur(e):
+		var ici := coupe if coupe < 0 or coupe == 9 else maxi(-2, coupe - creation.rang_etage(id))      # -2 : tout est au-dessus de la coupe
 		for c in n.get_children():
 			if not c is MeshInstance3D or c.name == "fondation":
 				continue
 			var nom := String(c.name)
-			var vu := coupe < 0 or not (nom == "toit" or (nom[0] in ["e", "b"] and int(nom.substr(1)) > coupe))
+			var vu := coupe < 0 or (ici >= 0 and nom[0] in ["e", "b"] and int(nom.substr(1)) <= ici)
+			if nom == "toit" and coupe >= 0:                # la terrasse, ou le toit bas au pied d'un étage à part, se voient de cet étage
+				vu = str(e.get("toit", "")) == "terrasse" and coupe == 9 or (coupe < 9 and e.g == "mur" and ici >= FormesMaison.niveaux(e) and (str(e.get("toit", "")) == "terrasse" or not creation.etages_sur(id).is_empty()))
 			c.visible = vu
 			for b in c.get_children():
 				if b is StaticBody3D:
 					b.collision_layer = int(b.get_meta("couche")) if vu else 0
 	elif e.has("dans") and creation.elements.has(int(e.dans)):
 		var bat: Dictionary = creation.elements[int(e.dans)]
-		var vu := coupe < 0 or float(e.get("y", 0.0)) < Creation.sol_de(bat, monde) + 3.0 * (coupe + 1) - 0.25
+		var ici := coupe if coupe == 9 else coupe - creation.rang_etage(int(e.dans))
+		var vu := coupe < 0 or float(e.get("y", 0.0)) < Creation.sol_de(bat, monde) + 3.0 * (ici + 1) - 0.25
 		n.visible = vu
 		for b in n.get_children():
 			if b is StaticBody3D:
@@ -646,7 +669,7 @@ func cadre(id: int) -> Array:
 	var p := FormesMurs.points(e)
 	var b := AABB(Vector3(p[0].x, FormesMurs.sommet(e, monde, p[0]), p[0].y), Vector3.ZERO)
 	for q in p:
-		b = b.expand(Vector3(q.x, monde.hauteur(q.x, q.y), q.y)).expand(Vector3(q.x, FormesMurs.sommet(e, monde, q), q.y))
+		b = b.expand(Vector3(q.x, float(e.y) if e.has("y") else monde.hauteur(q.x, q.y), q.y)).expand(Vector3(q.x, FormesMurs.sommet(e, monde, q), q.y))
 	return [Transform3D(), b]
 
 

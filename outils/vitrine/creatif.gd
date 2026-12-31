@@ -70,6 +70,9 @@ func _faire(c: String, v: String) -> void:
 			if x.g in ["objet", "pnj"] and not x.has("y"):
 				x.y = sc.monde.hauteur(x.x, x.z)
 			sc.creation.ajouter(x)
+		"separer": print("etage ", sc.separer_etage(int(v)))
+		"dessus": print("etage ", sc.etage_dessus(int(v)))
+		"modif": sc.modifier(int(v.get_slice("|", 0)), JSON.parse_string(v.get_slice("|", 1)))
 		"copier": sc.ui.refaire_dans_blender(v)
 		"fiche":
 			sc.ui.regler_modele(v)
@@ -144,6 +147,11 @@ func _faire(c: String, v: String) -> void:
 		"cadrer":
 			sc.cadrer(sc.selection)
 		"coupe": sc.regler_coupe(int(v))
+		"budget":
+			Flamme.budget = int(v)
+			for k in 6:
+				await get_tree().process_frame
+			print("lumieres ", Flamme.allumees, " sur ", Flamme.budget)
 		"heure": sc.creation.heure = float(v)
 		"modele":                         # pose un modèle fourni : rang,x,z,angle
 			sc.creation.poser_modele(Creation.modeles_du_jeu()[int(f[0])], Vector3(f[1], sc.monde.hauteur(f[1], f[2]), f[2]), f[3], sc.monde)

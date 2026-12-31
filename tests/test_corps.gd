@@ -253,6 +253,30 @@ func _affichage() -> void:
 		fl.append(f)
 	Flamme._t = 0.0
 	Flamme.gerer(cam, 0.0, 0.1)
-	ok("Quatorze flammes, huit lumières : les plus proches", fl.filter(func(f): return f.lumiere.visible).size() <= 8 and fl[0].lumiere.visible and not fl[13].lumiere.visible)
+	ok("Quatorze flammes, quatorze lumières", fl.all(func(f): return f.lumiere.visible))
+	Flamme.budget = 7
+	for k in 40:
+		Flamme.gerer(cam, 0.0, 0.1)
+	var ici: Array = fl.filter(func(f): return f.lumiere.visible)
+	ok("Machine lente : les voisines se partagent une lumière plus forte, rien ne reste noir", ici.size() == 7 and ici.all(func(f): return f.part >= 2.0) and fl.all(func(f): return ici.any(func(g): return g.global_position.distance_to(f.global_position) < 3.5)), str(fl.map(func(f): return [f.lumiere.visible, f.part, f._gain])))
+	Flamme.budget = 3
+	for k in 40:
+		Flamme.gerer(cam, 0.0, 0.1)
+	ok("  et s'il en reste trop, les plus proches d'abord", fl.filter(func(f): return f.lumiere.visible).size() == 3 and fl[0].lumiere.visible and not fl[13].lumiere.visible)
+	fl[2].eclaire = false
+	fl[0].visible = false
+	Flamme.budget = -1
+	for k in 10:
+		Flamme.gerer(cam, 0.0, 0.1)
+	ok("Une flamme éteinte s'éteint d'un coup ; la deuxième bougie d'un chandelier n'a pas sa lumière", not fl[0].lumiere.visible and not fl[2].lumiere.visible and fl[13].lumiere.visible)
+	var oeil := Camera3D.new()
+	add_child(oeil)
+	oeil.position = Vector3(20, 0, 0.0)
+	oeil.look_at(Vector3(60, 0, 0))                    # le dos aux flammes
+	for k in 10:
+		Flamme.gerer(oeil.position, 0.0, 0.1, oeil)
+	ok("Dans le dos et trop loin pour qu'on voie leur clarté : elles ne coûtent rien", not fl[1].lumiere.visible and fl[7].lumiere.visible and fl[13].lumiere.visible)
+	ok("Le moteur accepte autant de lumières que le jeu en allume", int(ProjectSettings.get_setting("rendering/limits/opengl/max_lights_per_object")) >= Flamme.MAX and int(ProjectSettings.get_setting("rendering/limits/opengl/max_renderable_lights")) >= Flamme.MAX)
+	oeil.queue_free()
 	var L := Flamme.lanternes_ville(m)
 	ok("Des lanternes en ville, jamais dans un mur", L.size() >= 10 and L.all(func(q): return not Capitale.batiments_ville(m).any(func(b): return Batiments.distance(b, q.x, q.y) < 0.6)), "%d" % L.size())

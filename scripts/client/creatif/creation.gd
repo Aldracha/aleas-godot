@@ -159,11 +159,72 @@ func retablir() -> String:
 func avec_contenu(ids: Array) -> Array:
 	var res := ids.filter(func(i): return elements.has(i))
 	var bats := res.filter(func(i): return conteneur(elements[i]))
-	if not bats.is_empty():
+	while not bats.is_empty():                       # les étages à part suivent la maison, et leur contenu avec eux
+		var hauts := []
 		for id in elements:
-			if int(elements[id].get("dans", 0)) in bats and not id in res:
+			var e: Dictionary = elements[id]
+			if (int(e.get("dans", 0)) in bats or int(e.get("sur", 0)) in bats) and not id in res:
 				res.append(id)
+				if e.has("sur"):
+					hauts.append(id)
+		bats = hauts
 	return res
+
+
+# ================================================================ étages à part (une maison tracée posée sur une autre)
+## Les étages posés directement sur cette maison.
+func etages_sur(id: int) -> Array:
+	return elements.keys().filter(func(i): return int(elements[i].get("sur", 0)) == id)
+
+
+## Leurs contours : ce que le toit ou la terrasse du dessous contourne.
+func contours_sur(id: int) -> Array:
+	return etages_sur(id).filter(func(i): return FormesMurs.ferme(elements[i])).map(func(i): return FormesMurs.points(elements[i]))
+
+
+## Combien d'étages sous le premier de celle-ci (0 pour une maison posée par terre).
+func rang_etage(id: int) -> int:
+	var n := 0
+	var ici: Dictionary = elements.get(id, {})
+	for garde in 12:
+		if not elements.has(int(ici.get("sur", 0))):
+			break
+		ici = elements[int(ici.sur)]
+		n += FormesMaison.niveaux(ici)
+	return n
+
+
+## Toutes les maisons d'une même pile, celle-ci comprise.
+func pile(id: int) -> Array:
+	var bas := id
+	for garde in 12:
+		if not elements.has(int(elements[bas].get("sur", 0))):
+			break
+		bas = int(elements[bas].sur)
+	var res := [bas]
+	var k := 0
+	while k < res.size():
+		res.append_array(etages_sur(res[k]).filter(func(i): return not i in res))
+		k += 1
+	return res
+
+
+## Après un changement de cette maison : son contenu et ses étages à part retrouvent leur hauteur. `avant` : son élément d'avant.
+func recaler(id: int, avant: Dictionary, monde: Monde) -> void:
+	if not elements.has(id) or elements[id].g != "mur" or not conteneur(elements[id]) or not avant.has("points"):
+		return
+	var e: Dictionary = elements[id]
+	var d := sol_de(e, monde) - sol_de(avant, monde)
+	if absf(d) > 0.001:
+		for i in elements.keys():
+			if int(elements[i].get("dans", 0)) == id and elements[i].has("y"):
+				modifier(i, {"y": float(elements[i].y) + d})
+	for i in etages_sur(id):
+		var y := FormesMaison.dessus(e, monde)
+		if absf(float(elements[i].y) - y) > 0.001:
+			var a: Dictionary = elements[i]
+			modifier(i, {"y": y})
+			recaler(i, a, monde)
 
 
 # ================================================================ bâtiments
@@ -227,15 +288,21 @@ static func repere(e: Dictionary) -> Array:
 
 ## Le bâtiment (numéro) où se trouve ce point, ou 0.
 func batiment_en(p: Vector3, monde: Monde, sauf := []) -> int:
+	var maison := 0
+	var sol := -INF
 	for id in elements:
 		var e: Dictionary = elements[id]
 		if e.g == "mur" and not id in sauf and FormesMaison.dedans(e, monde, p):
-			return id
+			var y := FormesMaison.base(e, monde)          # sur une pile d'étages : le plus haut où l'on a les pieds
+			if y > sol:
+				sol = y
+				maison = id
+			continue
 		if e.g != "batiment" or id in sauf or Vector2(float(e.x), float(e.z)).distance_squared_to(Vector2(p.x, p.z)) > 260.0:
 			continue
 		if Batiments.distance(emprise(e), p.x, p.z) < 0.02 and p.y > base_y(e, monde) - 0.35:
 			return id
-	return 0
+	return maison
 
 
 ## Étages d'un plan dessiné (le plus haut module qui n'est ni toit ni pignon).
@@ -287,9 +354,25 @@ static func deplacer(depart: Dictionary, d: Vector3, da: float, pivot: Vector2, 
 	var res := {}
 	var monte := {}
 	for id in depart:
-		if conteneur(depart[id]):
+		if conteneur(depart[id]) and not depart.has(int(depart[id].get("sur", 0))):
 			res[id] = transforme(depart[id], d, da, pivot)
+			if depart[id].has("sur"):                    # un étage à part, seul : il reste à hauteur de sa maison
+				res[id].y = depart[id].y
 			monte[id] = sol_de(res[id], monde) - sol_de(depart[id], monde)
+	var reste := depart.keys().filter(func(i): return conteneur(depart[i]) and not res.has(i))
+	while not reste.is_empty():
+		var suite := []
+		for id in reste:
+			var dessous := int(depart[id].sur)
+			if monte.has(dessous):
+				res[id] = transforme(depart[id], d, da, pivot)
+				res[id].y = float(depart[id].y) + float(monte[dessous])
+				monte[id] = monte[dessous]
+			else:
+				suite.append(id)
+		if suite.size() == reste.size():
+			break
+		reste = suite
 	for id in depart:
 		if res.has(id):
 			continue
@@ -309,6 +392,7 @@ func modele(ids: Array, nom_m: String, monde: Monde) -> Dictionary:
 	var o := Vector3.INF
 	var a := 0.0
 	var bats := tous.filter(func(i): return conteneur(elements[i]))
+	bats.sort_custom(func(x, y): return rang_etage(x) < rang_etage(y))
 	if not bats.is_empty():
 		var b: Dictionary = elements[bats[0]]
 		var R := repere(b)
@@ -335,6 +419,8 @@ func modele(ids: Array, nom_m: String, monde: Monde) -> Dictionary:
 			e.y = float(e.y) - o.y
 		if e.has("alt"):
 			e.alt = float(e.alt) - o.y
+		if e.has("sur") and not int(e.sur) in tous:      # rangé sans ce qui le porte
+			e.erase("sur")
 		e.id = id
 		l.append(e)
 	return {"nom": nom_m, "a": a, "genre": "batiment" if not bats.is_empty() else ("pnj" if tous.size() == 1 and elements[tous[0]].g == "pnj" else "groupe"), "elements": l}
@@ -345,14 +431,19 @@ func poser_modele(M: Dictionary, p: Vector3, a: float, monde: Monde) -> Array:
 	var neufs := {}
 	var res := []
 	var base := p.y
-	for x in M.elements:                    # les bâtiments d'abord : leur contenu s'y rattache
-		if conteneur(x):
-			var e := transforme(x, Vector3(p.x, 0, p.z), a, Vector2.ZERO)
-			e.erase("id")
-			neufs[int(x.id)] = ajouter(e)
-			res.append(neufs[int(x.id)])
-			if res.size() == 1:
-				base = sol_de(e, monde)
+	var bats: Array = M.elements.filter(func(x): return conteneur(x))      # les bâtiments d'abord : leur contenu s'y rattache
+	bats.sort_custom(func(x, y): return float(x.get("y", -1000.0)) < float(y.get("y", -1000.0)))
+	for x in bats:                                     # du bas vers le haut
+		var e := transforme(x, Vector3(p.x, base if x.has("y") else 0.0, p.z), a, Vector2.ZERO)
+		e.erase("id")
+		if x.has("sur"):
+			e.sur = neufs.get(int(x.sur), 0)
+			if e.sur == 0:
+				e.erase("sur")
+		neufs[int(x.id)] = ajouter(e)
+		res.append(neufs[int(x.id)])
+		if res.size() == 1 and not x.has("y"):
+			base = sol_de(e, monde)
 	for x in M.elements:
 		if conteneur(x):
 			continue
@@ -465,8 +556,9 @@ static func ouvrir(ch: String) -> Creation:
 	for e in j.elements:
 		var id := int(e.id)
 		e.erase("id")
-		if e.has("dans"):
-			e.dans = int(e.dans)
+		for k in ["dans", "sur"]:
+			if e.has(k):
+				e[k] = int(e[k])
 		c.elements[id] = e
 		c._prochain = maxi(c._prochain, id + 1)
 	if int(j.get("version", 1)) < 2:                 # projet d'avant : les rues étaient dans le sol

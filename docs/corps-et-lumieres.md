@@ -14,4 +14,9 @@ Données : `donnees/p16_corps.json`, `donnees/p17_lumieres.json`. Tests : `tests
 - **Lumières posées** : torche sur pied, lanterne, brasero, chandelier, bougeoir, lanterne murale. Elles s'allument seules
   à la tombée du jour, tant qu'il leur reste des nuits ; E pour les recharger.
 - **Four à pain et fourneau** : ils brûlent du bois et servent à cuire.
-- Les huit flammes les plus proches éclairent vraiment, pour que la version web reste fluide.
+- **Combien éclairent vraiment** (`scripts/client/flammes.gd`) : jusqu'à 40 à la fois sur ordinateur, 10 sur navigateur, parmi
+  celles dont la clarté touche l'écran, les plus proches d'abord. S'il y en a davantage, les flammes voisines se partagent une
+  lumière plus forte, et les plus lointaines gardent un halo au sol (`halos.gd`). Sous 45 images par seconde, le jeu en allume moins ;
+  si cela n'aide pas, il les remet. **F3** montre le compte, dans le jeu et dans le mode créatif.
+- Le moteur a ses propres limites, dans `project.godot` (`rendering/limits/opengl`) : 48 lumières par objet, 64 par image. Avant le
+  31/12, il s'arrêtait à 8 par objet, donc 8 pour tout un plancher.

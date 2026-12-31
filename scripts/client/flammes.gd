@@ -1,10 +1,16 @@
 class_name Flamme
 extends Node3D
-## Une flamme et sa lumière : torche en main, torche sur pied, lanterne, brasero, four, feu de camp. Toutes les flammes se
-## voient ; seules les plus proches éclairent vraiment (MAX_ALLUMEES), pour que la version web reste fluide : Flamme.gerer.
+## Une flamme et sa lumière : torche en main, torche sur pied, lanterne, brasero, four, feu de camp. Toutes les flammes se voient.
+##
+## Lesquelles éclairent (Flamme.gerer) : celles dont la clarté touche l'écran, les plus proches d'abord, dans la limite du budget
+## (MAX sur ordinateur, bien moins sur navigateur ou téléphone). S'il y en a trop, les flammes voisines se partagent une seule
+## lumière, plus forte ; celles qui restent au-delà gardent un halo au sol (Halos). Sous 45 images par seconde, le budget baisse
+## tout seul. Le moteur a ses propres limites, réglées dans project.godot (rendering/limits/opengl) : il faut les tenir ensemble.
 
-const MAX_ALLUMEES := 8
-const LOIN := 55.0
+const MAX := 40
+const MAX_LEGER := 10                # navigateur, téléphone
+const MIN := 8
+const LOIN := 90.0
 
 static var toutes: Array[Flamme] = []
 static var _mat: Array = []
@@ -13,6 +19,11 @@ var force := 1.5
 var s_entend := false               # feux et foyers : on les entend crépiter (Sons)
 var portee := 8.0
 var lumiere: OmniLight3D
+var eclaire := true                 # faux : la deuxième bougie d'un même chandelier, déjà comptée dans la première
+var pied := 1.6                     # sa hauteur au-dessus du sol : là où tombe son halo
+var part := 1.0                     # combien de flammes voisines sa lumière remplace
+var _gain := 0.0                    # monte et descend en douceur
+var _voulu := false
 var _q: MeshInstance3D
 var _taille := 1.0
 var _phase := randf() * 10.0
@@ -77,34 +88,131 @@ func _exit_tree() -> void:
 	toutes.erase(self)
 
 
-## Une fois par image : la flamme danse. Deux fois par seconde : les plus proches éclairent.
 static var _t := 0.0
-
-
+static var budget := -1              # combien éclairent en même temps ; -1 : pas encore choisi
+static var allumees := 0             # combien éclairent maintenant (affiché avec F3)
 static var sous_terre := false       # dans une grotte, les yeux s'habituent : les flammes portent plus loin
 
 
-static func gerer(oeil: Vector3, jour: float, delta: float) -> void:
+static func budget_max() -> int:
+	return MAX_LEGER if OS.has_feature("web") or OS.has_feature("mobile") else MAX
+
+
+## Une fois par image : la flamme danse. Dix fois par seconde : on choisit celles qui éclairent.
+static func gerer(oeil: Vector3, jour: float, delta: float, cam: Camera3D = null) -> void:
+	if budget < 0:
+		budget = budget_max()
 	_t -= delta
 	if _t <= 0.0:
-		_t = 0.4
-		var pres := toutes.filter(func(f): return f.is_visible_in_tree() and f.global_position.distance_to(oeil) < LOIN)
-		pres.sort_custom(func(a, b): return a.global_position.distance_squared_to(oeil) < b.global_position.distance_squared_to(oeil))
-		for k in pres.size():
-			pres[k].lumiere.visible = k < MAX_ALLUMEES
-		for f in toutes:
-			if not f in pres:
-				f.lumiere.visible = false
+		_t = 0.1
+		_choisir(oeil, cam)
+		_mesurer(0.1)
 	var t := Time.get_ticks_msec() / 1000.0
 	for f in toutes:
+		if f._gain <= 0.0 and not f._voulu:
+			continue
+		f._gain = move_toward(f._gain, 1.0 if f._voulu else 0.0, delta * 5.0)
+		f.lumiere.visible = f._gain > 0.0
 		if not f.lumiere.visible:
 			continue
 		var v := sin(t * 11.0 + f._phase) * 0.10 + sin(t * 27.0 + f._phase * 3.0) * 0.07
-		f.lumiere.light_energy = (f.force + v) * (2.6 if sous_terre else lerpf(1.7, 0.75, jour))
-		f.lumiere.omni_range = f.portee * (1.9 if sous_terre else 1.0)
+		f.lumiere.light_energy = (f.force + v) * (2.6 if sous_terre else lerpf(1.7, 0.75, jour)) * f._gain * minf(2.2, 1.0 + 0.3 * (f.part - 1.0))
+		f.lumiere.omni_range = f.portee * (1.9 if sous_terre else 1.0) * minf(1.3, 1.0 + 0.06 * (f.part - 1.0))
 		if f._q:
 			f._q.scale = Vector3(1.0 - v * 0.6, 1.0 + v * 1.4, 1.0 - v * 0.6) * f._taille
 			f._q.rotation.y = t * 1.7 + f._phase
+
+
+static func _choisir(oeil: Vector3, cam: Camera3D) -> void:
+	var plans: Array = cam.get_frustum() if cam and cam.is_inside_tree() else []
+	var pres := []                                       # [distance², flamme, place]
+	for f in toutes:
+		f.part = 1.0
+		if not f.eclaire or not f.is_visible_in_tree():
+			f._voulu = false
+			if not f.is_visible_in_tree():
+				f._gain = 0.0                            # éteinte pour de bon : pas de fondu
+				f.lumiere.visible = false
+			continue
+		var p: Vector3 = f.global_position
+		var d := p.distance_squared_to(oeil)
+		var vue := d < LOIN * LOIN
+		var r: float = f.portee * (1.9 if sous_terre else 1.0)
+		if vue and d > r * r:
+			for k in plans.size():
+				if k != 1 and (plans[k] as Plane).distance_to(p) > r:      # sa clarté est tout entière hors de l'écran (1 : le plan du fond)
+					vue = false
+					break
+		if vue:
+			pres.append([d, f, p])
+		else:
+			f._voulu = false
+	pres.sort_custom(func(a, b): return a[0] < b[0])
+	# trop de flammes : les voisines se regroupent, d'abord les plus serrées
+	var prises := pres
+	for rayon in [0.0, 1.2, 2.2, 3.5]:
+		if rayon > 0.0:
+			prises = []
+			for x in pres:
+				var avec: Variant = null
+				for y in prises:
+					if (y[2] as Vector3).distance_squared_to(x[2]) < rayon * rayon:
+						avec = y
+						break
+				if avec == null:
+					prises.append(x)
+					x[1].part = 1.0
+				else:
+					avec[1].part += 1.0
+		if prises.size() <= budget:
+			break
+	allumees = mini(prises.size(), budget)
+	for x in pres:
+		x[1]._voulu = false
+	for k in allumees:
+		var f: Flamme = prises[k][1]
+		f._voulu = true
+		if prises[k][0] > LOIN * LOIN * 0.5 or f._gain > 0.0:
+			continue
+		if not f.has_meta("vue"):                          # la première fois qu'on la voit : elle est déjà allumée
+			f.set_meta("vue", true)
+			f._gain = 1.0
+	Halos.montrer(prises.slice(allumees) if prises.size() > allumees else [], cam)
+
+
+# ---------------------------------------------------------------- budget selon la machine
+static var _lent := 0.0
+static var _bon := 0.0
+static var _essai := {}              # {avant: images par seconde, budget} : on vient de baisser, est-ce que ça aide ?
+static var _repos := 0.0
+
+
+## Sous 45 images par seconde avec beaucoup de lumières, on en allume moins ; si cela n'aide pas, on les remet et on n'y touche plus.
+static func _mesurer(dt: float) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var ips := Engine.get_frames_per_second()
+	_repos = maxf(0.0, _repos - dt)
+	if _repos > 0.0 or ips < 1.0:
+		return
+	if not _essai.is_empty():
+		if ips < float(_essai.avant) * 1.06:
+			budget = _essai.budget                        # le frein est ailleurs
+			_repos = 90.0
+		else:
+			_repos = 2.0
+		_essai = {}
+		return
+	_lent = _lent + dt if ips < 45.0 and allumees > MIN + 2 else 0.0
+	_bon = _bon + dt if ips > 57.0 and budget < budget_max() and allumees >= budget else 0.0
+	if _lent > 2.0:
+		_essai = {"avant": ips, "budget": budget}
+		budget = maxi(MIN, mini(budget, allumees) - 8)
+		_lent = 0.0
+		_repos = 1.5
+	elif _bon > 10.0:
+		budget = mini(budget_max(), budget + 4)
+		_bon = 0.0
 
 
 ## Lanternes de la capitale : autour de la place et le long de la rue, là où aucun bâtiment ne gêne.

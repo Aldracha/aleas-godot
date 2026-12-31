@@ -2580,6 +2580,18 @@
   [
    "porte",
    "Porte de maison"
+  ],
+  [
+   "vide",
+   "Sans mur"
+  ],
+  [
+   "garde",
+   "Garde-corps"
+  ],
+  [
+   "pignon",
+   "Pignon ou pan de toit"
   ]
  ],
  "routes": {

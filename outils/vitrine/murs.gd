@@ -198,3 +198,27 @@ func _sol_a_zero() -> void:
 	for m in find_children("*", "MeshInstance3D", true, false):
 		if (m as MeshInstance3D).mesh is PlaneMesh:
 			(m as MeshInstance3D).position.y = 0.0
+
+
+## Toits sur toutes les formes : --jeu toits [--genre toit_tuile]
+func toits() -> void:
+	var a := OS.get_cmdline_user_args()
+	var g := a[a.find("--genre") + 1] if a.has("--genre") else "toit_tuile"
+	var plat := FormesCreation.Plat.new()
+	var L := [
+		{"points": [[0, 0], [10, 0], [10, 7], [0, 7]], "pignons": []},
+		{"points": [[0, 0], [12, 0], [12, 6], [6, 6], [6, 12], [0, 12]], "pignons": [1, 4], "mat_haut": "colombage"},
+		{"points": [[0, 0], [16, 0], [16, 6], [11, 6], [11, 12], [5, 12], [5, 6], [0, 6]], "pignons": [1, 4, 7], "mat_haut": "colombage"},
+		{"points": [[394.3 - 388, 546.2 - 544], [0, 552.6 - 544], [0, 559.9 - 544], [3.4, 19.4], [11.6, 19.4], [19.5, 11.5], [18.4, 0.7], [8.9, 0.1]], "pente": 28},
+		{"points": [[0, 0], [9, 0], [9, 9], [0, 9]], "pignons": [], "toit_max": 1.6, "pente": 45},
+		{"points": [[0, 0], [8, 0], [8, 6], [0, 6]], "pignons": [1, 2, 3], "pente": 22},
+	]
+	var x := -40.0
+	for k in L.size():
+		var e := {"g": "mur", "style": "maison_pierre", "ferme": true, "niveaux": 1, "graine": 77 + k * 31, "sol": "plancher", "toit": g, "mat_haut": "pierre"}
+		e.merge(L[k], true)
+		e.points = (e.points as Array).map(func(q): return [x + (k % 3) * 24.0 + 6 + q[0], (k / 3) * 26.0 - 14 + q[1]])
+		if k in [1, 2]:
+			e.niveaux = 2
+		_mur(e, plat)
+	_vue([-9.0, 30.0, 46.0, -9.0, 0.0, 0.0])

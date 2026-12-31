@@ -1,10 +1,13 @@
 class_name FormesMaison
 extends RefCounted
 ## Les murs de maison du mode créatif : on étire un mur, il se remplit de panneaux de 2 m du kit ; le dernier est coupé à la
-## longueur et refermé. Fermé en boucle, le mur devient une maison : sol, étages, et un toit à deux pans sur un rectangle.
+## longueur et refermé. Fermé en boucle, le mur devient une maison : sol, étages, et un toit ou une terrasse (FormesToit).
 ##
 ## Un mur (Creation, g = « mur », style « maison_… ») a en plus : niveaux, mat_haut (matière des étages), pans {« côté:rang:étage » :
-## fenetre, vitrine, comptoir, baie, porte}, sol, toit, pente, graine, dy, trous [{n, p: 4 points}] (escaliers), portes_ouvertes.
+## fenetre, vitrine, comptoir, baie, porte, vide (pas de mur), garde (garde-corps)}, sol, graine, dy, trous [{n, p: 4 points}]
+## (escaliers), portes_ouvertes ; dessus : toit (« » : ouvert, toit_tuile…, terrasse), pente, pignons [côtés] (absent : deux pans
+## sur un rectangle, sinon un pan par mur), toit_max (hauteur où le toit est coupé), garde (bois, muret, creneaux, « »), sol_haut.
+## Un étage à part est une autre maison posée dessus : sur (numéro de celle du dessous), y (altitude de son sol).
 
 const P := 2.0                      # un panneau
 const E := 3.0                      # un étage
@@ -72,6 +75,11 @@ static func base(e: Dictionary, monde: Monde) -> float:
 	return h + 0.15 + float(e.get("dy", 0.0))
 
 
+## Altitude du dessus des murs : le sol d'une terrasse ou d'un étage à part.
+static func dessus(e: Dictionary, monde: Monde) -> float:
+	return base(e, monde) + E * niveaux(e)
+
+
 static func matiere(e: Dictionary, n: int) -> String:
 	var m := str(e.get("mat_haut", FormesMurs.style(e).mat)) if n > 0 else str(FormesMurs.style(e).mat)
 	return m if not MesModeles.est(m) or MesModeles.existe(m) else "bois"
@@ -82,6 +90,12 @@ static func ouverture(ty: String) -> String:
 
 
 ## Le genre de panneau : « mur_pierre_fenetre »… (« mur_pierre » si le jeu n'a pas ce mélange).
+## Ni mur ni ouverture : « vide » (rien) ou « garde » (un garde-corps) ; « » pour un vrai panneau.
+static func sans_mur(e: Dictionary, s: int, k: int, n: int) -> String:
+	var o := str(e.get("pans", {}).get("%d:%d:%d" % [s, k, n], ""))
+	return o if o in ["vide", "garde"] else ""
+
+
 static func type_panneau(e: Dictionary, s: int, k: int, n: int) -> String:
 	var mat := matiere(e, n)
 	var m := "mur_" + mat
@@ -98,8 +112,9 @@ static func graine(e: Dictionary) -> int:
 
 
 # ================================================================ dessin
-## {groupes: {e0, e1…, toit: maillages}, battants: {e0…}}
-static func assembler(e: Dictionary, monde: Monde) -> Dictionary:
+## {groupes: {e0, e1…, toit: maillages}, battants: {e0…}, souci}. sur : les contours des étages à part posés dessus ;
+## vite : pendant qu'on étire un mur, un toit sans relief.
+static func assembler(e: Dictionary, monde: Monde, sur := [], vite := false) -> Dictionary:
 	var g := graine(e)
 	var bois: Color = HabitVille.CHARPENTES[(g / 17) % HabitVille.CHARPENTES.size()]
 	HabitVille._bois = bois
@@ -131,6 +146,19 @@ static func assembler(e: Dictionary, monde: Monde) -> Dictionary:
 				var q: Dictionary = l[k]
 				var c := p0 + t * (float(q.u) + (P * 0.5 if vers > 0.0 else float(q.l) - P * 0.5)) if q.coupe > 0.0 else p0 + t * (float(q.u) + float(q.l) * 0.5)
 				var M := Transform3D(Basis(Vector3.UP, ang).scaled_local(Vector3(q.sx, 1, 1)), Vector3(c.x, y, c.y))
+				var sans := sans_mur(e, s, k, n)
+				if sans != "":
+					var M0 := Transform3D(Basis(Vector3.UP, ang), Vector3(p0.x + t.x * (float(q.u) + float(q.l) * 0.5), y, p0.y + t.y * (float(q.u) + float(q.l) * 0.5)))
+					if sans == "garde":
+						FormesToit.garde(a, M0, float(q.l), str(e.get("garde", "bois")) if str(e.get("garde", "")) != "" else "bois", mat, T, bois)
+					a.poutre(Vector3(float(q.l) + 0.02, 0.24, 0.3), M0 * Transform3D(Basis(), Vector3(0, E - 0.12, (Z0 + Z1) * 0.5)), false, bois)      # ce qui porte le dessus
+					if k > 0 and sans_mur(e, s, k - 1, n) != "":
+						a.poutre(Vector3(0.2, E - 0.2, 0.2), M0 * Transform3D(Basis(), Vector3(-float(q.l) * 0.5 * vers, (E - 0.2) * 0.5, (Z0 + Z1) * 0.5)), false, bois)
+					elif k > 0:
+						_fermer(a, p0 + t * float(q.u), t, nrm, y, mat, T)
+					if k < l.size() - 1 and sans_mur(e, s, k + 1, n) == "":
+						_fermer(a, p0 + t * (float(q.u) + float(q.l)), -t, nrm, y, mat, T)
+					continue
 				var ty := type_panneau(e, s, k, n)
 				var serre := _ouvert(type_panneau(e, s, k - 1, n)) if k > 0 else false
 				serre = serre or (k < l.size() - 1 and (_ouvert(type_panneau(e, s, k + 1, n)) or l[k + 1].coupe > 0.0)) or L < 3.0
@@ -146,22 +174,62 @@ static func assembler(e: Dictionary, monde: Monde) -> Dictionary:
 					_fermer(a, x[0], x[1], nrm, y, mat, T)
 			if n == 0 and not e.has("y"):
 				_soubassement(a, p0, p1, t, nrm, y0, monde)
+		var cotes := FormesMurs.nb_cotes(e)
 		for k in p.size():
+			# un angle entre deux panneaux ôtés : un simple poteau
+			var s0 := (k - 1 + p.size()) % p.size()
+			if clos and sans_mur(e, k, 0, n) != "" and s0 < cotes and sans_mur(e, s0, decouper(p[s0].distance_to(p[k])).size() - 1, n) != "":
+				var c := p[k] + (FormesMurs._normale(p[s0], p[k], sg) + FormesMurs._normale(p[k], p[(k + 1) % p.size()], sg)).normalized() * (Z0 + Z1) * 0.5
+				a.poutre(Vector3(0.24, E, 0.24), Transform3D(Basis(Vector3.UP, atan2(-(p[(k + 1) % p.size()] - p[k]).y, (p[(k + 1) % p.size()] - p[k]).x)), Vector3(c.x, y + E * 0.5, c.y)), false, bois)
+				continue
 			var av := k > 0 or clos
 			var ap := k < p.size() - 1 or clos
 			_poteau(a, p[k], FormesMurs._normale(p[(k - 1 + p.size()) % p.size()], p[k], sg) if av else Vector2.ZERO, FormesMurs._normale(p[k], p[(k + 1) % p.size()], sg) if ap else Vector2.ZERO, y, mat, bois)
 		if clos and str(e.get("sol", "plancher")) != "":
-			_sol(a, trace, y, str(e.get("sol", "plancher")) if n == 0 else "plancher", n > 0, _trous(e, n))
+			_sol(a, trace, y, str(e.get("sol", "plancher")) if n == 0 else "plancher", n > 0 or e.has("sur"), _trous(e, n))
 		if clos and n == N - 1 and str(e.get("toit", "")) == "" and str(e.get("sol", "plancher")) != "" and e.get("plafond", false):
 			_sol(a, trace, y + E, "plancher", true, _trous(e, N))
 		res.groupes["e%d" % n] = a.maillage()
 		if not b.vide():
 			res.battants["e%d" % n] = b.maillage()
-	if clos and str(e.get("toit", "")) != "" and rectangle(p):
+	var toit := str(e.get("toit", ""))
+	if clos and toit != "":
 		var r := Kits.Assemblage.new()
-		_toit(r, p, y0 + E * N, str(e.toit), float(e.get("pente", 40.0)), MesModeles.angle(matiere(e, N - 1)), T, g, bois)
+		var mat := MesModeles.angle(matiere(e, N - 1))
+		if toit == "terrasse":
+			FormesToit.terrasse(r, e, p, sur, y0 + E * N, mat, T, bois, _trous(e, N))
+		elif deux_pans(e, p) and sur.is_empty() and not vite:
+			_toit(r, p, y0 + E * N, toit, float(e.get("pente", 40.0)), mat, T, g, bois)
+		else:
+			var f := e
+			if deux_pans(e, p):
+				f = e.duplicate()
+				f.pignons = bouts(p)
+			res.souci = FormesToit.toit(r, f, p, sur, y0 + E * N, toit, mat, T, g, bois, vite)
 		res.groupes["toit"] = r.maillage()
 	return res
+
+
+## Un toit à deux pans, faîtage dans la longueur (ce que donne un rectangle tant qu'on n'a pas touché aux pignons) ?
+static func deux_pans(e: Dictionary, p: PackedVector2Array) -> bool:
+	if not rectangle(p) or float(e.get("toit_max", 0.0)) > 0.0:
+		return false
+	if not e.get("pignons") is Array:
+		return true
+	var l := FormesToit.pignons(e)
+	l.sort()
+	return l == bouts(p) or (l.size() == 2 and l[1] - l[0] == 2 and absf(p[0].distance_to(p[1]) - p[1].distance_to(p[2])) < 0.05)
+
+
+## Les deux petits côtés d'un rectangle.
+static func bouts(p: PackedVector2Array) -> Array:
+	return [1, 3] if p[0].distance_to(p[1]) >= p[1].distance_to(p[2]) else [0, 2]
+
+
+## Les côtés où le mur monte en pignon, tels qu'on les voit.
+static func pignons_vus(e: Dictionary) -> Array:
+	var p := FormesMurs.points(e)
+	return bouts(p) if not e.get("pignons") is Array and rectangle(p) else FormesToit.pignons(e)
 
 
 static func _ouvert(t: String) -> bool:
@@ -405,7 +473,7 @@ static func panneau_en(e: Dictionary, monde: Monde, p: Vector3) -> Dictionary:
 	var res := {}
 	var y := base(e, monde)
 	var n := floori((p.y - y) / E)
-	if n < 0 or n >= niveaux(e):
+	if n < 0 or n > niveaux(e) or (n == niveaux(e) and str(e.get("toit", "")) != "terrasse"):       # le garde-corps d'une terrasse compte comme un étage
 		return {}
 	for s in FormesMurs.nb_cotes(e):
 		var a := pts[s]

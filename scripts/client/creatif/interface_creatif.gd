@@ -8,6 +8,8 @@ const DORE := Color("e8d8a8")
 const PRESETS := [["voyageur", "Voyageur"], ["voyageuse", "Voyageuse"], ["garde", "Garde"], ["robot_0", "Villageois"], ["robot_1", "Villageoise"], ["robot_2", "Artisan"], ["robot_3", "Marchande"], ["veilleur", "Veilleur"], ["bandit", "Brigand"]]
 const MURS_BAT := [["pierre", "Pierre"], ["pierre_taille", "Pierre taillée"], ["brique", "Briques"], ["colombage", "Colombage"], ["bois", "Bois"], ["rondins", "Rondins"], ["clayonnage", "Clayonnage"]]
 const TOITS_BAT := [["toit_tuile", "Tuiles"], ["toit_bardeaux", "Bardeaux"], ["toit_chaume", "Chaume"]]
+const DESSUS := [["toit_tuile", "Toit de tuiles"], ["toit_bardeaux", "Toit de bardeaux"], ["toit_chaume", "Toit de chaume"], ["terrasse", "Terrasse"], ["", "Ouvert (rien)"]]
+const GARDES := [["bois", "En bois"], ["muret", "Muret"], ["creneaux", "Créneaux"], ["", "Aucun"]]
 const VUES := [[-1, "Tout voir"], [9, "Sans les toits"], [0, "Rez-de-chaussée"], [1, "Jusqu'au 1er étage"], [2, "Jusqu'au 2e étage"]]
 const SAISONS := [["printemps", "Printemps"], ["ete", "Été"], ["automne", "Automne"], ["hiver", "Hiver"]]
 
@@ -26,9 +28,10 @@ var route_bord := ""
 var maison_etages := 1
 var maison_droits := true
 var maison_sol := true
-var maison_toit := true
+var maison_dessus := "toit_tuile"          # ce qui couvre une maison qu'on vient de fermer
 var atelier: AtelierPnj
 var fiche_modele: AtelierModele
+var mesures: Label                        # F3
 
 var _racine: Control
 var _haut: PanelContainer
@@ -566,8 +569,11 @@ func _options() -> void:
 			_options_rayon.add_child(texte("Étages", 12))
 			_options_rayon.add_child(_nombre(maison_etages, 1, 5, 1, "", func(v): maison_etages = int(v)))
 			coche.call("Plancher", maison_sol, func(v): maison_sol = v, "Quand le mur se referme : un sol à chaque étage.")
-			coche.call("Toit", maison_toit, func(v): maison_toit = v, "Quand le mur se referme en rectangle.")
-			_options_rayon.add_child(texte("Tire le mur : un panneau tous les 2 m, le reste est coupé. Trois angles puis le premier point : la maison se ferme.", 12, Color(1, 1, 1, 0.55)))
+			_options_rayon.add_child(texte("Dessus", 12))
+			var o := liste(DESSUS, maison_dessus, func(v): maison_dessus = v)
+			o.custom_minimum_size.x = 140
+			_options_rayon.add_child(o)
+			_options_rayon.add_child(texte("Tire les murs, reviens au premier point : la maison se ferme. Maj + clic avec un panneau : tout le côté.", 12, Color(1, 1, 1, 0.55)))
 		"murs":
 			coche.call("Angles droits", angles_droits, func(v): angles_droits = v, "Maj tenue : par pas de 15°.")
 			coche.call("Tours aux angles (rempart)", mur_tours, func(v): mur_tours = v)
@@ -660,7 +666,7 @@ func outil_change() -> void:
 		"poser":
 			_aide.text = "Clic : poser · molette ou R : tourner · Ctrl+molette : hauteur · Alt+molette : taille · clic droit : arrêter"
 		"panneau":
-			_aide.text = "Clique un panneau de mur, dans une maison ou un bâtiment, pour le changer · clic droit : arrêter"
+			_aide.text = "Clique un panneau de mur, dans une maison ou un bâtiment, pour le changer · Maj : tout le côté · clic droit : arrêter"
 		"mur":
 			_aide.text = "Clic, ou tirer bouton enfoncé : ajouter un angle · clic droit ou Entrée : finir · sur le premier point : fermer · Maj : angles réguliers"
 		"route":
@@ -684,6 +690,11 @@ func _textes() -> void:
 		l.add_theme_constant_override("outline_size", 5)
 		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
 	v.add_child(_aide)
+	mesures = texte("", 12, Color(1, 1, 1, 0.9))
+	mesures.add_theme_constant_override("outline_size", 5)
+	mesures.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
+	mesures.visible = false
+	v.add_child(mesures)
 	_vive = texte("", 18, DORE)
 	_vive.add_theme_constant_override("outline_size", 6)
 	_vive.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
@@ -731,6 +742,9 @@ func aide_vive(t: String) -> void:
 
 
 func _process(delta: float) -> void:
+	if mesures.visible:
+		mesures.text = "%d images par seconde · %d dessins · %d milliers de triangles · %d lumières sur %d" % [Engine.get_frames_per_second(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+			Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0, Flamme.allumees, maxi(0, Flamme.budget)]
 	_t_toast -= delta
 	_toast.modulate.a = clampf(_t_toast, 0.0, 1.0)
 	_t_vive -= delta
@@ -795,7 +809,7 @@ func _rafraichir() -> void:
 	for id in c.selection:
 		var e: Dictionary = c.creation.elements.get(id, {})
 		if e.get("g", "") == "mur" and FormesMaison.est(e):
-			sig += str([e.get("ferme"), e.get("y") != null, FormesMaison.rectangle(FormesMurs.points(e))])
+			sig += str([e.get("ferme"), e.get("y") != null, e.get("sur"), e.get("toit"), e.get("niveaux"), FormesMaison.rectangle(FormesMurs.points(e)), e.get("pignons"), c.creation.etages_sur(id).size()])
 		if e.get("g", "") == "route":
 			sig += str([e.get("ferme"), e.get("plein"), e.get("genre")])
 		sig += "%d %s %s/" % [id, e.get("g", ""), str([e.get("c", ""), e.get("style", ""), e.get("ouv", []).size(), (e.get("points", []) as Array).size(), e.has("alt"), e.get("tours", {}).keys()]) if e.get("g", "") != "batiment" else str(e.get("modules", []).size())]
@@ -1092,29 +1106,27 @@ func _ordre_route(id: int, sens: int) -> void:
 func _regler_maison(id: int) -> void:
 	var e := _e(id)
 	var clos := FormesMurs.ferme(e)
-	_titre(str(e.get("nom", "Maison tracée" if clos else str(FormesMurs.style(e).nom))))
+	_titre(str(e.get("nom", ("Étage à part" if e.has("sur") else "Maison tracée") if clos else str(FormesMurs.style(e).nom))))
 	if clos:
 		_ligne_boutons([["Aménager l'intérieur", func(): c.amenager(id)]])
 		_texte_lie("Nom", func(): return _e(id).get("nom", ""), func(t):
 			c.modifier(id, {"nom": t if t != "" else null}, "Renommer")
 			_signature = ""
-			a_rafraichir(), "Maison tracée")
+			a_rafraichir(), "Étage à part" if e.has("sur") else "Maison tracée")
+		_choix_etage(id)
 	var mats: Array = Creation.D().murs.keys().filter(func(k): return Creation.D().murs[k].genre == "maison").map(func(k): return [k, Creation.D().murs[k].nom])
 	_ligne("Murs du bas", liste(mats, str(e.style), func(v): c.modifier(id, {"style": v}, "Changer de matière")))
-	if not e.has("y"):
+	if not e.has("y") or e.has("sur"):
 		_champ("Étages", func(): return FormesMaison.niveaux(_e(id)), func(v): c.modifier(id, {"niveaux": int(v)}, "Changer les étages"), 1, 5, 1)
 		_ligne("Murs du haut", liste([["", "Comme en bas"]] + MURS_BAT + MesModeles.noms().filter(func(n): return MesModeles.fiche(n).genre == "mur").map(func(n): return ["perso:" + str(n), str(MesModeles.fiche(n).nom)]), str(e.get("mat_haut", "")), func(v): c.modifier(id, {"mat_haut": v if v != "" else null}, "Changer de matière")))
 	if clos:
 		_ligne("Sol", liste([["plancher", "Plancher"], ["dalles", "Dalles"], ["paves", "Pavés"], ["terre", "Terre battue"], ["", "Aucun"]], str(e.get("sol", "plancher")), func(v): c.modifier(id, {"sol": v})))
-		if FormesMaison.rectangle(FormesMurs.points(e)):
-			_ligne("Toit", liste([["", "Aucun"]] + TOITS_BAT, str(e.get("toit", "")), func(v): c.modifier(id, {"toit": v})))
-			_champ("Pente du toit", func(): return _e(id).get("pente", 40.0), func(v): c.modifier(id, {"pente": v}), 20, 60, 1, "°")
-		else:
-			_corps_droite.add_child(texte("Le toit se fait sur un rectangle.", 11, Color(1, 1, 1, 0.55)))
+		_dessus(id)
 	_coche("Portes ouvertes", func(): return _e(id).get("portes_ouvertes", false), func(v): c.modifier(id, {"portes_ouvertes": v}))
 	_coche("Fermé en boucle", func(): return _e(id).get("ferme", false), func(v): c.modifier(id, {"ferme": v}))
 	_coche("Retourné (la rue de l'autre côté)", func(): return _e(id).get("envers", false), func(v): c.modifier(id, {"envers": v}))
-	_champ("Rehaussé", func(): return _e(id).get("y" if _e(id).has("y") else "dy", 0.0), func(v): c.pousser(Vector3(0, v - float(_e(id).get("y" if _e(id).has("y") else "dy", 0.0)), 0)), -10.0, 90.0, 0.05, "m")
+	if not e.has("sur"):
+		_champ("Rehaussé", func(): return _e(id).get("y" if _e(id).has("y") else "dy", 0.0), func(v): c.pousser(Vector3(0, v - float(_e(id).get("y" if _e(id).has("y") else "dy", 0.0)), 0)), -10.0, 90.0, 0.05, "m")
 	_ligne_boutons([["Autres couleurs", func(): c.modifier(id, {"graine": 1 + randi() % 1000000}, "Changer les couleurs")]])
 	var mat := str(FormesMurs.style(e).mat)
 	if MesModeles.est(mat):
@@ -1124,6 +1136,71 @@ func _regler_maison(id: int) -> void:
 	_corps_droite.add_child(texte("Boules jaunes : étirer le mur. Fenêtres et portes : rayon « Murs de maison ».", 11, Color(1, 1, 1, 0.6)))
 	(_corps_droite.get_child(-1) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD
 	_ligne_boutons([["Ranger dans mes modèles", _ranger]])
+
+
+## Les étages à part : passer de l'un à l'autre, en séparer un, en ajouter un.
+func _choix_etage(id: int) -> void:
+	var e := _e(id)
+	var P := c.creation.pile(id)
+	if P.size() > 1:
+		var l := []
+		for i in P:
+			var bas := c.creation.rang_etage(i)
+			var N := FormesMaison.niveaux(_e(i))
+			var t: String = "Rez-de-chaussée" if bas == 0 else ("1er étage" if bas == 1 else "%de étage" % bas)
+			if N > 1:
+				t += " et %d au-dessus" % (N - 1)
+			l.append([i, t])
+		_ligne("Régler", liste(l, id, func(v): c.choisir([v])))
+	if FormesMaison.niveaux(e) > 1:
+		_ligne_boutons([["Séparer l'étage du haut", func():
+			var n := c.separer_etage(id)
+			c.choisir([n])
+			message("Le dernier étage a maintenant ses propres murs. Fais glisser ses boules : ce qui dépasse dessous devient une terrasse.")]])
+	_ligne_boutons([["Ajouter un étage à part", func():
+		var n := c.etage_dessus(id)
+		c.choisir([n])
+		message("Un étage est posé dessus, avec ses propres murs. Fais glisser ses boules : ce qui dépasse dessous devient une terrasse.")]])
+
+
+## Ce qui couvre la maison : un toit et sa forme, une terrasse et son garde-corps, ou rien.
+func _dessus(id: int) -> void:
+	var e := _e(id)
+	var toit := str(e.get("toit", ""))
+	_ligne("Dessus", liste(DESSUS, toit, func(v):
+		c.modifier(id, {"toit": v}, "Changer le dessus")
+		c._dire_souci(id)))
+	if toit == "terrasse":
+		_ligne("Garde-corps", liste(GARDES, str(e.get("garde", "bois")), func(v): c.modifier(id, {"garde": v}, "Changer le garde-corps")))
+		_ligne("Sol du haut", liste([["", "Selon les murs"], ["plancher", "Plancher"], ["dalles", "Dalles"], ["paves", "Pavés"]], str(e.get("sol_haut", "")), func(v): c.modifier(id, {"sol_haut": v if v != "" else null})))
+	elif toit != "":
+		var p := FormesMurs.points(e)
+		var F := []
+		if FormesMaison.rectangle(p):
+			F.append(["deux", "Deux pans et deux pignons"])
+		F.append(["pans", "Un pan par mur"])
+		F.append(["un", "Un seul pan"])
+		var l := FormesMaison.pignons_vus(e)
+		var ici := "pans" if l.is_empty() else ("deux" if FormesMaison.rectangle(p) and FormesMaison.deux_pans(e.merged({"toit_max": 0.0}, true), p) else ("un" if l.size() == p.size() - 1 else "choix"))
+		if ici == "choix":
+			F.append(["choix", "Pignons choisis"])
+		_ligne("Forme du toit", liste(F, ici, func(v):
+			var n: Variant = l
+			match v:
+				"deux": n = null
+				"pans": n = []
+				"un":
+					var long := 0                          # le toit descend vers le plus long mur
+					for s in p.size():
+						if p[s].distance_to(p[(s + 1) % p.size()]) > p[long].distance_to(p[(long + 1) % p.size()]) + 0.01:
+							long = s
+					n = range(p.size()).filter(func(s): return s != long)
+			c.modifier(id, {"pignons": n}, "Changer la forme du toit")
+			c._dire_souci(id)))
+		_champ("Pente du toit", func(): return _e(id).get("pente", 40.0), func(v): c.modifier(id, {"pente": v}), 15, 60, 1, "°")
+		_champ("Coupé à plat à", func(): return _e(id).get("toit_max", 0.0), func(v): c.modifier(id, {"toit_max": v if v > 0.0 else null}), 0, 12, 0.25, "m")
+		_corps_droite.add_child(texte("Pour choisir un pignon mur par mur : « Pignon ou pan de toit », dans « Murs de maison ». Coupé à plat : 0 = toit entier.", 11, Color(1, 1, 1, 0.6)))
+		(_corps_droite.get_child(-1) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD
 
 
 func _niveler(id: int, v: bool) -> void:
@@ -1488,13 +1565,15 @@ func _montrer_aide() -> void:
 			["Poser", "Clique une image du catalogue, puis le sol, une table, un mur. Molette ou R : tourner. Ctrl+molette : monter ou descendre. Alt+molette : agrandir. Clic droit : arrêter."],
 			["Déplacer", "Clique l'objet, puis fais-le glisser, ou tire une des trois flèches. T : anneaux pour le tourner et le pencher. Flèches du clavier et Page haut, Page bas : petits pas (Maj : 1 cm)."],
 			["Meubler", "Choisis un bâtiment, puis « Aménager l'intérieur » : le toit s'ôte. Ce que tu y poses le suivra partout."],
-			["Maisons", "Rayon « Murs de maison » : tire un mur, il se remplit de panneaux de 2 m. Reviens au premier point pour fermer la pièce : sol et toit se font seuls. « Fenêtre », « Porte »… changent le panneau cliqué, aussi dans les bâtiments de la ville."],
+			["Maisons", "Rayon « Murs de maison » : tire un mur, il se remplit de panneaux de 2 m. Reviens au premier point pour fermer la pièce : sol et toit se font seuls. « Fenêtre », « Porte »… changent le panneau cliqué, aussi dans les bâtiments de la ville. Maj + clic : tout le côté."],
+			["Toits et terrasses", "Clique la maison, puis « Dessus », à droite : toit, terrasse ou rien. « Pignon ou pan de toit » (rayon « Murs de maison ») change la forme du toit mur par mur."],
+			["Étages différents", "« Séparer l'étage du haut » ou « Ajouter un étage à part » : cet étage a ses propres murs à tirer. Ce qui dépasse dessous devient une terrasse. « Sans mur » et « Garde-corps » ouvrent un panneau."],
 			["Escaliers", "Pose un escalier dans une maison : l'étage du dessus s'ouvre tout seul."],
 			["Routes et chemins", "Dessine la route d'un trait, bouton enfoncé, ou point par point. Revenir au premier point fait une place. Les rues de la capitale se modifient pareil : clique dessus."],
 			["Arbres et plantes", "Clique pour en poser un, ou tire bouton enfoncé pour semer ; la largeur du semis se règle au-dessus du catalogue."],
 			["Tes modèles 3D", "Rayon « Mes modèles 3D » : ajoute un fichier de Blender (.glb), une base neuve, ou la copie d'un objet du jeu à retoucher. Objets, murs de maison, portes, clôtures, outils."],
 			["Murs et remparts", "Clique chaque angle. Un mur choisi montre des boules (angles) et des cubes (portes) à faire glisser."],
-			["Raccourcis", "Ctrl+Z, Ctrl+Y · Ctrl+D dupliquer · Ctrl+C, Ctrl+V · Suppr · F s'approcher · V se promener · H cacher l'interface · Tab catalogue · Ctrl+S"]]:
+			["Raccourcis", "Ctrl+Z, Ctrl+Y · Ctrl+D dupliquer · Ctrl+C, Ctrl+V · Suppr · F s'approcher · V se promener · H cacher l'interface · Tab catalogue · Ctrl+S · F3 mesures"]]:
 		v.add_child(texte(x[0], 13, DORE))
 		var l := texte(x[1], 13)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD
