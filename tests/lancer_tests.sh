@@ -36,6 +36,7 @@ lancer "Tous les morceaux du kit : formes, avancées, aimant (31/12)" "timeout 3
 lancer "Graphismes : herbe, fumées, reflet, niveaux (01/01)" "timeout 300 godot --headless res://tests/test_rendu.tscn" "^RENDU"
 lancer "Modèles 3D des joueurs (30/12)" "timeout 300 godot --headless res://tests/test_ajouts.tscn" "^AJOUTS"
 lancer "Mode créatif : murs, maisons, objets, personnages (30/12)" "timeout 300 godot --headless res://tests/test_creatif.tscn" "^CREATIF"
+lancer "Mode créatif : relief, eau, mines, cartes vierges (01/01)" "timeout 300 godot --headless res://tests/test_terrain.tscn" "^TERRAIN"
 lancer "Corps des personnages : visages, coiffures, habits (29/12)" "timeout 300 godot --headless res://tests/test_corps_aleas.tscn" "^CORPS_ALEAS"
 lancer "Élevage, montures, attelages (lot 7)" "timeout 300 godot --headless res://tests/test_elevage.tscn" "^ELEVAGE"
 lancer "Chasse, pêche, eau, chutes (lot 6)" "timeout 300 godot --headless res://tests/test_chasse.tscn" "^CHASSE"

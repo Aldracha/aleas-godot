@@ -12,12 +12,12 @@ var _plafonds := []
 var _lueurs := []
 
 
-func _init(p_monde: Monde) -> void:
+func _init(p_monde: Monde, liste := Grottes.toutes()) -> void:
 	monde = p_monde
 	name = "Grottes"
 	add_child(dedans)
 	dedans.visible = false
-	for g in Grottes.toutes():
+	for g in liste:
 		_bouche(g)
 		_interieur(g)
 
@@ -72,21 +72,27 @@ static func _alea(p: Vector2, k := 0) -> float:
 
 # ================================================================ dehors : la bouche
 func _bouche(g: Dictionary) -> void:
-	var st := _st()
-	var c := Grottes.bouche(g)
 	var u := Grottes.dir(g)
+	dessiner_bouche(self, {"nom": str(g.nom), "x": float(g.x), "z": float(g.z), "u": u, "y1": float(g.y1), "larg": float(g.larg), "couleur": _roche(g)}, monde)
+
+
+## Une bouche de grotte ou de mine : g = {nom, x, z, u (vers le dedans), y1 (sol du seuil), larg, couleur}.
+static func dessiner_bouche(ou: Node3D, g: Dictionary, monde: Monde) -> void:
+	var st := _st()
+	var c := Vector2(g.x, g.z)
+	var u: Vector2 = g.u
 	var n := Vector2(-u.y, u.x)
 	var y := float(g.y1)
-	var coul := _roche(g)
+	var coul: Color = g.couleur
 	var b := Basis(Vector3(n.x, 0, n.y), Vector3.UP, Vector3(u.x, 0, u.y))
 	var ici := func(lat: float, h: float, av: float) -> Vector3: return Vector3(c.x + n.x * lat + u.x * av, y + h, c.y + n.y * lat + u.y * av)
 	var demi := float(g.larg) * 0.5
 	# des blocs autour du passage
 	for k in 9:
 		var a := PI * k / 8.0
-		var r := Vector2(cos(a) * (demi + 0.85), 0.5 + sin(a) * 2.9)
+		var r := Vector2(cos(a) * (demi + 1.3), 0.5 + sin(a) * 3.5)
 		var t := 1.25 + 0.5 * _alea(c, k)
-		Formes._prim(st, Formes._boule(t, 7, 4), Transform3D(b * Basis(Vector3.UP, k * 1.7), ici.call(r.x * (1.0 + 0.12 * _alea(c, k + 20)), r.y, 0.4 + 0.5 * _alea(c, k + 9))), coul.lightened(0.08 * _alea(c, k + 40)), 0.22)
+		Formes._prim(st, Formes._boule(t, 7, 4), Transform3D(b * Basis(Vector3.UP, k * 1.7), ici.call(r.x * (1.0 + 0.12 * _alea(c, k + 20)), r.y, 0.9 + 0.5 * _alea(c, k + 9))), coul.lightened(0.08 * _alea(c, k + 40)), 0.22)
 	for sg in [-1.0, 1.0]:
 		for k in 3:
 			Formes._prim(st, Formes._boule(0.55 + 0.4 * _alea(c, k + 60), 6, 3), Transform3D(b, ici.call(sg * (demi + 1.4 + k * 0.8), 0.15, -0.6 - k * 0.7 * _alea(c, k + 70))), coul.darkened(0.1), 0.25)
@@ -101,16 +107,18 @@ func _bouche(g: Dictionary) -> void:
 		_quad(st, A - n * demi * 1.15, B - n * demi * 1.15, B + n * demi * 1.15, A + n * demi * 1.15, lerpf(h0, y, ta) - 0.02, lerpf(h0, y, tb) - 0.02, lerpf(h0, y, tb) - 0.02,
 			lerpf(h0, y, ta) - 0.02, Color("5c4c39").darkened(0.05 * (k % 2)))
 	# le noir du dedans
-	Formes._prim(st, Formes._boite(Vector3(demi * 2.0 + 1.2, 3.6, 0.1)), Transform3D(b, ici.call(0.0, 1.5, 1.1)), Color("060505"), 0.0)
+	var noir := _st()
+	Formes._prim(noir, Formes._boite(Vector3(demi * 2.0 + 1.2, 3.6, 0.1)), Transform3D(b, ici.call(0.0, 1.5, 1.1)), Color("060505"), 0.0)
 	# boisage : deux poteaux, un linteau, une lanterne éteinte
 	for sg in [-1.0, 1.0]:
-		Formes._prim(st, Formes._boite(Vector3(0.24, 2.7, 0.24)), Transform3D(b * Basis(Vector3.BACK, sg * 0.05), ici.call(sg * (demi - 0.05), 1.3, -0.1)), Color("5a4331"), 0.02)
-	Formes._prim(st, Formes._boite(Vector3(demi * 2.0 + 0.7, 0.28, 0.28)), Transform3D(b, ici.call(0.0, 2.72, -0.1)), Color("5a4331"), 0.02)
-	Formes._prim(st, Formes._boite(Vector3(1.5, 0.42, 0.07)), Transform3D(b, ici.call(0.0, 3.1, -0.28)), Color("8a6440"), 0.0)
-	add_child(_fin(st, true))
-	var l := ParcellesVisuel.ecrire(str(g.nom), 26, ici.call(0.0, 3.1, -0.33), 1.4, Color("2a1d10"))
+		Formes._prim(st, Formes._boite(Vector3(0.24, 2.7, 0.24)), Transform3D(b * Basis(Vector3.BACK, sg * 0.05), ici.call(sg * (demi - 0.05), 1.3, -0.45)), Color("5a4331"), 0.02)
+	Formes._prim(st, Formes._boite(Vector3(demi * 2.0 + 0.7, 0.28, 0.28)), Transform3D(b, ici.call(0.0, 2.72, -0.45)), Color("5a4331"), 0.02)
+	Formes._prim(st, Formes._boite(Vector3(1.5, 0.42, 0.07)), Transform3D(b, ici.call(0.0, 3.08, -0.62)), Color("8a6440"), 0.0)
+	ou.add_child(_fin(st, true))
+	ou.add_child(_fin(noir, true))
+	var l := ParcellesVisuel.ecrire(str(g.nom), 26, ici.call(0.0, 3.08, -0.67), 1.4, Color("2a1d10"))
 	l.rotation.y = atan2(-u.x, -u.y)
-	add_child(l)
+	ou.add_child(l)
 
 
 # ================================================================ dedans

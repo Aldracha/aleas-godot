@@ -104,7 +104,7 @@ static func cadrer(cam: Camera3D, b: AABB, cle := "", tour := 0.62) -> void:
 	var dir := Vector3(sin(tour), 0.42, cos(tour)).normalized()
 	if cle.begins_with("pnj:") and not cle.begins_with("pnj:bete_"):
 		dir = Vector3(sin(tour - 0.3), 0.08, cos(tour - 0.3)).normalized()
-	if cle.begins_with("route:"):                     # vue de plus haut, et de plus près : c'est un sol
+	if cle.begins_with("route:") or cle.begins_with("eau:") or cle.begins_with("peindre:") or cle.begins_with("galerie:"):                     # vue de plus haut, et de plus près : c'est un sol
 		dir = Vector3(sin(tour) * 0.8, 1.0, cos(tour) * 0.8).normalized()
 		r *= 0.66
 	cam.near = maxf(0.01, r * 0.05)
@@ -195,6 +195,8 @@ static func contenu(cle: String) -> Node3D:
 				n.add_child(_mi(Routes.ruban(e.merged({"larg": 0.7}, true), P, 0.03), Routes.matiere(0)))
 			if str(e.bord) != "":
 				n.add_child(_mi(Routes.bordure(e, P), Kits.materiau()))
+		"relief", "peindre", "eau", "galerie", "entree":
+			_terrain(n, quoi, nom)
 		"pan":
 			nom = cle.substr(4)
 			if nom == "pignon":
@@ -237,6 +239,90 @@ static func contenu(cle: String) -> Node3D:
 				return null
 			_modele(n, L[k])
 	return n
+
+
+## Les outils du terrain : un carré de sol, avec l'effet de l'outil.
+static func _terrain(n: Node3D, quoi: String, nom: String) -> void:
+	if quoi == "entree":
+		GrottesVisuel.dessiner_bouche(n, {"nom": "Mine", "x": 0.0, "z": 0.0, "u": Vector2(0, -1), "y1": 0.0, "larg": 3.0, "couleur": VueMines.TEINTES.fer.darkened(0.12)}, FormesCreation.Plat.new())
+		return
+	if quoi == "galerie":
+		var G: Dictionary = Creation.D().galeries[nom]
+		var l := []
+		if G.get("plein", false):
+			l = [{"g": "galerie", "genre": nom, "points": [[-3.5, -2.5], [1.5, -3.5], [3.8, 0.5], [1.0, 3.2], [-3.0, 2.2]], "ys": [0, 0, 0, 0, 0], "ferme": true, "plein": true}, {"g": "galerie", "genre": "galerie", "points": [[2.0, 0.0], [7.0, 1.0]], "ys": [0, 0], "etais": true}]
+		else:
+			l = [{"g": "galerie", "genre": nom, "points": [[-5.5, 2.5], [0.0, 0.0], [5.5, 1.5]], "ys": [0, 0, 0]}, {"g": "galerie", "genre": nom, "points": [[0.0, 0.0], [0.5, -5.0]], "ys": [0, 0]}]
+		var ms := []
+		for k in l.size():
+			l[k].larg = float(G.larg) if not G.get("plein", false) else 2.4
+			ms.append(Mines.morceau(k + 1, l[k]))
+		var R := Mines.creuser(ms)
+		var mat: ShaderMaterial = VueMines.materiau("fer").duplicate()
+		mat.set_shader_parameter("atelier", 1.0)
+		n.add_child(_mi(R.sol, mat))
+		for m in ms:
+			var g := Mines.garnir(m, R.trame)
+			if g[0] and g[0].get_surface_count() > 0:
+				n.add_child(_mi(g[0], Kits.materiau()))
+		return
+	var bosse := FastNoiseLite.new()
+	bosse.frequency = 0.35
+	var h := func(x: float, z: float) -> float:
+		var d := sqrt(x * x + z * z) / 3.0
+		var b := maxf(0.0, 1.0 - d * d)
+		b = b * b * (3.0 - 2.0 * b)
+		match nom if quoi == "relief" else quoi:
+			"monter": return b * 3.4
+			"creuser": return -b * 3.0
+			"aplanir": return minf(1.5, b * 5.0)
+			"adoucir": return b * 1.5
+			"rampe": return clampf(x / 4.0 + 0.5, 0.0, 1.0) * 2.6 if absf(z) < 1.6 else (2.6 if x > 0.0 else 0.0)
+			"bosseler": return bosse.get_noise_2d(x, z) * 3.6 * minf(1.0, b * 2.0)
+			"retablir": return b * 3.0 if x < 0.0 else 0.0
+			"eau":
+				var y := _creux(nom, x, z)
+				return -1.1 * smoothstep(0.5, -0.6, y)
+		return 0.0
+	var P := FormesCreation.Plat.new()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in 32:
+		for i in 32:
+			for q in [[0, 0], [1, 0], [0, 1], [1, 0], [1, 1], [0, 1]]:
+				var x: float = (i + q[0]) * 0.25 - 4.0
+				var z: float = (j + q[1]) * 0.25 - 4.0
+				st.set_smooth_group(0)
+				st.set_uv(Vector2(x, z) * Routes.ECHELLES[0])
+				st.add_vertex(Vector3(x, h.call(x, z), z))
+	st.generate_normals()
+	n.add_child(_mi(st.commit(), Routes.matiere(0)))
+	if quoi == "peindre":
+		var s := int(nom)
+		if s != 255:
+			var e := {"g": "route", "genre": "terre", "points": [], "ferme": true, "plein": true, "courbe": true}
+			for k in 7:
+				e.points.append([cos(TAU * k / 7.0) * (2.5 + 0.5 * (k % 2)), sin(TAU * k / 7.0) * (2.7 - 0.4 * (k % 3))])
+			var st2 := Routes.ruban(e, P, 0.03)
+			n.add_child(_mi(st2, Routes.matiere(s)))
+	elif quoi == "eau":
+		var pl := PlaneMesh.new()
+		pl.size = Vector2(8, 8)
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.16, 0.40, 0.46, 0.92)
+		m.roughness = 0.12
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		var mi := _mi(pl, m)
+		mi.position.y = -0.28
+		n.add_child(mi)
+
+
+## Distance au bord de l'eau, pour l'image d'une rivière ou d'un lac.
+static func _creux(nom: String, x: float, z: float) -> float:
+	match nom:
+		"etang", "lac": return sqrt(x * x + z * z * 1.3) - (1.7 if nom == "etang" else 2.9) + 0.25 * sin(x * 1.7)
+		"douves": return absf(maxf(absf(x), absf(z)) - 2.5) - 0.75
+	return absf(z - sin(x * 0.9) * 0.9) - {"ruisseau": 0.25, "riviere": 0.85, "fleuve": 2.0}.get(nom, 0.8)
 
 
 static func _batiment(n: Node3D, e: Dictionary) -> void:

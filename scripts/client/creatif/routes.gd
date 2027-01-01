@@ -18,6 +18,11 @@ static func genre(e: Dictionary) -> Dictionary:
 	return Creation.D().routes.get(str(e.get("genre", "terre")), Creation.D().routes.terre)
 
 
+## Ce qui se trace comme une route et se retouche comme elle : routes, eaux, galeries.
+static func trace(e: Dictionary) -> bool:
+	return e.get("g", "") in ["route", "eau", "galerie"]
+
+
 static func larg(e: Dictionary) -> float:
 	return float(e.get("larg", genre(e).larg))
 
@@ -172,7 +177,7 @@ static func bordure(e: Dictionary, monde: Monde, libre := Callable()) -> Mesh:
 				if libre.is_valid() and not libre.call(q):
 					continue
 				var h := monde.hauteur(q.x, q.y)
-				if h < monde.niveau_eau and not monde is FormesCreation.Plat:
+				if h < monde.niveau(q.x, q.y) and not monde is FormesCreation.Plat:
 					continue                               # rien dans l'eau
 				var pente := atan2(monde.hauteur(q.x + t.x * 0.4, q.y + t.y * 0.4) - monde.hauteur(q.x - t.x * 0.4, q.y - t.y * 0.4), 0.8)
 				var b := Basis(Vector3.UP, atan2(-t.y, t.x)) * Basis(Vector3.BACK, pente)
@@ -259,14 +264,16 @@ static func passages_d_eau(e: Dictionary, monde: Monde) -> Array:
 				# on recule sur chaque rive jusqu'à un sol franchement au-dessus de l'eau
 				var i := debut
 				var j := fin
+				var eau := monde.niveau(pts[(debut + fin) / 2].x, pts[(debut + fin) / 2].y)
+				var sec := -0.9 if eau < monde.niveau_eau + 0.01 else -0.1        # une rivière creusée a des berges nettes : un pont court suffit
 				for n in 14:
-					if i > 0 and (n < 3 or monde.profondeur_eau(pts[i].x, pts[i].y) > -0.9):
+					if i > 0 and (n < 3 or eau - monde.hauteur(pts[i].x, pts[i].y) > sec):
 						i -= 1
-					if j < pts.size() - 1 and (n < 3 or monde.profondeur_eau(pts[j].x, pts[j].y) > -0.9):
+					if j < pts.size() - 1 and (n < 3 or eau - monde.hauteur(pts[j].x, pts[j].y) > sec):
 						j += 1
 				var a: Vector2 = pts[i]
 				var b: Vector2 = pts[j]
-				res.append({"x": (a.x + b.x) * 0.5, "z": (a.y + b.y) * 0.5, "y": maxf(maxf(monde.hauteur(a.x, a.y), monde.hauteur(b.x, b.y)), monde.niveau_eau + 0.7) + 0.02,
+				res.append({"x": (a.x + b.x) * 0.5, "z": (a.y + b.y) * 0.5, "y": maxf(maxf(monde.hauteur(a.x, a.y), monde.hauteur(b.x, b.y)), eau + (0.7 if sec < -0.5 else 0.3)) + 0.02,
 					"a": fposmod(rad_to_deg(atan2(-(b - a).y, (b - a).x)), 360.0), "long": a.distance_to(b)})
 			debut = -1
 	return res

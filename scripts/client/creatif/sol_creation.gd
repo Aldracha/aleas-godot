@@ -14,7 +14,9 @@ var monde: Monde
 var terrain: Node3D                       # Terrain3D
 var routes := {}                          # numéro -> {e, l (tracé), rect}
 var ordre: Array = []
-var _nu := PackedInt32Array()             # le sol sans aucune route
+var relief: ReliefCreation
+var _carte := PackedInt32Array()          # le sol de la carte de départ, sans rues ni chemins
+var _nu := PackedInt32Array()             # pareil, là où le relief a changé : herbe, roche ou sable selon la pente et l'eau ; et le sol peint
 var _sol := PackedInt32Array()            # le sol d'à présent
 var _sales: Array[Rect2i] = []
 var _D := PackedFloat32Array()
@@ -22,13 +24,16 @@ var _bruit := FastNoiseLite.new()
 var peints := Rect2i()                    # ce que le dernier passage a repeint
 
 
-func _init(m: Monde, t: Node3D) -> void:
+func _init(m: Monde, t: Node3D, p_relief: ReliefCreation = null, neuve := false) -> void:
+	relief = p_relief
 	monde = m
 	terrain = t
 	_bruit.seed = 11
 	_bruit.frequency = 0.23
 	_nu = monde.octets("controle").to_int32_array()
-	_denuder()
+	if not neuve:
+		_denuder()
+	_carte = _nu.duplicate()
 	_sol = _nu.duplicate()
 	_sales = [Rect2i(0, 0, monde.taille, monde.taille)]
 
@@ -68,6 +73,40 @@ func _naturel(x: int, z: int) -> int:
 		return enc(SABLE)
 	var pente := rad_to_deg(atan(Vector2(monde.hauteur(x + 1, z) - monde.hauteur(x - 1, z), monde.hauteur(x, z + 1) - monde.hauteur(x, z - 1)).length() * 0.5))
 	return enc(HERBE, ROCHE, int(clampf((pente - 20.0) / 16.0, 0.0, 1.0) * 255.0))
+
+
+## Le relief, l'eau ou le sol peint ont changé dans cette zone.
+func renaturer(r: Rect2i) -> void:
+	var T := monde.taille
+	r = r.intersection(Rect2i(0, 0, T, T))
+	if relief == null or not r.has_area():
+		return
+	var R := relief
+	var H := monde.hauteurs
+	var W := monde.eaux
+	var mer := monde.niveau_eau
+	for z in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			var i := z * T + x
+			var c := _carte[i]
+			if R.masque[i] or R.dessous[i] != 0.0 or R.dessus[i] != 0.0:
+				c = CarteNeuve.naturel(H, T, x, z, mer)
+				if W[i] > -900.0 and H[i] > mer:          # le lit et la rive d'une rivière
+					var d := W[i] - H[i]
+					if d > -0.05:
+						c = enc(SABLE)
+					elif d > -0.55:
+						c = enc((c >> 27) & 31, SABLE, int((0.55 + d) * 2.0 * 230.0))
+			var p := R.peint[i]
+			if p != 255:
+				var n := R.dose[i]
+				if n > 245:
+					c = enc(p)
+				elif n > 10:
+					var ici := (c >> 22) & 31 if ((c >> 14) & 255) > 127 else (c >> 27) & 31
+					c = enc(ici, p, n) if ici != p else enc(p)
+			_nu[i] = c
+	_salir(r)
 
 
 func _cadre(pts: Array, marge: float) -> Rect2i:
@@ -210,7 +249,7 @@ func _tracer(r: Dictionary, zone: Rect2i) -> void:
 			elif d > demi + 1.6:
 				continue
 			var f := clampf(demi - d + 0.5 + (_bruit.get_noise_2d(x, z) * use * 2.0 if use > 0.0 else 0.0), 0.0, 1.0) * force
-			if f < 0.04 or monde.hauteurs[z * T + x] < eau:
+			if f < 0.04 or monde.hauteurs[z * T + x] < (maxf(eau, monde.eaux[z * T + x] - 0.05) if relief else eau):
 				continue
 			if au_milieu < 1.0 and d < 0.55 and demi > 1.1 and not remplie:
 				f *= au_milieu

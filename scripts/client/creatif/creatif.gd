@@ -13,9 +13,11 @@ const PAS := [0.0, 0.1, 0.25, 0.5, 1.0, 2.0]
 
 var creation: Creation
 var monde: Monde
+var _monde_du_jeu: Monde
 var visuel: MondeVisuel
 var vue: VueCreation
 var ui: InterfaceCreatif
+var sol: OutilsTerrain                    # relief, eau, mines
 var vignettes: Vignettes
 var cam: Camera3D
 var pret := false
@@ -31,7 +33,7 @@ var _souris_avant := Vector2.ZERO
 var souris := Vector2.ZERO
 
 # --- outils
-var outil := "choisir"                   # choisir, poser, mur, route, ouverture, arbres
+var outil := "choisir"                   # choisir, poser, mur, route, eau, galerie, relief, peindre, ouverture, panneau, arbres
 var cle := ""                            # ce qu'on pose (catalogue), le style du mur, le type d'ouverture
 var pas := 0.0
 var pas_angle := 15.0
@@ -74,7 +76,9 @@ var _saison := "ete"
 func _ready() -> void:
 	MesModeles.lire()
 	creation = projet if projet else Creation.copie_capitale(Donnees.monde)
-	monde = Donnees.monde
+	_monde_du_jeu = Donnees.monde
+	monde = CarteNeuve.monde(creation.terrain) if CarteNeuve.connait(creation.terrain) else Donnees.monde.copie()
+	Donnees.monde = monde                          # le jeu retrouve la sienne en sortant (_exit_tree)
 	visuel = MondeVisuel.new(monde)
 	visuel.creatif = true
 	add_child(visuel)
@@ -90,6 +94,7 @@ func _ready() -> void:
 	add_child(vignettes)
 	ui = InterfaceCreatif.new(self)
 	add_child(ui)
+	sol = OutilsTerrain.new(self)
 	_placer_camera()
 	regler_saison("ete")
 	visuel.regler_meteo("beau")
@@ -164,7 +169,7 @@ func _placer_camera() -> void:
 		lacet = creation.camera[3]
 		tangage = creation.camera[4]
 	else:
-		var c := Capitale.centre()
+		var c := Capitale.centre() if creation.terrain.is_empty() else Vector2(monde.taille, monde.taille) * 0.5
 		cam.position = Vector3(c.x + 4.0, monde.hauteur(c.x, c.y) + 26.0, c.y + 46.0)
 		lacet = 0.0
 		tangage = -0.5
@@ -197,10 +202,11 @@ func _process(delta: float) -> void:
 	else:
 		_voler(delta)
 		_viser_outil()
+		sol.pinceau(delta)
 	_regler_trepied()
 	visuel.animer_portes(delta, _qui_passe())
 	_t_sauve += delta
-	if creation.sale and _t_sauve > 20.0 and _glisse.is_empty() and _trace.is_empty():
+	if creation.sale and _t_sauve > 20.0 and _glisse.is_empty() and _trace.is_empty() and sol.coup.is_empty():
 		enregistrer(true)
 
 
@@ -231,6 +237,8 @@ func _notification(what: int) -> void:
 
 func _exit_tree() -> void:
 	projet = null
+	if _monde_du_jeu:
+		Donnees.monde = _monde_du_jeu
 
 
 # ================================================================ vol libre
@@ -247,8 +255,9 @@ func _voler(delta: float) -> void:
 	var v := vitesse * (3.5 if Input.is_key_pressed(KEY_SHIFT) else 1.0)
 	cam.position += d.normalized() * v * delta
 	var bord := float(monde.taille)
-	cam.position = cam.position.clamp(Vector3(2, -5, 2), Vector3(bord - 2, 260, bord - 2))
-	cam.position.y = maxf(cam.position.y, monde.hauteur(cam.position.x, cam.position.z) + 0.25)
+	cam.position = cam.position.clamp(Vector3(2, -90 if vue.sous else -5, 2), Vector3(bord - 2, 420, bord - 2))
+	if not vue.sous:
+		cam.position.y = maxf(cam.position.y, monde.hauteur(cam.position.x, cam.position.z) + 0.25)
 
 
 func rayon(p := Vector2.INF) -> Array:
@@ -267,7 +276,8 @@ func cadrer(ids: Array) -> void:
 		b = x if k == 0 else b.merge(x)
 	var r := maxf(1.0, b.size.length() * 0.6)
 	cam.position = b.get_center() + cam.basis.z * r / tan(deg_to_rad(cam.fov * 0.5)) * 1.05
-	cam.position.y = maxf(cam.position.y, monde.hauteur(cam.position.x, cam.position.z) + 1.0)
+	if not vue.sous:
+		cam.position.y = maxf(cam.position.y, monde.hauteur(cam.position.x, cam.position.z) + 1.0)
 
 
 # ================================================================ entrées
@@ -288,7 +298,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			cam.position += (-cam.basis.x * e.relative.x + cam.basis.y * e.relative.y) * k
 		else:
 			souris = e.position
-			if outil == "route" and not _trace.is_empty() and e.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			if outil in ["route", "eau"] and not _trace.is_empty() and e.button_mask & MOUSE_BUTTON_MASK_LEFT:
 				_tirer_route()
 			elif _semis != Vector2.INF:
 				_semer()
@@ -337,6 +347,10 @@ func _molette(s: float, e: InputEventMouseButton) -> void:
 	if _regard:
 		vitesse = clampf(vitesse * (1.2 if s > 0.0 else 1.0 / 1.2), 1.0, 120.0)
 		ui.message("Vitesse de vol : %d m/s" % roundi(vitesse))
+	elif outil in ["relief", "peindre"] and e.alt_pressed:
+		ui.regler_pinceau(ui.pinceau_larg * (1.12 if s > 0.0 else 1.0 / 1.12))
+	elif outil == "galerie" and e.ctrl_pressed:
+		haut_plus += s * 0.5
 	elif outil == "poser" and e.ctrl_pressed:
 		haut_plus += s * (pas if pas > 0.0 else 0.1)
 	elif outil == "poser" and e.alt_pressed:
@@ -357,7 +371,7 @@ func _renoncer() -> void:
 		_glisse = {}
 		creation.abandonner()
 		choisir(selection)
-	elif outil in ["mur", "route"] and not _trace.is_empty():
+	elif outil in ["mur", "route", "eau", "galerie"] and not _trace.is_empty():
 		finir_mur()
 	elif outil != "choisir":
 		prendre("choisir")
@@ -400,7 +414,7 @@ func touche(e: InputEventKey) -> bool:
 		KEY_ESCAPE:
 			_renoncer()
 		KEY_ENTER, KEY_KP_ENTER:
-			if outil in ["mur", "route"]:
+			if outil in ["mur", "route", "eau", "galerie"]:
 				finir_mur()
 		KEY_DELETE, KEY_BACKSPACE:
 			supprimer()
@@ -440,6 +454,9 @@ func _fleche(k: int, fin: bool) -> void:
 	if outil == "poser":
 		haut_plus += v.y * d
 		return
+	if outil == "galerie":
+		haut_plus += v.y * (0.1 if fin else 0.5)
+		return
 	pousser(v.rotated(Vector3.UP, a) * d)
 
 
@@ -449,6 +466,9 @@ func prendre(o: String, c := "") -> void:
 		_trace.clear()
 		_trace_vu = []
 		_montrer_trace()
+	sol.ys.clear()
+	if pret and o != "choisir" and (o == "galerie") != vue.sous and not (o == "poser" and vue.sous and not c.begins_with("bat:") and not c.begins_with("entree:") and not c.begins_with("modele")):
+		sol.passer(o == "galerie")
 	outil = o
 	cle = c
 	_place = {}
@@ -513,7 +533,7 @@ func _viser_outil() -> void:
 					_fantome.position = Vector3(_place.x, _place.y, _place.z)
 					_fantome.basis = VueCreation.base({"a": _place.a})
 					_fantome.scale = Vector3.ONE * taille
-		"mur", "route":
+		"mur", "route", "eau", "galerie":
 			var h := _point_trace()
 			if h != Vector2.INF:
 				_trace_vu = [h]
@@ -547,9 +567,12 @@ func placement(c: String, ou: Vector2, sauf := [], angle := NAN, garde_haut := N
 		return {"x": p.x, "y": p.y, "z": p.z, "a": t if is_nan(angle) else angle, "dans": 0}
 	var p: Vector3 = hit.p
 	var n: Vector3 = hit.n
+	if genre == "entree":
+		var penche := Mines.angle_de_la_pente(Vector2(p.x, p.z), vue.relief.sol_brut)
+		return {"x": p.x, "y": monde.hauteur(p.x, p.z), "z": p.z, "a": fposmod((0.0 if is_nan(penche) else penche) + t, 360.0) if is_nan(angle) else angle, "dans": 0}
 	if genre == "bat" or (genre in ["modele", "copie"] and modele_de(c).get("elements", []).any(func(x): return x.g == "batiment")):
 		return _place_batiment(c, p, t if is_nan(angle) else angle, sauf)
-	var dans := creation.batiment_en(p + n * 0.05, monde, sauf)
+	var dans := 0 if vue.sous else creation.batiment_en(p + n * 0.05, monde, sauf)
 	var base := 0.0
 	var origine := Vector2.ZERO
 	if dans != 0:
@@ -773,7 +796,9 @@ func _presser(e: InputEventMouseButton) -> void:
 				varier()
 		"poser":
 			poser_ici()
-		"mur", "route":
+		"relief", "peindre":
+			sol.commencer_coup()
+		"mur", "route", "eau", "galerie":
 			_main_levee = 0
 			if e.double_click and _trace.size() > 1:
 				finir_mur()
@@ -851,7 +876,12 @@ func poser_ici() -> Array:
 		if x.is_empty():
 			creation.finir()
 			return []
-		neufs = [creation.ajouter(x)]
+		if x.g == "entree":
+			var fait := [0]
+			sol.changer_eau(func(): fait[0] = creation.ajouter(x))
+			neufs = fait
+		else:
+			neufs = [creation.ajouter(x)]
 	if int(_place.get("colle", 0)) != 0 and not neufs.is_empty():
 		_mitoyen(neufs[0], int(_place.colle), int(_place.cote))
 	for id in neufs:
@@ -860,6 +890,13 @@ func poser_ici() -> Array:
 		_ouvrir_planchers(b)
 	creation.finir()
 	ui.compter(cle)
+	if genre == "entree":                            # la suite se dessine dessous, à partir du pied de la descente
+		vue.recomposer()
+		vue.mines.y_travail = float(creation.elements[neufs[0]].y)
+		prendre("galerie", "galerie")
+		ui.ouvrir_rayon("mines")
+		ui.message("Entrée posée. Te voici sous terre : trace ta première galerie à partir du bas de la descente.")
+		return neufs
 	if not serie or genre == "copie" and false:
 		prendre("choisir")
 		choisir(neufs)
@@ -869,15 +906,15 @@ func poser_ici() -> Array:
 ## Les arbres et les rochers de la carte s'effacent là où l'on bâtit.
 func _degager(id: int) -> void:
 	var e: Dictionary = creation.elements.get(id, {})
-	if not e.get("g", "") in ["batiment", "mur", "route"] or e.has("dans") or e.has("sur"):
+	if not e.get("g", "") in ["batiment", "mur", "route", "eau", "entree"] or e.has("dans") or e.has("sur"):
 		return
-	var tr := Routes.ligne(e) if e.g == "route" else PackedVector2Array()
+	var tr := Routes.ligne(e) if e.g in ["route", "eau"] else PackedVector2Array()
 	var pris := {}
 	for x in creation.elements.values():
 		if x.g == "coupe":
 			pris[int(x.res)] = true
 	var c: Array = vue.cadre(id)
-	var b: AABB = (c[0] * c[1]).grow(4.0 + (Routes.larg(e) if e.g == "route" else 0.0))
+	var b: AABB = (c[0] * c[1]).grow(4.0 + (float(e.get("larg", 3.0)) if e.g in ["route", "eau"] else 0.0))
 	var n := 0
 	for r in monde.ressources:
 		var q := Vector2(float(r[2]), float(r[3]))
@@ -887,6 +924,11 @@ func _degager(id: int) -> void:
 		var d := INF
 		if e.g == "batiment":
 			d = Batiments.distance(Creation.emprise(e), q.x, q.y)
+		elif e.g == "entree":
+			d = q.distance_to(Vector2(float(e.x), float(e.z))) - 3.0
+		elif e.g == "eau":                            # tout ce qui aurait les pieds dans l'eau
+			d = Routes.distance(tr, Eaux.larg(e) * 0.5, Eaux.lac(e), q)
+			marge = 0.4
 		elif e.g == "route":                          # le tronc hors du chemin suffit : les branches peuvent passer au-dessus
 			d = Routes.distance(tr, Routes.larg(e) * 0.5, Routes.plein(e), q)
 			marge = (0.7 if str(r[1]) in ["pin", "chene"] else 0.9) * float(r[5])
@@ -928,7 +970,11 @@ func nouvel_element(c: String, p: Dictionary) -> Dictionary:
 				e.p = p.p
 			if int(p.dans) != 0:
 				e.dans = int(p.dans)
+			if vue.sous:
+				e.mine = true
 			return e
+		"entree":
+			return sol.entree_ici(Vector3(p.x, p.y, p.z), p.a)
 		"bat":
 			var e := {"g": "batiment", "plan": nom, "nom": str(Donnees.construction.plans[nom].nom), "x": p.x, "z": p.z, "a": p.a, "habit": Creation.habit_de(nom), "graine": 1 + randi() % 1000000}
 			if not is_zero_approx(haut_plus):
@@ -938,6 +984,8 @@ func nouvel_element(c: String, p: Dictionary) -> Dictionary:
 			var e := {"g": "pnj", "nom": "", "metier": "", "skin": nom, "posture": "debout", "x": p.x, "y": p.y, "z": p.z, "a": p.a}
 			if int(p.dans) != 0:
 				e.dans = int(p.dans)
+			if vue.sous:
+				e.mine = true
 			return e
 	return {}
 
@@ -955,7 +1003,7 @@ func _point_route() -> Vector2:
 	if not Input.is_key_pressed(KEY_ALT):
 		var court := INF
 		var mieux := q
-		for id in vue.routes():
+		for id in (vue.routes() if outil == "route" else []):
 			var R: Dictionary = vue.voirie.routes[id]
 			if not (R.rect as Rect2i).grow(3).has_point(Vector2i(q)) or Routes.plein(R.e):
 				continue
@@ -988,7 +1036,8 @@ func _tirer_route() -> void:
 	if s == Vector3.INF:
 		return
 	var q := Vector2(s.x, s.z)
-	if q.distance_to(_trace.back()) > maxf(3.0, ui.route_larg if ui.route_larg > 0.0 else float(Creation.D().routes[cle].larg)):
+	var choisie := ui.eau_larg if outil == "eau" else ui.route_larg
+	if q.distance_to(_trace.back()) > maxf(3.0, choisie if choisie > 0.0 else float(Creation.D()["eaux" if outil == "eau" else "routes"][cle].larg)):
 		_trace.append(q)
 		_main_levee += 1
 	_trace_vu = [q]
@@ -1053,7 +1102,9 @@ func poser_ponts(id: int) -> int:
 
 # ================================================================ tracer un mur
 func _point_trace() -> Vector2:
-	if outil == "route":
+	if outil == "galerie":
+		return sol.point_galerie()
+	if outil in ["route", "eau"]:
 		return _point_route()
 	var r := rayon()
 	var s := vue.viser(r[0], r[1], [], VueCreation.PLEIN)
@@ -1114,6 +1165,8 @@ func _ajouter_point() -> void:
 	if not _trace.is_empty() and q.distance_to(_trace.back()) < 0.15:
 		return
 	_trace.append(q)
+	if outil == "galerie":
+		sol.point_pose()
 	_trace_t = Time.get_ticks_msec()
 	_montrer_trace()
 
@@ -1142,6 +1195,12 @@ func _refermer_au_carre() -> void:
 func finir_mur(boucle := false) -> void:
 	if outil == "route":
 		finir_route(boucle)
+		return
+	if outil == "eau":
+		sol.finir_eau(boucle)
+		return
+	if outil == "galerie":
+		sol.finir_galerie(boucle)
 		return
 	if boucle and _maison() and ui.maison_droits and _trace.size() > 2:
 		_refermer_au_carre()
@@ -1195,7 +1254,7 @@ func _montrer_trace() -> void:
 		_trace_mi = null
 	if outil != "route" and vue.voirie and vue.voirie.routes.has(-1):
 		vue.voirie.changer(-1, {})
-	if not outil in ["mur", "route"]:
+	if not outil in ["mur", "route", "eau", "galerie"]:
 		return
 	var pts := _trace.duplicate()
 	if not _trace_vu.is_empty() and (pts.is_empty() or (_trace_vu[0] as Vector2).distance_to(pts.back()) > 0.1):
@@ -1208,6 +1267,12 @@ func _montrer_trace() -> void:
 	add_child(_trace_mi)
 	if outil == "route":
 		_montrer_route(pts)
+	elif outil == "eau":
+		sol.montrer_eau(pts)
+		return
+	elif outil == "galerie":
+		sol.montrer_galerie(pts)
+		return
 	elif pts.size() > 1:
 		var boucle: bool = pts.size() > 3 and (pts.back() as Vector2).is_equal_approx(pts[0])
 		if boucle:
@@ -1718,7 +1783,7 @@ func _presser_choix(e: InputEventMouseButton) -> void:
 	var hit := vue.viser(r[0], r[1])
 	var id := int(hit.get("id", 0)) if not hit.is_empty() else 0
 	if id == 0 and not hit.is_empty():
-		id = vue.voirie.route_en(Vector2(hit.p.x, hit.p.z))
+		id = vue.sous_le_clic(hit.p)
 	if e.ctrl_pressed and id != 0:
 		choisir(selection.filter(func(i): return i != id) if id in selection else selection + [id])
 		return
@@ -1749,6 +1814,7 @@ func _glisser() -> void:
 
 func _commencer_glisse(g: Dictionary) -> void:
 	_glisse = g
+	g.terrain = _avant_terrain(selection)
 	g.depart = {}
 	for id in creation.avec_contenu(selection):
 		g.depart[id] = creation.elements[id]
@@ -1762,12 +1828,31 @@ func _commencer_glisse(g: Dictionary) -> void:
 		g.a0 = _angle_plan(g.o, g.anneau)
 
 
+## Un geste va toucher une rivière, un lac ou une entrée de mine : de quoi faire suivre ce qui est posé sur le sol.
+func _avant_terrain(ids: Array) -> Dictionary:
+	if not ids.any(func(i): return creation.elements.get(i, {}).get("g", "") in ["eau", "entree"]):
+		return {}
+	vue.recomposer()
+	vue.en_geste = true
+	vue._a_suivre = Rect2i()
+	return sol.avant_sol()
+
+
+func _apres_terrain(avant: Dictionary) -> void:
+	if avant.is_empty():
+		return
+	vue.recomposer()
+	if vue._a_suivre.has_area():
+		sol.suivre_sol(avant, vue._a_suivre)
+	vue.en_geste = false
+
+
 func _relacher() -> void:
 	_presse = {}
 	if _semis != Vector2.INF:
 		_semis = Vector2.INF
 		creation.finir()
-	if outil == "route" and not _trace.is_empty() and _main_levee > 0:
+	if outil in ["route", "eau"] and not _trace.is_empty() and _main_levee > 0:
 		var q := _point_route()                       # dessinée d'un trait : le lâcher la termine
 		if q != Vector2.INF and q.distance_to(_trace.back()) > 0.3:
 			_trace.append(q)
@@ -1777,7 +1862,7 @@ func _relacher() -> void:
 		if _main_levee > 1 or boucle:
 			_trace = Array(Routes.simplifier(PackedVector2Array(_trace), 0.45))
 		_main_levee = 0
-		finir_route(boucle)
+		finir_mur(boucle)
 	if outil == "mur" and _trace.size() > 0 and Time.get_ticks_msec() - _trace_t > 180:
 		var q := _point_trace()                       # on a tiré le mur bouton enfoncé : le lâcher pose son bout
 		if q != Vector2.INF and q.distance_to(_trace.back()) > 0.8:
@@ -1792,7 +1877,12 @@ func _relacher() -> void:
 	var colle: Array = _glisse.get("colle", [])
 	var depart: Dictionary = _glisse.depart
 	var tire: bool = _glisse.has("poignee")
+	var terrain: Dictionary = _glisse.get("terrain", {})
 	_glisse = {}
+	for id in ids:                                      # la dernière position, même si le dessin était en retard
+		if creation.elements.has(id) and Routes.trace(creation.elements[id]):
+			vue.refaire(id)
+	_apres_terrain(terrain)
 	if vue.vite:                                        # les toits retrouvent leur relief
 		vue.vite = false
 		for id in ids:
@@ -1808,7 +1898,7 @@ func _relacher() -> void:
 	for id in ids:
 		_degager(id)
 		var e: Dictionary = creation.elements.get(id, {})
-		if e.get("g", "") in ["objet", "pnj"] and not int(e.get("dans", 0)) in ids:      # entré dans une maison, ou sorti
+		if e.get("g", "") in ["objet", "pnj"] and not e.get("mine", false) and not int(e.get("dans", 0)) in ids:      # entré dans une maison, ou sorti
 			var dans := creation.batiment_en(Vector3(float(e.x), float(e.y) + 0.05, float(e.z)), monde)
 			if dans != int(e.get("dans", 0)):
 				creation.modifier(id, {"dans": dans if dans != 0 else null})
@@ -1845,7 +1935,7 @@ func _bouger_vue(id: int, e: Dictionary) -> void:
 		"batiment":
 			n.position = Vector3(float(e.x), Creation.base_y(e, monde), float(e.z))
 			n.rotation.y = deg_to_rad(float(e.a))
-		"mur", "route":
+		"mur", "route", "eau", "galerie", "entree":
 			vue.refaire(id)
 		_:
 			n.set_meta("e", e)
@@ -1868,6 +1958,21 @@ func _glisser_libre() -> void:
 		if pas > 0.0:
 			d = d.snapped(Vector3(pas, pas, pas))
 		_appliquer(_glisse.depart, Vector3(d.x, 0, d.z))
+		return
+	if e.g == "entree":
+		var r := rayon()
+		var s := vue.sol(r[0], r[1])
+		if s == Vector3.INF:
+			return
+		if not _glisse.has("p0"):
+			_glisse.p0 = Vector3(float(e.x) - s.x, 0, float(e.z) - s.z)
+		var n := e.duplicate()
+		n.x = s.x + _glisse.p0.x
+		n.z = s.z + _glisse.p0.z
+		n.y = float(e.y) + Mines.seuil(n, vue.relief.sol_brut) - Mines.seuil(e, vue.relief.sol_brut)
+		creation._mettre(id, n)
+		vue.refaire(id)
+		vue.montrer_cadres(selection)
 		return
 	if e.g == "batiment":
 		var r := rayon()
@@ -1911,6 +2016,8 @@ func _glisser_libre() -> void:
 
 
 func _glisse_hauteur(e: Dictionary) -> float:
+	if e.has("ys"):
+		return float(e.ys[0])
 	if e.has("points"):
 		var p := FormesMurs.points(e)
 		return monde.hauteur(p[0].x, p[0].y)
@@ -1930,6 +2037,7 @@ func pousser(d: Vector3) -> void:
 	if selection.is_empty():
 		return
 	creation.commencer("Déplacer")
+	var terrain := _avant_terrain(selection)
 	var avant := {}
 	for id in creation.avec_contenu(selection):
 		avant[id] = creation.elements[id]
@@ -1939,6 +2047,7 @@ func pousser(d: Vector3) -> void:
 		vue.refaire(id)
 	for b in _maisons_d_escaliers(neufs.keys()):
 		_ouvrir_planchers(b)
+	_apres_terrain(terrain)
 	creation.finir()
 	choisir(selection)
 
@@ -1947,6 +2056,7 @@ func pivoter(da: float) -> void:
 	if selection.is_empty():
 		return
 	creation.commencer("Tourner")
+	var terrain := _avant_terrain(selection)
 	var c := centre_selection()
 	var pivot := Vector2(c.x, c.z)
 	if selection.size() == 1 and creation.elements[selection[0]].has("x"):
@@ -1960,6 +2070,7 @@ func pivoter(da: float) -> void:
 		vue.refaire(id)
 	for b in _maisons_d_escaliers(neufs.keys()):
 		_ouvrir_planchers(b)
+	_apres_terrain(terrain)
 	creation.finir()
 	choisir(selection)
 
@@ -1971,6 +2082,7 @@ func supprimer() -> void:
 		var id: int = selection[0]
 		var e: Dictionary = creation.elements[id]
 		creation.commencer("Retoucher un tracé")
+		var terrain := _avant_terrain([id])
 		if poignee.has("ouv"):
 			var l: Array = e.ouv.duplicate()
 			l.remove_at(int(poignee.ouv))
@@ -1979,13 +2091,16 @@ func supprimer() -> void:
 			_retirer_point(id, int(poignee.point))
 		else:
 			creation.retirer([id])
+		_apres_terrain(terrain)
 		creation.finir()
 		poignee = {}
 		choisir(selection)
 		return
 	creation.commencer("Supprimer")
 	var maisons := _maisons_d_escaliers(selection)
+	var terrain := _avant_terrain(selection)
 	creation.retirer(selection)
+	_apres_terrain(terrain)
 	for b in maisons:
 		_ouvrir_planchers(b)
 	creation.finir()
@@ -2010,7 +2125,9 @@ func _reprendre_angle() -> void:
 func modifier(id: int, champs: Dictionary, lib := "Régler") -> void:
 	creation.commencer(lib)
 	var avant: Dictionary = creation.elements.get(id, {})
+	var terrain := _avant_terrain([id])
 	creation.modifier(id, champs)
+	_apres_terrain(terrain)
 	creation.recaler(id, avant, monde)
 	if champs.has("niveaux"):
 		_ouvrir_planchers(id)
@@ -2036,8 +2153,8 @@ func _refaire_poignees() -> void:
 		var a := p[s]
 		var b := p[(s + 1) % p.size()]
 		if a.distance_to(b) > 2.0:
-			_ajouter_poignee({"milieu": s}, Routes.milieu(e, s) if e.g == "route" else a.lerp(b, 0.5), 0.45, Color(1, 1, 1, 0.55), "bille", 0.6)
-		if e.g == "route":
+			_ajouter_poignee({"milieu": s}, Routes.milieu(e, s) if Routes.trace(e) else a.lerp(b, 0.5), 0.45, Color(1, 1, 1, 0.55), "bille", 0.6)
+		if Routes.trace(e):
 			continue
 		for o in FormesMurs.ouvertures(e, s):
 			_ajouter_poignee({"ouv": int(o.i)}, a + (b - a).normalized() * float(o.m), 0.95, Color("ff8a3c") if poignee.get("ouv", -1) == int(o.i) else Color("7fd0ff"), "cube")
@@ -2096,7 +2213,7 @@ func _glisser_poignee() -> void:
 		if q == Vector3.INF:
 			return
 		var v := Vector2(q.x, q.z)
-		if e.g == "route":                             # sur le terrain, pas à la hauteur de départ
+		if e.g in ["route", "eau"]:                    # sur le terrain, pas à la hauteur de départ
 			var r := rayon()
 			var s := vue.sol(r[0], r[1])
 			if s == Vector3.INF:
@@ -2122,11 +2239,16 @@ func _couper_cote(s: int) -> void:
 	var pts: Array = e.points.duplicate()
 	var a: Array = pts[s]
 	var b: Array = pts[(s + 1) % pts.size()]
-	if e.g == "route":
+	if Routes.trace(e):
 		var m := Routes.milieu(e, s)
 		pts.insert(s + 1, [m.x, m.y])
 		creation.commencer("Ajouter un point")
-		creation.modifier(id, {"points": pts})
+		var champs := {"points": pts}
+		if e.has("ys"):
+			var ys: Array = (e.ys as Array).duplicate()
+			ys.insert(s + 1, (float(ys[s]) + float(ys[(s + 1) % ys.size()])) * 0.5)
+			champs.ys = ys
+		creation.modifier(id, champs)
 		creation.finir()
 		return
 	pts.insert(s + 1, [(float(a[0]) + float(b[0])) * 0.5, (float(a[1]) + float(b[1])) * 0.5])
@@ -2205,8 +2327,12 @@ func _retirer_point(id: int, k: int) -> void:
 	var p := FormesMurs.points(e)
 	var ouv := []
 	pts.remove_at(k)
-	if e.g == "route":
-		creation.modifier(id, {"points": pts, "ferme": bool(e.get("ferme", false)) and pts.size() > 2})
+	if Routes.trace(e):
+		var champs := {"points": pts, "ferme": bool(e.get("ferme", false)) and pts.size() > 2}
+		if e.has("ys"):
+			champs.ys = (e.ys as Array).duplicate()
+			champs.ys.remove_at(k)
+		creation.modifier(id, champs)
 		return
 	var tours := {}
 	for x in e.get("tours", {}):
@@ -2459,7 +2585,16 @@ func amenager(id: int, etage := 0) -> void:
 	ui.a_rafraichir()
 
 
+## -1 : tout ; 9 : sans les toits ; 0, 1… : jusqu'à cet étage ; -2 : sous terre, les mines.
 func regler_coupe(n: int) -> void:
+	if (n == -2) != vue.sous:
+		if outil != "choisir":
+			prendre("choisir")
+		choisir([])
+		sol.passer(n == -2)
+	if n == -2:
+		ui.a_rafraichir()
+		return
 	vue.couper(n)
 	ui.a_rafraichir()
 
@@ -2479,6 +2614,14 @@ func basculer_marche() -> void:
 	if marche:
 		marche = false
 		cam.position = _pieton.position + Vector3(0, 1.62, 0)
+		if _torche:
+			_torche.queue_free()
+			_torche = null
+		if vue.sous:                                 # on reprend l'atelier, d'en haut
+			vue.passer(true, true)
+			cam.position.y += 9.0
+			tangage = -1.0
+			_orienter()
 		_pieton.queue_free()
 		_pieton = null
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -2492,10 +2635,13 @@ func basculer_marche() -> void:
 		return
 	prendre("choisir")
 	choisir([])
-	regler_coupe(-1)
+	if vue.coupe != -1:
+		regler_coupe(-1)
+	if vue.sous:
+		vue.passer(true, false)
 	marche = true
 	_pieton = CharacterBody3D.new()
-	_pieton.collision_mask = VueCreation.PLEIN
+	_pieton.collision_mask = VueCreation.PLEIN | VueMines.PLAFOND
 	_pieton.collision_layer = 0
 	_pieton.floor_max_angle = deg_to_rad(60.0)
 	_pieton.floor_snap_length = 0.35
@@ -2511,9 +2657,44 @@ func basculer_marche() -> void:
 	# on descend tout droit jusqu'à ce qui porte
 	var bas := vue.viser(cam.position, Vector3.DOWN, [], VueCreation.PLEIN)
 	_pieton.position = (bas.p if not bas.is_empty() else monde.position_3d(cam.position.x, cam.position.z)) + Vector3(0, 0.05, 0)
+	if vue.sous:
+		_dans_la_mine(bas)
 	tangage = clampf(tangage, -0.5, 0.5)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	ui.marche_change()
+
+
+var _torche: OmniLight3D                  # à pied sous terre, on voit devant soi
+
+
+## Le promeneur part sous terre : là où l'on regardait, sinon au pied de l'entrée la plus proche.
+func _dans_la_mine(bas: Dictionary) -> void:
+	if bas.is_empty() or vue.mines.en(Vector2(bas.p.x, bas.p.z)) == 0:
+		var court := INF
+		for e in vue.mines.entrees.values() + vue.mines.galeries.values():
+			var q := Mines.pied(e) if e.g == "entree" else FormesMurs.points(e)[0]
+			if q.distance_to(Vector2(cam.position.x, cam.position.z)) < court:
+				court = q.distance_to(Vector2(cam.position.x, cam.position.z))
+				_pieton.position = Vector3(q.x, (float(e.y) if e.g == "entree" else float(e.ys[0])) + 0.2, q.y)
+		if court == INF:
+			vue.passer(false)
+			_pieton.position = monde.position_3d(cam.position.x, cam.position.z)
+			return
+	_allumer_torche()
+
+
+func _allumer_torche() -> void:
+	if vue.sous and _torche == null:
+		_torche = OmniLight3D.new()
+		_torche.light_color = Color("ffe4c4")
+		_torche.light_energy = 0.8
+		_torche.omni_range = 11.0
+		_torche.omni_attenuation = 1.3
+		_torche.position = Vector3(0.25, -0.15, -0.3)
+		cam.add_child(_torche)
+	elif not vue.sous and _torche:
+		_torche.queue_free()
+		_torche = null
 
 
 func _entree_marche(e: InputEvent) -> void:
@@ -2544,8 +2725,8 @@ func _promener(delta: float) -> void:
 			if Input.is_physical_key_pressed(x[0]):
 				d += x[1]
 	var v := d.normalized().rotated(-lacet) * (5.8 if Input.is_key_pressed(KEY_SHIFT) else 2.6)
-	var sol := monde.hauteur(_pieton.position.x, _pieton.position.z)
-	var porte := _pieton.is_on_floor() or _pieton.position.y <= sol + 0.02
+	var bas := _plancher()
+	var porte := _pieton.is_on_floor() or _pieton.position.y <= bas + 0.02
 	if porte:
 		_chute = 0.0
 		if Input.is_physical_key_pressed(KEY_SPACE) and not ui.dialogue_ouvert():
@@ -2564,13 +2745,36 @@ func _promener(delta: float) -> void:
 		if not _pieton.test_move(t, Vector3(0, 0.45, 0)) and not _pieton.test_move(t.translated(Vector3(0, 0.45, 0)), pas_v * 2.0):
 			_pieton.position = avant + Vector3(0, 0.45, 0) + pas_v
 			_pieton.move_and_collide(Vector3(0, -0.45, 0))
-	sol = monde.hauteur(_pieton.position.x, _pieton.position.z)
-	if _pieton.position.y < sol:
-		_pieton.position.y = sol
+	var seuil := vue.mines.passage(_pieton.position, vue.sous)
+	if not seuil.is_empty():                       # on entre dans une mine, ou on en sort
+		vue.passer(seuil[0], false)
+		_pieton.position.y = float(seuil[1]) + 0.12
+		_chute = 0.0
+		_allumer_torche()
+	elif vue.sous and _pieton.position.y < _dernier_sol.y - 12.0:
+		_pieton.position = _dernier_sol
+		_chute = 0.0
+	if _pieton.is_on_floor():
+		_dernier_sol = _pieton.position + Vector3.UP * 0.1
+	bas = _plancher()
+	if _pieton.position.y < bas:
+		_pieton.position.y = bas
 		_chute = maxf(_chute, 0.0)
 	cam.position = cam.position.lerp(_pieton.position + Vector3(0, 1.62, 0), 1.0 - exp(-delta * 22.0)) if cam.position.distance_to(_pieton.position) < 4.0 else _pieton.position + Vector3(0, 1.62, 0)
 	_orienter()
 	_animer_habitants(delta)
+
+
+var _dernier_sol := Vector3.ZERO
+
+
+## Là où le promeneur ne peut pas descendre : le terrain, ou l'eau profonde où il flotte. Sous terre, seule la galerie le porte.
+func _plancher() -> float:
+	if vue.sous:
+		return -INF
+	var x := _pieton.position.x
+	var z := _pieton.position.z
+	return maxf(monde.hauteur(x, z), monde.niveau(x, z) - 1.25)
 
 
 ## Ceux devant qui les portes s'ouvrent : le promeneur et les habitants.

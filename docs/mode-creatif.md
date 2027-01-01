@@ -9,6 +9,8 @@ Accueil → **Mode créatif** (ou `Aleas.exe -- --creatif`).
 
 - **Copie de la capitale** : toute la ville du jeu (maisons, remparts, tours, portes, objets des rues), prête à être modifiée.
 - **Terrain sans la ville** : la même vallée, avec les rues pavées seulement.
+- **Carte vierge** : une carte neuve de 1 km, sans rien dessus, pour dessiner une autre région. Quatre départs : plaine,
+  collines, île, montagnes. Le sol (herbe, roche, sable au bord de l'eau) se pose tout seul selon la pente.
 - Un projet = un fichier `.json`, enregistré tout seul toutes les 20 s et à la sortie. Il est rangé dans le dossier de données
   du jeu **et** dans `creations/`, à côté de `Aleas.exe` : c'est ce dossier qu'on se passe pour partager un projet.
 - « Ranger dans mes modèles » garde une maison meublée, un mur ou un groupe d'objets pour les reposer dans n'importe quel projet.
@@ -129,6 +131,44 @@ ronde. Les remparts de la capitale se modifient de la même façon.
   commencé avant cette version les retrouve en s'ouvrant.
 - Les arbres et les rochers sur le passage s'enlèvent ; ils reviennent si on annule.
 
+## Relief
+
+Rayon « Relief ». Bouton enfoncé, le pinceau agit sous le rond ; **Alt + molette** règle sa largeur, la barre d'options sa force
+et la douceur de son bord.
+
+| | |
+|---|---|
+| Monter, Creuser | le sol monte ou descend tant qu'on tient le bouton ; Ctrl fait l'inverse |
+| Aplanir | à la hauteur du premier clic, ou à une hauteur fixe |
+| Adoucir, Bosseler | arrondir une crête, casser un sol trop lisse |
+| Pente | on appuie au départ, on tire, on lâche à l'arrivée : une rampe régulière entre les deux hauteurs |
+| Comme avant | rend le sol de départ |
+| Peindre | herbe, roche, terre, sable, gravier… ; « Naturel » rend le sol d'origine |
+
+Les maisons (avec leurs meubles), les routes, les arbres, les objets et les gens montent et descendent avec le sol.
+
+## Rivières, lacs et douves
+
+- Rayon « Eau » : ruisseau, rivière, fleuve, étang, lac, douves. On dessine **comme un chemin**, d'un trait ou point par point.
+- L'eau creuse son lit et **descend toujours** : sur une pente raide, elle fait des rapides. Tracée de bas en haut, elle coule
+  quand même vers le bas. Un bout qui finit dans une autre eau la rejoint.
+- Un lac et des douves se referment tout seuls et sont de niveau. Une île se sculpte dedans avec « Monter ».
+- On clique l'eau pour la reprendre : points à faire glisser, largeur, profondeur, berges (douces, normales, raides), niveau.
+- Une route qui traverse l'eau garde son bouton « Poser un pont ».
+- Déplacer ou retirer une rivière rend le sol qu'elle avait creusé.
+
+## Mines
+
+- Rayon « Mines » → **Entrée de mine**, au pied d'une pente : elle se tourne toute seule vers la montagne (molette pour la
+  tourner). Sur un terrain plat, une butte se lève derrière.
+- La vue passe alors **sous terre**. On trace **galeries, galeries à rails, boyaux, salles et cavernes comme des murs**, angle par
+  angle. Ce qui se touche communique tout seul. Ctrl + molette : descendre ou monter ; l'aide dit combien de roche il reste au-dessus.
+- Étais, lanternes et rails se mettent seuls ; ils s'ôtent dans le panneau de droite. Six filons à poser sur les parois, et tous
+  les objets du catalogue.
+- Un message prévient si deux galeries se touchent à des hauteurs différentes, si c'est trop raide, ou si la voûte perce le sol.
+- « Sous terre », dans la liste en haut, y ramène à tout moment. **V** : s'y promener ; on entre et on sort par la bouche.
+- Une mine n'a qu'un étage : deux galeries qui se croisent se rejoignent, même si l'une est plus bas.
+
 ## Bâtiments
 
 - « Nouveau bâtiment » ouvre la table d'architecte, sans limite de ressources.
@@ -147,14 +187,14 @@ qu'il lance aux passants et **dialogues à choix**, qu'on essaie aussitôt. V po
   (murs qui arrêtent, portes, parcelles, prix, habitants).
 - On travaille seul sur un projet ; à deux, on se passe le fichier.
 - Terrasses, étages à part, étages qui avancent et panneaux ôtés vont dans les maisons qu'on trace, pas dans les bâtiments tout faits.
-- Le relief ne se modifie pas : une route suit la pente du terrain.
+- Une mine n'a qu'un étage de galeries.
 
 ## Pour le code
 
 - `scenes/creatif.tscn`, `scripts/client/creatif/` : `creation.gd` (le projet, ses éléments, l'historique, les fichiers),
   `creatif.gd` (gestes et outils), `vue_creation.gd` (ce qu'on voit et ce qu'on touche), `formes_murs.gd` (murs et remparts),
-  `formes_maison.gd` (murs de maison), `toits.gd` (où les pans se rencontrent), `formes_toit.gd` (toits, terrasses, garde-corps), `panneaux_kit.gd` (formes de mur, balcons, angles), `encorbellement.gd` (étages qui avancent), `aimant.gd` (pièces qui s'emboîtent, lucarnes), `routes.gd` (tracé des routes), `sol_creation.gd` (les peint sur le terrain), `formes_creation.gd` (objets), `interface_creatif.gd`, `vignettes.gd`, `atelier_pnj.gd`.
+  `formes_maison.gd` (murs de maison), `toits.gd` (où les pans se rencontrent), `formes_toit.gd` (toits, terrasses, garde-corps), `panneaux_kit.gd` (formes de mur, balcons, angles), `encorbellement.gd` (étages qui avancent), `aimant.gd` (pièces qui s'emboîtent, lucarnes), `routes.gd` (tracé des routes), `sol_creation.gd` (les peint sur le terrain), `relief_creation.gd` (le sol : ce qu'on sculpte, puis ce que l'eau creuse), `eaux.gd` (niveau et lit des rivières), `mines.gd` et `vue_mines.gd` (galeries), `outils_terrain.gd` (pinceaux, tracés d'eau et de mines), `carte_neuve.gd` (cartes vierges), `formes_creation.gd` (objets), `interface_creatif.gd`, `vignettes.gd`, `atelier_pnj.gd`.
 - `outils/generer_creation.py` écrit le catalogue (`donnees/p26_creation.json`) ; `outils/vitrine/modeles.tscn` écrit les
   modèles fournis (`donnees/p27_modeles.json`).
 - `outils/textures_routes.py` fait les sols de dalles, de gravier et de boue (`monde/textures/`).
-- Essais : `tests/test_creatif.tscn`, `tests/test_toits.tscn`, `tests/test_morceaux.tscn`. Captures : `outils/vitrine/creatif.tscn -- --suite "…"`, `outils/vitrine/murs.tscn`.
+- Essais : `tests/test_creatif.tscn`, `tests/test_terrain.tscn`, `tests/test_toits.tscn`, `tests/test_morceaux.tscn`. Captures : `outils/vitrine/creatif.tscn -- --suite "…"`, `outils/vitrine/murs.tscn`.

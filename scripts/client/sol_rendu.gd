@@ -9,6 +9,7 @@ extends RefCounted
 const ENTETE := """
 global uniform sampler2D bruit : filter_linear_mipmap, repeat_enable;
 global uniform float mouille;
+global uniform float niveau_miroir;
 uniform float flaques = 1.0;
 
 // les ronds que font les gouttes : une goutte par case, chacune à son heure
@@ -58,7 +59,7 @@ const FIN := """
 """
 
 
-static func programme(brut: String, niveau_eau := 0.0) -> String:
+static func programme(brut: String) -> String:
 	if not brut.contains("ALBEDO = mat.albedo_height.rgb * color_map.rgb;"):
 		return ""                                # un autre Terrain3D : on ne touche à rien
 	var s := brut
@@ -66,7 +67,7 @@ static func programme(brut: String, niveau_eau := 0.0) -> String:
 	s = s.replace("_region_locations[layer_index]", "_region_locations[max(layer_index, 0)]")
 	s = s.replace("_region_locations[index.z]", "_region_locations[max(index.z, 0)]")
 	# dans le miroir de l'eau (Reflet), le lit de la rivière remonte à la surface et montre son envers : on ne le voit plus
-	s = s.replace("v_vertex.y = h;", "v_vertex.y = ((CAMERA_VISIBLE_LAYERS & 131072u) == 0u && (CAMERA_VISIBLE_LAYERS & 65536u) != 0u) ? max(h, %.3f) : h;" % niveau_eau)
+	s = s.replace("v_vertex.y = h;", "v_vertex.y = ((CAMERA_VISIBLE_LAYERS & 131072u) == 0u && (CAMERA_VISIBLE_LAYERS & 65536u) != 0u) ? max(h, niveau_miroir) : h;")
 	s = s.replace("struct material {", ENTETE + "\nstruct material {")
 	s = s.replace("ALBEDO = mat.albedo_height.rgb * color_map.rgb;", FIN + "\n ALBEDO = mat.albedo_height.rgb * color_map.rgb;")
 	s = s.replace("SPECULAR = specular;", "SPECULAR = mix(specular, 0.5, max(mouille * 0.6, al_flaque));")
@@ -74,9 +75,9 @@ static func programme(brut: String, niveau_eau := 0.0) -> String:
 
 
 ## À appeler quand le relief est dans la scène.
-static func poser(terrain: Node3D, niveau_eau := 0.0) -> void:
+static func poser(terrain: Node3D) -> void:
 	var mat: Resource = terrain.get_material()
-	var s := programme(RenderingServer.shader_get_code(mat.get_shader_rid()), niveau_eau)
+	var s := programme(RenderingServer.shader_get_code(mat.get_shader_rid()))
 	if s == "":
 		return
 	var sh := Shader.new()

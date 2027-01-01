@@ -28,6 +28,7 @@ Dans l'éditeur Godot : ouvrir une scène `tests/test_*.tscn` puis F6. Le résul
 | `test_capitale` | Nuit de Noël : remparts et porte, escaliers et chemin de ronde, bâtiments de ville, gardes, faune (fuite, attaque, territoire), chasse et butin, brigands, lettres et boîtes aux lettres, cartes, nouveaux matériaux, sauvegarde, géométrie côté client | 94 |
 | `test_corps` | Lot 1 du 29/12 : dépouilles, dépecer, fouiller, enterrer, cimetière, torches, lumières posées, foyers | 57 |
 | `test_rendu` | Graphismes : herbe (où elle pousse, où elle ne pousse pas, saisons, réglage), cheminées qui fument, reflet de l'eau, niveaux, silhouettes lointaines des corps | 21 |
+| `test_terrain` | Mode créatif : pinceaux du relief, rivières, lacs et douves, mines (à la souris et à pied), cartes vierges ; tout s'annule, s'enregistre, et la carte du jeu reste intacte | 56 |
 | `test_portes` | Lot 2 : portes, serrures, clés, enseignes | 44 |
 | `test_bornage` | Lot 3 : bornage en marchant, demandes au prévôt, greffier, permis, diviser et réunir | 72 |
 | `test_architecte` | Lot 4 : ouvertures, demi-cases, terrasses, toits par partie, pentes, raccords | 64 |

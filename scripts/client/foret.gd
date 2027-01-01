@@ -74,6 +74,17 @@ func oter(id: int, oui: bool) -> void:
 		_ranger(id)
 
 
+## Le sol a bougé ici (mode créatif) : les plantes y restent posées.
+func recaler(r: Rect2) -> void:
+	for k in _ids.size():
+		if not r.has_point(_xz[k]):
+			continue
+		var P: Dictionary = _p[_ids[k]]
+		P.tr.origin.y = monde.hauteur(_xz[k].x, _xz[k].y) - (0.0 if P.t != "rocher" else 0.12)
+		for l in P.l:
+			_lots[l].mm.set_instance_transform(P.l[l], P.tr)
+
+
 # ================================================================ à chaque pas
 func _process(_d: float) -> void:
 	var cam := get_viewport().get_camera_3d()

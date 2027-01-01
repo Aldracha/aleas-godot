@@ -8,7 +8,9 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
 	if a.has("--modeles"):                     # dossier « mes_modeles » d'essai
 		MesModeles._dossier = a[a.find("--modeles") + 1]
-	if a.has("--vide"):
+	if a.has("--neuve"):                       # --neuve plaine|collines|ile|montagnes
+		Creatif.projet = Creation.carte_neuve("Essai", a[a.find("--neuve") + 1], 7)
+	elif a.has("--vide"):
 		Creatif.projet = Creation.vide("Essai")
 	elif a.has("--projet"):
 		Creatif.projet = Creation.ouvrir(a[a.find("--projet") + 1])
@@ -142,6 +144,46 @@ func _faire(c: String, v: String) -> void:
 			sc.choisir([])
 			sc.prendre("choisir")
 		"finir": sc.finir_mur(v == "boucle")
+		"pinceau":                        # quoi,x,z,largeur,force,secondes[,x2,z2] : un coup de pinceau (ou de peinture, quoi = numéro du sol)
+			var g := v.split(",")
+			sc.prendre("peindre" if g[0].is_valid_int() else "relief", g[0])
+			sc.ui.pinceau_larg = f[3]
+			sc.ui.pinceau_force = f[4]
+			sc.sol.demarrer(Vector3(f[1], sc.monde.hauteur(f[1], f[2]), f[2]))
+			var a := Vector2(f[1], f[2])
+			var b := Vector2(f[6], f[7]) if f.size() > 7 else a
+			if g[0] == "rampe":
+				sc.sol.coup.fin = Vector3(b.x, sc.monde.hauteur(b.x, b.y), b.y)
+			else:
+				for k in int(f[5] * 30.0):
+					sc.sol.appliquer(a.lerp(b, k / maxf(1.0, f[5] * 30.0 - 1.0)), 1.0 / 30.0)
+			sc.sol.finir_coup()
+			sc.prendre("choisir")
+		"eau", "galerie":                 # genre,x,z,x,z,…[,boucle] ; galerie : genre,x,y,z,…
+			var pts := []
+			sc.prendre(c, v.get_slice(",", 0))
+			if c == "eau":
+				for k in range(1, f.size() - 1, 2):
+					pts.append(Vector2(f[k], f[k + 1]))
+			else:
+				for k in range(1, f.size() - 2, 3):
+					pts.append(Vector2(f[k], f[k + 2]))
+					sc.sol.ys.append(f[k + 1])
+			sc._trace = pts
+			if c == "eau":
+				sc.sol.finir_eau(v.ends_with("boucle"))
+			else:
+				sc.sol.finir_galerie(v.ends_with("boucle"))
+			sc.choisir([])
+			sc.prendre("choisir")
+		"entree":                         # x,z[,angle] : une entrée de mine, tournée vers la pente
+			var q := Vector2(f[0], f[1])
+			var an := f[2] if f.size() > 2 else Mines.angle_de_la_pente(q, sc.vue.relief.sol_brut)
+			sc.prendre("poser", "entree:mine")
+			sc._place = {"x": q.x, "y": sc.monde.hauteur(q.x, q.y), "z": q.y, "a": 0.0 if is_nan(an) else an, "dans": 0}
+			print(" ms entree ", sc.poser_ici())
+			sc.prendre("choisir")
+		"sous": sc.regler_coupe(-2 if v == "1" else -1)
 		"choisir": sc.choisir([_trouver(v)] if v != "" else [])
 		"poignee":
 			sc.poignee = {v.get_slice(",", 0): int(v.get_slice(",", 1))}

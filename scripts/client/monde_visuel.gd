@@ -13,12 +13,14 @@ var herbe: Herbe              # l'herbe autour de la caméra
 var ambiance: Ambiance        # fumées, feuilles, poussières, lucioles, éclaboussures
 var foret: Foret              # arbres, rochers et buissons de la carte
 var creatif := false            # mode créatif : ni ville ni habitants, le projet les pose lui-même
+var clair_dessous := false     # atelier des mines : on y voit clair
 var sous_terre := false        # on est dans une grotte : le dehors ne s'affiche plus
 var soleil: DirectionalLight3D
 var lune: DirectionalLight3D
 var environnement: Environment
 var ciel: ShaderMaterial        # rendu/ciel.gdshader
 var eau: MeshInstance3D
+var reflet: Reflet
 var carte_hauteurs: ImageTexture        # la hauteur du sol, un point par mètre, pour les dessins de l'eau et de la pluie
 var _multimesh := {}          # type -> MultiMeshInstance3D
 const DETAIL_BATIMENTS := 48.0       # au-delà, les murs et les toits se dessinent sans leurs reliefs
@@ -54,7 +56,7 @@ func _ready() -> void:
 	_ciel_et_lumiere()
 	_relief()
 	_eau()
-	grottes = GrottesVisuel.new(monde)
+	grottes = GrottesVisuel.new(monde, Grottes.toutes() if monde.base != "" else [])
 	add_child(grottes)
 	_vegetation()
 	herbe = Herbe.new(self)
@@ -62,7 +64,8 @@ func _ready() -> void:
 	ambiance = Ambiance.new(self)
 	add_child(ambiance)
 	if creatif:
-		_cimetiere()
+		if monde.base != "":                  # une carte neuve n'a rien
+			_cimetiere()
 	else:
 		_village()
 
@@ -111,13 +114,21 @@ func _relief() -> void:
 	var h: Image = images[0].duplicate()
 	h.convert(Image.FORMAT_RH)
 	carte_hauteurs = ImageTexture.create_from_image(h)
-	SolRendu.poser(t, monde.niveau_eau - 0.05)
+	SolRendu.poser(t)
 
 
 ## Hauteur vue par Terrain3D (sert au test de cohérence avec Monde.hauteur, utilisé par le serveur).
 ## Le sol est-il en herbe ici ?
 func pre_en(x: float, z: float) -> bool:
 	return int(terrain.get_data().get_control_base_id(Vector3(x, 0, z))) == 0
+
+
+## Le relief vient de changer dans cette zone (mode créatif) : l'eau, l'herbe et les arbres suivent.
+func relief_change(r: Rect2i) -> void:
+	var h := Image.create_from_data(monde.taille, monde.taille, false, Image.FORMAT_RF, monde.hauteurs.to_byte_array())
+	h.convert(Image.FORMAT_RH)
+	carte_hauteurs.update(h)
+	foret.recaler(Rect2(r))
 
 
 func hauteur_affichee(x: float, z: float) -> float:
@@ -128,7 +139,9 @@ func hauteur_affichee(x: float, z: float) -> float:
 func _eau() -> void:
 	eau = MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(monde.taille + 200, monde.taille + 200)
+	var T := monde.taille
+	var ile := [0, T - 1, T * (T - 1), T * T - 1].all(func(i): return monde.hauteurs[i] < monde.niveau_eau)
+	pm.size = Vector2.ONE * (T + (7000 if ile else 200))      # une île : la mer continue jusqu'à l'horizon
 	pm.subdivide_width = 1
 	pm.subdivide_depth = 1
 	eau.mesh = pm
@@ -136,13 +149,13 @@ func _eau() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://rendu/eau.gdshader")
 	m.set_shader_parameter("hauteurs", carte_hauteurs)
-	m.set_shader_parameter("niveau", eau.position.y)
 	m.set_shader_parameter("taille", float(monde.taille))
 	eau.material_override = m
 	eau.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	eau.layers = Reflet.COUCHE_CACHEE
 	add_child(eau)
-	add_child(Reflet.new(self))
+	reflet = Reflet.new(self)
+	add_child(reflet)
 
 
 # ================================================================ végétation et rochers
@@ -1003,6 +1016,12 @@ func regler_heure(heure: float, lever := 6.0, coucher := 18.0) -> void:
 		environnement.fog_light_color = Color("050505")
 		environnement.fog_density = 0.012
 		environnement.volumetric_fog_density = 0.006
+		if clair_dessous:
+			environnement.background_color = Color("15191a")
+			environnement.ambient_light_color = Color("d5d9e2")
+			environnement.ambient_light_energy = 1.1
+			environnement.fog_density = 0.0
+			environnement.volumetric_fog_density = 0.0
 		soleil.visible = false
 		lune.visible = false
 	grottes.regler(sous_terre, vue_fp, jour)

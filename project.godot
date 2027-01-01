@@ -40,6 +40,10 @@ mouille={
 "type": "float",
 "value": 0.0
 }
+niveau_miroir={
+"type": "float",
+"value": -1000.0
+}
 clarte={
 "type": "vec3",
 "value": Vector3(1, 1, 1)

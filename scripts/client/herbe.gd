@@ -271,7 +271,7 @@ func _pousse(sol: Object, m: Monde, x: float, z: float, genent: Array) -> float:
 	elif melange < 0.62 or int(sol.get_control_overlay_id(ou)) != 0:
 		return -INF
 	var y: float = sol.get_height(ou)
-	if y < m.niveau_eau + 0.12 or is_nan(y):
+	if y < m.niveau(x, z) + 0.12 or is_nan(y):
 		return -INF
 	for p in genent:
 		if Vector2(x - p[0], z - p[1]).length_squared() < p[2] * p[2] and (p[3].is_empty() or Batiments.distance(p[3], x, z) < 0.25):

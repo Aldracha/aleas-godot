@@ -44,6 +44,10 @@ static func ep(e: Dictionary) -> float:
 static func sommet(e: Dictionary, monde: Monde, p: Vector2) -> float:
 	if Routes.est(e):
 		return monde.hauteur(p.x, p.y)
+	if Eaux.est(e):
+		return maxf(monde.hauteur(p.x, p.y), monde.niveau(p.x, p.y))
+	if e.get("g", "") == "galerie":
+		return Mines.sol_en(e, p)
 	if FormesMaison.est(e):
 		return FormesMaison.base(e, monde) + FormesMaison.E * FormesMaison.niveaux(e)
 	return float(e.alt) if e.has("alt") else monde.hauteur(p.x, p.y) + haut(e)

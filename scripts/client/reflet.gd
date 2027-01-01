@@ -15,6 +15,8 @@ var vue: SubViewport
 var oeil: Camera3D
 var air: Environment
 var _eaux := PackedVector3Array()       # le centre des carrés où il y a de l'eau
+var locales := {}                       # rivières et lacs d'altitude (mode créatif) : carré -> centre, à la hauteur de l'eau
+var _h := 0.0                           # la hauteur du miroir : celle de l'eau la plus proche à l'écran
 var _t := 0.0
 var _actif := false
 
@@ -30,7 +32,7 @@ func _ready() -> void:
 		for x in range(CASE / 2, m.taille, CASE):
 			for k in [Vector2i(0, 0), Vector2i(-5, -5), Vector2i(5, -5), Vector2i(-5, 5), Vector2i(5, 5)]:
 				if m.hauteurs[(z + k.y) * m.taille + x + k.x] < m.niveau_eau - 0.1:
-					_eaux.append(Vector3(x, m.niveau_eau, z))
+					_eaux.append(Vector3(x, m.niveau_eau - 0.05, z))
 					break
 
 
@@ -60,7 +62,11 @@ func _process(delta: float) -> void:
 	_t -= delta
 	if _t <= 0.0:
 		_t = 0.2
-		var oui := Rendu.niveau >= Rendu.BEAU and cam != null and visuel.eau.is_visible_in_tree() and not visuel.sous_terre and _eau_en_vue(cam)
+		var h := _eau_en_vue(cam) if Rendu.niveau >= Rendu.BEAU and cam != null and visuel.eau.is_visible_in_tree() and not visuel.sous_terre else NAN
+		var oui := not is_nan(h)
+		if oui and h != _h:
+			_h = h
+			RenderingServer.global_shader_parameter_set("niveau_miroir", h)
 		if oui and vue == null:
 			_fabriquer()
 		if oui != _actif:
@@ -69,7 +75,7 @@ func _process(delta: float) -> void:
 			visuel.eau.material_override.set_shader_parameter("miroir", 1.0 if oui else 0.0)
 	if not _actif or cam == null:
 		return
-	var h := visuel.eau.global_position.y
+	var h := _h
 	if cam.global_position.y < h + 0.02:                     # l'œil est sous l'eau
 		return
 	var s := Vector2i(get_viewport().get_visible_rect().size * (0.7 if Rendu.niveau == Rendu.TRES_BEAU else 0.45)).max(Vector2i(64, 64))
@@ -91,11 +97,23 @@ func _process(delta: float) -> void:
 			air.set(p, e.get(p))
 
 
-func _eau_en_vue(cam: Camera3D) -> bool:
+## La hauteur de l'eau la plus proche qu'on voit, ou NAN.
+func _eau_en_vue(cam: Camera3D) -> float:
+	var pres := _premiere(cam, _eaux, INF)
+	var haute := _premiere(cam, PackedVector3Array(locales.values()), pres[0]) if not locales.is_empty() else [INF, NAN]
+	if not is_nan(haute[1]):
+		return haute[1]
+	return visuel.eau.global_position.y if not is_nan(pres[1]) else NAN
+
+
+## [distance, hauteur] du point le plus proche à l'écran, parmi ceux qui sont à moins de « max_ ».
+func _premiere(cam: Camera3D, l: PackedVector3Array, max_: float) -> Array:
 	var o := cam.global_position
 	var plans := cam.get_frustum()
-	for p in _eaux:
-		if Vector2(p.x - o.x, p.z - o.z).length_squared() > PORTEE * PORTEE:
+	var res := [max_, NAN]
+	for p in l:
+		var d := Vector2(p.x - o.x, p.z - o.z).length()
+		if d > PORTEE or d >= res[0] or p.y > o.y - 0.02:
 			continue
 		var dedans := true
 		for k in plans.size():
@@ -103,5 +121,5 @@ func _eau_en_vue(cam: Camera3D) -> bool:
 				dedans = false
 				break
 		if dedans:
-			return true
-	return false
+			res = [d, p.y]
+	return res

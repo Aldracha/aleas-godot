@@ -13,6 +13,11 @@ extends RefCounted
 ##   route    : genre, points, larg, courbe, ferme, plein (une place), bord, rang, nom (voir Routes)
 ##   pnj      : nom, metier, skin, x, y, z, a, posture, main, rayon, passant [phrases], dialogue {debut, revoir, repliques}, dans, role
 ##   coupe    : res (arbre ou rocher de la carte, enlevé)
+##   relief   : i, j (carré de 32 m), h, h2, s (voir ReliefCreation)
+##   eau      : genre, points, larg, prof, berge, dn, courbe, ferme, plein (voir Eaux)
+##   entree   : l'entrée d'une mine : x, z, a (vers le dedans), y (sol au pied de la descente), larg, long, nom, roche (voir Mines)
+##   galerie  : genre, points, ys (hauteur du sol en chaque point), larg, haut, ferme, plein (une salle), brut, etais, lanternes, rails
+## Ce qui est posé dans une mine porte « mine ».
 
 signal change(ids: Array)             # éléments posés, modifiés ou retirés
 
@@ -25,6 +30,7 @@ const HISTOIRE_MAX := 300
 var nom := "Ma ville"
 var fichier := ""
 var heure := 13.0
+var terrain := {}                     # vide : la vallée du jeu ; sinon une carte neuve {forme, graine} (CarteNeuve)
 var camera := []
 var elements := {}                    # numéro -> élément
 var sale := false                     # des changements ne sont pas encore enregistrés
@@ -326,6 +332,8 @@ static func transforme(e: Dictionary, d: Vector3, da := 0.0, pivot := Vector2.ZE
 			return [v.x, v.y])
 		if e.has("alt"):
 			r.alt = float(e.alt) + d.y
+		if e.has("ys"):
+			r.ys = (e.ys as Array).map(func(v): return float(v) + d.y)
 		if e.has("y"):
 			r.y = float(e.y) + d.y
 		elif d.y != 0.0 and FormesMaison.est(e):
@@ -408,6 +416,8 @@ func modele(ids: Array, nom_m: String, monde: Monde) -> Dictionary:
 				c += Vector2(float(q[0]), float(q[1]))
 				n += 1
 			bas = minf(bas, float(e.get("y", INF)))
+			for y in e.get("ys", []):
+				bas = minf(bas, float(y))
 		c /= maxi(n, 1)
 		o = Vector3(c.x, bas if bas < INF else monde.hauteur(c.x, c.y), c.y)
 		if tous.size() == 1:
@@ -419,6 +429,8 @@ func modele(ids: Array, nom_m: String, monde: Monde) -> Dictionary:
 			e.y = float(e.y) - o.y
 		if e.has("alt"):
 			e.alt = float(e.alt) - o.y
+		if e.has("ys"):
+			e.ys = (e.ys as Array).map(func(v): return float(v) - o.y)
 		if e.has("sur") and not int(e.sur) in tous:      # rangé sans ce qui le porte
 			e.erase("sur")
 		e.id = id
@@ -447,7 +459,7 @@ func poser_modele(M: Dictionary, p: Vector3, a: float, monde: Monde) -> Array:
 	for x in M.elements:
 		if conteneur(x):
 			continue
-		var e := transforme(x, Vector3(p.x, base if (x.has("y") or x.has("alt")) else 0.0, p.z), a, Vector2.ZERO)
+		var e := transforme(x, Vector3(p.x, base if (x.has("y") or x.has("alt") or x.has("ys")) else 0.0, p.z), a, Vector2.ZERO)
 		e.erase("id")
 		if x.has("dans"):
 			e.dans = neufs.get(int(x.dans), 0)
@@ -508,7 +520,7 @@ func en_json() -> Dictionary:
 		var e: Dictionary = (elements[id] as Dictionary).duplicate()
 		e.id = id
 		l.append(e)
-	return {"version": VERSION, "nom": nom, "carte": Donnees.edition_carte(), "modifie": Time.get_datetime_string_from_system(false, true).left(16), "heure": heure, "camera": camera, "elements": l}
+	return {"version": VERSION, "nom": nom, "carte": Donnees.edition_carte(), "modifie": Time.get_datetime_string_from_system(false, true).left(16), "heure": heure, "camera": camera, "terrain": terrain, "elements": l}
 
 
 ## Enregistre. L'écriture passe par un fichier à côté : une coupure ne peut pas abîmer le projet.
@@ -553,6 +565,7 @@ static func ouvrir(ch: String) -> Creation:
 	c.fichier = ch
 	c.heure = float(j.get("heure", 13.0))
 	c.camera = j.get("camera", [])
+	c.terrain = j.get("terrain", {})
 	for e in j.elements:
 		var id := int(e.id)
 		e.erase("id")
@@ -617,6 +630,14 @@ static func vide(p_nom: String) -> Creation:
 	var c := Creation.new()
 	c.nom = p_nom
 	c._voies_du_jeu()
+	return c
+
+
+## Une carte neuve, sans rien dessus.
+static func carte_neuve(p_nom: String, forme: String, graine: int) -> Creation:
+	var c := Creation.new()
+	c.nom = p_nom
+	c.terrain = {"forme": forme, "graine": graine}
 	return c
 
 

@@ -14,7 +14,8 @@ const ANGLES := [["", "Selon le mur"], ["bois", "Poteau de bois"], ["bois_large"
 const DESSOUS := [["", "Arrondi"], ["consoles", "Consoles"]]
 const BATTANTS := [["", "Selon la maison"], ["1", "Claire-voie"], ["2", "Ferrée"], ["4", "À croisillons"], ["8", "Ajourée"], ["sans", "Sans porte"]]
 const VOLETS := [["", "Selon la place"], ["ouverts", "Ouverts"], ["fermes", "Fermés"], ["sans", "Aucun"]]
-const VUES := [[-1, "Tout voir"], [9, "Sans les toits"], [0, "Rez-de-chaussée"], [1, "Jusqu'au 1er étage"], [2, "Jusqu'au 2e étage"]]
+const VUES := [[-1, "Tout voir"], [9, "Sans les toits"], [0, "Rez-de-chaussée"], [1, "Jusqu'au 1er étage"], [2, "Jusqu'au 2e étage"], [-2, "Sous terre"]]
+const BERGES := [[0, "Douces"], [1, "Normales"], [2, "Raides"]]
 const SAISONS := [["printemps", "Printemps"], ["ete", "Été"], ["automne", "Automne"], ["hiver", "Hiver"]]
 
 var c: Creatif
@@ -42,6 +43,19 @@ var kit_volets := ""
 var kit_auvent := false
 var kit_rampe := ""
 var aimant := true                        # les pièces de bâtiment s'emboîtent
+var pinceau_larg := 14.0                  # relief : largeur du pinceau, force, part du rond où il agit à plein
+var pinceau_force := 1.0
+var pinceau_dur := 0.25
+var pinceau_cible_fixe := false           # aplanir : à cette hauteur, plutôt qu'à celle du premier clic
+var pinceau_cible := 12.0
+var eau_larg := 0.0                       # 0 : les mesures habituelles du genre
+var eau_prof := 0.0
+var eau_courbe := true
+var mine_larg := 0.0
+var mine_haut := 0.0
+var mine_courbe := false
+var mine_droits := false
+var mine_roche := "fer"
 var atelier: AtelierPnj
 var fiche_modele: AtelierModele
 var mesures: Label                        # F3
@@ -416,6 +430,18 @@ func articles(r: String) -> Array:
 		"routes":
 			for s in Creation.D().routes:
 				l.append(["route:" + str(s), str(Creation.D().routes[s].nom)])
+		"relief":
+			for s in Creation.D().pinceaux:
+				l.append(["relief:" + str(s), str(Creation.D().pinceaux[s].nom)])
+			for s in Creation.D().sols:
+				l.append(["peindre:" + str(s[0]), str(s[1])])
+		"eau":
+			for s in Creation.D().eaux:
+				l.append(["eau:" + str(s), str(Creation.D().eaux[s].nom)])
+		"mines":
+			l.append(["entree:mine", "Entrée de mine"])
+			for s in Creation.D().galeries:
+				l.append(["galerie:" + str(s), str(Creation.D().galeries[s].nom)])
 		"perso":
 			for n in MesModeles.noms():
 				if MesModeles.fiche(n).genre in ["mur", "cloture"]:
@@ -443,6 +469,8 @@ func articles(r: String) -> Array:
 func famille_de(r: String, cle: String) -> String:
 	if r == "pieces":
 		return str(Creation.D().catalogue.get(cle, {}).get("famille", ""))
+	if r == "relief":
+		return "Peindre le sol" if cle.begins_with("peindre:") else "Sculpter"
 	if r != "maison":
 		return ""
 	if cle.begins_with("mur:"):
@@ -601,6 +629,10 @@ func _cle_outil() -> String:
 		"route": return "route:" + c.cle
 		"ouverture": return "ouv:" + c.cle
 		"panneau": return "pan:" + c.cle
+		"relief": return "relief:" + c.cle
+		"peindre": return "peindre:" + c.cle
+		"eau": return "eau:" + c.cle
+		"galerie": return "galerie:" + c.cle
 	return ""
 
 
@@ -615,6 +647,19 @@ func choisir_article(cle: String) -> void:
 		c.prendre("route", cle.substr(6))
 		route_larg = 0.0
 		_options()
+	elif cle.begins_with("relief:") or cle.begins_with("peindre:"):
+		c.prendre(cle.get_slice(":", 0), cle.get_slice(":", 1))
+		_options()
+	elif cle.begins_with("eau:"):
+		c.prendre("eau", cle.substr(4))
+		eau_larg = 0.0
+		eau_prof = 0.0
+		_options()
+	elif cle.begins_with("galerie:"):
+		c.prendre("galerie", cle.substr(8))
+		mine_larg = 0.0
+		mine_haut = 0.0
+		_options()
 	elif cle.begins_with("ouv:"):
 		c.prendre("ouverture", cle.substr(4))
 	elif cle.begins_with("pan:"):
@@ -622,6 +667,15 @@ func choisir_article(cle: String) -> void:
 		_options()
 	else:
 		c.prendre("poser", cle)
+
+
+var _l_pinceau: SpinBox
+
+
+func regler_pinceau(v: float) -> void:
+	pinceau_larg = clampf(v, 2.0, 120.0)
+	if is_instance_valid(_l_pinceau):
+		_l_pinceau.set_value_no_signal(pinceau_larg)
 
 
 func compter(cle: String) -> void:
@@ -647,7 +701,7 @@ func _options() -> void:
 		var o := liste(l, v, f)
 		o.custom_minimum_size.x = 132
 		_options_rayon.add_child(o)
-	_options_rayon.visible = rayon in ["batiments", "maison", "murs", "routes", "arbres", "nature", "rochers", "modeles", "perso", "pieces"] and _cherche.text == ""
+	_options_rayon.visible = rayon in ["batiments", "maison", "murs", "routes", "relief", "eau", "mines", "arbres", "nature", "rochers", "modeles", "perso", "pieces"] and _cherche.text == ""
 	_serrer.call_deferred()
 	match rayon:
 		"batiments":
@@ -710,6 +764,51 @@ func _options() -> void:
 			lb.custom_minimum_size.x = 130
 			_options_rayon.add_child(lb)
 			_options_rayon.add_child(texte("Dessine bouton enfoncé, ou clique point par point.", 12, Color(1, 1, 1, 0.55)))
+		"relief":
+			_options_rayon.add_child(texte("Largeur", 12))
+			_l_pinceau = _nombre(pinceau_larg, 2.0, 120.0, 1.0, "m", func(v): pinceau_larg = v)
+			_options_rayon.add_child(_l_pinceau)
+			if c.outil != "relief" or c.cle != "rampe":
+				_options_rayon.add_child(texte("Force", 12))
+				_options_rayon.add_child(_nombre(pinceau_force * 100.0, 10.0, 400.0, 10.0, "%", func(v): pinceau_force = v / 100.0))
+			_options_rayon.add_child(texte("Bord", 12))
+			var ob := liste([[0.0, "Très doux"], [0.25, "Doux"], [0.6, "Net"], [0.92, "Abrupt"]], pinceau_dur, func(v): pinceau_dur = v)
+			ob.custom_minimum_size.x = 104
+			_options_rayon.add_child(ob)
+			if c.outil == "relief" and c.cle == "aplanir":
+				coche.call("À une hauteur fixe", pinceau_cible_fixe, func(v):
+					pinceau_cible_fixe = v
+					_options.call_deferred(), "Sinon : à la hauteur du sol là où tu cliques.")
+				if pinceau_cible_fixe:
+					_options_rayon.add_child(_nombre(pinceau_cible, -20.0, 300.0, 0.5, "m", func(v): pinceau_cible = v))
+			_options_rayon.add_child(texte({"rampe": "Appuie au départ, tire, lâche à l'arrivée : une pente régulière entre les deux.", "monter": "Bouton enfoncé : le sol monte. Ctrl tenue : il descend."}.get(c.cle if c.outil == "relief" else "", "Bouton enfoncé, comme un pinceau. Alt + molette : sa largeur."), 12,
+				Color(1, 1, 1, 0.55)))
+		"eau":
+			var G: Dictionary = Creation.D().eaux.get(c.cle if c.outil == "eau" else "riviere", {})
+			if not G.get("plein", false):
+				_options_rayon.add_child(texte("Largeur", 12))
+				_options_rayon.add_child(_nombre(eau_larg if eau_larg > 0.0 else float(G.larg), 0.8, 60.0, 0.2, "m", func(v): eau_larg = v))
+			_options_rayon.add_child(texte("Profondeur", 12))
+			_options_rayon.add_child(_nombre(eau_prof if eau_prof > 0.0 else float(G.prof), 0.2, 20.0, 0.1, "m", func(v): eau_prof = v))
+			coche.call("Souple", eau_courbe, func(v): eau_courbe = v, "Les rives ondulent par tes points. Sinon : des bouts droits.")
+			_options_rayon.add_child(texte("Fais le tour du lac ; il se referme tout seul." if G.get("plein", false) or G.get("boucle", false) else "Dessine bouton enfoncé, ou point par point. L'eau coule vers le bas ; elle rejoint une autre eau si tu finis dedans.", 12, Color(1, 1, 1, 0.55)))
+		"mines" when c.outil == "galerie":
+			var G: Dictionary = Creation.D().galeries.get(c.cle, {})
+			if not G.get("plein", false):
+				_options_rayon.add_child(texte("Largeur", 12))
+				_options_rayon.add_child(_nombre(mine_larg if mine_larg > 0.0 else float(G.larg), 1.2, 12.0, 0.1, "m", func(v): mine_larg = v))
+			_options_rayon.add_child(texte("Hauteur", 12))
+			_options_rayon.add_child(_nombre(mine_haut if mine_haut > 0.0 else float(G.haut), 1.8, 20.0, 0.1, "m", func(v): mine_haut = v))
+			coche.call("Angles réguliers", mine_droits, func(v): mine_droits = v, "Par pas de 45°. Maj tenue : par pas de 15°.")
+			coche.call("Souple", mine_courbe, func(v): mine_courbe = v, "La galerie ondule par tes points.")
+			_options_rayon.add_child(texte("Fais le tour de la salle." if G.get("plein", false) else "Clique chaque angle. Ctrl + molette : monter ou descendre.", 12, Color(1, 1, 1, 0.55)))
+		"mines":
+			choix.call("Roche", Creation.D().roches, mine_roche, func(v): mine_roche = v)
+			_options_rayon.add_child(bouton("Remonter au jour" if c.vue.sous else "Voir sous terre", func():
+				c.prendre("choisir")
+				c.regler_coupe(-1 if c.vue.sous else -2)
+				_options.call_deferred()))
+			_options_rayon.add_child(texte("Pose d'abord une entrée au pied d'une pente, puis trace les galeries comme des murs.", 12, Color(1, 1, 1, 0.55)))
 		"perso":
 			_options_rayon.add_child(bouton("Régler le modèle choisi", func():
 				var n := c.cle.trim_prefix("perso:")
@@ -770,7 +869,7 @@ func outil_change() -> void:
 	var ici := _cle_outil()
 	for k in _choisies:
 		_choisies[k].set_pressed_no_signal(k == ici)
-	if rayon == "maison" and _options_rayon:
+	if rayon in ["maison", "relief", "eau", "mines"] and _options_rayon:
 		_options()
 	match c.outil:
 		"panneau" when c.cle == "avance":
@@ -785,6 +884,16 @@ func outil_change() -> void:
 			_aide.text = "Clique un panneau de mur, dans une maison ou un bâtiment, pour le changer · Maj : tout le côté · clic droit : arrêter"
 		"mur":
 			_aide.text = "Clic, ou tirer bouton enfoncé : ajouter un angle · clic droit ou Entrée : finir · sur le premier point : fermer · Maj : angles réguliers"
+		"relief" when c.cle == "rampe":
+			_aide.text = "Appuyer au départ, tirer, lâcher à l'arrivée · Alt+molette : largeur · clic droit : arrêter"
+		"relief", "peindre":
+			_aide.text = "Bouton enfoncé : appliquer · Ctrl : l'inverse (monter, creuser) · Alt+molette : largeur du pinceau · clic droit : arrêter"
+		"eau":
+			_aide.text = "Tirer bouton enfoncé : dessiner d'un trait · clic : ajouter un point · clic droit ou Entrée : finir · Maj : angles réguliers"
+		"galerie":
+			_aide.text = "Clic : ajouter un angle · Ctrl+molette ou Page haut, Page bas : monter, descendre · clic droit ou Entrée : finir · Maj : angles réguliers · Alt : sans s'accrocher"
+		"poser" when c.cle.begins_with("entree:"):
+			_aide.text = "Clic au pied d'une pente : poser l'entrée, tournée vers la montagne · molette ou R : tourner · clic droit : arrêter"
 		"route":
 			_aide.text = "Tirer bouton enfoncé : dessiner d'un trait · clic : ajouter un point · clic droit ou Entrée : finir · premier point : une place · Maj : angles réguliers · Alt : sans s'accrocher"
 		"ouverture":
@@ -919,13 +1028,15 @@ func _rafraichir() -> void:
 	_b_annuler.disabled = c.creation.histoire.is_empty()
 	_b_retablir.disabled = c.creation.futur.is_empty()
 	for k in VUES.size():
-		if VUES[k][0] == c.vue.coupe:
+		if VUES[k][0] == (-2 if c.vue.sous else c.vue.coupe):
 			_o_vue.select(k)
 	var sig := ""
 	for id in c.selection:
 		var e: Dictionary = c.creation.elements.get(id, {})
 		if e.get("g", "") == "mur" and FormesMaison.est(e):
 			sig += str([e.get("ferme"), e.get("y") != null, e.get("sur"), e.get("toit"), e.get("niveaux"), FormesMaison.rectangle(FormesMurs.points(e)), e.get("pignons"), c.creation.etages_sur(id).size()])
+		if Routes.trace(e):
+			sig += str([e.get("genre"), e.get("etais"), e.get("ferme"), e.get("plein"), (e.get("ys", []) as Array).size()])
 		if e.get("g", "") == "route":
 			sig += str([e.get("ferme"), e.get("plein"), e.get("genre")])
 		sig += "%d %s %s/" % [id, e.get("g", ""), str([e.get("c", ""), e.get("style", ""), e.get("ouv", []).size(), (e.get("points", []) as Array).size(), e.has("alt"), e.get("tours", {}).keys()]) if e.get("g", "") != "batiment" else str(e.get("modules", []).size())]
@@ -959,6 +1070,9 @@ func _construire_inspecteur() -> void:
 		"batiment": _regler_batiment(id)
 		"mur": _regler_mur(id)
 		"route": _regler_route(id)
+		"eau": _regler_eau(id)
+		"galerie": _regler_galerie(id)
+		"entree": _regler_entree(id)
 		"pnj": _regler_pnj(id)
 
 
@@ -1208,6 +1322,107 @@ func _regler_route(id: int) -> void:
 	if not Routes.passages_d_eau(e, c.monde).is_empty():
 		_ligne_boutons([["Poser un pont", func(): c.poser_ponts(id)]])
 	_ligne_boutons([["Ranger dans mes modèles", _ranger]])
+
+
+func _note(t: String, coul := Color(1, 1, 1, 0.6)) -> void:
+	var l := texte(t, 11, coul)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_corps_droite.add_child(l)
+
+
+## Le panneau d'un point choisi sur un tracé. Vrai s'il y en avait un.
+func _regler_point(id: int, retour: String) -> bool:
+	if not c.poignee.has("point"):
+		return false
+	var k := int(c.poignee.point)
+	_titre("Point %d" % (k + 1), false)
+	if _e(id).has("ys") and not Mines.salle(_e(id)):
+		_champ("Sol à", func(): return (_e(id).ys as Array)[mini(k, (_e(id).ys as Array).size() - 1)], func(v):
+			var ys: Array = (_e(id).ys as Array).duplicate()
+			ys[k] = v
+			c.modifier(id, {"ys": ys}, "Changer la profondeur"), -80.0, 300.0, 0.25, "m")
+		var q := FormesMurs.points(_e(id))[k]
+		_note("Le terrain est à %.1f m au-dessus de ce point." % (c.monde.hauteur(q.x, q.y) - float((_e(id).ys as Array)[k])))
+	_ligne_boutons([["Supprimer ce point", c.supprimer], [retour, func():
+		c.poignee = {}
+		c.choisir(c.selection)]])
+	return true
+
+
+# ---------------------------------------------------------------- rivières et lacs
+func _regler_eau(id: int) -> void:
+	if _regler_point(id, "Revenir à l'eau"):
+		return
+	var e := _e(id)
+	var lac := Eaux.lac(e)
+	_titre(Eaux.nom(e))
+	_note("Boules jaunes : points à faire glisser. Boules blanches : ajouter un point.")
+	_texte_lie("Nom", func(): return _e(id).get("nom", ""), func(t):
+		c.modifier(id, {"nom": t if t != "" else null}, "Renommer")
+		_signature = ""
+		a_rafraichir(), "Le lac" if lac else "La rivière")
+	if not lac:
+		_champ("Largeur", func(): return Eaux.larg(_e(id)), func(v): c.modifier(id, {"larg": v}, "Changer la largeur"), 0.8, 60.0, 0.2, "m")
+	_champ("Profondeur", func(): return Eaux.prof(_e(id)), func(v): c.modifier(id, {"prof": v}, "Changer la profondeur"), 0.2, 30.0, 0.1, "m")
+	_ligne("Berges", liste(BERGES, int(e.get("berge", Eaux.genre(e).get("berge", 1))), func(v): c.modifier(id, {"berge": v}, "Changer les berges")))
+	_champ("Niveau de l'eau", func(): return _e(id).get("dn", 0.0), func(v): c.modifier(id, {"dn": v}, "Changer le niveau"), -20.0, 20.0, 0.1, "m")
+	_note("0 : juste sous la rive la plus basse. Plus haut : une levée de terre retient l'eau.")
+	_coche("Souple", func(): return _e(id).get("courbe", true), func(v): c.modifier(id, {"courbe": v}))
+	var l := texte("", 12, Color(1, 1, 1, 0.75))
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_corps_droite.add_child(l)
+	var dire := func():
+		var R: Dictionary = c.vue.relief.profils.get(id, {})
+		if is_instance_valid(l) and not R.is_empty():
+			l.text = "Surface à %.1f m, %d m²." % [R.haut, roundi(Cadastre.aire(R.l))] if lac else ("De niveau, à %.1f m." % R.haut if R.chute < 0.05 else "L'eau descend de %.1f m à %.1f m." % [R.haut, R.bas])
+	dire.call()
+	_maj.append(dire)
+	_ligne_boutons([["Ranger dans mes modèles", _ranger]])
+
+
+# ---------------------------------------------------------------- mines
+func _regler_entree(id: int) -> void:
+	_titre(Mines.nom(_e(id)))
+	_texte_lie("Nom", func(): return _e(id).get("nom", ""), func(t):
+		c.modifier(id, {"nom": t}, "Renommer")
+		_signature = ""
+		a_rafraichir(), "Mine du Vallon")
+	_ligne("Roche", liste(Creation.D().roches, str(_e(id).get("roche", "fer")), func(v): c.modifier(id, {"roche": v}, "Changer la roche")))
+	_angle(id)
+	_champ("Largeur", func(): return _e(id).get("larg", 3.0), func(v): c.modifier(id, {"larg": v}, "Élargir l'entrée"), 2.0, 6.0, 0.2, "m")
+	_champ("Longueur", func(): return Mines.long(_e(id)), func(v): c.modifier(id, {"long": v}, "Allonger la descente"), 4.0, 60.0, 0.5, "m")
+	_champ("Descend de", func(): return c.vue.mines.seuil(_e(id)) - float(_e(id).get("y", 0.0)), func(v): c.modifier(id, {"y": c.vue.mines.seuil(_e(id)) - v}, "Changer la descente"), -2.0, 40.0, 0.25, "m")
+	_note("La pente se règle avec la longueur : 9 m pour descendre de 3 m se marche bien.")
+	_ligne_boutons([["Voir sous terre" if not c.vue.sous else "Remonter au jour", func(): c.regler_coupe(-2 if not c.vue.sous else -1)]])
+
+
+func _regler_galerie(id: int) -> void:
+	if _regler_point(id, "Revenir à la galerie"):
+		return
+	var e := _e(id)
+	var salle := Mines.salle(e)
+	_titre(Mines.nom(e))
+	_note("Boules jaunes : points à faire glisser ; clique-en une pour régler sa profondeur. Boules blanches : ajouter un point.")
+	var souci := texte("", 12, Color(1.0, 0.78, 0.45))
+	souci.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_corps_droite.add_child(souci)
+	var dire := func():
+		if is_instance_valid(souci):
+			souci.text = c.vue.mines.souci(id)
+			souci.visible = souci.text != ""
+	dire.call()
+	_maj.append(dire)
+	if salle:
+		_champ("Sol à", func(): return float(_e(id).ys[0]), func(v): c.modifier(id, {"ys": (_e(id).ys as Array).map(func(_x): return v)}, "Changer la profondeur"), -80.0, 300.0, 0.25, "m")
+	else:
+		_champ("Largeur", func(): return Mines.champ(_e(id), "larg"), func(v): c.modifier(id, {"larg": v}, "Changer la largeur"), 1.2, 12.0, 0.1, "m")
+	_champ("Hauteur", func(): return Mines.champ(_e(id), "haut"), func(v): c.modifier(id, {"haut": v}, "Changer la hauteur"), 1.8, 25.0, 0.1, "m")
+	_champ("Parois brutes", func(): return Mines.champ(_e(id), "brut") * 100.0, func(v): c.modifier(id, {"brut": v / 100.0}, "Changer les parois"), 0.0, 200.0, 5.0, "%")
+	if not salle:
+		_coche("Étais de bois", func(): return Mines.option(_e(id), "etais"), func(v): c.modifier(id, {"etais": v}))
+		_coche("Lanternes", func(): return Mines.option(_e(id), "lanternes"), func(v): c.modifier(id, {"lanternes": v}))
+		_coche("Rails", func(): return Mines.option(_e(id), "rails"), func(v): c.modifier(id, {"rails": v}))
+		_coche("Souple", func(): return _e(id).get("courbe", false), func(v): c.modifier(id, {"courbe": v}))
 
 
 ## Aux croisements : cette route par-dessus toutes les autres, ou dessous.
@@ -1697,6 +1912,9 @@ func _montrer_aide() -> void:
 			["Morceaux du kit", "« Murs de maison » : portes, fenêtres, écharpes, arcades, balcons, à cliquer sur un panneau. « Étage qui avance » pousse un côté sur la rue. « Pièces de bâtiment » : les mêmes une par une, qui s'emboîtent (Alt tenue : libre)."],
 			["Escaliers", "Pose un escalier dans une maison : l'étage du dessus s'ouvre tout seul."],
 			["Routes et chemins", "Dessine la route d'un trait, bouton enfoncé, ou point par point. Revenir au premier point fait une place. Les rues de la capitale se modifient pareil : clique dessus."],
+			["Relief", "Rayon « Relief » : bouton enfoncé, le sol monte, se creuse, s'aplanit ou s'adoucit sous le rond. « Pente » relie deux hauteurs. Alt + molette : largeur. Maisons, arbres et objets suivent le sol. « Peindre » : herbe, roche, terre, sable."],
+			["Rivières et lacs", "Dessine la rivière comme un chemin : elle creuse son lit et coule vers le bas. Fais le tour pour un lac ou des douves. Clique l'eau pour régler sa largeur, sa profondeur et son niveau."],
+			["Mines", "Rayon « Mines » : pose une entrée au pied d'une pente. La vue passe sous terre : trace galeries et salles comme des murs, elles se rejoignent toutes seules. Ctrl + molette : descendre. Puis filons, tonneaux, lanternes. V : s'y promener. « Sous terre », en haut, pour y revenir."],
 			["Arbres et plantes", "Clique pour en poser un, ou tire bouton enfoncé pour semer ; la largeur du semis se règle au-dessus du catalogue."],
 			["Tes modèles 3D", "Rayon « Mes modèles 3D » : ajoute un fichier de Blender (.glb), une base neuve, ou la copie d'un objet du jeu à retoucher. Objets, murs de maison, portes, clôtures, outils."],
 			["Murs et remparts", "Clique chaque angle. Un mur choisi montre des boules (angles) et des cubes (portes) à faire glisser."],
@@ -1778,7 +1996,7 @@ class ApercuObjet:
 					_vue.add_child(_n)
 					_b = Vignettes.encombrement(_n)
 			var t := _b.size
-			_nom.text = "%s\n%.2f × %.2f m, haut de %.2f m" % [_nom.get_meta("t"), t.x, t.z, t.y] if not _voulu.begins_with("pnj") and not _voulu.begins_with("modele") else str(_nom.get_meta("t"))
+			_nom.text = "%s\n%.2f × %.2f m, haut de %.2f m" % [_nom.get_meta("t"), t.x, t.z, t.y] if not _voulu.get_slice(":", 0) in ["pnj", "modele", "relief", "peindre", "eau", "galerie", "entree"] else str(_nom.get_meta("t"))
 			visible = _n != null
 		if visible and _n:
 			_t += delta * 0.8

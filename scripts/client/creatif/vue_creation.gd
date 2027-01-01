@@ -12,7 +12,13 @@ var creation: Creation
 var monde: Monde
 var visuel: MondeVisuel
 var voirie: SolCreation                # les routes, peintes sur le terrain
+var relief: ReliefCreation             # ce qu'on a sculpté, et l'eau
+var en_geste := false                  # on est en train de sculpter ou de tirer une rivière
+var _a_suivre := Rect2i()
+var mines: VueMines
+var _nappes := {}                      # carré -> la surface de ses rivières et de ses lacs
 var noeuds := {}                       # numéro -> Node3D
+var sous := false                      # on regarde sous terre : les mines
 var coupe := -1                        # étage du haut encore montré (-1 : tout ; 9 : tout sauf les toits)
 var nuit := false
 var _formes := {}                      # clé -> ConcavePolygonShape3D
@@ -28,17 +34,83 @@ func _init(c: Creation, m: Monde, v: MondeVisuel) -> void:
 
 func _ready() -> void:
 	_mat_cadre = trait_visible(Color("ffd76a"))
-	voirie = SolCreation.new(monde, visuel.terrain)
+	relief = ReliefCreation.new(monde, visuel.terrain)
+	voirie = SolCreation.new(monde, visuel.terrain, relief, monde.base == "")
+	mines = VueMines.new(self)
+	add_child(mines)
 
 
 func _process(_d: float) -> void:
+	if not get_viewport().disable_3d:
+		recomposer()
 	if voirie.a_peindre() and not get_viewport().disable_3d:
 		peindre()
+
+
+## Le relief ou l'eau ont changé : on recalcule le sol, puis ce qui repose dessus suit. Pendant un geste (pinceau, rivière qu'on tire),
+## seulement le sol : les maisons et l'herbe attendent qu'on lâche.
+func recomposer() -> void:
+	if relief.a_composer() and relief.composer():
+		sol_change(relief.changes)
+	_redessiner_nappes()
+	if not en_geste:
+		_suite_du_sol()
+
+
+func sol_change(r: Rect2i) -> void:
+	voirie.renaturer(r.grow(1))
+	visuel.relief_change(r.grow(1))
+	_a_suivre = r if not _a_suivre.has_area() else _a_suivre.merge(r)
+
+
+func _suite_du_sol() -> void:
+	if not _a_suivre.has_area():
+		return
+	var z := Rect2(_a_suivre).grow(8.0)
+	_a_suivre = Rect2i()
+	visuel.herbe.refaire_zone(z)
+	for id in noeuds.keys():
+		var e: Dictionary = creation.elements.get(id, {})
+		if e.get("g", "") in ["batiment", "mur", "entree"] and not e.has("sur") and _touche(e, z):
+			if e.g == "batiment":
+				noeuds[id].set_meta("e", {"g": "batiment"})
+			refaire(id)
+		elif e.get("g", "") == "route" and str(e.get("bord", "")) != "" and _touche(e, z):
+			_border(id, noeuds[id], e)
+
+
+static func _touche(e: Dictionary, z: Rect2) -> bool:
+	if e.has("points"):
+		return z.intersects(Cadastre.boite(FormesMurs.points(e)).grow(0.1), true)
+	return e.has("x") and z.has_point(Vector2(float(e.x), float(e.z)))
+
+
+func _redessiner_nappes() -> void:
+	for k in relief.nappes:
+		if _nappes.has(k):
+			_nappes[k].queue_free()
+			_nappes.erase(k)
+		visuel.reflet.locales.erase(k)
+		var m := relief.nappe(k)
+		if m == null:
+			continue
+		var mi := MeshInstance3D.new()
+		mi.mesh = m
+		mi.material_override = visuel.eau.material_override
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.layers = Reflet.COUCHE_CACHEE
+		mi.visible = not sous
+		add_child(mi)
+		_nappes[k] = mi
+		visuel.reflet.locales[k] = m.get_aabb().get_center()
+	relief.nappes.clear()
 
 
 ## Repeint le sol là où des routes ont changé, puis refait les bordures d'alentour (elles s'ouvrent aux croisements).
 func peindre() -> void:
 	voirie.peindre()
+	if en_geste:
+		return
 	var z := voirie.peints
 	visuel.herbe.refaire_zone(Rect2(z))
 	for id in voirie.routes:
@@ -78,6 +150,11 @@ static func trait_visible(c: Color, dessus := true) -> StandardMaterial3D:
 ## Tout construire, un peu à chaque image : la fenêtre reste vivante pendant le chargement.
 func tout() -> void:
 	var ids := creation.elements.keys()
+	var d_abord := ids.filter(func(i): return creation.elements[i].g in ["relief", "eau", "entree"])        # les maisons se posent sur le sol fini
+	for i in d_abord:
+		refaire(i)
+	recomposer()
+	ids = ids.filter(func(i): return not creation.elements[i].g in ["relief", "eau", "entree"])
 	var t := Time.get_ticks_msec()
 	for k in ids.size():
 		refaire(ids[k])
@@ -131,6 +208,25 @@ func _refaire(id: int) -> void:
 			voirie.changer(id, e)
 			n = Node3D.new()
 			add_child(n)
+		"relief":
+			relief.carre(id, e)
+			n = Node3D.new()
+			add_child(n)
+		"eau":
+			relief.eau(id, e)
+			n = Node3D.new()
+			add_child(n)
+		"galerie":
+			mines.galerie(id, e)
+			n = Node3D.new()
+			add_child(n)
+		"entree":
+			relief.entree(id, e)
+			n = mines.entree(id, e)
+			for m in n.get_children():
+				if m is MeshInstance3D and m.get_index() == 0:
+					_corps(id, PLEIN, _forme("", m.mesh), n)
+			add_child(n)
 		"pnj": n = _pnj(id, e)
 		"coupe":
 			visuel_ressource(int(e.res), true)
@@ -177,6 +273,21 @@ func _retirer(id: int) -> void:
 	var e: Dictionary = n.get_meta("e", {})
 	if e.get("g", "") == "route":
 		voirie.changer(id, {})
+		n.queue_free()
+	elif e.get("g", "") in ["galerie", "entree"]:
+		if not creation.elements.has(id):
+			if e.g == "galerie":
+				mines.galerie(id, {})
+			else:
+				mines.entree(id, {})
+				relief.entree(id, {})
+		n.queue_free()
+	elif e.get("g", "") in ["relief", "eau"]:
+		if not creation.elements.has(id):
+			if e.g == "eau":
+				relief.eau(id, {})
+			else:
+				relief.carre(id, {})
 		n.queue_free()
 	elif e.get("g", "") == "batiment":
 		visuel.retirer_structure(id)
@@ -573,6 +684,18 @@ func _couper_un(id: int) -> void:
 	if n == null or not is_instance_valid(n):
 		return
 	var e: Dictionary = n.get_meta("e")
+	if bool(e.get("mine", false)) != sous:             # de l'autre côté du sol : ni vu, ni visé
+		if not n.has_meta("cache"):
+			n.set_meta("cache", true)
+			n.visible = false
+			for b in n.find_children("*", "StaticBody3D", true, false):
+				b.collision_layer = 0
+		return
+	if n.has_meta("cache"):
+		n.remove_meta("cache")
+		n.visible = true
+		for b in n.find_children("*", "StaticBody3D", true, false):
+			b.collision_layer = int(b.get_meta("couche"))
 	if Creation.conteneur(e):
 		var ici := coupe if coupe < 0 or coupe == 9 else maxi(-2, coupe - creation.rang_etage(id))      # -2 : tout est au-dessus de la coupe
 		for c in n.get_children():
@@ -596,6 +719,29 @@ func _couper_un(id: int) -> void:
 				b.collision_layer = int(b.get_meta("couche")) if vu else 0
 
 
+## Regarder sous terre (les mines), ou revenir au jour. atelier : d'en haut, pour dessiner ; sinon on y marche.
+func passer(p_sous: bool, atelier := true) -> void:
+	sous = p_sous
+	visuel.passer_sous_terre(sous)
+	visuel.terrain.set("collision_layer", 0 if sous else 1)    # sous terre, le terrain n'arrête plus rien
+	visuel.clair_dessous = sous and atelier
+	visuel.vue_fp = sous and not atelier
+	for k in _nappes:
+		_nappes[k].visible = not sous
+	mines.montrer(sous, atelier)
+	for id in noeuds:
+		_couper_un(id)
+
+
+## Ce qui est peint ou creusé dans le sol, à ce point : une route, une rivière, une galerie. 0 : rien.
+func sous_le_clic(p: Vector3) -> int:
+	var q := Vector2(p.x, p.z)
+	if sous:
+		return mines.en(q)
+	var e := relief.eau_en(q)
+	return e if e != 0 else voirie.route_en(q)
+
+
 # ================================================================ viser
 ## Ce que rencontre un rayon : {id (0 : le sol), p, n}, ou {} (le ciel). sauf : numéros ignorés.
 func viser(o: Vector3, dir: Vector3, sauf := [], couches := PLEIN | VISE, portee := 400.0) -> Dictionary:
@@ -613,6 +759,8 @@ func viser(o: Vector3, dir: Vector3, sauf := [], couches := PLEIN | VISE, portee
 		if res.n.dot(dir) > 0.0:
 			res.n = -res.n
 		break
+	if sous and not res.is_empty():
+		return res
 	var s := sol(o, dir, portee)
 	if s != Vector3.INF and (res.is_empty() or o.distance_to(s) < o.distance_to(res.p)):
 		return {"id": 0, "p": s, "n": normale(s.x, s.z)}
@@ -621,16 +769,19 @@ func viser(o: Vector3, dir: Vector3, sauf := [], couches := PLEIN | VISE, portee
 
 ## Là où le rayon touche le terrain (ou l'eau), ou INF.
 func sol(o: Vector3, dir: Vector3, portee := 400.0) -> Vector3:
+	if sous:                                            # dans la roche : le plan où l'on dessine
+		var d := (mines.y_travail - o.y) / dir.y if absf(dir.y) > 0.01 else -1.0
+		return o + dir * d if d > 0.0 and d < portee * 2.0 else Vector3.INF
 	var t := 0.0
 	var avant := 0.0
 	while t < portee:
 		var p := o + dir * t
-		var h := maxf(monde.hauteur(p.x, p.z), monde.niveau_eau - 0.05)
+		var h := maxf(monde.hauteur(p.x, p.z), monde.niveau(p.x, p.z) - 0.05)
 		if p.y <= h:
 			for k in 12:
 				var m := (avant + t) * 0.5
 				var q := o + dir * m
-				if q.y <= maxf(monde.hauteur(q.x, q.z), monde.niveau_eau - 0.05):
+				if q.y <= maxf(monde.hauteur(q.x, q.z), monde.niveau(q.x, q.z) - 0.05):
 					t = m
 				else:
 					avant = m
@@ -642,6 +793,8 @@ func sol(o: Vector3, dir: Vector3, portee := 400.0) -> Vector3:
 
 
 func normale(x: float, z: float) -> Vector3:
+	if sous:
+		return Vector3.UP
 	return Vector3(monde.hauteur(x - 0.5, z) - monde.hauteur(x + 0.5, z), 1.0, monde.hauteur(x, z - 0.5) - monde.hauteur(x, z + 0.5)).normalized()
 
 
@@ -681,6 +834,10 @@ func cadre(id: int) -> Array:
 			var b := FormesCreation.boite(str(e.c), e.get("p", {}))
 			var t := float(e.get("e", 1.0))
 			return [Transform3D(base(e), Vector3(float(e.x), float(e.y), float(e.z))), AABB(b.position * t, b.size * t)]
+		"relief":
+			return [Transform3D(), AABB(Vector3(float(e.i) * 32.0, monde.hauteur(float(e.i) * 32.0 + 16.0, float(e.j) * 32.0 + 16.0), float(e.j) * 32.0), Vector3(32, 2, 32))]
+		"entree":
+			return [Transform3D(base(e), Vector3(float(e.x), mines.seuil(e), float(e.z))), AABB(Vector3(-2.6, 0, -1.6), Vector3(5.2, 3.8, 3.0))]
 		"pnj":
 			return [Transform3D(base(e), Vector3(float(e.x), float(e.y), float(e.z))), AABB(Vector3(-0.35, 0, -0.35), Vector3(0.7, 1.95, 0.7))]
 		"batiment":
@@ -704,14 +861,29 @@ func montrer_cadres(ids: Array) -> void:
 		var im := ImmediateMesh.new()
 		im.surface_begin(Mesh.PRIMITIVE_LINES)
 		var e: Dictionary = creation.elements[id]
-		if e.g == "route":                        # les deux bords, sur le terrain
+		if e.g == "relief":
+			continue
+		if e.g == "galerie":
+			var L := Mines.ligne(e)
+			var demi := Mines.champ(e, "larg") * 0.5
+			for sg in ([0.0] if Mines.salle(e) else [-1.0, 1.0]):
+				var avant := Vector3.INF
+				for k in L[0].size():
+					var t: Vector2 = (L[0][mini(k + 1, L[0].size() - 1)] - L[0][maxi(k - 1, 0)]).normalized()
+					var v := Vector3(L[0][k].x - t.y * sg * demi, L[1][k] + 0.15, L[0][k].y + t.x * sg * demi)
+					if avant != Vector3.INF:
+						im.surface_add_vertex(avant)
+						im.surface_add_vertex(v)
+					avant = v
+		elif e.g in ["route", "eau"]:                # les deux bords, sur le terrain
 			var l := Routes.ligne(e)
 			for sg in ([0.0] if Routes.plein(e) else [-1.0, 1.0]):
+				var demi := (Eaux.larg(e) if e.g == "eau" else Routes.larg(e)) * 0.5
 				var avant := Vector3.INF
 				for k in l.size():
 					var t := (l[mini(k + 1, l.size() - 1)] - l[maxi(k - 1, 0)]).normalized()
-					var q: Vector2 = l[k] + Vector2(-t.y, t.x) * sg * Routes.larg(e) * 0.5
-					var v := Vector3(q.x, monde.hauteur(q.x, q.y) + 0.12, q.y)
+					var q: Vector2 = l[k] + Vector2(-t.y, t.x) * sg * demi
+					var v := Vector3(q.x, maxf(monde.hauteur(q.x, q.y), monde.niveau(q.x, q.y)) + 0.12, q.y)
 					if avant != Vector3.INF:
 						im.surface_add_vertex(avant)
 						im.surface_add_vertex(v)

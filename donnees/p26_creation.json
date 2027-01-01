@@ -26,6 +26,18 @@
    "Routes et chemins"
   ],
   [
+   "relief",
+   "Relief"
+  ],
+  [
+   "eau",
+   "Eau"
+  ],
+  [
+   "mines",
+   "Mines"
+  ],
+  [
    "mobilier",
    "Mobilier"
   ],
@@ -2268,14 +2280,6 @@
    "rayon": "nature",
    "cache": true
   },
-  "forme:filon_cuivre": {
-   "nom": "Filon de cuivre",
-   "rayon": "nature"
-  },
-  "forme:filon_fer": {
-   "nom": "Filon de fer",
-   "rayon": "nature"
-  },
   "forme:champ_1_seigle": {
    "nom": "Seigle en herbe",
    "rayon": "nature"
@@ -2319,6 +2323,30 @@
   "forme:cabane": {
    "nom": "Cabane de rondins",
    "rayon": "nature"
+  },
+  "forme:filon_cuivre": {
+   "nom": "Filon de cuivre",
+   "rayon": "mines"
+  },
+  "forme:filon_etain": {
+   "nom": "Filon d'étain",
+   "rayon": "mines"
+  },
+  "forme:filon_charbon": {
+   "nom": "Filon de charbon",
+   "rayon": "mines"
+  },
+  "forme:filon_fer": {
+   "nom": "Filon de fer",
+   "rayon": "mines"
+  },
+  "forme:filon_argent": {
+   "nom": "Filon d'argent",
+   "rayon": "mines"
+  },
+  "forme:filon_or": {
+   "nom": "Filon d'or",
+   "rayon": "mines"
   },
   "compo:escalier_kit": {
    "nom": "Grand escalier à rampe",
@@ -3209,6 +3237,171 @@
    "use": 0.3
   }
  },
+ "pinceaux": {
+  "monter": {
+   "nom": "Monter le sol",
+   "force": 4.0
+  },
+  "creuser": {
+   "nom": "Creuser le sol",
+   "force": 4.0
+  },
+  "aplanir": {
+   "nom": "Aplanir",
+   "force": 4.0
+  },
+  "adoucir": {
+   "nom": "Adoucir",
+   "force": 5.0
+  },
+  "rampe": {
+   "nom": "Pente d'un point à l'autre"
+  },
+  "bosseler": {
+   "nom": "Bosseler",
+   "force": 5.0
+  },
+  "retablir": {
+   "nom": "Comme avant",
+   "force": 3.0
+  }
+ },
+ "sols": [
+  [
+   "0",
+   "Peindre : herbe"
+  ],
+  [
+   "1",
+   "Peindre : roche"
+  ],
+  [
+   "2",
+   "Peindre : terre"
+  ],
+  [
+   "3",
+   "Peindre : sable"
+  ],
+  [
+   "6",
+   "Peindre : gravier"
+  ],
+  [
+   "7",
+   "Peindre : boue"
+  ],
+  [
+   "255",
+   "Peindre : sol naturel"
+  ]
+ ],
+ "eaux": {
+  "ruisseau": {
+   "nom": "Ruisseau",
+   "larg": 1.8,
+   "prof": 0.5,
+   "berge": 0
+  },
+  "riviere": {
+   "nom": "Rivière",
+   "larg": 6.0,
+   "prof": 1.5,
+   "berge": 1
+  },
+  "fleuve": {
+   "nom": "Fleuve",
+   "larg": 18.0,
+   "prof": 3.0,
+   "berge": 1
+  },
+  "etang": {
+   "nom": "Étang",
+   "larg": 1.0,
+   "prof": 1.3,
+   "berge": 0,
+   "plein": true
+  },
+  "lac": {
+   "nom": "Lac",
+   "larg": 1.0,
+   "prof": 5.0,
+   "berge": 1,
+   "plein": true
+  },
+  "douves": {
+   "nom": "Douves",
+   "larg": 7.0,
+   "prof": 2.6,
+   "berge": 2,
+   "boucle": true
+  }
+ },
+ "galeries": {
+  "galerie": {
+   "nom": "Galerie de mine",
+   "larg": 2.8,
+   "haut": 2.8,
+   "brut": 0.18,
+   "etais": true,
+   "lanternes": true
+  },
+  "rails": {
+   "nom": "Galerie à rails",
+   "larg": 3.2,
+   "haut": 3.0,
+   "brut": 0.18,
+   "etais": true,
+   "lanternes": true,
+   "rails": true
+  },
+  "boyau": {
+   "nom": "Boyau naturel",
+   "larg": 1.8,
+   "haut": 2.2,
+   "brut": 0.45
+  },
+  "salle": {
+   "nom": "Salle",
+   "larg": 1.0,
+   "haut": 4.2,
+   "brut": 0.25,
+   "plein": true
+  },
+  "caverne": {
+   "nom": "Caverne",
+   "larg": 1.0,
+   "haut": 8.0,
+   "brut": 0.9,
+   "plein": true
+  }
+ },
+ "roches": [
+  [
+   "fer",
+   "Brune (fer)"
+  ],
+  [
+   "cuivre",
+   "Verdâtre (cuivre)"
+  ],
+  [
+   "etain",
+   "Grise (étain)"
+  ],
+  [
+   "argent",
+   "Bleutée (argent)"
+  ],
+  [
+   "sombre",
+   "Sombre"
+  ],
+  [
+   "claire",
+   "Claire (calcaire)"
+  ]
+ ],
  "bordures": [
   [
    "",

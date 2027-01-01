@@ -7,9 +7,12 @@ var taille: int
 var espacement: float
 var niveau_eau: float
 var hauteurs: PackedFloat32Array
+var eaux := PackedFloat32Array()      # vide, ou la surface des rivières et des lacs d'altitude, un point par mètre (SANS_EAU : rien)
+var bruts := {}                       # cartes fabriquées (CarteNeuve) : les octets que l'on n'a pas dans un fichier
 var base := ""
 var meta: Dictionary
 var ressources: Array    # [id, type, x, z, rotation, echelle]
+const SANS_EAU := -1000.0
 var _points_eau: Array[Vector2] = []
 var _par_id := {}         # id -> ressource (les ids ne sont pas les indices : la capitale en retire)
 
@@ -29,6 +32,8 @@ static func charger(base: String) -> Monde:
 
 ## Un fichier brut de la carte (hauteurs, controle, couleur) : .gz compressé, ou .bin.
 func octets(quoi: String) -> PackedByteArray:
+	if bruts.has(quoi):
+		return bruts[quoi]
 	if FileAccess.file_exists("%s_%s.gz" % [base, quoi]):
 		return FileAccess.get_file_as_bytes("%s_%s.gz" % [base, quoi]).decompress(taille * taille * 4, FileAccess.COMPRESSION_GZIP)
 	return FileAccess.get_file_as_bytes("%s_%s.bin" % [base, quoi])
@@ -57,8 +62,30 @@ func ressource(id: int) -> Array:
 	return _par_id.get(id, [])
 
 
+## La surface de l'eau ici : celle de la carte, ou d'une rivière et d'un lac plus hauts.
+func niveau(x: float, z: float) -> float:
+	if eaux.is_empty():
+		return niveau_eau
+	var i := clampi(roundi(z / espacement), 0, taille - 1) * taille + clampi(roundi(x / espacement), 0, taille - 1)
+	return maxf(niveau_eau, eaux[i])
+
+
 func profondeur_eau(x: float, z: float) -> float:
-	return niveau_eau - hauteur(x, z)
+	return niveau(x, z) - hauteur(x, z)
+
+
+## La même carte, à part : on peut la transformer sans toucher à celle du jeu (mode créatif).
+func copie() -> Monde:
+	var m := Monde.new()
+	m.meta = meta
+	m.taille = taille
+	m.espacement = espacement
+	m.niveau_eau = niveau_eau
+	m.base = base
+	m.bruts = bruts
+	m.hauteurs = hauteurs.duplicate()
+	m.ressources = ressources
+	return m
 
 
 ## Vrai s'il y a de l'eau buvable à moins de `portee` mètres.

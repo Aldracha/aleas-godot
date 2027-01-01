@@ -105,10 +105,10 @@ func _ready() -> void:
 			r = x
 	cam.global_position = Vector3(560, m.niveau_eau + 3.0, 905)
 	cam.look_at(Vector3(590, m.niveau_eau, 900))
-	ok("Le reflet se prépare devant le lac", r._eau_en_vue(cam))
+	ok("Le reflet se prépare devant le lac", not is_nan(r._eau_en_vue(cam)))
 	cam.look_at(Vector3(560, m.niveau_eau + 60.0, 904))
 	cam.global_position = Vector3(505, 60, 190)
-	ok("Et se repose quand on regarde ailleurs", not r._eau_en_vue(cam))
+	ok("Et se repose quand on regarde ailleurs", is_nan(r._eau_en_vue(cam)))
 	ok("L'eau ne se voit pas dans son propre miroir", v.eau.layers & Reflet.COUCHE_CACHEE != 0 and v.eau.layers & ~Reflet.COUCHE_CACHEE == 0)
 
 	print("== sol ==")

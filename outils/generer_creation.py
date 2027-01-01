@@ -6,7 +6,7 @@ Une ligne de pièce : « Pièce = Nom | options » ; options : m (se pose contre
 import json, os
 
 RAYONS = [
-    ("modeles", "Modèles"), ("batiments", "Bâtiments"), ("maison", "Murs de maison"), ("escaliers", "Escaliers"), ("murs", "Murs et remparts"), ("routes", "Routes et chemins"), ("mobilier", "Mobilier"), ("table", "Table et cuisine"),
+    ("modeles", "Modèles"), ("batiments", "Bâtiments"), ("maison", "Murs de maison"), ("escaliers", "Escaliers"), ("murs", "Murs et remparts"), ("routes", "Routes et chemins"), ("relief", "Relief"), ("eau", "Eau"), ("mines", "Mines"), ("mobilier", "Mobilier"), ("table", "Table et cuisine"),
     ("menu", "Livres et objets"), ("rue", "Rue et marché"), ("metiers", "Métiers"), ("lumieres", "Lumières"), ("mural", "Au mur"),
     ("arbres", "Arbres et buissons"), ("nature", "Plantes et champs"), ("rochers", "Rochers et dalles"), ("animaux", "Animaux"), ("perso", "Mes modèles 3D"), ("pieces", "Pièces de bâtiment"), ("personnages", "Personnages")]
 
@@ -406,8 +406,6 @@ chene = Chêne | x
 rocher = Rocher | x
 buisson_baies = Buisson | x
 souche = Souche | x
-filon_cuivre = Filon de cuivre
-filon_fer = Filon de fer
 champ_1_seigle = Seigle en herbe
 champ_3_seigle = Seigle mûr
 champ_1_lin = Lin jeune
@@ -419,6 +417,13 @@ poulailler = Poulailler
 abri = Appentis de branches
 hutte = Hutte ronde
 cabane = Cabane de rondins""",
+    "mines": """
+filon_cuivre = Filon de cuivre
+filon_etain = Filon d'étain
+filon_charbon = Filon de charbon
+filon_fer = Filon de fer
+filon_argent = Filon d'argent
+filon_or = Filon d'or""",
 }
 
 # ------------------------------------------------------------------ Stylized Nature MegaKit (scripts/client/nature.gd) ; « @ » : une autre couleur de feuillage
@@ -561,6 +566,43 @@ ROUTES = {
     "sable": {"nom": "Piste de sable", "sol": 3, "larg": 2.6, "use": 0.35},
     "herbe": {"nom": "Effacer : remettre l'herbe", "sol": 0, "larg": 5.0, "use": 0.3},
 }
+
+# ------------------------------------------------------------------ relief : pinceaux (scripts/client/creatif/relief_creation.gd)
+# force : mètres par seconde au centre du pinceau, ou part du chemin fait chaque seconde
+PINCEAUX = {
+    "monter": {"nom": "Monter le sol", "force": 4.0},
+    "creuser": {"nom": "Creuser le sol", "force": 4.0},
+    "aplanir": {"nom": "Aplanir", "force": 4.0},
+    "adoucir": {"nom": "Adoucir", "force": 5.0},
+    "rampe": {"nom": "Pente d'un point à l'autre"},
+    "bosseler": {"nom": "Bosseler", "force": 5.0},
+    "retablir": {"nom": "Comme avant", "force": 3.0},
+}
+# peindre le sol : numéro de la matière (255 : le sol naturel)
+SOLS = [["0", "Peindre : herbe"], ["1", "Peindre : roche"], ["2", "Peindre : terre"], ["3", "Peindre : sable"], ["6", "Peindre : gravier"], ["7", "Peindre : boue"], ["255", "Peindre : sol naturel"]]
+
+# ------------------------------------------------------------------ eau (scripts/client/creatif/eaux.gd)
+# berge : 0 douce, 1 normale, 2 raide ; plein : un lac, toujours refermé ; boucle : refermée aussi, mais creuse au milieu (douves)
+EAUX = {
+    "ruisseau": {"nom": "Ruisseau", "larg": 1.8, "prof": 0.5, "berge": 0},
+    "riviere": {"nom": "Rivière", "larg": 6.0, "prof": 1.5, "berge": 1},
+    "fleuve": {"nom": "Fleuve", "larg": 18.0, "prof": 3.0, "berge": 1},
+    "etang": {"nom": "Étang", "larg": 1.0, "prof": 1.3, "berge": 0, "plein": True},
+    "lac": {"nom": "Lac", "larg": 1.0, "prof": 5.0, "berge": 1, "plein": True},
+    "douves": {"nom": "Douves", "larg": 7.0, "prof": 2.6, "berge": 2, "boucle": True},
+}
+
+# ------------------------------------------------------------------ mines (scripts/client/creatif/mines.gd)
+# brut : parois irrégulières, en mètres ; etais, lanternes, rails : d'origine ; plein : une salle, toujours refermée
+GALERIES = {
+    "galerie": {"nom": "Galerie de mine", "larg": 2.8, "haut": 2.8, "brut": 0.18, "etais": True, "lanternes": True},
+    "rails": {"nom": "Galerie à rails", "larg": 3.2, "haut": 3.0, "brut": 0.18, "etais": True, "lanternes": True, "rails": True},
+    "boyau": {"nom": "Boyau naturel", "larg": 1.8, "haut": 2.2, "brut": 0.45},
+    "salle": {"nom": "Salle", "larg": 1.0, "haut": 4.2, "brut": 0.25, "plein": True},
+    "caverne": {"nom": "Caverne", "larg": 1.0, "haut": 8.0, "brut": 0.9, "plein": True},
+}
+ROCHES = [["fer", "Brune (fer)"], ["cuivre", "Verdâtre (cuivre)"], ["etain", "Grise (étain)"], ["argent", "Bleutée (argent)"], ["sombre", "Sombre"], ["claire", "Claire (calcaire)"]]
+
 BORDURES = [["", "Aucune"], ["pierres", "Pierres taillées"], ["cailloux", "Cailloux"], ["rondins", "Rondins"]]
 
 # ------------------------------------------------------------------ personnages
@@ -635,7 +677,7 @@ def main():
             o["toit"] = {"pente": True}
         objets["compo:" + cle] = o
     d = {"_note": "Fichier généré par outils/generer_creation.py : modifier le script, pas ce fichier. Catalogue du mode créatif.",
-         "rayons": RAYONS, "catalogue": objets, "murs": MURS, "ouvertures": OUVERTURES, "panneaux": PANNEAUX, "formes_mur": FORMES_MUR, "routes": ROUTES, "bordures": BORDURES, "matieres_mur": MATIERES_MUR, "postures": POSTURES, "metiers": METIERS, "mains": MAINS}
+         "rayons": RAYONS, "catalogue": objets, "murs": MURS, "ouvertures": OUVERTURES, "panneaux": PANNEAUX, "formes_mur": FORMES_MUR, "routes": ROUTES, "pinceaux": PINCEAUX, "sols": SOLS, "eaux": EAUX, "galeries": GALERIES, "roches": ROCHES, "bordures": BORDURES, "matieres_mur": MATIERES_MUR, "postures": POSTURES, "metiers": METIERS, "mains": MAINS}
     with open(os.path.join(ici, "donnees", "p26_creation.json"), "w", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False, indent=1)
     print(len(objets), "objets")
