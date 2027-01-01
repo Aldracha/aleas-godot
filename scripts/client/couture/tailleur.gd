@@ -52,6 +52,8 @@ static func tailler(pat: Dictionary, s: String, v: PackedVector3Array, joints: A
 			_jupe_seule(F, B, P, N, R, autre, res)
 		"pantalon":
 			_pantalon(F, B, P, N, R, autre, res)
+	if pat.has("_pieces"):
+		PiecesModelees.remplacer(pat, s, v, joints, res)
 	return res
 
 
@@ -186,7 +188,7 @@ static func ampleur_manche(F: Dictionary, t: float, fin: float) -> float:
 
 static func _haut(F: Dictionary, B: Dictionary, P: PackedVector3Array, N: PackedVector3Array, R: Dictionary, autre: Dictionary, res: Dictionary) -> void:
 	var ep := 0.002 + float(F.epaisseur) * 0.010
-	var aise := AISE + ep + (0.008 if autre.get("dessous", false) else 0.0)
+	var aise := AISE + ep + (0.008 if autre.get("dessous", false) else 0.0) + float(autre.get("couche", 0.0))
 	var yt: float = R.taille
 	var xs: float = R.xs - 0.022
 	var fin := float(F.m_long)

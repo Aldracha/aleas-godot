@@ -136,6 +136,14 @@ static func composer(pat: Dictionary, s: String, v: PackedVector3Array, joints: 
 	R.cotes = cotes
 	if pat.has("_e"):
 		R.pieces = T.pieces
+	if pat.has("_dessus"):                                # ESSAI : un deuxième vêtement par-dessus
+		var t1 := Time.get_ticks_msec()
+		var dessus := Patrons.valider(pat._dessus)
+		var R2 := composer(dessus, s, v, joints, autre.merged({"couche": 0.011, "env": R.P}, true))
+		for x in R2.surfaces:
+			x.pat = dessus
+			R.surfaces.append(x)
+		print("par-dessus : ", Time.get_ticks_msec() - t1, " ms")
 	return R
 
 
@@ -356,4 +364,4 @@ static func matiere(pat: Dictionary, info: Dictionary, torse: float) -> Material
 static func poser(am: ArrayMesh, R: Dictionary, pat: Dictionary) -> void:
 	for s in R.surfaces:
 		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, s.a, [], s.lods)
-		am.surface_set_material(am.get_surface_count() - 1, matiere(pat, s.info, float(R.torse)))
+		am.surface_set_material(am.get_surface_count() - 1, matiere(s.get("pat", pat), s.info, float(R.torse)))

@@ -52,6 +52,10 @@ func _ready() -> void:
 				ps = ps[0]
 			for p in ps:
 				var q := Patrons.valider(p)
+				if p.has("_pieces"):
+					q["_pieces"] = p._pieces
+				if p.has("_dessus"):
+					q["_dessus"] = p._dessus
 				var id := 1 + Patrons.connus.size()
 				Patrons.connus[str(id)] = q
 				mes[Patrons.place(q.genre)] = id
@@ -82,6 +86,7 @@ func _ready() -> void:
 			p.process_mode = Node.PROCESS_MODE_DISABLED
 			for sk in p.find_children("*", "Skeleton3D", true, false):
 				(sk as Skeleton3D).reset_bone_poses()
+	get_viewport().mesh_lod_threshold = float(lire.call("--lod", "1"))
 	var cam := Camera3D.new()
 	cam.fov = 32
 	add_child(cam)
