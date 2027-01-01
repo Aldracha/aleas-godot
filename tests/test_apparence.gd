@@ -76,7 +76,7 @@ func _calques() -> void:
 	var oublies := []
 	for o in Donnees.objets:
 		var e := str(Donnees.objets[o].get("emplacement", ""))
-		if e in Apparence.PLACES and not o in D.vetements[e]:
+		if e in Apparence.PLACES and not o in D.vetements[e] and not Donnees.objets[o].has("patron"):      # sur mesure : voir test_couture
 			oublies.append(o)
 	ok("Tous les vêtements et sacs du jeu se voient", oublies.is_empty(), str(oublies))
 
