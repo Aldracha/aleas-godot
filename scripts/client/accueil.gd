@@ -502,12 +502,14 @@ func _options() -> Dictionary:
 	if _arguments().has("age"):
 		age = int(_arguments().age)
 	var o := {"age": age, "attributs": _repartition()}
+	if _arguments().has("sur"):                  # --sur <carte> : commencer sur une carte dessinée
+		o.carte = str(_arguments().sur)
 	_retenir_apparence()
 	return o
 
 
 func _jouer_local() -> void:
-	Reseau.demarrer_local(_pseudo.text, _editeur.code(), int(_robots.value), "user://monde_local.json", _options())
+	Reseau.demarrer_local(_pseudo.text, _editeur.code(), int(_robots.value), "" if _arguments().has("sur") else "user://monde_local.json", _options())
 	if Reseau.etat and Reseau.etat.id != 0:
 		_aller_au_jeu()
 	else:

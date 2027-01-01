@@ -398,6 +398,8 @@ func _composer_un(k: Vector2i) -> void:
 
 ## Montre les hauteurs de cette zone : les régions de Terrain3D qu'elle touche.
 func montrer(r: Rect2i) -> void:
+	if terrain == null:                       # sur le serveur, seul le calcul compte
+		return
 	var T := monde.taille
 	var data: Object = terrain.get_data()
 	var cote: int = terrain.get_region_size()

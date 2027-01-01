@@ -31,6 +31,8 @@ var rampes: Array = []
 ## Surfaces : sols qui ne sont pas des cases de bâtiment (chemin de ronde des remparts) :
 ## {poly: PackedVector2Array, etage, hauteur: Callable(x, z) -> float, id}.
 var surfaces: Array = []
+## Joints entre deux niveaux d'une mine : {p, t, demi, ea, eb} — franchir p dans le sens t mène de l'étage ea à l'étage eb.
+var joints: Array = []
 ## Murs fixes du monde (remparts, tours) : {n: [[a, b]]}, comme ceux des bâtiments.
 var murs_fixes := {}
 ## Enceinte de la capitale (polygone) et ses portes [[intérieur, extérieur]] : les chemins des PNJ passent par une porte.
@@ -674,7 +676,7 @@ static func plan_propre(P: Dictionary) -> Dictionary:
 const CASE_GRILLE := 8.0
 var _grille := {}
 var _sale := true
-const _VIDE := {"b": [], "r": [], "s": []}
+const _VIDE := {"b": [], "r": [], "s": [], "j": []}
 
 
 func invalider() -> void:
@@ -692,7 +694,7 @@ func _inscrire(cle: String, e: Variant, lo: Vector2, hi: Vector2) -> void:
 		for j in range(a.y, b.y + 1):
 			var k := Vector2i(i, j)
 			if not _grille.has(k):
-				_grille[k] = {"b": [], "r": [], "s": []}
+				_grille[k] = {"b": [], "r": [], "s": [], "j": []}
 			_grille[k][cle].append(e)
 
 
@@ -706,6 +708,8 @@ func _refaire_grille() -> void:
 	for r in rampes:
 		var m2 := float(r.long) * 0.5 + 2.5
 		_inscrire("r", r, Vector2(r.centre) - Vector2(m2, m2), Vector2(r.centre) + Vector2(m2, m2))
+	for jt in joints:
+		_inscrire("j", jt, Vector2(jt.p) - Vector2.ONE * (float(jt.demi) + 2.0), Vector2(jt.p) + Vector2.ONE * (float(jt.demi) + 2.0))
 	for sf in surfaces:
 		var lo := Vector2(INF, INF)
 		var hi := -lo
@@ -850,6 +854,19 @@ static func dans_rampe(r: Dictionary, p: Vector2) -> bool:
 ## L'étage après un pas de `depuis` à `vers` (rampes : on monte ou on descend en marchant), ou INTERDIT si le pas est
 ## interdit (entrer ou sortir d'une rampe par le côté, ou par le haut quand on est en bas).
 func etage_pour(depuis: Vector2, vers: Vector2, etage: int) -> int:
+	if etage < 0:
+		for jt in _proche(depuis).j:
+			if etage != int(jt.ea) and etage != int(jt.eb):
+				continue
+			var v: Vector2 = vers - jt.p
+			if absf(v.dot(Vector2(-jt.t.y, jt.t.x))) > float(jt.demi) + 0.8:
+				continue
+			var s0: float = (depuis - jt.p).dot(jt.t)
+			var s1: float = v.dot(jt.t)
+			if etage == int(jt.ea) and s0 < 0.0 and s1 >= 0.0:
+				return int(jt.eb)
+			if etage == int(jt.eb) and s0 >= 0.0 and s1 < 0.0:
+				return int(jt.ea)
 	for r in _proche(depuis).r:
 		var e0 := int(r.e0)
 		var e1 := int(r.e1)
@@ -860,6 +877,8 @@ func etage_pour(depuis: Vector2, vers: Vector2, etage: int) -> int:
 		if in_d == in_v:
 			continue
 		var demi := float(r.long) * 0.5
+		if r.get("mine", false) and etage == e1 and sur_rampe(r, depuis).x <= demi:
+			continue                   # on marche sur la colline, au-dessus de la descente
 		if etage == e0 and in_d:
 			var u := sur_rampe(r, vers).x
 			if u > demi:
@@ -888,7 +907,9 @@ func hauteur(x: float, z: float, etage: int) -> float:
 			return lerpf(float(r.y0), float(r.y1), clampf(sur_rampe(r, p).x / float(r.long) + 0.5, 0.0, 1.0))
 	for sf in pr.s:
 		if int(sf.etage) == etage and Geometry2D.is_point_in_polygon(p, sf.poly):
-			return float(sf.hauteur.call(x, z))
+			var hs := float(sf.hauteur.call(x, z))
+			if not is_nan(hs):                     # une mine ne porte que dans ses galeries
+				return hs
 	for b in pr.b:
 		var s: Dictionary = b.s
 		if absf(x - float(s.x)) > b.rayon or absf(z - float(s.z)) > b.rayon:
@@ -924,7 +945,7 @@ func bloque(depuis: Vector3, vers: Vector2, etage: int) -> bool:
 			var chez := dedans(vers.x, vers.y)
 			if not chez.is_empty() and not Cadastre.peut_entrer(chez, e2, passant):
 				return true
-		return false
+		return etage < 0 and e2 < 0 and is_nan(hauteur(vers.x, vers.y, e2))
 	for b in _proche(p).b:
 		var s: Dictionary = b.s
 		if p.distance_to(Vector2(float(s.x), float(s.z))) > b.rayon + 2.0:

@@ -10,10 +10,18 @@ signal connecte
 signal echec(raison: String)
 signal pret(etat: EtatClient)
 signal journal(texte: String)
+signal voyage(infos: Dictionary)           # le joueur change de carte : {cle, titre, md5}
 
 const PORT := 9080
 
-var simulation: Simulation = null
+var simulation: Simulation = null      # celle où se trouve le joueur local ; sur un serveur, la principale
+var principale: Simulation = null      # la carte principale : elle compte le temps et garde les personnages
+var mondes := {}                       # clé de carte -> Simulation
+var _ou := {}                          # joueur -> clé de la carte où il est
+var _route := {}                       # joueur en chemin -> {cle, args, bagages}
+var ecran_de_voyage := Callable()      # le jeu y montre un voile pendant que la carte se charge, puis appelle arriver()
+var arrivees := 0                       # combien de fois le joueur est entré sur une carte, depuis qu'il joue
+var _recu := {}                        # carte en cours de réception : {cle, titre, md5, l: [morceaux]}
 var etat: EtatClient = null
 var rtt_ms := -1.0
 var _pseudo := ""
@@ -51,7 +59,9 @@ func demarrer_serveur_dedie(port := PORT, sauvegarde := "user://monde_serveur.js
 	multiplayer.server_relay = false      # les clients ne peuvent pas s'envoyer de messages entre eux
 	_creer_simulation(sauvegarde)
 	simulation.cle_nakama = cle_nakama
-	multiplayer.peer_disconnected.connect(simulation.retirer_joueur)
+	multiplayer.peer_disconnected.connect(_deconnecte)
+	for cle in Cartes.cles() if _plusieurs() else []:      # un serveur charge tout d'avance : personne n'attend, ailleurs, qu'une carte s'ouvre
+		ouvrir_monde(cle)
 	journal.emit("serveur en écoute sur le port %d" % port)
 	return OK
 
@@ -85,10 +95,90 @@ func rejoindre(adresse: String, pseudo: String, skin: String, robot := false, je
 
 
 func _creer_simulation(sauvegarde: String) -> void:
+	Donnees.revenir_au_val()
+	Cartes.oublier()
+	if _plusieurs():
+		Donnees.preparer(Cartes.PRINCIPALE, Cartes.texte(Cartes.PRINCIPALE))
 	simulation = Simulation.new(self, sauvegarde)
 	simulation.name = "Simulation"
+	principale = simulation
+	mondes = {simulation.carte: simulation}
+	_ou.clear()
+	_route.clear()
 	simulation.journal.connect(func(t): journal.emit(t))
 	add_child(simulation)
+
+
+# ---------------------------------------------------------------- plusieurs cartes
+## Les cartes dessinées s'ajoutent à celle du jeu (pas aux vieilles cartes d'essai : --carte vallee).
+func _plusieurs() -> bool:
+	return Donnees.carte_active == Cartes.PRINCIPALE and (Donnees.carte == Donnees.CARTE or Donnees.dessinee != null)
+
+
+func ouvrir_monde(cle: String) -> Simulation:
+	if mondes.has(cle):
+		return mondes[cle]
+	var t := Time.get_ticks_msec()
+	Donnees.preparer(cle, Cartes.texte(cle))
+	Donnees.activer(cle)
+	var ch := principale.chemin_sauvegarde
+	var s := Simulation.new(self, "" if ch == "" else "%s-%s.json" % [ch.trim_suffix(".json"), cle], principale)
+	s.name = "Carte_%d" % mondes.size()
+	s.journal.connect(func(x): journal.emit("[%s] %s" % [cle, x]))
+	mondes[cle] = s
+	add_child(s)
+	Donnees.activer(Donnees.carte_au_repos)
+	journal.emit("carte ouverte : %s (%d ms)" % [cle, Time.get_ticks_msec() - t])
+	return s
+
+
+func monde_de(id: int) -> Simulation:
+	return mondes.get(str(_ou.get(id, "")), principale)
+
+
+func _deconnecte(id: int) -> void:
+	monde_de(id).retirer_joueur(id)
+	_ou.erase(id)
+	_route.erase(id)
+
+
+## Le joueur part pour cette carte : on la lui annonce, il répond quand il l'a chargée (c_pret), et il y entre.
+## args : ceux d'ajouter_joueur, après le numéro. Faux si l'on ne peut pas.
+func envoyer(id: int, cle: String, args: Array, bagages: Dictionary) -> bool:
+	if not _plusieurs() and not mondes.has(cle):
+		return false
+	_route[id] = {"cle": cle, "args": args, "bagages": bagages}
+	_ou.erase(id)
+	vers(id, "s_voyage", [Cartes.infos(cle)])
+	return true
+
+
+func _entrer(id: int) -> void:
+	if not _route.has(id):
+		return
+	var R: Dictionary = _route[id]
+	_route.erase(id)
+	var s := ouvrir_monde(str(R.cle))
+	_ou[id] = str(R.cle)
+	if id == multiplayer.get_unique_id():
+		simulation = s
+	Donnees.activer(s.carte)
+	s.ajouter_joueur(id, R.args[0], R.args[1], R.args[2], R.args[3], R.args[4], true)
+	Donnees.activer(s.carte)
+	if s.joueurs.has(id):
+		s.voyage.deballer(s.joueurs[id], R.bagages)
+	Donnees.activer(Donnees.carte_au_repos)
+
+
+## Côté joueur : la carte annoncée est-elle là ? Sinon on la demande au serveur.
+func arriver(i: Dictionary) -> void:
+	var t: Variant = Cartes.retrouver(i)
+	if t == null:
+		_recu = {"i": i, "l": []}
+		_vers_serveur("c_demander_carte", [str(i.cle)])
+		return
+	Donnees.preparer(str(i.cle), t)
+	_vers_serveur("c_pret", [])
 
 
 func _preparer_client(pseudo: String, skin: String, robot: bool) -> void:
@@ -99,18 +189,27 @@ func _preparer_client(pseudo: String, skin: String, robot: bool) -> void:
 
 
 func quitter() -> void:
-	if simulation:
-		simulation.sauvegarder()
-		simulation.queue_free()
-		simulation = null
+	if principale:
+		principale.sauvegarder()
+		for s in mondes.values():
+			s.set_process(false)
+			s.queue_free()
+	simulation = null
+	principale = null
+	mondes = {}
+	_ou.clear()
+	_route.clear()
 	multiplayer.multiplayer_peer = null
 	etat = null
+	arrivees = 0
+	ecran_de_voyage = Callable()
+	Donnees.revenir_au_val()
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_EXIT_TREE:
-		if simulation:
-			simulation.sauvegarder()
+		if principale:
+			principale.sauvegarder()
 
 
 # ---------------------------------------------------------------- boucle client (20 pas / s)
@@ -190,21 +289,21 @@ func _expediteur() -> int:
 # ---------------------------------------------------------------- client -> serveur
 @rpc("any_peer", "reliable")
 func c_rejoindre(pseudo: String, skin: String, options: Dictionary) -> void:
-	if est_serveur():
-		simulation.commande(_expediteur(), "rejoindre", [pseudo, skin, options])
+	if est_serveur() and not _route.has(_expediteur()):
+		monde_de(_expediteur()).commande(_expediteur(), "rejoindre", [pseudo, skin, options])
 
 
 @rpc("any_peer", "unreliable_ordered")
 func c_entree(seq: int, dir: Vector2, course: bool) -> void:
 	if est_serveur():
-		simulation.commande(_expediteur(), "entree", [seq, dir, course])
+		monde_de(_expediteur()).commande(_expediteur(), "entree", [seq, dir, course])
 
 
 ## Première personne : là où l'on regarde (le corps se tourne même à l'arrêt).
 @rpc("any_peer", "unreliable_ordered")
 func c_regard(angle: float) -> void:
 	if est_serveur() and simulation:
-		simulation.regarder(_expediteur(), angle)
+		monde_de(_expediteur()).regarder(_expediteur(), angle)
 
 
 func regarder(angle: float) -> void:
@@ -214,19 +313,40 @@ func regarder(angle: float) -> void:
 @rpc("any_peer", "reliable")
 func c_action(type: String, cible: int) -> void:
 	if est_serveur():
-		simulation.commande(_expediteur(), "action", [type, cible])
+		monde_de(_expediteur()).commande(_expediteur(), "action", [type, cible])
 
 
 @rpc("any_peer", "reliable")
 func c_action_ext(type: String, args: Array) -> void:
 	if est_serveur():
-		simulation.commande(_expediteur(), "action_ext", [type, args])
+		monde_de(_expediteur()).commande(_expediteur(), "action_ext", [type, args])
 
 
 @rpc("any_peer", "reliable")
 func c_chat(mode: String, texte: String) -> void:
 	if est_serveur():
-		simulation.commande(_expediteur(), "chat", [mode, texte])
+		monde_de(_expediteur()).commande(_expediteur(), "chat", [mode, texte])
+
+
+## La carte annoncée est chargée chez le joueur : il peut entrer.
+@rpc("any_peer", "reliable")
+func c_pret() -> void:
+	if est_serveur():
+		_entrer(_expediteur())
+
+
+const MORCEAU := 200000
+
+
+@rpc("any_peer", "reliable")
+func c_demander_carte(cle: String) -> void:
+	if not est_serveur() or str(_route.get(_expediteur(), {}).get("cle", "")) != cle:       # seulement celle où on l'envoie
+		return
+	var brut := Cartes.texte(cle).to_utf8_buffer()
+	var o := brut.compress(FileAccess.COMPRESSION_DEFLATE)
+	var n := ceili(o.size() / float(MORCEAU))
+	for k in n:
+		vers(_expediteur(), "s_carte", [k, n, brut.size(), o.slice(k * MORCEAU, (k + 1) * MORCEAU)])
 
 
 @rpc("any_peer", "reliable")
@@ -236,9 +356,50 @@ func c_ping(t: float) -> void:
 
 
 # ---------------------------------------------------------------- serveur -> client
+## On change de carte (ou l'on arrive sur un serveur qui a la sienne).
+@rpc("authority", "reliable")
+func s_voyage(i: Dictionary) -> void:
+	if etat == null:
+		return
+	voyage.emit(i)
+	if ecran_de_voyage.is_valid() and etat.id != 0:
+		ecran_de_voyage.call(i)
+	else:
+		arriver(i)
+
+
+@rpc("authority", "reliable")
+func s_carte(k: int, n: int, taille: int, o: PackedByteArray) -> void:
+	if _recu.is_empty() or taille > 1 << 26:
+		return
+	_recu.l.append(o)
+	if k + 1 < n:
+		return
+	var tout := PackedByteArray()
+	for x in _recu.l:
+		tout.append_array(x)
+	var t := tout.decompress(taille, FileAccess.COMPRESSION_DEFLATE).get_string_from_utf8()
+	var i: Dictionary = _recu.i
+	_recu = {}
+	if t.md5_text() != str(i.md5):
+		echec.emit("La carte « %s » est arrivée abîmée." % i.titre)
+		return
+	Cartes.garder(str(i.md5), t)
+	arriver(i)
+
+
 @rpc("authority", "reliable")
 func s_bienvenue(d: Dictionary) -> void:
 	if etat:
+		var cle := str(d.get("carte", {}).get("cle", Donnees.carte_active))
+		if Donnees._rangees.has(cle):
+			Donnees.activer(cle)
+			Donnees.carte_au_repos = cle
+		if etat.id != 0 or etat.monde != Donnees.monde:           # une autre carte : on repart d'un état neuf
+			var seq := etat.seq
+			etat = EtatClient.new()
+			etat.seq = seq                     # on continue de compter : un pas d'avant, encore en route, ne doit pas masquer les suivants
+		arrivees += 1
 		etat.recevoir_bienvenue(d)
 		pret.emit(etat)
 

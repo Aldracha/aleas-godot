@@ -37,6 +37,7 @@ lancer "Graphismes : herbe, fumées, reflet, niveaux (01/01)" "timeout 300 godot
 lancer "Modèles 3D des joueurs (30/12)" "timeout 300 godot --headless res://tests/test_ajouts.tscn" "^AJOUTS"
 lancer "Mode créatif : murs, maisons, objets, personnages (30/12)" "timeout 300 godot --headless res://tests/test_creatif.tscn" "^CREATIF"
 lancer "Mode créatif : relief, eau, mines, cartes vierges (01/01)" "timeout 300 godot --headless res://tests/test_terrain.tscn" "^TERRAIN"
+lancer "Plusieurs cartes : voyage, carte dessinée jouable, mines à étages (01/01)" "timeout 300 godot --headless res://tests/test_voyage.tscn" "^VOYAGE"
 lancer "Corps des personnages : visages, coiffures, habits (29/12)" "timeout 300 godot --headless res://tests/test_corps_aleas.tscn" "^CORPS_ALEAS"
 lancer "Élevage, montures, attelages (lot 7)" "timeout 300 godot --headless res://tests/test_elevage.tscn" "^ELEVAGE"
 lancer "Chasse, pêche, eau, chutes (lot 6)" "timeout 300 godot --headless res://tests/test_chasse.tscn" "^CHASSE"
@@ -47,6 +48,7 @@ lancer "Capitale, gardes, faune, lettres, cartes (nuit de Noël)" "timeout 300 g
 lancer "Interface (partie jouée)"      "timeout 300 godot --headless res://tests/test_client.tscn" "^CLIENT"
 if [ "$1" != "--rapide" ]; then
   lancer "Réseau : serveur + 8 clients"  "timeout 200 bash tests/test_reseau.sh 45 && ! grep -q 'échec' /tmp/aleas-test-reseau/robot-*.log && grep -q '\"joueurs_visibles\":[1-7]' /tmp/aleas-test-reseau/robot-Aubin.log" "bilan"
+  lancer "Réseau : une carte reçue du serveur, voyage" "timeout 200 bash tests/test_reseau_cartes.sh" "^RESEAU_CARTES"
   if curl -s -o /dev/null http://127.0.0.1:7350/healthcheck; then
     lancer "Comptes Nakama" "timeout 200 bash tests/test_comptes.sh | grep -q 'Faussaire. échec' && echo comptes OK" "comptes OK"
   else

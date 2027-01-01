@@ -51,6 +51,8 @@ var pinceau_cible := 12.0
 var eau_larg := 0.0                       # 0 : les mesures habituelles du genre
 var eau_prof := 0.0
 var eau_courbe := true
+var chemin_larg := 1.8
+var chemin_courbe := true
 var mine_larg := 0.0
 var mine_haut := 0.0
 var mine_courbe := false
@@ -219,7 +221,7 @@ func _barre_du_haut() -> void:
 	m.focus_mode = Control.FOCUS_NONE
 	habiller(m)
 	m.add_theme_font_size_override("font_size", 13)
-	for x in ["Enregistrer (Ctrl+S)", "Renommer…", "Enregistrer une copie…", "Ouvrir le dossier des projets", "Retour à l'accueil"]:
+	for x in ["Enregistrer (Ctrl+S)", "Renommer…", "Enregistrer une copie…", "Ouvrir le dossier des projets", "Retour à l'accueil", "Mettre cette carte en jeu…"]:
 		m.get_popup().add_item(x)
 	m.get_popup().id_pressed.connect(_menu)
 	l.add_child(m)
@@ -300,6 +302,7 @@ func _menu(k: int) -> void:
 				c.enregistrer(true)
 				c.creation.nom = t
 				c.creation.fichier = ""
+				c.creation.jeu.erase("jouable")             # une copie ne remplace pas la carte en jeu
 				_nom.text = t
 				c.enregistrer()
 				message("Tu travailles maintenant sur « %s »." % t))
@@ -309,6 +312,8 @@ func _menu(k: int) -> void:
 			OS.shell_open(d if d != "" else ProjectSettings.globalize_path(Creation.DOSSIER))
 		4:
 			c.quitter()
+		5:
+			mise_en_jeu()
 
 
 # ================================================================ catalogue
@@ -430,6 +435,7 @@ func articles(r: String) -> Array:
 		"routes":
 			for s in Creation.D().routes:
 				l.append(["route:" + str(s), str(Creation.D().routes[s].nom)])
+			l.append(["passage:chemin", "Passage vers une autre carte"])
 		"relief":
 			for s in Creation.D().pinceaux:
 				l.append(["relief:" + str(s), str(Creation.D().pinceaux[s].nom)])
@@ -440,8 +446,11 @@ func articles(r: String) -> Array:
 				l.append(["eau:" + str(s), str(Creation.D().eaux[s].nom)])
 		"mines":
 			l.append(["entree:mine", "Entrée de mine"])
+			l.append(["passage:mine", "Passage vers une autre carte"])
 			for s in Creation.D().galeries:
 				l.append(["galerie:" + str(s), str(Creation.D().galeries[s].nom)])
+			for s in ["terre", "gravier", "pave", "dalles", "sable"]:
+				l.append(["chemin:" + str(s), {"terre": "Terre battue", "gravier": "Gravier", "pave": "Pavés", "dalles": "Dalles", "sable": "Sable"}[s] + " au sol d'une galerie"])
 		"perso":
 			for n in MesModeles.noms():
 				if MesModeles.fiche(n).genre in ["mur", "cloture"]:
@@ -633,6 +642,7 @@ func _cle_outil() -> String:
 		"peindre": return "peindre:" + c.cle
 		"eau": return "eau:" + c.cle
 		"galerie": return "galerie:" + c.cle
+		"chemin": return "chemin:" + c.cle
 	return ""
 
 
@@ -660,6 +670,11 @@ func choisir_article(cle: String) -> void:
 		mine_larg = 0.0
 		mine_haut = 0.0
 		_options()
+	elif cle.begins_with("chemin:"):
+		c.prendre("chemin", cle.substr(7))
+		_options()
+		if c.vue.mines.galeries.is_empty() and c.vue.mines.entrees.is_empty():
+			message("Creuse d'abord une galerie : le chemin se pose sur son sol.")
 	elif cle.begins_with("ouv:"):
 		c.prendre("ouverture", cle.substr(4))
 	elif cle.begins_with("pan:"):
@@ -802,12 +817,21 @@ func _options() -> void:
 			coche.call("Angles réguliers", mine_droits, func(v): mine_droits = v, "Par pas de 45°. Maj tenue : par pas de 15°.")
 			coche.call("Souple", mine_courbe, func(v): mine_courbe = v, "La galerie ondule par tes points.")
 			_options_rayon.add_child(texte("Fais le tour de la salle." if G.get("plein", false) else "Clique chaque angle. Ctrl + molette : monter ou descendre.", 12, Color(1, 1, 1, 0.55)))
+		"mines" when c.outil == "chemin":
+			_options_rayon.add_child(texte("Largeur", 12))
+			_options_rayon.add_child(_nombre(chemin_larg, 0.6, 12.0, 0.1, "m", func(v): chemin_larg = v))
+			coche.call("Souple", chemin_courbe, func(v): chemin_courbe = v, "Le chemin ondule par tes points.")
+			_options_rayon.add_child(texte("Clique le long de la galerie : le chemin suit le sol, même en pente. Ou choisis une galerie, puis « Y poser un chemin ».", 12, Color(1, 1, 1, 0.55)))
 		"mines":
 			choix.call("Roche", Creation.D().roches, mine_roche, func(v): mine_roche = v)
 			_options_rayon.add_child(bouton("Remonter au jour" if c.vue.sous else "Voir sous terre", func():
 				c.prendre("choisir")
 				c.regler_coupe(-1 if c.vue.sous else -2)
 				_options.call_deferred()))
+			if c.vue.sous and c.vue.mines.profondeur_max() > 1:
+				choix.call("Montrer", [[0, "Tous les niveaux"]] + range(1, c.vue.mines.profondeur_max() + 1).map(func(k): return [k, "Le niveau %d et dessous" % k]), c.vue.mines.niveau_vu, func(k):
+					c.vue.mines.niveau_vu = k
+					c.vue.mines._cacher())
 			_options_rayon.add_child(texte("Pose d'abord une entrée au pied d'une pente, puis trace les galeries comme des murs.", 12, Color(1, 1, 1, 0.55)))
 		"perso":
 			_options_rayon.add_child(bouton("Régler le modèle choisi", func():
@@ -892,6 +916,10 @@ func outil_change() -> void:
 			_aide.text = "Tirer bouton enfoncé : dessiner d'un trait · clic : ajouter un point · clic droit ou Entrée : finir · Maj : angles réguliers"
 		"galerie":
 			_aide.text = "Clic : ajouter un angle · Ctrl+molette ou Page haut, Page bas : monter, descendre · clic droit ou Entrée : finir · Maj : angles réguliers · Alt : sans s'accrocher"
+		"chemin":
+			_aide.text = "Clic sur le sol d'une galerie : ajouter un point · clic droit ou Entrée : finir · premier point : une place · Alt : sans s'accrocher au milieu"
+		"poser" when c.cle.begins_with("passage:"):
+			_aide.text = "Clic au bout du chemin : poser le passage, tourné vers l'extérieur · molette ou R : tourner · clic droit : arrêter"
 		"poser" when c.cle.begins_with("entree:"):
 			_aide.text = "Clic au pied d'une pente : poser l'entrée, tournée vers la montagne · molette ou R : tourner · clic droit : arrêter"
 		"route":
@@ -1073,6 +1101,7 @@ func _construire_inspecteur() -> void:
 		"eau": _regler_eau(id)
 		"galerie": _regler_galerie(id)
 		"entree": _regler_entree(id)
+		"passage": _regler_passage(id)
 		"pnj": _regler_pnj(id)
 
 
@@ -1187,7 +1216,7 @@ func _regler_objet(id: int) -> void:
 	_champ("Taille", func(): return float(_e(id).get("e", 1.0)) * 100.0, func(v): c.modifier(id, {"e": v / 100.0}), 10, 800, 1, "%")
 	_position(id)
 	if F.has("flammes") or F.get("lumiere", false):
-		_ligne("Lumière", liste([["nuit", "La nuit"], ["toujours", "Toujours"], ["jamais", "Éteinte"]], str(e.get("feu", "nuit")), func(v): c.modifier(id, {"feu": v})))
+		_ligne("Lumière", liste([["nuit", "La nuit"], ["toujours", "Toujours"], ["jamais", "Éteinte"]], VueCreation.quand_feu(e), func(v): c.modifier(id, {"feu": v})))
 	_ligne_boutons([["Poser au sol", func(): _au_sol(id)], ["Redresser", func(): c.modifier(id, {"rx": 0.0, "rz": 0.0}, "Redresser")]])
 	if e.has("dans"):
 		var b := _e(int(e.dans))
@@ -1303,6 +1332,8 @@ func _regler_route(id: int) -> void:
 			c.choisir(c.selection)]])
 		return
 	_titre(Routes.nom(e))
+	if Routes.dessous(e):
+		_note("Sous terre, posé sur le sol de la galerie. Reclique dessus pour choisir la galerie elle-même.")
 	_corps_droite.add_child(texte("Boules jaunes : points à faire glisser. Boules blanches : ajouter un point.", 11, Color(1, 1, 1, 0.6)))
 	(_corps_droite.get_child(-1) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD
 	_texte_lie("Nom", func(): return _e(id).get("nom", ""), func(t):
@@ -1392,8 +1423,125 @@ func _regler_entree(id: int) -> void:
 	_champ("Largeur", func(): return _e(id).get("larg", 3.0), func(v): c.modifier(id, {"larg": v}, "Élargir l'entrée"), 2.0, 6.0, 0.2, "m")
 	_champ("Longueur", func(): return Mines.long(_e(id)), func(v): c.modifier(id, {"long": v}, "Allonger la descente"), 4.0, 60.0, 0.5, "m")
 	_champ("Descend de", func(): return c.vue.mines.seuil(_e(id)) - float(_e(id).get("y", 0.0)), func(v): c.modifier(id, {"y": c.vue.mines.seuil(_e(id)) - v}, "Changer la descente"), -2.0, 40.0, 0.25, "m")
-	_note("La pente se règle avec la longueur : 9 m pour descendre de 3 m se marche bien.")
+	_note("La pente se règle avec la longueur : 9 m pour descendre de 3 m se marche bien. « Descend de » à 0 : un tunnel de plain-pied ; en négatif, il monte.")
+	_y_poser_un_chemin(id)
 	_ligne_boutons([["Voir sous terre" if not c.vue.sous else "Remonter au jour", func(): c.regler_coupe(-2 if not c.vue.sous else -1)]])
+
+
+# ---------------------------------------------------------------- passages vers les autres cartes
+## Les destinations possibles : le val, et tous les projets qui sont des cartes (sauf celui-ci). [[clé, nom, en jeu]]
+func _destinations() -> Array:
+	var ici := Cartes.cle_de(c.creation.fichier, c.creation.terrain)
+	var l := [["", "Nulle part", true]]
+	if ici != Cartes.PRINCIPALE:
+		l.append([Cartes.PRINCIPALE, "Le val (la carte du jeu)", true])
+	var vus := {}
+	for k in Cartes.cles():
+		if k != Cartes.PRINCIPALE and k != ici:
+			l.append([k, Cartes.titre(k), true])
+			vus[k] = true
+	for p in Creation.liste():
+		var k: String = str(p.fichier).get_file().get_basename()
+		if not vus.has(k) and k != ici and not p.get("calque", false):
+			l.append([k, str(p.nom), false])
+	return l
+
+
+func _regler_passage(id: int) -> void:
+	_titre("Passage vers une autre carte")
+	var e := _e(id)
+	var l := _destinations()
+	var vers := str(e.get("vers", ""))
+	var change := func(champs: Dictionary, lib: String):
+		c.modifier(id, champs, lib)
+		_signature = ""
+		a_rafraichir()
+	_ligne("Mène à", liste(l.map(func(x): return [x[0], x[1] + ("" if x[2] else " (pas en jeu)")]), vers, func(v): change.call({"vers": v, "arr": ""}, "Choisir la destination")))
+	var la: Array = l.filter(func(x): return x[0] == vers)
+	if vers != "":
+		var P: Array = Cartes.lire().get(vers, {}).get("passages", [])
+		var ici := Cartes.cle_de(c.creation.fichier, c.creation.terrain)
+		var choix := [["", "Au passage qui ramène ici"]]
+		for p in P:
+			if p.nom != "":
+				choix.append([p.nom, p.nom])
+		_ligne("On arrive", liste(choix, str(e.get("arr", "")), func(v): change.call({"arr": v}, "Choisir l'arrivée")))
+		if la.is_empty():
+			_note("Cette carte n'existe plus : le chemin est coupé.", Color(1.0, 0.72, 0.4))
+		elif not la[0][2]:
+			_note("« %s » n'est pas encore en jeu : ouvre-la, puis Projet → « Mettre cette carte en jeu »." % la[0][1], Color(1.0, 0.72, 0.4))
+		elif str(e.get("arr", "")) == "" and not P.any(func(p): return p.vers == ici):
+			_note("Là-bas, aucun passage ne ramène ici : on arrivera au milieu de la carte. Poses-y un passage vers « %s »." % (c.creation.nom if ici != Cartes.PRINCIPALE else "Le val"), Color(1.0, 0.72, 0.4))
+		else:
+			_note("Aller et retour : les deux passages se répondent.")
+	if not c.creation.jeu.get("jouable", false):
+		_note("Ta carte n'est pas encore en jeu : Projet → « Mettre cette carte en jeu ».", Color(1.0, 0.72, 0.4))
+	_texte_lie("Nom", func(): return _e(id).get("nom", ""), func(t): change.call({"nom": t}, "Renommer"), "Col de l'Est")
+	_champ("Largeur", func(): return _e(id).get("larg", 6.0), func(v): c.modifier(id, {"larg": v}, "Élargir le passage"), 1.5, 30.0, 0.5, "m")
+	_angle(id)
+	_note("Le panneau regarde vers l'extérieur : on passe en franchissant la ligne entre les deux bornes, ou avec E devant le panneau.")
+
+
+# ---------------------------------------------------------------- mettre une carte en jeu
+func mise_en_jeu() -> void:
+	var J := c.creation.jeu
+	var calque: bool = c.creation.terrain.has("calque")
+	var v := _boite("Mettre cette carte en jeu")
+	var l := texte("Les retouches s'ajoutent au val : sa ville, ses gens et les parties commencées ne bougent pas." if calque else
+		"Cette carte devient un endroit où l'on peut aller : ses murs arrêtent, ses arbres s'abattent, ses filons se creusent, ses mines se visitent. On s'y rend par un passage (rayon « Routes et chemins »).", 13)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD
+	v.add_child(l)
+	var b := CheckButton.new()
+	b.text = "En jeu"
+	b.button_pressed = J.get("jouable", false)
+	b.focus_mode = Control.FOCUS_NONE
+	v.add_child(b)
+	b.toggled.connect(func(oui):
+		J.jouable = oui
+		c.creation.sale = true)
+	if not calque:
+		var h := HBoxContainer.new()
+		v.add_child(h)
+		h.add_child(texte("Bêtes sauvages", 13))
+		var o := liste([["aucune", "Aucune"], ["paisibles", "Paisibles seulement"], ["toutes", "Toutes, prédateurs compris"]], str(J.get("betes", "toutes")), func(x):
+			J.betes = x
+			c.creation.sale = true)
+		o.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(o)
+		var b2 := CheckButton.new()
+		b2.text = "Terre libre : chacun peut y bâtir sans acheter de parcelle"
+		b2.button_pressed = J.get("batir", true)
+		b2.focus_mode = Control.FOCUS_NONE
+		b2.toggled.connect(func(oui):
+			J.batir = oui
+			c.creation.sale = true)
+		v.add_child(b2)
+	var P := c.creation.elements.values().filter(func(e): return e.g == "passage")
+	var t := "%d passage%s sur cette carte." % [P.size(), "s" if P.size() > 1 else ""] if not P.is_empty() else "Aucun passage pour l'instant : personne ne pourrait y venir ni en repartir."
+	var lp := texte(t, 12, Color(1, 1, 1, 0.6) if not P.is_empty() else Color(1.0, 0.72, 0.4))
+	lp.autowrap_mode = TextServer.AUTOWRAP_WORD
+	v.add_child(lp)
+	var bas := HBoxContainer.new()
+	bas.alignment = BoxContainer.ALIGNMENT_END
+	v.add_child(bas)
+	bas.add_child(bouton("Essayer en jeu", func():
+		J.jouable = true
+		_fermer_boite()
+		c.essayer(), "Une partie pour de faux, sur cette carte, sans rien enregistrer. Échap pour revenir à l'accueil."))
+	bas.add_child(bouton("Fermer", func():
+		_fermer_boite()
+		c.enregistrer(true)
+		Cartes.oublier()
+		_signature = ""
+		a_rafraichir()
+		message("« %s » est en jeu. Lance une partie pour y aller." % c.creation.nom if J.get("jouable", false) else "Cette carte reste un brouillon.")))
+
+
+func _y_poser_un_chemin(id: int) -> void:
+	_ligne("Y poser un chemin", liste([["", "Choisir…"], ["terre", "Terre battue"], ["gravier", "Gravier"], ["pave", "Pavés"], ["dalles", "Dalles"], ["sable", "Sable"]], "", func(v):
+		if v != "":
+			var n := c.sol.paver_galerie(id, v)
+			c.choisir([n])))
 
 
 func _regler_galerie(id: int) -> void:
@@ -1423,6 +1571,7 @@ func _regler_galerie(id: int) -> void:
 		_coche("Lanternes", func(): return Mines.option(_e(id), "lanternes"), func(v): c.modifier(id, {"lanternes": v}))
 		_coche("Rails", func(): return Mines.option(_e(id), "rails"), func(v): c.modifier(id, {"rails": v}))
 		_coche("Souple", func(): return _e(id).get("courbe", false), func(v): c.modifier(id, {"courbe": v}))
+	_y_poser_un_chemin(id)
 
 
 ## Aux croisements : cette route par-dessus toutes les autres, ou dessous.
@@ -1915,6 +2064,7 @@ func _montrer_aide() -> void:
 			["Relief", "Rayon « Relief » : bouton enfoncé, le sol monte, se creuse, s'aplanit ou s'adoucit sous le rond. « Pente » relie deux hauteurs. Alt + molette : largeur. Maisons, arbres et objets suivent le sol. « Peindre » : herbe, roche, terre, sable."],
 			["Rivières et lacs", "Dessine la rivière comme un chemin : elle creuse son lit et coule vers le bas. Fais le tour pour un lac ou des douves. Clique l'eau pour régler sa largeur, sa profondeur et son niveau."],
 			["Mines", "Rayon « Mines » : pose une entrée au pied d'une pente. La vue passe sous terre : trace galeries et salles comme des murs, elles se rejoignent toutes seules. Ctrl + molette : descendre. Puis filons, tonneaux, lanternes. V : s'y promener. « Sous terre », en haut, pour y revenir."],
+			["Passer d'une carte à l'autre", "Rayon « Routes et chemins » → « Passage » : pose-le au bout d'un chemin, puis choisis à droite où il mène. Fais pareil sur l'autre carte, dans l'autre sens. Projet → « Mettre cette carte en jeu » : elle devient un endroit où l'on va vraiment. Un passage se pose aussi au fond d'une mine."],
 			["Arbres et plantes", "Clique pour en poser un, ou tire bouton enfoncé pour semer ; la largeur du semis se règle au-dessus du catalogue."],
 			["Tes modèles 3D", "Rayon « Mes modèles 3D » : ajoute un fichier de Blender (.glb), une base neuve, ou la copie d'un objet du jeu à retoucher. Objets, murs de maison, portes, clôtures, outils."],
 			["Murs et remparts", "Clique chaque angle. Un mur choisi montre des boules (angles) et des cubes (portes) à faire glisser."],
@@ -1996,7 +2146,7 @@ class ApercuObjet:
 					_vue.add_child(_n)
 					_b = Vignettes.encombrement(_n)
 			var t := _b.size
-			_nom.text = "%s\n%.2f × %.2f m, haut de %.2f m" % [_nom.get_meta("t"), t.x, t.z, t.y] if not _voulu.get_slice(":", 0) in ["pnj", "modele", "relief", "peindre", "eau", "galerie", "entree"] else str(_nom.get_meta("t"))
+			_nom.text = "%s\n%.2f × %.2f m, haut de %.2f m" % [_nom.get_meta("t"), t.x, t.z, t.y] if not _voulu.get_slice(":", 0) in ["pnj", "modele", "relief", "peindre", "eau", "galerie", "chemin", "entree", "passage"] else str(_nom.get_meta("t"))
 			visible = _n != null
 		if visible and _n:
 			_t += delta * 0.8

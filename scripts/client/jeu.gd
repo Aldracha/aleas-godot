@@ -54,7 +54,12 @@ func _ready() -> void:
 		return
 	monde = etat.monde
 	_definir_touches()
-	visuel = MondeVisuel.new(monde)
+	if Donnees.dessinee:                   # une carte dessinée (ou des retouches du val) : elle se construit derrière un voile
+		EcranVoyage.montrer(get_tree(), str(etat.carte.get("titre", "")), "", true)
+		visuel = MondeVisuel.new(Donnees.dessinee.brute())
+		visuel.creatif = not Donnees.dessinee.calque
+	else:
+		visuel = MondeVisuel.new(monde)
 	add_child(visuel)
 	camera = Camera3D.new()
 	camera.fov = 50.0
@@ -106,15 +111,77 @@ func _ready() -> void:
 		hud.toast(r)
 		get_tree().create_timer(2.0).timeout.connect(_quitter))
 	_cam_cible = etat.pos
+	_cam_yaw = etat.angle + PI if etat.angle != 0.0 or Reseau.arrivees > 1 else _cam_yaw
+	Reseau.ecran_de_voyage = _voyager
+	_dessiner_la_carte()
 	var args := preload("res://scripts/client/accueil.gd")._arguments()
 	if args.has("capture"):
 		_capture_auto = true
 		etat.vue_imposee = ""         # captures : la caméra se place librement (la commande FP repasse aux yeux)
 		basculer_vue(false)
 		_captures(args)
+	if Reseau.arrivees > 1:
+		hud.journal("[i][color=#e8d090]Tu arrives : %s.[/color][/i]" % str(etat.carte.get("titre", "")))
+		return
+	if Donnees.carte_active != Cartes.PRINCIPALE:          # partie d'essai, commencée sur une carte dessinée
+		hud.journal("[i][color=#e8d090]Tu te réveilles ici : %s.[/color][/i]" % str(etat.carte.get("titre", "")))
+		return
 	hud.journal("[i][color=#e8d090]Tu ouvres les yeux. L'herbe est humide, le ciel immense. Tu ne te souviens de rien.[/color][/i]")
 	if not etat.veilleur_vu:
 		hud.journal("[color=#c8c8c0]Approche-toi de la silhouette encapuchonnée près du feu et appuie sur E.[/color]")
+
+
+# ================================================================ cartes dessinées, et voyage de l'une à l'autre
+var vue: VueCreation                  # ce que le mode créatif a posé sur cette carte (null : rien)
+var habitants: Habitants
+var _dialogue_cree: DialogueCree
+var _chemin_dit := ""
+
+
+func parle_a_quelqu_un() -> bool:
+	return _dialogue_cree != null and _dialogue_cree.visible
+
+
+func _dessiner_la_carte() -> void:
+	if Donnees.dessinee == null:
+		EcranVoyage.lever()
+		return
+	vue = VueCreation.new(Donnees.dessinee.creation, visuel.monde, visuel)
+	vue.jeu = true
+	add_child(vue)
+	vue.avance.connect(func(k, n): EcranVoyage.dire("%d %%" % (k * 100 / maxi(1, n))))
+	await vue.tout()
+	habitants = Habitants.new(vue, etat.batiments)
+	add_child(habitants)
+	_dialogue_cree = DialogueCree.new()
+	add_child(_dialogue_cree)
+	for k in 3:
+		await get_tree().process_frame
+	EcranVoyage.lever()
+
+
+## On passe sur une autre carte : un voile, la carte se prépare, et le jeu recommence là-bas.
+func _voyager(i: Dictionary) -> void:
+	process_mode = Node.PROCESS_MODE_DISABLED
+	var v := EcranVoyage.montrer(get_tree(), str(i.titre))
+	Reseau.pret.connect(func(_e): Reseau.get_tree().change_scene_to_file("res://scenes/jeu.tscn"), CONNECT_ONE_SHOT)
+	v.pose.connect(func(): Reseau.arriver(i), CONNECT_ONE_SHOT)
+
+
+func _sur_la_carte(delta: float) -> void:
+	if vue and vue.sous != (etat.etage < 0) and not vue.noeuds.is_empty():
+		vue.passer(etat.etage < 0, false)
+	if vue:
+		vue.regler_nuit(Lumieres.il_fait_nuit(_heure_forcee if _heure_forcee >= 0.0 else fmod(8.0 + etat.temps_estime() / etat.duree_jour * 24.0, 24.0), etat.climat))
+	if habitants:
+		habitants.animer(delta, etat.temps_estime(), moi.position, etat.etage, -camera.global_basis.z, _dialogue_cree.visible)
+	if Donnees.dessinee and etat.etage <= 0:
+		var p: Dictionary = Donnees.dessinee.passage_pres(Vector2(etat.pos.x, etat.pos.z), 24.0, etat.etage)
+		var t := "" if p.is_empty() else "Au bout du chemin : %s" % (Cartes.titre(str(p.vers)) if str(p.vers) != "" else "rien encore")
+		if t != _chemin_dit:
+			_chemin_dit = t
+			if t != "":
+				hud.toast(t)
 
 
 func _skin_de(id: int) -> String:
@@ -200,6 +267,7 @@ func _process(delta: float) -> void:
 	var c := etat.climat
 	visuel.vue_fp = vue_fp
 	visuel.passer_sous_terre(etat.etage < 0)
+	_sur_la_carte(delta)
 	parcelles.visible = etat.etage >= 0
 	visuel.regler_heure(_heure_forcee if _heure_forcee >= 0.0 else fmod(8.0 + etat.temps_estime() / etat.duree_jour * 24.0, 24.0),
 		float(c.get("lever", 6.0)), float(c.get("coucher", 18.0)))
@@ -221,7 +289,7 @@ func _process(delta: float) -> void:
 
 func _entrees(delta: float) -> void:
 	var dir := Vector2.ZERO
-	var bloque := hud.chat_ouvert() or hud.dialogue_ouvert() or _outil_ouvert() or hud.saisie_en_cours()
+	var bloque := hud.chat_ouvert() or hud.dialogue_ouvert() or parle_a_quelqu_un() or _outil_ouvert() or hud.saisie_en_cours()
 	if not bloque:
 		dir = Vector2(Input.get_axis("gauche", "droite"), Input.get_axis("reculer", "avancer"))
 		if hud.joystick and hud.joystick.direction.length() > 0.1:
@@ -311,7 +379,7 @@ func vue_imposee() -> bool:
 func _gerer_souris() -> void:
 	if _capture_auto:
 		return
-	var capturer := vue_fp and not hud.ui_ouverte() and not _outil_ouvert() and not Input.is_key_pressed(KEY_ALT) \
+	var capturer := vue_fp and not hud.ui_ouverte() and not parle_a_quelqu_un() and not _outil_ouvert() and not Input.is_key_pressed(KEY_ALT) \
 		and get_window().has_focus()
 	var voulu := Input.MOUSE_MODE_CAPTURED if capturer else Input.MOUSE_MODE_VISIBLE
 	if OS.has_feature("web"):
@@ -716,6 +784,12 @@ func _chercher_interaction() -> void:
 		var d_pnj := ici.distance_to(monde.point(qui))
 		if d_pnj < A.portee_veilleur:
 			candidats.append([d_pnj, ["parler", qui, "[E] Parler à %s" % Donnees.village.pnj[qui].nom]])
+	if habitants and habitants.vise != 0:
+		candidats.append([1.2, ["habitant", habitants.vise, "[E] Parler à %s" % habitants.nom(habitants.vise)]])
+	if Donnees.dessinee and etat.etage <= 0:
+		var pp: Dictionary = Donnees.dessinee.passage_pres(ici, 6.5, etat.etage)
+		if not pp.is_empty():
+			candidats.append([3.0, ["chemin", 0, "[E] Prendre le chemin : %s" % Cartes.titre(str(pp.vers))]])
 	if not Donnees.parcelles.is_empty():
 		var d_pv := ici.distance_to(Vector2(float(Donnees.parcelles.prevot.x), float(Donnees.parcelles.prevot.z)))
 		if d_pv < A.portee_veilleur:
@@ -929,6 +1003,13 @@ func _interagir() -> void:
 		return
 	if _interaction[0] == "parler":
 		Reseau.action_ext("parler", [_interaction[1]])
+		return
+	if _interaction[0] == "habitant":
+		var q := habitants.ecouter(int(_interaction[1]), etat.pos)
+		_dialogue_cree.ouvrir(q[0], q[1])
+		return
+	if _interaction[0] == "chemin":
+		Reseau.action_ext("prendre_chemin", [])
 		return
 	if _interaction[0] == "bornage":
 		Reseau.action_ext("bor_planter", [])
@@ -1209,7 +1290,7 @@ func _valider_construction() -> void:
 func _appliquer_climat() -> void:
 	if etat.climat.is_empty():
 		return
-	visuel.regler_saison(etat.climat.saison)
+	visuel.regler_saison(str(etat.climat.get("aspect", etat.climat.saison)))
 	visuel.regler_meteo(etat.climat.meteo)
 
 
@@ -1453,7 +1534,13 @@ func _commande_capture(cmd: String) -> void:
 			j.bourse = 140
 			j.niveaux = {"abattage": 7.5, "assemblage_de_charpente": 12.0, "travail_du_bois": 4.0, "botanique": 2.0}
 		_:
-			if cmd.begins_with("B:"):
+			if cmd.begins_with("Z-") and Reseau.simulation:          # Z-2 : sous terre, à ce niveau, au même endroit
+				var jm: Dictionary = Reseau.simulation.joueurs[etat.id]
+				jm.etage = int(cmd.substr(1))
+				jm.pos.y = etat.batiments.hauteur(jm.pos.x, jm.pos.z, jm.etage)
+				etat.recevoir_teleporte(jm.pos, jm.dernier_seq, jm.etage)
+				_cam_cible = jm.pos
+			elif cmd.begins_with("B:"):
 				_entrer_construction(cmd.substr(2))
 			elif cmd.begins_with("OEIL:"):        # OEIL:x:z:hauteur:lacet:tangage (degrés) : une caméra libre, à cette hauteur du sol
 				var o := cmd.split(":")
@@ -1465,7 +1552,7 @@ func _commande_capture(cmd: String) -> void:
 					libre.far = 600.0
 					add_child(libre)
 				var oeil: Camera3D = get_node("oeil_libre")
-				oeil.position = monde.position_3d(float(o[1]), float(o[2])) + Vector3(0, float(o[3]), 0)
+				oeil.position = Vector3(float(o[1]), float(o[3].substr(1)), float(o[2])) if o[3].begins_with("=") else monde.position_3d(float(o[1]), float(o[2])) + Vector3(0, float(o[3]), 0)      # =y : hauteur absolue
 				oeil.rotation = Vector3(deg_to_rad(float(o[5])), deg_to_rad(float(o[4])), 0)
 				oeil.make_current()
 			elif cmd.begins_with("RENDU:"):

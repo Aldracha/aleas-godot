@@ -138,6 +138,15 @@ static func _sans_trous(a: Vector2, b: Vector2, trous: Array) -> Array:
 ## Installe l'enceinte dans un index de bâtiments (serveur et client) : murs fixes, chemin de ronde, rampes, portes,
 ## monuments et ponts, puis les grottes de la carte.
 static func installer(bat: Batiments, monde: Monde = null) -> void:
+	if D().is_empty():                     # une carte dessinée, sans ville
+		bat.murs_fixes = {}
+		bat.enceinte = PackedVector2Array()
+		bat.portes = []
+		Grottes.installer(bat)
+		if Donnees.dessinee:
+			Donnees.dessinee.installer(bat)
+		bat.invalider()
+		return
 	var ep: float = float(D().epaisseur)
 	var int_ := decale(-ep * 0.5)
 	var ext := decale(ep * 0.5)
@@ -221,6 +230,8 @@ static func installer(bat: Batiments, monde: Monde = null) -> void:
 	bat.enceinte = sommets()
 	bat.portes = portes().map(func(q): return [q.i, q.e])
 	Grottes.installer(bat)
+	if Donnees.dessinee:                   # des retouches du val (mode créatif)
+		Donnees.dessinee.installer(bat)
 	bat.invalider()
 
 
@@ -232,6 +243,8 @@ static func hauteur_pont(P: Dictionary, x: float) -> float:
 
 ## Sol fini en ville : dans une halle, on marche sur son pavé (un peu au-dessus de la rue).
 static func sol(monde: Monde, x: float, z: float) -> float:
+	if D().is_empty():
+		return monde.hauteur(x, z)
 	for b in D().batiments:
 		var P: Dictionary = Donnees.construction.plans[b.plan]
 		var s := {"x": b.x, "z": b.z, "r": b.r, "a": b.get("a", 0.0), "w": P.w, "d": P.d}
@@ -277,7 +290,9 @@ static func filtrer_ressources(monde: Monde) -> void:
 
 ## Les bâtiments de la ville, prêts à mettre dans les structures du serveur (modules bâtis, sans propriétaire).
 static func batiments_ville(monde: Monde) -> Array:
-	var res := []
+	var res := Donnees.dessinee.batiments() if Donnees.dessinee else []
+	if D().is_empty():
+		return res
 	var id: int = int(D().id_premier_batiment)
 	for b in D().batiments:
 		var P: Dictionary = Donnees.construction.plans[b.plan]
@@ -322,7 +337,7 @@ static func mitoyen(m: Dictionary, P: Dictionary, cotes: Array) -> Dictionary:
 
 
 static func est_ville(s: Dictionary) -> bool:
-	return s.get("ville", false) or int(s.get("id", 0)) >= int(D().id_premier_batiment)
+	return s.get("ville", false) or int(s.get("id", 0)) >= int(D().get("id_premier_batiment", CarteCreation.BAT))
 
 
 ## Dans l'enceinte ?

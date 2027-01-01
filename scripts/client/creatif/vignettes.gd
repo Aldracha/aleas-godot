@@ -195,7 +195,9 @@ static func contenu(cle: String) -> Node3D:
 				n.add_child(_mi(Routes.ruban(e.merged({"larg": 0.7}, true), P, 0.03), Routes.matiere(0)))
 			if str(e.bord) != "":
 				n.add_child(_mi(Routes.bordure(e, P), Kits.materiau()))
-		"relief", "peindre", "eau", "galerie", "entree":
+		"passage":
+			n.add_child(PassageVisuel.creer({"g": "passage", "x": 0.0, "z": 0.0, "a": 0.0, "larg": 3.0}, FormesCreation.Plat.new(), "Ailleurs"))
+		"relief", "peindre", "eau", "galerie", "chemin", "entree":
 			_terrain(n, quoi, nom)
 		"pan":
 			nom = cle.substr(4)
@@ -246,7 +248,10 @@ static func _terrain(n: Node3D, quoi: String, nom: String) -> void:
 	if quoi == "entree":
 		GrottesVisuel.dessiner_bouche(n, {"nom": "Mine", "x": 0.0, "z": 0.0, "u": Vector2(0, -1), "y1": 0.0, "larg": 3.0, "couleur": VueMines.TEINTES.fer.darkened(0.12)}, FormesCreation.Plat.new())
 		return
-	if quoi == "galerie":
+	if quoi in ["galerie", "chemin"]:
+		var sol_de_mine := nom
+		if quoi == "chemin":
+			nom = "boyau"
 		var G: Dictionary = Creation.D().galeries[nom]
 		var l := []
 		if G.get("plein", false):
@@ -255,7 +260,7 @@ static func _terrain(n: Node3D, quoi: String, nom: String) -> void:
 			l = [{"g": "galerie", "genre": nom, "points": [[-5.5, 2.5], [0.0, 0.0], [5.5, 1.5]], "ys": [0, 0, 0]}, {"g": "galerie", "genre": nom, "points": [[0.0, 0.0], [0.5, -5.0]], "ys": [0, 0]}]
 		var ms := []
 		for k in l.size():
-			l[k].larg = float(G.larg) if not G.get("plein", false) else 2.4
+			l[k].larg = (float(G.larg) if not G.get("plein", false) else 2.4) + (1.6 if quoi == "chemin" else 0.0)
 			ms.append(Mines.morceau(k + 1, l[k]))
 		var R := Mines.creuser(ms)
 		var mat: ShaderMaterial = VueMines.materiau("fer").duplicate()
@@ -265,6 +270,14 @@ static func _terrain(n: Node3D, quoi: String, nom: String) -> void:
 			var g := Mines.garnir(m, R.trame)
 			if g[0] and g[0].get_surface_count() > 0:
 				n.add_child(_mi(g[0], Kits.materiau()))
+		if quoi == "chemin":
+			for x in l:
+				var e := {"g": "route", "genre": sol_de_mine, "points": x.points, "ys": x.ys, "larg": 1.9}
+				var t := Mines.tapis(e, R.trame)
+				if t:
+					var mc: ShaderMaterial = VueMines.materiau_chemin(e).duplicate()
+					mc.set_shader_parameter("atelier", 1.0)
+					n.add_child(_mi(t, mc))
 		return
 	var bosse := FastNoiseLite.new()
 	bosse.frequency = 0.35

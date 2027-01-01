@@ -64,7 +64,7 @@ func _ready() -> void:
 	ambiance = Ambiance.new(self)
 	add_child(ambiance)
 	if creatif:
-		if monde.base != "":                  # une carte neuve n'a rien
+		if monde.base != "" and float(Donnees.depouilles.cimetiere.x) > 0.0:                  # une carte neuve n'a rien
 			_cimetiere()
 	else:
 		_village()
@@ -77,7 +77,7 @@ func _relief() -> void:
 	t.name = "Relief"
 	var assets: Resource = ClassDB.instantiate("Terrain3DAssets")
 	var noms := ["herbe", "roche", "terre", "sable", "pave"]
-	if creatif:
+	if creatif or Donnees.dessinee != null:
 		noms = Routes.MATIERES                     # en plus : dalles, gravier, boue
 	for i in noms.size():
 		var ta: Resource = ClassDB.instantiate("Terrain3DTextureAsset")
@@ -188,6 +188,8 @@ func _vegetation() -> void:
 				var y := monde.hauteur(x, z) - 0.15
 				if c.z < 0:
 					y = float(Grottes.ici(Vector2(x, z)).get("y0", y))
+				if r.size() > 8:
+					y = float(r[8])
 				trs.append(Transform3D(Basis(Vector3.UP, r[4]).scaled(Vector3.ONE * float(r[5])), Vector3(x, y, z)))
 			var plein := _troncon(parent, Formes.mesh(t), trs, loin)
 			if not _multimesh.has(t):
@@ -393,7 +395,7 @@ func _ajouter_corps(s: Dictionary) -> void:
 
 func _y_vehicule(s: Dictionary) -> float:
 	var h := monde.hauteur(float(s.x), float(s.z))
-	return maxf(h + 0.2, monde.niveau_eau) if Donnees.charges.vehicules.get(s.type, {}).get("eau", false) else h
+	return maxf(h + 0.2, monde.niveau(float(s.x), float(s.z))) if Donnees.charges.vehicules.get(s.type, {}).get("eau", false) else h
 
 
 ## Flèches en vol : [nœud, départ, vitesse, temps écoulé, durée].
@@ -449,13 +451,13 @@ func bouchon(x: float, z: float, etat_b: String) -> void:
 	_bouchon.visible = true
 	_bouchon_mord = etat_b == "touche"
 	if etat_b == "lance":
-		_bouchon.position = Vector3(x, monde.niveau_eau, z)
+		_bouchon.position = Vector3(x, monde.niveau(x, z), z)
 
 
 func animer_bouchon() -> void:
 	if _bouchon and _bouchon.visible:
 		var t := Time.get_ticks_msec() / 1000.0
-		_bouchon.position.y = monde.niveau_eau + (sin(t * 22.0) * 0.05 - 0.05 if _bouchon_mord else sin(t * 2.0) * 0.012)
+		_bouchon.position.y = monde.niveau(_bouchon.position.x, _bouchon.position.z) + (sin(t * 22.0) * 0.05 - 0.05 if _bouchon_mord else sin(t * 2.0) * 0.012)
 
 
 ## Brouettes et charrettes tenues par quelqu'un : elles suivent son corps, avec un peu de retard dans les virages.
@@ -474,7 +476,7 @@ func suivre_vehicules(qui: Callable, structures: Dictionary, delta: float) -> vo
 		var q := p.position + Vector3(sin(n.rotation.y), 0, cos(n.rotation.y)) * float(V.distance) * sens
 		if V.get("eau", false):
 			n.rotation.y = p.rotation.y
-			n.position = Vector3(p.position.x, monde.niveau_eau + sin(Time.get_ticks_msec() / 700.0) * 0.02, p.position.z)
+			n.position = Vector3(p.position.x, monde.niveau(p.position.x, p.position.z) + sin(Time.get_ticks_msec() / 700.0) * 0.02, p.position.z)
 			continue
 		var h := monde.hauteur(q.x, q.z)
 		q.y = h if absf(h - p.position.y) < 1.5 else p.position.y
@@ -874,7 +876,7 @@ func _village() -> void:
 		maitre.rotation.y = atan2(v.x - pm.x, v.y - pm.y)
 		maitre.etiquette.modulate = Color("e0d0ff")
 		add_child(maitre)
-	for p in Artisanat.postes_du_village(monde):
+	for p in Artisanat.postes_du_village(monde).filter(func(q): return not q.get("dessine", false)):
 		var poste := MeshInstance3D.new()
 		_poser_forme(poste, str(p.type))
 		poste.position = _sol_ville(p.x, p.z)

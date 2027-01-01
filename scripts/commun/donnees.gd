@@ -45,6 +45,8 @@ var metaux: Dictionary          # filons, lingots, forge (p20_metaux.json)
 var grottes: Array               # grottes de la carte (outils/generer_val.py)
 var monde: Monde
 var carte := ""                  # nom de la carte chargée
+var dessinee: CarteCreation      # ce que le mode créatif y a mis : toute la carte, ou des retouches du val (null : rien)
+var climat := {}                 # biome de la carte : {aspect (saison montrée), chaleur (degrés en plus)}
 const CARTE := "val"             # celle du jeu ; « vallee » (512 m, avant le 29/12) sert encore aux tests : --carte vallee
 
 
@@ -56,6 +58,74 @@ func _init() -> void:
 
 func _ready() -> void:
 	_degager()
+
+
+# ================================================================ plusieurs cartes à la fois
+## Ce qui change d'une carte à l'autre (ville, habitants, parcelles, bêtes, monde…) est dans les variables ci-dessus. Le serveur
+## fait vivre plusieurs cartes et le client n'en montre qu'une : chacun active la sienne avant de travailler, et la remet après.
+var carte_active := "val"        # celle dont les données sont en place
+var carte_au_repos := "val"      # celle que le joueur a sous les yeux (ou la principale, sur un serveur)
+var _rangees := {}               # clé -> {md5, v: {variable: valeur}}
+var _variables := PackedStringArray()
+
+
+## Met en place les données de cette carte. Rien à faire si elle y est déjà.
+func activer(cle: String) -> void:
+	if cle == carte_active or not _rangees.has(cle):
+		return
+	_ranger()
+	var v: Dictionary = _rangees[cle].v
+	for k in _variables:
+		set(k, v[k])
+	carte_active = cle
+
+
+func _ranger() -> void:
+	if _variables.is_empty():
+		for p in get_script().get_script_property_list():
+			var n := str(p.name)
+			if int(p.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE and not n.begins_with("_") and not n.begins_with("carte_"):
+				_variables.append(n)
+	var v := {}
+	for k in _variables:
+		v[k] = get(k)
+	_rangees[carte_active] = {"md5": str(_rangees.get(carte_active, {}).get("md5", "")), "v": v}
+
+
+## Prépare une carte dessinée (texte : le projet ; vide : le val tel quel) sans changer celle qui est active.
+func preparer(cle: String, texte := "") -> void:
+	var md5 := texte.md5_text() if texte != "" else ""
+	if carte_active == cle and not _rangees.has(cle) and md5 == "":
+		_ranger()
+		return
+	if _rangees.has(cle) and _rangees[cle].md5 == md5:
+		return
+	var avant := carte_active
+	_ranger()
+	_lire_carte(CARTE)
+	_degager()
+	dessinee = null
+	climat = {}
+	if texte != "":
+		dessinee = CarteCreation.new(cle, JSON.parse_string(texte))
+		dessinee.preparer()
+	carte_active = cle
+	_rangees[cle] = {"md5": md5, "v": {}}
+	_ranger()
+	if avant != cle:
+		activer(avant)
+
+
+## Oublie les cartes préparées, sauf le val, qui redevient comme au départ (nouvelle partie, tests).
+func revenir_au_val() -> void:
+	_rangees.clear()
+	if dessinee != null or carte_active != CARTE:
+		_lire_carte(CARTE)
+		_degager()
+	dessinee = null
+	climat = {}
+	carte_active = CARTE
+	carte_au_repos = CARTE
 
 
 func charger_carte(nom: String) -> void:

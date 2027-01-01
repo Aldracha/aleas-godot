@@ -83,4 +83,4 @@ static func de_ressource(outil: String) -> String:
 ## L'étage rangé dans un code d'état (quatre bits : 0 à 11, et −1 à −4 pour le sous-sol).
 static func etage_du_code(code: int) -> int:
 	var e := (code / 64) % 16
-	return e - 16 if e >= 12 else e
+	return e - 16 if e >= 10 else e

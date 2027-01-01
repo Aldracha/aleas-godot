@@ -161,6 +161,28 @@ func _a_la_souris(c: Creation, m: Monde) -> void:
 	sc.finir_mur()
 	await _images()
 	ok("Clic droit ou Entrée : la galerie est creusée", c.elements.size() == nb + 1 and sc._trace.is_empty() and sc.vue.sous)
+	# un chemin dessus, à la souris : il s'accroche au milieu de la galerie et en prend la hauteur
+	sc.ui.ouvrir_rayon("mines")
+	await _images(2)
+	sc.ui.choisir_article("chemin:dalles")
+	ok("Prendre un chemin garde la vue sous terre", sc.outil == "chemin" and sc.vue.sous)
+	for q in [Vector2(430, 200), Vector2(560, 182), Vector2(690, 254)]:
+		await _souris(q)
+		await _souris(q, 1, true)
+		await _souris(q, 1, false)
+	ok("Trois clics sur son sol", sc._trace.size() == 3 and sc.sol.ys.all(func(y): return absf(float(y) - m.hauteur(850, 850) + 8.0) < 0.4), str(sc.sol.ys))
+	sc._renoncer()
+	await _images()
+	var pose: Dictionary = c.elements.get(c._prochain - 1, {})
+	ok("Clic droit : le chemin est posé, et se voit", Routes.dessous(pose) and sc.vue.mines._tapis.get(c._prochain - 1, []).size() == 1 and not sc.vue.mines.chemins.has(-1), str(pose))
+	sc.cam.position.x -= 200.0
+	var avant_y := c.elements.size()
+	sc._ajouter_point()
+	ok("Loin de toute galerie, rien ne se pose", sc._trace.is_empty() and c.elements.size() == avant_y, str(sc._trace))
+	sc.cam.position.x += 200.0
+	sc.prendre("choisir")
+	c.annuler()
+	await _images()
 	c.annuler()
 	await _images()
 	sc.regler_coupe(-1)
@@ -345,6 +367,67 @@ func _mines(c: Creation, m: Monde) -> void:
 	ok("On marche partout dessus", manque == 0, "%d trou(s)" % manque)
 	var mur := sc.vue.viser(Vector3(460, y + 0.3, 660), Vector3(0.45, 0, 1).normalized(), [], VueCreation.PLEIN, 6.0)
 	ok("Les parois arrêtent", not mur.is_empty() and mur.p.distance_to(Vector3(460, y + 0.3, 660)) < 3.5)
+	# une galerie qui descend, tourne, et passe sous la première
+	var y2 := y - 1.0
+	var g2 := _galerie("galerie", [Vector3(450, y2, 665), Vector3(432, y2 - 6.0, 662), Vector3(430, y2 - 7.5, 674), Vector3(450, y2 - 8.0, 676), Vector3(452, y2 - 8.0, 660), Vector3(470, y2 - 8.0, 645)])
+	sc.vue.mines.refaire()
+	ok("Une galerie descend et passe sous une autre : deux niveaux", sc.vue.mines.profondeur_max() == 2, "%d niveau(x), %d ensembles" % [sc.vue.mines.profondeur_max(), sc.vue.mines.reseaux.size()])
+	ok("Tout reste relié à l'entrée, et rien n'est trop serré", sc.vue.mines.souci(g2) == "" and sc.vue.mines.souci(g) == "", sc.vue.mines.souci(g2) + sc.vue.mines.souci(g))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var L: Array = Mines.ligne(c.elements[g2])
+	manque = 0
+	for k in L[0].size():
+		var h := sc.vue.viser(Vector3(L[0][k].x, L[1][k] + 1.4, L[0][k].y), Vector3.DOWN, [], VueCreation.PLEIN, 3.0)
+		if h.is_empty() or absf(h.p.y - L[1][k]) > 0.45:
+			manque += 1
+	ok("Son sol est continu d'un niveau à l'autre", manque == 0, "%d trou(s) sur %d" % [manque, L[0].size()])
+	_sur_deux_niveaux(c, L)
+	# une caverne au bout, juste sous la première galerie : c'est le bout de la galerie qui change de niveau pour la rejoindre
+	var fin: Vector3 = Vector3(470, y2 - 8.0, 645)
+	var cav := _galerie("caverne", [fin + Vector3(-2, 0, 2), fin + Vector3(6, 0, 4), fin + Vector3(8, 0, -8), fin + Vector3(-4, 0, -6)])
+	sc.vue.mines.refaire()
+	ok("Une salle au bout d'un tunnel est bien reliée", sc.vue.mines.souci(cav) == "", sc.vue.mines.souci(cav))
+	c.annuler()
+	# un chemin posé dans la galerie : il suit son sol d'un niveau à l'autre
+	var ch := sc.sol.paver_galerie(g2, "pave")
+	await _images()
+	sc.vue.mines.refaire()
+	var poses: Array = sc.vue.mines._tapis.get(ch, [])
+	ok("Un chemin se pose sur les deux niveaux où passe la galerie", poses.size() == 2, "%d morceau(x)" % poses.size())
+	var pire := 0.0
+	var nb := 0
+	for mi: MeshInstance3D in poses:
+		var v: PackedVector3Array = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var u: PackedVector2Array = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+		for k in range(0, v.size(), 7):
+			if u[k].y > -0.15:
+				continue
+			var h := sc.vue.viser(v[k] + Vector3.UP * 1.2, Vector3.DOWN, [], VueCreation.PLEIN, 3.0)
+			if not h.is_empty():
+				pire = maxf(pire, absf(h.p.y - v[k].y))
+				nb += 1
+	ok("Il est posé à même le sol, sans flotter ni s'enfoncer", nb > 30 and pire < 0.06, "%d points, écart %.3f m" % [nb, pire])
+	var mi_ch: Vector2 = L[0][L[0].size() / 2]
+	var y_ch: float = L[1][L[1].size() / 2]
+	ok("Un clic choisit le chemin, un second la galerie", sc.vue.sous_le_clic(Vector3(mi_ch.x, y_ch, mi_ch.y)) == ch and sc.vue.sous_le_clic(Vector3(mi_ch.x, y_ch, mi_ch.y), ch) == g2)
+	var surface := sc.monde.hauteur(450, 665)
+	ok("Rien ne change au jour : ni sol repeint, ni arbre coupé", not sc.vue.voirie.routes.has(ch) and absf(sc.monde.hauteur(450, 665) - surface) < 0.001 and c.elements[ch].has("ys"))
+	c.modifier(ch, {"bord": "pierres", "larg": 1.2})
+	await _images()
+	ok("On change sa largeur et sa bordure", sc.vue.mines._tapis.get(ch, []).size() == 4, "%d morceau(x)" % sc.vue.mines._tapis.get(ch, []).size())
+	sc.choisir([ch])
+	await _images()
+	ok("Ses points se voient à leur profondeur", sc._poignees.size() > 3 and absf(sc._poignees[0].n.position.y - float(c.elements[g2].ys[0])) < 1.0)
+	sc.choisir([])
+	c.annuler()
+	c.annuler()
+	await _images()
+	ok("Annuler l'enlève", not sc.vue.mines._tapis.has(ch) and not c.elements.has(ch))
+	sc.choisir([])
+	c.annuler()
+	await _images()
+	sc.vue.mines.refaire()
 	# un objet sous terre
 	c.commencer("Poser")
 	var t := c.ajouter({"g": "objet", "c": "kit:Barrel", "x": 475.0, "y": y - 1.0, "z": 655.0, "a": 0.0, "mine": true})
@@ -402,6 +485,42 @@ func _mines(c: Creation, m: Monde) -> void:
 	ok("Et l'on ressort au jour en remontant", not sc.vue.sous and absf(p.y - m.hauteur(p.x, p.z)) < 0.5, "y %.2f, sol %.2f" % [p.y, m.hauteur(p.x, p.z)])
 	sc.basculer_marche()
 	sc.regler_coupe(-1)
+
+
+## Ce qu'en fait le jeu : on suit toute la galerie en marchant, d'un étage de mine à l'autre, et l'on revient.
+func _sur_deux_niveaux(c: Creation, L: Array) -> void:
+	var M := CarteCreation.new("essai", c.en_json())
+	M.monde = sc.monde
+	M._sol_brut = sc.vue.relief.sol_brut
+	M._construire()
+	var bat := Batiments.new()
+	M.installer(bat)
+	var e := M.niveau_de(L[0][1], L[1][1])
+	var p := Vector3(L[0][1].x, bat.hauteur(L[0][1].x, L[0][1].y, e), L[0][1].y)
+	var vus := {e: true}
+	var suite := range(1, L[0].size() - 1)
+	var bloque := 0
+	for k in suite + _a_l_envers(suite):
+		for pas in 60:
+			var d: Vector2 = L[0][k] - Vector2(p.x, p.z)
+			if d.length() < 0.25:
+				break
+			var q := Regles.deplacer(sc.monde, Donnees.regles, p, d.normalized(), false, 1.0, bat, e)
+			e = bat.etage_apres(Vector2(p.x, p.z), Vector2(q.x, q.z), e)
+			if q.distance_to(p) < 0.001:
+				bloque += 1
+			p = q
+		vus[e] = true
+		if absf(p.y - L[1][k]) > 0.5 or Vector2(p.x, p.z).distance_to(L[0][k]) > 0.6:
+			ok("En jeu, on la parcourt d'un bout à l'autre", false, "arrêté au point %d : %s, sol voulu %.1f, étage %d" % [k, p, L[1][k], e])
+			return
+	ok("En jeu, on la parcourt d'un bout à l'autre, et l'on revient", vus.has(-1) and vus.has(-2) and e == M.niveau_de(L[0][1], L[1][1]), "étages %s, %d pas arrêtés" % [vus.keys(), bloque])
+
+
+static func _a_l_envers(l: Array) -> Array:
+	var r := l.duplicate()
+	r.reverse()
+	return r
 
 
 func _dehors(id: int) -> bool:

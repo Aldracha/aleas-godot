@@ -591,6 +591,11 @@ func basculer_carte(yaw: float) -> void:
 		carte.visible = false
 		return
 	var cs := Carte.cartes_possedees(etat.inventaire)
+	if Donnees.capitale.is_empty():            # une autre région : personne n'en vend encore la carte, on l'a sous les yeux
+		carte.set_meta("yaw", yaw)
+		carte.ouvrir("region")
+		carte.visible = true
+		return
 	if cs.is_empty():
 		toast("Tu n'as pas de carte. La marchande en vend (capitale, vallée).")
 		return

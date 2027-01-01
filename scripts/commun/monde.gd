@@ -10,6 +10,7 @@ var hauteurs: PackedFloat32Array
 var eaux := PackedFloat32Array()      # vide, ou la surface des rivières et des lacs d'altitude, un point par mètre (SANS_EAU : rien)
 var bruts := {}                       # cartes fabriquées (CarteNeuve) : les octets que l'on n'a pas dans un fichier
 var base := ""
+var herbe := 0                        # la matière du sol plat (0 : herbe ; 3 : sable, en pays aride)
 var meta: Dictionary
 var ressources: Array    # [id, type, x, z, rotation, echelle]
 const SANS_EAU := -1000.0
@@ -85,6 +86,7 @@ func copie() -> Monde:
 	m.bruts = bruts
 	m.hauteurs = hauteurs.duplicate()
 	m.ressources = ressources
+	m.herbe = herbe
 	return m
 
 
@@ -107,6 +109,12 @@ func position_3d(x: float, z: float) -> Vector3:
 
 func point(nom: String) -> Vector2:
 	return Vector2(float(meta[nom].x), float(meta[nom].z))
+
+
+## Là où l'on prend la température et l'altitude de référence : le village, ou l'endroit où l'on arrive sur une carte sans ville.
+func centre_de_vie() -> Vector2:
+	var v := point("village")
+	return v if v.x > 0.0 else point("apparition")
 
 
 ## Points de la berge où l'on peut boire (calculés une fois ; utilisés par les robots).

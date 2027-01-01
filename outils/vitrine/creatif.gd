@@ -88,6 +88,7 @@ func _faire(c: String, v: String) -> void:
 			sc.ui._fermer_boite()
 		"regler": sc.ui.fiche_modele._regler(JSON.parse_string(v))
 		"ajouter": sc.ui.ajouter_modele()
+		"appel": sc.ui.call(v)               # une fonction de l'interface : mise_en_jeu…
 		"relire": sc.relire_modeles()
 		"prendre": sc.prendre(v.get_slice(",", 0), v.substr(v.get_slice(",", 0).length() + 1))
 		"souris":
@@ -159,7 +160,7 @@ func _faire(c: String, v: String) -> void:
 					sc.sol.appliquer(a.lerp(b, k / maxf(1.0, f[5] * 30.0 - 1.0)), 1.0 / 30.0)
 			sc.sol.finir_coup()
 			sc.prendre("choisir")
-		"eau", "galerie":                 # genre,x,z,x,z,…[,boucle] ; galerie : genre,x,y,z,…
+		"eau", "galerie", "chemin":       # genre,x,z,x,z,…[,boucle] ; galerie : genre,x,y,z,…
 			var pts := []
 			sc.prendre(c, v.get_slice(",", 0))
 			if c == "eau":
@@ -172,6 +173,8 @@ func _faire(c: String, v: String) -> void:
 			sc._trace = pts
 			if c == "eau":
 				sc.sol.finir_eau(v.ends_with("boucle"))
+			elif c == "chemin":
+				sc.sol.finir_chemin(v.ends_with("boucle"))
 			else:
 				sc.sol.finir_galerie(v.ends_with("boucle"))
 			sc.choisir([])

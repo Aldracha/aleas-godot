@@ -8,6 +8,8 @@ const VISE := 2
 
 signal avance(fait: int, total: int)
 
+var jeu := false                       # dans une partie : rien à viser, et le serveur s'occupe des bâtiments, des arbres, des gens
+var _sourd: StaticBody3D
 var creation: Creation
 var monde: Monde
 var visuel: MondeVisuel
@@ -35,7 +37,7 @@ func _init(c: Creation, m: Monde, v: MondeVisuel) -> void:
 func _ready() -> void:
 	_mat_cadre = trait_visible(Color("ffd76a"))
 	relief = ReliefCreation.new(monde, visuel.terrain)
-	voirie = SolCreation.new(monde, visuel.terrain, relief, monde.base == "")
+	voirie = SolCreation.new(monde, visuel.terrain, relief, monde.base == "" or creation.terrain.has("calque"))
 	mines = VueMines.new(self)
 	add_child(mines)
 
@@ -71,11 +73,11 @@ func _suite_du_sol() -> void:
 	visuel.herbe.refaire_zone(z)
 	for id in noeuds.keys():
 		var e: Dictionary = creation.elements.get(id, {})
-		if e.get("g", "") in ["batiment", "mur", "entree"] and not e.has("sur") and _touche(e, z):
+		if e.get("g", "") in ["batiment", "mur", "entree", "passage"] and not e.has("sur") and _touche(e, z):
 			if e.g == "batiment":
 				noeuds[id].set_meta("e", {"g": "batiment"})
 			refaire(id)
-		elif e.get("g", "") == "route" and str(e.get("bord", "")) != "" and _touche(e, z):
+		elif e.get("g", "") == "route" and not Routes.dessous(e) and str(e.get("bord", "")) != "" and _touche(e, z):
 			_border(id, noeuds[id], e)
 
 
@@ -199,13 +201,18 @@ func _refaire(id: int) -> void:
 			_degager(id, e)
 			return
 	_retirer(id)
+	if jeu and (e.g in ["batiment", "pnj", "coupe"] or (e.g == "objet" and (CarteCreation.type_ressource(str(e.c)) != "" or CarteCreation.utile(e)))):
+		return
 	var n: Node3D = null
 	match str(e.g):
 		"objet": n = _objet(id, e)
 		"batiment": n = _batiment(id, e)
 		"mur": n = _mur(id, e)
 		"route":
-			voirie.changer(id, e)
+			if Routes.dessous(e):
+				mines.chemin(id, e)
+			else:
+				voirie.changer(id, e)
 			n = Node3D.new()
 			add_child(n)
 		"relief":
@@ -228,6 +235,12 @@ func _refaire(id: int) -> void:
 					_corps(id, PLEIN, _forme("", m.mesh), n)
 			add_child(n)
 		"pnj": n = _pnj(id, e)
+		"passage":
+			n = PassageVisuel.creer(e, monde, Cartes.titre(str(e.get("vers", ""))) if str(e.get("vers", "")) != "" else "")
+			for m in n.get_children():
+				if m is MeshInstance3D:
+					_corps(id, PLEIN, _forme("", m.mesh), m)
+			add_child(n)
 		"coupe":
 			visuel_ressource(int(e.res), true)
 			n = Node3D.new()                     # rien à voir : de quoi remettre l'arbre si on annule
@@ -272,7 +285,10 @@ func _retirer(id: int) -> void:
 		return
 	var e: Dictionary = n.get_meta("e", {})
 	if e.get("g", "") == "route":
-		voirie.changer(id, {})
+		if Routes.dessous(e):
+			mines.chemin(id, {})
+		else:
+			voirie.changer(id, {})
 		n.queue_free()
 	elif e.get("g", "") in ["galerie", "entree"]:
 		if not creation.elements.has(id):
@@ -321,6 +337,13 @@ static func base(e: Dictionary) -> Basis:
 
 
 func _corps(id: int, couche: int, forme: Shape3D, ou: Node3D) -> StaticBody3D:
+	if jeu:
+		if _sourd == null:
+			_sourd = StaticBody3D.new()
+			_sourd.collision_layer = 0
+			_sourd.add_child(CollisionShape3D.new())
+			add_child(_sourd)
+		return _sourd
 	var b := StaticBody3D.new()
 	b.collision_layer = couche
 	b.collision_mask = 0
@@ -334,6 +357,8 @@ func _corps(id: int, couche: int, forme: Shape3D, ou: Node3D) -> StaticBody3D:
 
 
 func _forme(cle: String, mesh: Mesh, e := 1.0) -> Shape3D:
+	if jeu:
+		return null
 	var k := cle if is_equal_approx(e, 1.0) else "%s x%.3f" % [cle, e]
 	if cle == "" or not _formes.has(k):
 		var f := mesh.get_faces()
@@ -483,7 +508,7 @@ func _flammes(n: Node3D, c: String, e: Dictionary, t: float) -> void:
 	for k in L.size():
 		var f := Flamme.creer(portee * maxf(t, 0.6), taille * t)
 		f.position = Vector3(float(L[k][0]), float(L[k][1]), float(L[k][2])) * t
-		f.set_meta("feu", str(e.get("feu", "nuit")))
+		f.set_meta("feu", quand_feu(e))
 		f.pied = maxf(0.15, f.position.y)
 		if k > 0:
 			f.eclaire = false                       # un chandelier à trois branches : une seule lumière, plus forte
@@ -492,6 +517,11 @@ func _flammes(n: Node3D, c: String, e: Dictionary, t: float) -> void:
 		f.visible = f.get_meta("feu") == "toujours" or (nuit and f.get_meta("feu") == "nuit")
 		f.add_to_group("flammes_creation")
 		n.add_child(f)
+
+
+## Sous terre, il fait toujours noir : les lumières y brûlent tout le temps, sauf réglage.
+static func quand_feu(e: Dictionary) -> String:
+	return str(e.get("feu", "toujours" if e.get("mine", false) else "nuit"))
 
 
 func regler_nuit(oui: bool) -> void:
@@ -733,11 +763,13 @@ func passer(p_sous: bool, atelier := true) -> void:
 		_couper_un(id)
 
 
-## Ce qui est peint ou creusé dans le sol, à ce point : une route, une rivière, une galerie. 0 : rien.
-func sous_le_clic(p: Vector3) -> int:
+## Ce qui est peint ou creusé dans le sol, à ce point : une route, une rivière, une galerie. 0 : rien. `passe` : le chemin déjà
+## choisi ; un second clic prend la galerie en dessous.
+func sous_le_clic(p: Vector3, passe := 0) -> int:
 	var q := Vector2(p.x, p.z)
 	if sous:
-		return mines.en(q)
+		var ch := mines.chemin_en(q, p.y)
+		return ch if ch != 0 and ch != passe else mines.en(q, p.y)
 	var e := relief.eau_en(q)
 	return e if e != 0 else voirie.route_en(q)
 
@@ -763,7 +795,7 @@ func viser(o: Vector3, dir: Vector3, sauf := [], couches := PLEIN | VISE, portee
 		return res
 	var s := sol(o, dir, portee)
 	if s != Vector3.INF and (res.is_empty() or o.distance_to(s) < o.distance_to(res.p)):
-		return {"id": 0, "p": s, "n": normale(s.x, s.z)}
+		return {"id": 0, "p": s, "n": normale(s.x, s.z), "plan": sous}      # plan : sous terre, rien que de la roche à cet endroit
 	return res
 
 
@@ -838,6 +870,8 @@ func cadre(id: int) -> Array:
 			return [Transform3D(), AABB(Vector3(float(e.i) * 32.0, monde.hauteur(float(e.i) * 32.0 + 16.0, float(e.j) * 32.0 + 16.0), float(e.j) * 32.0), Vector3(32, 2, 32))]
 		"entree":
 			return [Transform3D(base(e), Vector3(float(e.x), mines.seuil(e), float(e.z))), AABB(Vector3(-2.6, 0, -1.6), Vector3(5.2, 3.8, 3.0))]
+		"passage":
+			return [Transform3D(base(e), Vector3(float(e.x), float(e.get("y", 0.0)) if e.get("mine", false) else monde.hauteur(float(e.x), float(e.z)), float(e.z))), AABB(Vector3(-float(e.get("larg", 6.0)) * 0.5 - 0.8, 0, -0.8), Vector3(float(e.get("larg", 6.0)) + 1.6, 2.8, 1.6))]
 		"pnj":
 			return [Transform3D(base(e), Vector3(float(e.x), float(e.y), float(e.z))), AABB(Vector3(-0.35, 0, -0.35), Vector3(0.7, 1.95, 0.7))]
 		"batiment":
@@ -883,7 +917,7 @@ func montrer_cadres(ids: Array) -> void:
 				for k in l.size():
 					var t := (l[mini(k + 1, l.size() - 1)] - l[maxi(k - 1, 0)]).normalized()
 					var q: Vector2 = l[k] + Vector2(-t.y, t.x) * sg * demi
-					var v := Vector3(q.x, maxf(monde.hauteur(q.x, q.y), monde.niveau(q.x, q.y)) + 0.12, q.y)
+					var v := Vector3(q.x, Mines.sol_en(e, l[k]) + 0.15 if Routes.dessous(e) else maxf(monde.hauteur(q.x, q.y), monde.niveau(q.x, q.y)) + 0.12, q.y)
 					if avant != Vector3.INF:
 						im.surface_add_vertex(avant)
 						im.surface_add_vertex(v)

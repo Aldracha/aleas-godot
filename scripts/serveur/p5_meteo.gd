@@ -18,7 +18,7 @@ var _altitude_village := 0.0
 func _init(p_sim: Simulation) -> void:
 	sim = p_sim
 	D = Donnees.meteo
-	var v := sim.monde.point("village")
+	var v := sim.monde.centre_de_vie()
 	_altitude_village = sim.monde.hauteur(v.x, v.y)
 
 
@@ -71,6 +71,7 @@ func temperature_air(pos: Vector3) -> float:
 	var lum := Calendrier.lumiere(h, float(s.lever), float(s.coucher))
 	var t := float(s.temperature_nuit) + (float(s.temperature_jour) - float(s.temperature_nuit)) * lum
 	t += float(D.types[actuelle].temperature)
+	t += float(Donnees.climat.get("chaleur", 0.0))               # le biome de la carte
 	t += maxf(0.0, pos.y - _altitude_village) / 100.0 * float(D.temperature.altitude_par_100m)
 	return t
 

@@ -210,7 +210,7 @@ func surface(p: Vector3) -> String:
 			if int(m.i) == c.x and int(m.j) == c.y and int(m.n) == n and Batiments.def(m.t).get("famille", "") == "sol" and Batiments.bati(m):
 				return "terre" if m.t == "sol_terre" else ("pierre" if m.t in ["sol_dalles", "sol_paves"] else "bois")
 		return "bois" if n > 0 else "terre"
-	if etat.monde.profondeur_eau(p.x, p.z) > 0.05 and p.y < etat.monde.niveau_eau:
+	if etat.monde.profondeur_eau(p.x, p.z) > 0.05 and p.y < etat.monde.niveau(p.x, p.z):
 		return "eau"
 	var C: Dictionary = Donnees.capitale
 	if not C.is_empty():

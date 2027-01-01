@@ -46,13 +46,13 @@ static func deplacer(monde: Monde, r: Dictionary, pos: Vector3, dir: Vector2, co
 ## Position 3D en (x, z) : sur un plancher bâti s'il y en a un à cet étage, sinon sur le terrain.
 static func _poser(monde: Monde, x: float, z: float, bat: Batiments, etage: int, mode := 0) -> Vector3:
 	if mode == 2:
-		return Vector3(x, monde.niveau_eau - 0.1, z)
+		return Vector3(x, monde.niveau(x, z) - 0.1, z)
 	if bat:
 		var h := bat.hauteur(x, z, etage)
 		if not is_nan(h):
 			return Vector3(x, h, z)
 	if mode == 1 and etage == 0 and monde.profondeur_eau(x, z) > float(Donnees.chasse.nage.profondeur):
-		return Vector3(x, monde.niveau_eau - float(Donnees.chasse.nage.immersion), z)      # on flotte
+		return Vector3(x, monde.niveau(x, z) - float(Donnees.chasse.nage.immersion), z)      # on flotte
 	return monde.position_3d(x, z)
 
 

@@ -31,6 +31,7 @@ var nom := "Ma ville"
 var fichier := ""
 var heure := 13.0
 var terrain := {}                     # vide : la vallée du jeu ; sinon une carte neuve {forme, graine} (CarteNeuve)
+var jeu := {}                         # mise en jeu : {jouable, betes (aucune, paisibles, toutes), batir} ; voir Cartes
 var camera := []
 var elements := {}                    # numéro -> élément
 var sale := false                     # des changements ne sont pas encore enregistrés
@@ -508,7 +509,7 @@ static func liste() -> Array:
 				continue
 			var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(ch))
 			if typeof(j) == TYPE_DICTIONARY and j.has("elements"):
-				res[f] = {"fichier": ch, "nom": str(j.get("nom", f)), "t": t, "date": str(j.get("modifie", "")), "n": (j.elements as Array).size()}
+				res[f] = {"fichier": ch, "nom": str(j.get("nom", f)), "t": t, "date": str(j.get("modifie", "")), "n": (j.elements as Array).size(), "calque": j.get("terrain", {}).has("calque"), "jouable": bool(j.get("jeu", {}).get("jouable", false))}
 	var l := res.values()
 	l.sort_custom(func(a, b): return int(a.t) > int(b.t))
 	return l
@@ -520,7 +521,7 @@ func en_json() -> Dictionary:
 		var e: Dictionary = (elements[id] as Dictionary).duplicate()
 		e.id = id
 		l.append(e)
-	return {"version": VERSION, "nom": nom, "carte": Donnees.edition_carte(), "modifie": Time.get_datetime_string_from_system(false, true).left(16), "heure": heure, "camera": camera, "terrain": terrain, "elements": l}
+	return {"version": VERSION, "nom": nom, "carte": Donnees.edition_carte(), "modifie": Time.get_datetime_string_from_system(false, true).left(16), "heure": heure, "camera": camera, "terrain": terrain, "jeu": jeu, "elements": l}
 
 
 ## Enregistre. L'écriture passe par un fichier à côté : une coupure ne peut pas abîmer le projet.
@@ -560,9 +561,15 @@ static func ouvrir(ch: String) -> Creation:
 	var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(ch))
 	if typeof(j) != TYPE_DICTIONARY or not j.has("elements"):
 		return null
+	var c := de_json(j)
+	c.fichier = ch
+	return c
+
+
+static func de_json(j: Dictionary) -> Creation:
 	var c := Creation.new()
 	c.nom = str(j.get("nom", "Sans nom"))
-	c.fichier = ch
+	c.jeu = j.get("jeu", {})
 	c.heure = float(j.get("heure", 13.0))
 	c.camera = j.get("camera", [])
 	c.terrain = j.get("terrain", {})
@@ -638,6 +645,14 @@ static func carte_neuve(p_nom: String, forme: String, graine: int) -> Creation:
 	var c := Creation.new()
 	c.nom = p_nom
 	c.terrain = {"forme": forme, "graine": graine}
+	return c
+
+
+## Des retouches posées sur le val du jeu : sa ville reste telle quelle, on n'y ajoute que du relief, de l'eau, des chemins, des passages…
+static func retouches(p_nom: String) -> Creation:
+	var c := Creation.new()
+	c.nom = p_nom
+	c.terrain = {"calque": Cartes.PRINCIPALE}
 	return c
 
 

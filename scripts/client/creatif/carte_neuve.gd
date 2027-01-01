@@ -1,10 +1,20 @@
 class_name CarteNeuve
 extends RefCounted
-## Une carte neuve pour le mode créatif : 1 km de côté, sans ville, sans arbres ni grottes, à modeler soi-même. Sa forme de départ se
-## recalcule à l'ouverture du projet (forme et graine suffisent) ; ce qu'on y sculpte est gardé à part (ReliefCreation).
+## Une carte neuve pour le mode créatif : 1 km de côté, sans ville ni grottes, à modeler soi-même. Son relief de départ et ses bois se
+## recalculent à l'ouverture du projet (forme, graine, biome et densité des bois suffisent) ; ce qu'on y sculpte est gardé à part
+## (ReliefCreation), et les arbres qu'on ôte aussi.
 
 const FORMES := [["plaine", "Plaine", "Presque plate, des collines basses au bord"], ["collines", "Collines", "Des vallons et des buttes"], ["ile", "Île", "De la terre au milieu de la mer"],
 	["montagnes", "Montagnes", "Une vallée entre des sommets"]]
+## Climat et végétation. sol : la matière du sol plat (matières du terrain) ; aspect : la saison qu'on voit toute l'année (« » : celle du
+## calendrier) ; chaleur : degrés en plus ; bois : part de pins, de chênes, de rochers, de buissons.
+const BIOMES := {
+	"tempere": {"nom": "Tempéré", "aide": "Prés et bois, quatre saisons", "sol": 0, "aspect": "", "chaleur": 0.0, "bois": [0.35, 0.45, 0.08, 0.12]},
+	"froid": {"nom": "Grand froid", "aide": "Neige toute l'année, sapins", "sol": 0, "aspect": "hiver", "chaleur": -14.0, "bois": [0.82, 0.0, 0.16, 0.02]},
+	"aride": {"nom": "Aride", "aide": "Sable et rochers, chaleur, peu d'arbres", "sol": 3, "aspect": "ete", "chaleur": 11.0, "bois": [0.0, 0.14, 0.72, 0.14]},
+}
+const BOIS := [[0, "Aucun arbre"], [1, "Arbres épars"], [2, "Des bois"], [3, "Forêt épaisse"]]
+const GRILLE := 7                        # un arbre au plus par carré de 7 m : son numéro ne dépend que de sa place
 const TAILLE := 1024
 const EAU := 2.0
 const PAS := 4                          # le relief se calcule tous les 4 m, puis s'adoucit
@@ -23,8 +33,62 @@ static func monde(t: Dictionary) -> Monde:
 	var c := TAILLE * 0.5
 	m.meta = {"taille": TAILLE, "espacement": 1.0, "niveau_eau": EAU, "village": {"x": c, "z": c}, "apparition": {"x": c, "z": c}, "puits": [], "ressources": []}
 	m.hauteurs = relief(str(t.get("forme", "plaine")), int(t.get("graine", 1)))
-	m.bruts = {"hauteurs": m.hauteurs.to_byte_array(), "controle": sol(m.hauteurs, TAILLE), "couleur": _blanc()}
+	m.herbe = int(biome(t).sol)
+	m.bruts = {"hauteurs": m.hauteurs.to_byte_array(), "controle": sol(m.hauteurs, TAILLE, m.herbe), "couleur": _blanc()}
+	m.ressources = bois(t, m)
 	return m
+
+
+static func biome(t: Dictionary) -> Dictionary:
+	return BIOMES.get(str(t.get("biome", "tempere")), BIOMES.tempere)
+
+
+## Les arbres, rochers et buissons de départ : [numéro, type, x, z, rotation, échelle]. Changer la densité n'en déplace aucun.
+static func bois(t: Dictionary, m: Monde) -> Array:
+	var d := int(t.get("bois", 0))
+	var res := []
+	if d <= 0:
+		return res
+	var tache := FastNoiseLite.new()
+	tache.seed = int(t.get("graine", 1)) + 5
+	tache.frequency = 0.009
+	tache.fractal_octaves = 3
+	var parts: Array = biome(t).bois
+	var seuil: float = [1.0, 0.42, 0.12, -0.18][clampi(d, 0, 3)]
+	var plein: float = [0.0, 0.5, 0.62, 0.8][clampi(d, 0, 3)]
+	if parts[2] > 0.5:                                  # un désert n'a pas de bois
+		plein *= 0.35
+	var n := TAILLE / GRILLE
+	var al := RandomNumberGenerator.new()
+	for j in range(1, n - 1):
+		for i in range(1, n - 1):
+			al.seed = hash([int(t.get("graine", 1)), i, j])
+			var x := (i + al.randf_range(0.15, 0.85)) * GRILLE
+			var z := (j + al.randf_range(0.15, 0.85)) * GRILLE
+			var epars := al.randf()
+			var quoi := al.randf()
+			var rot := al.randf() * TAU
+			var ech := al.randf_range(0.8, 1.25)
+			var ici := tache.get_noise_2d(x, z)
+			if epars > (plein if ici > seuil else 0.02 * d):
+				continue
+			var h := m.hauteur(x, z)
+			if h < EAU + 1.0 or h > 150.0:
+				continue
+			var pente := Vector2(m.hauteur(x + 1.5, z) - m.hauteur(x - 1.5, z), m.hauteur(x, z + 1.5) - m.hauteur(x, z - 1.5)).length() / 3.0
+			if pente > 0.75:
+				continue
+			var genre := "pin"
+			var s := 0.0
+			for k in 4:
+				s += float(parts[k])
+				if quoi < s:
+					genre = ["pin", "chene", "rocher", "buisson_baies"][k]
+					break
+			if genre == "chene" and h > 48.0:                # là-haut, des pins
+				genre = "pin"
+			res.append([j * n + i + 1, genre, snappedf(x, 0.01), snappedf(z, 0.01), snappedf(rot, 0.001), snappedf(ech, 0.01)])
+	return res
 
 
 static func relief(forme: String, graine: int) -> PackedFloat32Array:
@@ -77,7 +141,7 @@ static func relief(forme: String, graine: int) -> PackedFloat32Array:
 
 
 ## Le sol naturel d'un relief entier (carte « contrôle » de Terrain3D), calculé par tous les cœurs à la fois.
-static func sol(h: PackedFloat32Array, T: int) -> PackedByteArray:
+static func sol(h: PackedFloat32Array, T: int, herbe := 0) -> PackedByteArray:
 	var nb := 16
 	var parts := []
 	parts.resize(nb)
@@ -88,7 +152,7 @@ static func sol(h: PackedFloat32Array, T: int) -> PackedByteArray:
 		r.resize((z1 - z0) * T)
 		for z in range(z0, z1):
 			for x in T:
-				r[(z - z0) * T + x] = naturel(h, T, x, z, EAU)
+				r[(z - z0) * T + x] = naturel(h, T, x, z, EAU, herbe)
 		parts[k] = r
 	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(f, nb))
 	var o := PackedByteArray()
@@ -97,8 +161,8 @@ static func sol(h: PackedFloat32Array, T: int) -> PackedByteArray:
 	return o
 
 
-## Herbe, roche sur les pentes, sable au bord de l'eau.
-static func naturel(h: PackedFloat32Array, T: int, x: int, z: int, eau: float) -> int:
+## Herbe (ou la matière du biome), roche sur les pentes, sable au bord de l'eau.
+static func naturel(h: PackedFloat32Array, T: int, x: int, z: int, eau: float, herbe := 0) -> int:
 	var i := z * T + x
 	var y := h[i]
 	if y < eau + 0.55:
@@ -107,10 +171,10 @@ static func naturel(h: PackedFloat32Array, T: int, x: int, z: int, eau: float) -
 	var gz := h[i + T if z < T - 1 else i] - h[i - T if z > 0 else i]
 	var p2 := (gx * gx + gz * gz) * 0.25                              # pente au carré
 	if y < eau + 1.15:
-		return (3 << 22) | (int((eau + 1.15 - y) / 0.6 * 200.0) << 14)
+		return (herbe << 27) | (3 << 22) | (int((eau + 1.15 - y) / 0.6 * 200.0) << 14)
 	if p2 < 0.1325:                                                    # moins de 20°
-		return 0
-	return (1 << 22) | (int(clampf((rad_to_deg(atan(sqrt(p2))) - 20.0) / 16.0, 0.0, 1.0) * 255.0) << 14)
+		return herbe << 27
+	return (herbe << 27) | (1 << 22) | (int(clampf((rad_to_deg(atan(sqrt(p2))) - 20.0) / 16.0, 0.0, 1.0) * 255.0) << 14)
 
 
 static func _blanc() -> PackedByteArray:

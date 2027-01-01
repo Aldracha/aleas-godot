@@ -196,7 +196,7 @@ func debarquer(j: Dictionary, a_l_eau := false) -> String:
 	for r in [1.2, 1.8, 2.4, 3.0, float(D().barque.debarquer)]:
 		for k in 16:
 			var p := ici + Vector2.from_angle(TAU * k / 16.0 + 0.1) * float(r)
-			if sim.monde.profondeur_eau(p.x, p.y) < 0.12 and but == Vector2.INF and rad_to_deg(atan(absf(sim.monde.hauteur(p.x, p.y) - sim.monde.niveau_eau) / float(r))) < 50.0:
+			if sim.monde.profondeur_eau(p.x, p.y) < 0.12 and but == Vector2.INF and rad_to_deg(atan(absf(sim.monde.hauteur(p.x, p.y) - sim.monde.niveau(p.x, p.y)) / float(r))) < 50.0:
 				but = p
 	if but == Vector2.INF:
 		if not a_l_eau:

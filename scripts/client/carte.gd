@@ -41,7 +41,7 @@ func ouvrir(quelle: String) -> void:
 	for c in ["ville", "region"]:
 		if c in possedees:
 			var b := Button.new()
-			b.text = "Capitale" if c == "ville" else "Vallée"
+			b.text = "Capitale" if c == "ville" else "Vallée" if not Donnees.capitale.is_empty() else str(etat.carte.get("titre", "Région"))
 			b.toggle_mode = true
 			b.button_pressed = c == vue
 			b.pressed.connect(func(): ouvrir(c))
@@ -75,6 +75,7 @@ func _texture_region() -> ImageTexture:
 	for z in range(0, n - _pas + 1, _pas):
 		for x in range(0, n - _pas + 1, _pas):
 			var h := m.hauteurs[z * n + x]
+			var eau := m.niveau(x, z)
 			# teintes de carte : prés, bois, coteaux, roche
 			var k := clampf((h - m.niveau_eau) / (hmax * 0.6), 0.0, 1.0)
 			var c := Color("8fae64").lerp(Color("6d8f4c"), clampf(k * 3.0, 0.0, 1.0))
@@ -82,8 +83,8 @@ func _texture_region() -> ImageTexture:
 				c = c.lerp(Color("a39272"), clampf((k - 0.33) * 2.5, 0.0, 1.0))
 			if k > 0.75:
 				c = c.lerp(Color("cfc8bb"), clampf((k - 0.75) * 4.0, 0.0, 1.0))
-			if h < m.niveau_eau:
-				c = Color("4f86b0").lerp(Color("2d5f8a"), clampf((m.niveau_eau - h) / 3.0, 0.0, 1.0))
+			if h < eau:
+				c = Color("4f86b0").lerp(Color("2d5f8a"), clampf((eau - h) / 3.0, 0.0, 1.0))
 			else:
 				var hx := m.hauteurs[z * n + mini(x + 1, n - 1)] - h
 				var hz := m.hauteurs[mini(z + 1, n - 1) * n + x] - h
@@ -122,6 +123,15 @@ func _draw() -> void:
 		for t in Capitale.tours():
 			draw_circle(vers_ecran(t.c), maxf(2.5, float(t.r) * echelle), Color("4a433c"))
 	var cadre := PackedVector2Array([Vector2.ZERO, Vector2(TAILLE, 0), Vector2(TAILLE, TAILLE), Vector2(0, TAILLE)])
+	if Donnees.dessinee:
+		for el in Donnees.dessinee.creation.elements.values():
+			if el.g == "route" and not Routes.dessous(el) and el.genre != "herbe" and not Routes.plein(el):
+				for bout in Geometry2D.intersect_polyline_with_polygon(PackedVector2Array(Array(Routes.ligne(el)).map(vers_ecran)), cadre):
+					draw_polyline(bout, Color("cbb692"), maxf(1.5, Routes.larg(el) * echelle), true)
+			elif el.g == "mur" and FormesMurs.ferme(el) and FormesMaison.est(el) and not el.has("sur"):
+				draw_colored_polygon(PackedVector2Array(Array(FormesMurs.points(el)).map(vers_ecran)), Color("a4502f"))
+			elif el.g == "mur" and FormesMurs.ep(el) > 0.5:
+				draw_polyline(PackedVector2Array(Array(FormesMurs.points(el)).map(vers_ecran)), Color("3b3530"), 2.0, true)
 	for v in Donnees.parcelles.get("voies", []):
 		var trait_ := PackedVector2Array(v.points.map(func(q): return vers_ecran(Vector2(float(q[0]), float(q[1])))))
 		for bout in Geometry2D.intersect_polyline_with_polygon(trait_, cadre):
@@ -166,7 +176,16 @@ func _draw() -> void:
 		for l_s in Donnees.foi.lieux_sacres.values():
 			lieux.append(["Autel", Vector2(float(l_s.x), float(l_s.z))])
 	else:
-		lieux.append(["Capitale", Capitale.centre() + Vector2(0, -float(Donnees.capitale.rayon) - 6.0)])
+		if not Donnees.capitale.is_empty():
+			lieux.append(["Capitale", Capitale.centre() + Vector2(0, -float(Donnees.capitale.rayon) - 6.0)])
+		if Donnees.dessinee:
+			for p in Donnees.dessinee.passages:
+				lieux.append(["Vers " + Cartes.titre(p.vers) if p.nom == "" else p.nom, Vector2(p.x, p.z)])
+			for el in Donnees.dessinee.creation.elements.values():
+				if el.g == "entree":
+					lieux.append([Mines.nom(el), Mines.bouche(el)])
+				elif el.g == "eau" and str(el.get("nom", "")) != "":
+					lieux.append([str(el.nom), FormesMurs.points(el)[0]])
 		for q in Donnees.capitale.get("ponts", []):
 			lieux.append(["Pont", Vector2(float(q.x), float(q.z))])
 		if not Donnees.depouilles.is_empty():
@@ -192,7 +211,7 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([pj + avant * 9.0, pj - avant * 5.0 + cote * 5.0, pj - avant * 5.0 - cote * 5.0]), Color("c8202a"))
 		draw_arc(pj, 10.0, 0, TAU, 20, Color(1, 1, 1, 0.8), 1.5)
 	# titre et échelle
-	_etiquette(police, Vector2(TAILLE * 0.5, 20), "Carte de la capitale" if vue == "ville" else "Carte de la vallée", 20)
+	_etiquette(police, Vector2(TAILLE * 0.5, 20), "Carte de la capitale" if vue == "ville" else ("Carte de la vallée" if not Donnees.capitale.is_empty() else str(etat.carte.get("titre", ""))), 20)
 	var dix := 10.0 if vue == "ville" else 100.0
 	draw_line(Vector2(20, TAILLE - 20), Vector2(20 + dix * echelle, TAILLE - 20), Color("2a2018"), 3.0)
 	draw_string(police, Vector2(20, TAILLE - 26), "%d m" % int(dix), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("2a2018"))

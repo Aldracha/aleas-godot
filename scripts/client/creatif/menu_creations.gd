@@ -7,6 +7,8 @@ var _nom: LineEdit
 var _message: Label
 var _efface := ""
 var _forme := "plaine"
+var _biome := "tempere"
+var _bois := 2
 
 
 func _ready() -> void:
@@ -53,8 +55,17 @@ func _ready() -> void:
 	b3.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h2.add_child(b3)
 	h2.add_child(o)
+	var ob := InterfaceCreatif.liste(CarteNeuve.BIOMES.keys().map(func(k): return [k, CarteNeuve.BIOMES[k].nom]), _biome, func(k): _biome = k)
+	ob.custom_minimum_size.x = 120
+	ob.tooltip_text = "\n".join(CarteNeuve.BIOMES.values().map(func(x): return "%s : %s" % [x.nom, str(x.aide).to_lower()]))
+	h2.add_child(ob)
+	var oa := InterfaceCreatif.liste(CarteNeuve.BOIS, _bois, func(k): _bois = k)
+	oa.custom_minimum_size.x = 120
+	h2.add_child(oa)
+	var b4 := InterfaceCreatif.bouton("Retoucher le val", func(): _retouches(), "La carte du jeu, avec sa ville et ses gens : on y ajoute du relief, de l'eau, des chemins, des mines, et des passages vers tes autres cartes")
+	v.add_child(b4)
 	v.add_child(HSeparator.new())
-	v.add_child(InterfaceCreatif.texte("Reprendre", 15, InterfaceCreatif.DORE))
+	v.add_child(InterfaceCreatif.texte("Reprendre   (● : en jeu)", 15, InterfaceCreatif.DORE))
 	var s := ScrollContainer.new()
 	s.custom_minimum_size.y = 210
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -86,7 +97,7 @@ func _remplir() -> void:
 		_liste.add_child(InterfaceCreatif.texte("Aucun projet pour l'instant.", 13, Color(1, 1, 1, 0.55)))
 	for p in l:
 		var h := HBoxContainer.new()
-		var b := InterfaceCreatif.bouton("%s   ·   %d éléments   ·   %s" % [p.nom, p.n, p.date], func(): _ouvrir(p.fichier))
+		var b := InterfaceCreatif.bouton("%s%s   ·   %d éléments   ·   %s" % ["● " if p.jouable else "", p.nom, p.n, p.date], func(): _ouvrir(p.fichier))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.clip_text = true
@@ -100,6 +111,23 @@ func _remplir() -> void:
 				_efface = ""
 				_message.text = ""
 			_remplir()))
+		_liste.add_child(h)
+	var F := Cartes.fournies()
+	if F.is_empty():
+		return
+	_liste.add_child(InterfaceCreatif.texte("Cartes d'exemple, livrées avec le jeu", 13, Color(1, 1, 1, 0.55)))
+	for x in F:
+		var h := HBoxContainer.new()
+		var b := InterfaceCreatif.bouton("%s%s" % ["● " if x.jouee else "", x.nom], func(): _ouvrir(x.fichier), "L'ouvrir. Dès que tu la changes, tes changements s'enregistrent dans une copie à toi, qui remplace l'exemple dans le jeu.")
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.clip_text = true
+		b.disabled = x.reprise                       # la sienne est plus haut dans la liste
+		h.add_child(b)
+		h.add_child(InterfaceCreatif.bouton("Retirer du jeu" if x.jouee else "Mettre en jeu", func():
+			Cartes.retirer(x.fichier, x.jouee)
+			_message.text = "« %s » n'est plus dans le jeu." % x.nom if x.jouee else "« %s » est dans le jeu." % x.nom
+			_remplir(), "Sert à tes prochaines parties, et à celles que tu héberges."))
 		_liste.add_child(h)
 
 
@@ -118,6 +146,14 @@ func _carte_vierge() -> void:
 		_message.text = "Donne un nom au projet."
 		return
 	Creatif.projet = Creation.carte_neuve(_nom_libre(n if n != "Ma ville" else "Ma carte"), _forme, 1 + randi() % 99999)
+	Creatif.projet.terrain.biome = _biome
+	Creatif.projet.terrain.bois = _bois
+	_partir()
+
+
+func _retouches() -> void:
+	var n := _nom.text.strip_edges()
+	Creatif.projet = Creation.retouches(_nom_libre(n if n != "" and not n.begins_with("Ma ville") else "Retouches du val"))
 	_partir()
 
 

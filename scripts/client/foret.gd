@@ -45,6 +45,9 @@ func ajouter(r: Array) -> void:
 	var L: Array = MODELES[t]
 	var m: String = L[absi(hash(Vector2i(roundi(x * 7.0), roundi(z * 7.0)))) % L.size()]
 	var tr := Transform3D(Basis(Vector3.UP, float(r[4])).scaled(Vector3.ONE * float(r[5]) * float(GRANDEUR[t])), Vector3(x, monde.hauteur(x, z) - (0.0 if t != "rocher" else 0.12), z))
+	if r.size() > 7:                         # choisi et posé à la main (carte dessinée)
+		m = str(r[7])
+		tr = Transform3D(Basis(Vector3.UP, float(r[4])).scaled(Vector3.ONE * float(r[5])), Vector3(x, float(r[8]), z))
 	_p[id] = {"t": t, "m": m, "tr": tr, "l": {}, "coupe": false, "ote": false, "k": _ids.size()}
 	_compte[m] = int(_compte.get(m, 0)) + 1
 	_ids.append(id)
@@ -161,7 +164,7 @@ func _lot(nom: String) -> Dictionary:
 		mm.custom_aabb = AABB(Vector3(0, -40, 0), Vector3(monde.taille, 320, monde.taille))
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
-		mi.material_override = Nature.materiau("buisson" if m in ["Bush_Common", "baies"] else "")
+		mi.material_override = Nature.materiau("buisson" if m.begins_with("Bush_") or m == "baies" else m.get_slice("@", 1) if m.contains("@") else "")
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if q == "o" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 		_lots[nom] = {"mi": mi, "mm": mm, "ids": []}

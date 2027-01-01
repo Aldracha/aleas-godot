@@ -33,6 +33,7 @@ var _souris_avant := Vector2.ZERO
 var souris := Vector2.ZERO
 
 # --- outils
+const TRACES := ["mur", "route", "eau", "galerie", "chemin"]      # outils où l'on pose des points
 var outil := "choisir"                   # choisir, poser, mur, route, eau, galerie, relief, peindre, ouverture, panneau, arbres
 var cle := ""                            # ce qu'on pose (catalogue), le style du mur, le type d'ouverture
 var pas := 0.0
@@ -80,8 +81,11 @@ func _ready() -> void:
 	monde = CarteNeuve.monde(creation.terrain) if CarteNeuve.connait(creation.terrain) else Donnees.monde.copie()
 	Donnees.monde = monde                          # le jeu retrouve la sienne en sortant (_exit_tree)
 	visuel = MondeVisuel.new(monde)
-	visuel.creatif = true
+	visuel.creatif = not creation.terrain.has("calque")       # retoucher le val : sa ville et ses gens sont là, sans pouvoir y toucher
 	add_child(visuel)
+	if not visuel.creatif:
+		for s in Capitale.batiments_ville(_monde_du_jeu):
+			visuel.ajouter_structure(s)
 	cam = Camera3D.new()
 	cam.fov = 62
 	cam.near = 0.08
@@ -169,7 +173,7 @@ func _placer_camera() -> void:
 		lacet = creation.camera[3]
 		tangage = creation.camera[4]
 	else:
-		var c := Capitale.centre() if creation.terrain.is_empty() else Vector2(monde.taille, monde.taille) * 0.5
+		var c := Capitale.centre() if not CarteNeuve.connait(creation.terrain) else Vector2(monde.taille, monde.taille) * 0.5
 		cam.position = Vector3(c.x + 4.0, monde.hauteur(c.x, c.y) + 26.0, c.y + 46.0)
 		lacet = 0.0
 		tangage = -0.5
@@ -226,6 +230,37 @@ func quitter() -> void:
 	enregistrer(true)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().change_scene_to_file("res://scenes/accueil.tscn")
+
+
+## Une partie d'essai sur cette carte, sans sauvegarde.
+## Là où l'on regarde, hors de l'eau : c'est là que commence l'essai.
+func _sous_les_yeux() -> Array:
+	var c := get_viewport().get_visible_rect().size * 0.5
+	var s := vue.sol(cam.project_ray_origin(c), cam.project_ray_normal(c)) if not vue.sous else Vector3.INF
+	if s == Vector3.INF:
+		s = cam.position
+	for r in [0.0, 3.0, 6.0, 12.0, 20.0, 30.0]:
+		for k in 8:
+			var q := Vector2(s.x, s.z) + Vector2.from_angle(k * TAU / 8.0) * float(r)
+			if monde.profondeur_eau(q.x, q.y) < 0.3 and creation.batiment_en(Vector3(q.x, monde.hauteur(q.x, q.y) + 0.05, q.y), monde) == 0:
+				return [q.x, q.y]
+	return [s.x, s.z]
+
+
+func essayer() -> void:
+	if marche:
+		basculer_marche()
+	enregistrer(true)
+	Cartes.oublier()
+	var cle := Cartes.cle_de(creation.fichier, creation.terrain)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var ou := _sous_les_yeux()
+	EcranVoyage.montrer(get_tree(), creation.nom, "La carte se prépare…", true)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	Donnees.monde = _monde_du_jeu                 # le jeu reprend la sienne avant de charger celle-ci
+	Reseau.demarrer_local("Essai", "voyageur", 0, "", {"carte": cle, "depart": ou})
+	get_tree().change_scene_to_file("res://scenes/jeu.tscn" if Reseau.etat and Reseau.etat.id != 0 else "res://scenes/accueil.tscn")
 
 
 func _notification(what: int) -> void:
@@ -349,7 +384,7 @@ func _molette(s: float, e: InputEventMouseButton) -> void:
 		ui.message("Vitesse de vol : %d m/s" % roundi(vitesse))
 	elif outil in ["relief", "peindre"] and e.alt_pressed:
 		ui.regler_pinceau(ui.pinceau_larg * (1.12 if s > 0.0 else 1.0 / 1.12))
-	elif outil == "galerie" and e.ctrl_pressed:
+	elif outil in ["galerie", "chemin"] and e.ctrl_pressed:
 		haut_plus += s * 0.5
 	elif outil == "poser" and e.ctrl_pressed:
 		haut_plus += s * (pas if pas > 0.0 else 0.1)
@@ -371,7 +406,7 @@ func _renoncer() -> void:
 		_glisse = {}
 		creation.abandonner()
 		choisir(selection)
-	elif outil in ["mur", "route", "eau", "galerie"] and not _trace.is_empty():
+	elif outil in TRACES and not _trace.is_empty():
 		finir_mur()
 	elif outil != "choisir":
 		prendre("choisir")
@@ -414,7 +449,7 @@ func touche(e: InputEventKey) -> bool:
 		KEY_ESCAPE:
 			_renoncer()
 		KEY_ENTER, KEY_KP_ENTER:
-			if outil in ["mur", "route", "eau", "galerie"]:
+			if outil in TRACES:
 				finir_mur()
 		KEY_DELETE, KEY_BACKSPACE:
 			supprimer()
@@ -467,11 +502,13 @@ func prendre(o: String, c := "") -> void:
 		_trace_vu = []
 		_montrer_trace()
 	sol.ys.clear()
-	if pret and o != "choisir" and (o == "galerie") != vue.sous and not (o == "poser" and vue.sous and not c.begins_with("bat:") and not c.begins_with("entree:") and not c.begins_with("modele")):
-		sol.passer(o == "galerie")
+	if pret and o != "choisir" and (o in ["galerie", "chemin"]) != vue.sous and not (o == "poser" and vue.sous and not c.begins_with("bat:") and not c.begins_with("entree:") and not c.begins_with("modele")):
+		sol.passer(o in ["galerie", "chemin"])
 	outil = o
 	cle = c
 	_place = {}
+	if pret and not o in ["galerie", "chemin"]:
+		vue.mines.regler_plafond(INF)
 	_montrer_trace()
 	ui.aide_vive("")
 	tour = 0.0 if o != "poser" else tour
@@ -533,7 +570,7 @@ func _viser_outil() -> void:
 					_fantome.position = Vector3(_place.x, _place.y, _place.z)
 					_fantome.basis = VueCreation.base({"a": _place.a})
 					_fantome.scale = Vector3.ONE * taille
-		"mur", "route", "eau", "galerie":
+		"mur", "route", "eau", "galerie", "chemin":
 			var h := _point_trace()
 			if h != Vector2.INF:
 				_trace_vu = [h]
@@ -567,6 +604,10 @@ func placement(c: String, ou: Vector2, sauf := [], angle := NAN, garde_haut := N
 		return {"x": p.x, "y": p.y, "z": p.z, "a": t if is_nan(angle) else angle, "dans": 0}
 	var p: Vector3 = hit.p
 	var n: Vector3 = hit.n
+	if genre == "passage":                     # tourné vers le bord de la carte le plus proche
+		var bords := [[p.x, 90.0], [monde.taille - p.x, 270.0], [p.z, 0.0], [monde.taille - p.z, 180.0]]
+		bords.sort_custom(func(a, b): return a[0] < b[0])
+		return {"x": p.x, "y": p.y if vue.sous else monde.hauteur(p.x, p.z), "z": p.z, "a": fposmod(float(bords[0][1]) + t, 360.0) if is_nan(angle) else angle, "dans": 0}
 	if genre == "entree":
 		var penche := Mines.angle_de_la_pente(Vector2(p.x, p.z), vue.relief.sol_brut)
 		return {"x": p.x, "y": monde.hauteur(p.x, p.z), "z": p.z, "a": fposmod((0.0 if is_nan(penche) else penche) + t, 360.0) if is_nan(angle) else angle, "dans": 0}
@@ -798,7 +839,7 @@ func _presser(e: InputEventMouseButton) -> void:
 			poser_ici()
 		"relief", "peindre":
 			sol.commencer_coup()
-		"mur", "route", "eau", "galerie":
+		"mur", "route", "eau", "galerie", "chemin":
 			_main_levee = 0
 			if e.double_click and _trace.size() > 1:
 				finir_mur()
@@ -897,6 +938,11 @@ func poser_ici() -> Array:
 		ui.ouvrir_rayon("mines")
 		ui.message("Entrée posée. Te voici sous terre : trace ta première galerie à partir du bas de la descente.")
 		return neufs
+	if genre == "passage":
+		prendre("choisir")
+		choisir(neufs)
+		ui.message("Choisis à droite où mène ce chemin.")
+		return neufs
 	if not serie or genre == "copie" and false:
 		prendre("choisir")
 		choisir(neufs)
@@ -906,7 +952,7 @@ func poser_ici() -> Array:
 ## Les arbres et les rochers de la carte s'effacent là où l'on bâtit.
 func _degager(id: int) -> void:
 	var e: Dictionary = creation.elements.get(id, {})
-	if not e.get("g", "") in ["batiment", "mur", "route", "eau", "entree"] or e.has("dans") or e.has("sur"):
+	if not e.get("g", "") in ["batiment", "mur", "route", "eau", "entree", "passage"] or e.has("dans") or e.has("sur") or Routes.dessous(e):
 		return
 	var tr := Routes.ligne(e) if e.g in ["route", "eau"] else PackedVector2Array()
 	var pris := {}
@@ -972,6 +1018,12 @@ func nouvel_element(c: String, p: Dictionary) -> Dictionary:
 				e.dans = int(p.dans)
 			if vue.sous:
 				e.mine = true
+			return e
+		"passage":
+			var e := {"g": "passage", "x": p.x, "z": p.z, "a": p.a, "larg": 2.4 if vue.sous else 6.0, "nom": "", "vers": "", "arr": ""}
+			if vue.sous:
+				e.mine = true
+				e.y = p.y
 			return e
 		"entree":
 			return sol.entree_ici(Vector3(p.x, p.y, p.z), p.a)
@@ -1104,6 +1156,8 @@ func poser_ponts(id: int) -> int:
 func _point_trace() -> Vector2:
 	if outil == "galerie":
 		return sol.point_galerie()
+	if outil == "chemin":
+		return sol.point_chemin()
 	if outil in ["route", "eau"]:
 		return _point_route()
 	var r := rayon()
@@ -1165,7 +1219,7 @@ func _ajouter_point() -> void:
 	if not _trace.is_empty() and q.distance_to(_trace.back()) < 0.15:
 		return
 	_trace.append(q)
-	if outil == "galerie":
+	if outil in ["galerie", "chemin"]:
 		sol.point_pose()
 	_trace_t = Time.get_ticks_msec()
 	_montrer_trace()
@@ -1201,6 +1255,9 @@ func finir_mur(boucle := false) -> void:
 		return
 	if outil == "galerie":
 		sol.finir_galerie(boucle)
+		return
+	if outil == "chemin":
+		sol.finir_chemin(boucle)
 		return
 	if boucle and _maison() and ui.maison_droits and _trace.size() > 2:
 		_refermer_au_carre()
@@ -1254,7 +1311,9 @@ func _montrer_trace() -> void:
 		_trace_mi = null
 	if outil != "route" and vue.voirie and vue.voirie.routes.has(-1):
 		vue.voirie.changer(-1, {})
-	if not outil in ["mur", "route", "eau", "galerie"]:
+	if vue.mines and vue.mines.chemins.has(-1):
+		vue.mines.chemin(-1, {})
+	if not outil in TRACES:
 		return
 	var pts := _trace.duplicate()
 	if not _trace_vu.is_empty() and (pts.is_empty() or (_trace_vu[0] as Vector2).distance_to(pts.back()) > 0.1):
@@ -1272,6 +1331,9 @@ func _montrer_trace() -> void:
 		return
 	elif outil == "galerie":
 		sol.montrer_galerie(pts)
+		return
+	elif outil == "chemin":
+		sol.montrer_chemin(pts)
 		return
 	elif pts.size() > 1:
 		var boucle: bool = pts.size() > 3 and (pts.back() as Vector2).is_equal_approx(pts[0])
@@ -1783,7 +1845,7 @@ func _presser_choix(e: InputEventMouseButton) -> void:
 	var hit := vue.viser(r[0], r[1])
 	var id := int(hit.get("id", 0)) if not hit.is_empty() else 0
 	if id == 0 and not hit.is_empty():
-		id = vue.sous_le_clic(hit.p)
+		id = vue.sous_le_clic(hit.p, selection[0] if selection.size() == 1 else 0)
 	if e.ctrl_pressed and id != 0:
 		choisir(selection.filter(func(i): return i != id) if id in selection else selection + [id])
 		return
@@ -2213,7 +2275,16 @@ func _glisser_poignee() -> void:
 		if q == Vector3.INF:
 			return
 		var v := Vector2(q.x, q.z)
-		if e.g in ["route", "eau"]:                    # sur le terrain, pas à la hauteur de départ
+		if Routes.dessous(e):
+			var r := rayon()
+			var h := sol.sol_vise(r[0], r[1])
+			if h == Vector3.INF:
+				return
+			v = Vector2(h.x, h.z)
+			if not (n.ys as Array).is_empty():
+				n.ys = (n.ys as Array).duplicate()
+				n.ys[k] = snappedf(h.y, 0.01)
+		elif e.g in ["route", "eau"]:                  # sur le terrain, pas à la hauteur de départ
 			var r := rayon()
 			var s := vue.sol(r[0], r[1])
 			if s == Vector3.INF:

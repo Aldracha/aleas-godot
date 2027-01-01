@@ -31,6 +31,10 @@ static func postes_du_village(monde: Monde) -> Array:
 	res.append({"type": "table_architecte", "x": float(A.x), "z": float(A.z), "maitre": "", "angle": float(A.angle)})
 	for p in Donnees.capitale.get("postes", []):           # halle des ateliers (carte « val »)
 		res.append({"type": p.type, "x": float(p.x), "z": float(p.z), "maitre": "", "angle": float(p.angle)})
+	if Donnees.dessinee:                                  # ceux qu'on a posés sur une carte dessinée
+		for s in Donnees.dessinee.batiments():
+			if s.type in ["etabli", "billot", "metier_tisser", "table_architecte"]:
+				res.append({"type": s.type, "x": s.x, "z": s.z, "maitre": "", "angle": s.angle, "dessine": true})
 	return res
 
 

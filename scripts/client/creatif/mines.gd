@@ -5,7 +5,11 @@ extends RefCounted
 ## descente qui la suit : pour le dessin, une galerie de plus.
 ##
 ## On mesure, sur une trame de 50 cm, la distance à la paroi (négative dedans), avec un peu de bruit pour que la roche ne soit pas
-## droite ; puis on en tire le sol, les parois et la voûte. Tout est à un seul étage : deux galeries qui se croisent communiquent.
+## droite ; puis on en tire le sol, les parois et la voûte.
+##
+## Une trame n'a qu'une hauteur par endroit. Quand une galerie passe sous une autre, ou descend en colimaçon, on la partage donc en
+## niveaux (couches) : étage -1, -2, -3… Là où l'on passe d'un niveau à l'autre, les deux trames s'arrêtent net sur le même plan, et
+## leurs parois se prolongent. Deux galeries qui se touchent à la même hauteur restent au même niveau et communiquent.
 
 const PAS := 0.5
 const BORD := 1.6                        # la trame continue un peu dans la roche
@@ -152,44 +156,309 @@ static func reseaux(l: Array) -> Array:
 	return res
 
 
+## En plan, et à la même hauteur : deux galeries l'une au-dessus de l'autre ne se touchent pas.
 static func _se_touchent(a: Dictionary, b: Dictionary) -> bool:
+	if a.salle or b.salle:
+		for i in _nb(a):
+			for j in _nb(b):
+				var e := _ecart(a, i, b, j)
+				if e[0] < a.demi + b.demi + 0.15 and e[1] < MARCHE + 1.2:
+					return true
+		return false
 	for k in a.l.size() - 1:
 		for j in b.l.size() - 1:
 			var q := Geometry2D.get_closest_points_between_segments(a.l[k], a.l[k + 1], b.l[j], b.l[j + 1])
-			if q[0].distance_to(q[1]) < a.demi + b.demi + 0.15:
+			if q[0].distance_to(q[1]) < a.demi + b.demi + 0.15 and _ecart(a, k, b, j)[1] < MARCHE + 1.2:
 				return true
-	for x in [[a, b], [b, a]]:
-		if x[0].salle and Geometry2D.is_point_in_polygon(x[1].l[0], x[0].l):
-			return true
 	return false
 
 
-## Deux galeries qui se touchent alors que leurs sols sont loin l'un de l'autre : la marche, en mètres (0 : rien à redire).
-static func marche(l: Array) -> float:
-	var pire := 0.0
-	for i in l.size():
-		for j in range(i + 1, l.size()):
-			var a: Dictionary = l[i]
-			var b: Dictionary = l[j]
-			var court := INF
+# ================================================================ niveaux : ce qui passe l'un sous l'autre
+const MARCHE := 1.3                      # deux sols plus éloignés que ça ne communiquent pas
+const NIVEAUX := 6                       # étages -1 à -6
+const TRONCON := 2.0
+
+
+## Coupe un morceau en tronçons d'environ 2 m : {a, b (rangs des points), A, B, ya, yb}. Une salle n'en fait qu'un.
+static func _affiner(m: Dictionary) -> void:
+	if m.salle:
+		return
+	var l := PackedVector2Array([m.l[0]])
+	var y := PackedFloat32Array([m.y[0]])
+	for k in m.l.size() - 1:
+		var n := maxi(1, roundi(m.l[k].distance_to(m.l[k + 1]) / TRONCON))
+		for i in range(1, n + 1):
+			l.append(m.l[k].lerp(m.l[k + 1], float(i) / n))
+			y.append(lerpf(m.y[k], m.y[k + 1], float(i) / n))
+	m.l = l
+	m.y = y
+
+
+## Entre deux tronçons : [distance en plan, écart de hauteur] au plus près.
+static func _ecart(a: Dictionary, i: int, b: Dictionary, j: int) -> Array:
+	if a.salle or b.salle:
+		var s := a if a.salle else b
+		var o := b if a.salle else a
+		var k := j if a.salle else i
+		if o.salle:
+			var touche := Geometry2D.is_point_in_polygon(o.l[0], s.l) or Geometry2D.is_point_in_polygon(s.l[0], o.l)
+			var d := INF
+			for u in s.l.size() - 1:
+				for v in o.l.size() - 1:
+					var q := Geometry2D.get_closest_points_between_segments(s.l[u], s.l[u + 1], o.l[v], o.l[v + 1])
+					d = minf(d, q[0].distance_to(q[1]))
+			return [0.0 if touche else d, absf(s.y[0] - o.y[0])]
+		var pres := INF
+		var y := 0.0
+		for t in [0.0, 0.5, 1.0]:
+			var q: Vector2 = o.l[k].lerp(o.l[k + 1], t)
 			var d := 0.0
-			for k in a.l.size() - 1:
-				for m in b.l.size() - 1:
-					var q := Geometry2D.get_closest_points_between_segments(a.l[k], a.l[k + 1], b.l[m], b.l[m + 1])
-					var x := q[0].distance_to(q[1])
-					if x < court and x < a.demi + b.demi + 0.15:
-						court = x
-						var ya := lerpf(a.y[k], a.y[k + 1], a.l[k].distance_to(q[0]) / maxf(0.01, a.l[k].distance_to(a.l[k + 1])))
-						var yb := lerpf(b.y[m], b.y[m + 1], b.l[m].distance_to(q[1]) / maxf(0.01, b.l[m].distance_to(b.l[m + 1])))
-						d = absf(ya - yb)
-			if court < INF:
-				pire = maxf(pire, d)
-	return pire
+			if not Geometry2D.is_point_in_polygon(q, s.l):
+				d = INF
+				for u in s.l.size() - 1:
+					d = minf(d, Geometry2D.get_closest_point_to_segment(q, s.l[u], s.l[u + 1]).distance_to(q))
+			var h := lerpf(o.y[k], o.y[k + 1], t)
+			if d < pres - 0.01 or (d < pres + 0.01 and absf(h - s.y[0]) < absf(y - s.y[0])):
+				pres = d
+				y = h
+		return [pres, absf(y - s.y[0])]
+	var q := Geometry2D.get_closest_points_between_segments(a.l[i], a.l[i + 1], b.l[j], b.l[j + 1])
+	var ya := lerpf(a.y[i], a.y[i + 1], a.l[i].distance_to(q[0]) / maxf(0.01, a.l[i].distance_to(a.l[i + 1])))
+	var yb := lerpf(b.y[j], b.y[j + 1], b.l[j].distance_to(q[1]) / maxf(0.01, b.l[j].distance_to(b.l[j + 1])))
+	return [q[0].distance_to(q[1]), absf(ya - yb)]
+
+
+static func _nb(m: Dictionary) -> int:
+	return 1 if m.salle else m.l.size() - 1
+
+
+## Ces deux tronçons ne peuvent-ils pas partager une trame ? (ils se recouvrent, à des hauteurs différentes)
+static func _gene(a: Dictionary, i: int, b: Dictionary, j: int) -> bool:
+	if a.id == b.id:                                # le long d'une même galerie : ses voisins de pente ne la gênent pas
+		var chemin := absf(i - j) * TRONCON
+		if chemin < a.demi * 2.0 + 5.0:
+			return false
+	var e := _ecart(a, i, b, j)
+	return e[0] < a.demi + b.demi + 1.0 and e[1] > MARCHE + maxf(0.0, e[0] - 0.4) * 0.9
+
+
+## Range tous les morceaux par niveaux. Rend les ensembles à creuser d'un bloc :
+## [{n (étage : -1, -2…), m: [morceaux, coupés aux changements de niveau], coupes: [{p, u (vers dehors), demi}]}], et les joints entre
+## niveaux : [{p, t, demi, ea, eb}] — on passe de ea à eb en franchissant p dans le sens t.
+static func niveaux(l: Array) -> Dictionary:
+	var joints := []
+	var couches := {}                                 # niveau -> [morceaux]
+	# sans rien l'un sous l'autre (le cas ordinaire), tout tient au premier niveau
+	var melange := false
+	for m in l:
+		_affiner(m)
+	for x in l.size():
+		if melange:
+			break
+		for z in range(x, l.size()):
+			if melange or (x != z and not _boite(l[x]).grow(1.0).intersects(_boite(l[z]))):
+				continue
+			for i in _nb(l[x]):
+				for j in range(i if x == z else 0, _nb(l[z])):
+					if _gene(l[x], i, l[z], j):
+						melange = true
+						break
+				if melange:
+					break
+	if not melange:
+		var tout := []
+		for g in reseaux(l):
+			tout.append({"n": -1, "m": g, "coupes": []})
+		return {"ensembles": tout, "joints": []}
+	# de proche en proche, depuis les entrées : chaque tronçon garde le niveau du précédent tant que rien ne le gêne
+	var places := []                                  # [morceau, tronçon, niveau] déjà rangés
+	var reste := l.duplicate()
+	reste.sort_custom(func(a, b): return a.has("bouche") and not b.has("bouche") or (a.has("bouche") == b.has("bouche") and a.id < b.id))
+	var niv := {}                                     # rang du morceau dans l -> [niveau de chaque tronçon]
+	while not reste.is_empty():
+		var m: Dictionary = {}
+		var depart := 0
+		var ici := 0
+		var voisin := []
+		for c in reste:                                # celui qui touche ce qui est déjà rangé
+			for p in places:
+				if not _boite(c).intersects(_boite(p[0])):
+					continue
+				for i in _nb(c):
+					var e := _ecart(c, i, p[0], p[1])
+					if e[0] < c.demi + p[0].demi + 0.15 and e[1] < MARCHE:
+						m = c
+						depart = i
+						ici = p[2]
+						voisin = p
+						break
+				if not m.is_empty():
+					break
+			if not m.is_empty():
+				break
+		if m.is_empty():
+			m = reste[0]
+		reste.erase(m)
+		var N := PackedInt32Array()
+		N.resize(_nb(m))
+		N.fill(-1)
+		var libre := func(i: int, k: int) -> bool:
+			for p in places:
+				if p[2] == k and _gene(m, i, p[0], p[1]):
+					return false
+			for j in N.size():
+				if N[j] == k and _gene(m, i, m, j):
+					return false
+			return true
+		if not voisin.is_empty() and not voisin[0].salle and not libre.call(depart, ici):
+			ici = _descendre_voisin(l, niv, places, voisin, ici, func(k: int) -> bool: return libre.call(depart, k))
+		for sens in [1, -1]:
+			var k := ici
+			var i := depart if sens == 1 else depart - 1
+			while i >= 0 and i < N.size():
+				if not libre.call(i, k):
+					var mieux := k
+					var loin := -1
+					for c in NIVEAUX:                      # le niveau où l'on ira le plus loin
+						if c == k:
+							continue
+						var j: int = i
+						while j >= 0 and j < N.size() and absi(j - i) < 40 and libre.call(j, c):
+							j += sens
+						if absi(j - i) > loin:
+							loin = absi(j - i)
+							mieux = c
+					for r in range(1, 3):                  # on change un peu avant : là où les deux niveaux sont encore libres
+						var j: int = i - r * sens
+						if j != depart and j >= 0 and j < N.size() and N[j] == k and loin > 0 and libre.call(j, mieux):
+							N[j] = mieux
+						else:
+							break
+					k = mieux
+				N[i] = k
+				i += sens
+		for i in N.size():
+			places.append([m, i, N[i]])
+		niv[l.find(m)] = N
+	# chaque suite de tronçons au même niveau devient un morceau, prolongé d'un tronçon au-delà de ses coupes si la place est libre
+	var place := func(m: Dictionary, i: int, k: int) -> bool:
+		if i < 0 or i >= _nb(m):
+			return false
+		for p in places:
+			if p[2] == k and not (p[0].id == m.id and absi(p[1] - i) < 3) and _gene(m, i, p[0], p[1]):
+				return false
+		return true
+	for x in l.size():
+		var m: Dictionary = l[x]
+		var N: PackedInt32Array = niv[x]
+		var i := 0
+		while i < N.size():
+			var j := i
+			while j + 1 < N.size() and N[j + 1] == N[i]:
+				j += 1
+			var s: Dictionary = m.duplicate()
+			s.coupes = []
+			if not m.salle:
+				var a := i - 1 if place.call(m, i - 1, N[i]) else i
+				var b := j + 1 if place.call(m, j + 1, N[i]) else j
+				s.g = {"l": m.l.slice(i, j + 2), "y": m.y.slice(i, j + 2)}
+				s.l = m.l.slice(a, b + 2)
+				s.y = m.y.slice(a, b + 2)
+				if i > 0:
+					s.erase("bouche")
+					var t0 := _sens(m.l, i)
+					s.coupes.append({"p": m.l[i], "u": -t0, "demi": m.demi, "ext": PackedVector2Array([m.l[i] + t0, m.l[i]] + ([m.l[a]] if a < i else []))})
+				if j < N.size() - 1:
+					var t := _sens(m.l, j + 1)
+					s.coupes.append({"p": m.l[j + 1], "u": t, "demi": m.demi, "ext": PackedVector2Array([m.l[j + 1] - t, m.l[j + 1]] + ([m.l[b + 1]] if b > j else []))})
+					joints.append({"p": m.l[j + 1], "t": t, "demi": m.demi, "ea": -1 - N[j], "eb": -1 - N[j + 1]})
+			if not couches.has(N[i]):
+				couches[N[i]] = []
+			couches[N[i]].append(s)
+			i = j + 1
+	var tout := []
+	for k in couches:
+		for g in reseaux(couches[k]):
+			var C := []
+			for m in g:
+				C.append_array(m.coupes)
+			tout.append({"n": -1 - int(k), "m": g, "coupes": C})
+	return {"ensembles": tout, "joints": joints}
+
+
+## Une salle (ou une galerie) ne tient pas au niveau de la galerie qui y mène, parce qu'une autre passe au-dessus : c'est le bout de cette
+## galerie qui change de niveau, un peu avant d'arriver. Rend le niveau commun, ou `ici` si rien ne va.
+static func _descendre_voisin(l: Array, niv: Dictionary, places: Array, voisin: Array, ici: int, va: Callable) -> int:
+	var Q: Dictionary = voisin[0]
+	var q: int = voisin[1]
+	var nb := _nb(Q)
+	var fin := nb - 1 if q >= nb / 2 else 0
+	var sens := 1 if fin > 0 else -1
+	var x := l.find(Q)
+	var bout := range(q, fin + sens, sens)
+	for k in NIVEAUX:
+		if k == ici or not va.call(k):
+			continue
+		var libre := func(i: int) -> bool:
+			for p in places:
+				if p[2] == k and _gene(Q, i, p[0], p[1]):
+					return false
+			return true
+		if not bout.all(libre):
+			continue
+		# rien d'autre ne doit s'accrocher à ce bout, au niveau d'avant
+		if places.any(func(p): return p[0].id != Q.id and p[2] == ici and bout.any(func(i):
+				var e := _ecart(Q, i, p[0], p[1])
+				return e[0] < Q.demi + p[0].demi + 0.15 and e[1] < MARCHE)):
+			continue
+		var change := bout.duplicate()
+		for r in range(1, 3):                            # le passage se fait un peu avant la salle
+			var i: int = q - r * sens
+			if i <= 0 or i >= nb - 1 or not libre.call(i) or niv[x][i] != ici:
+				break
+			change.append(i)
+		var N: PackedInt32Array = niv[x]
+		for i in change:
+			N[i] = k
+		niv[x] = N
+		for p in places:
+			if p[0] == Q and p[1] in change:
+				p[2] = k
+		return k
+	return ici
+
+
+## La direction de la galerie à ce point.
+static func _sens(l: PackedVector2Array, k: int) -> Vector2:
+	return (l[mini(k + 1, l.size() - 1)] - l[maxi(k - 1, 0)]).normalized()
+
+
+## Ce qui ne va pas, par galerie : {numéro: texte}. Des sols trop proches pour passer l'un sous l'autre, trop loin pour communiquer.
+static func serres(l: Array) -> Dictionary:
+	var res := {}
+	for x in l.size():
+		for z in range(x, l.size()):
+			if x != z and not _boite(l[x]).intersects(_boite(l[z])):
+				continue
+			for i in _nb(l[x]):
+				for j in range(i if x == z else 0, _nb(l[z])):
+					if not _gene(l[x], i, l[z], j):
+						continue
+					var e := _ecart(l[x], i, l[z], j)
+					if e[0] > l[x].demi + l[z].demi:
+						continue
+					var bas: Dictionary = l[x] if l[x].y[mini(i, l[x].y.size() - 1)] < l[z].y[mini(j, l[z].y.size() - 1)] else l[z]
+					var manque: float = float(bas.haut) + 0.5 - e[1]
+					if manque > 0.05:
+						for m in [l[x], l[z]]:
+							if not res.has(m.id) or res[m.id] < manque:
+								res[m.id] = manque
+	return res
 
 
 # ================================================================ creuser
 ## Un réseau entier : {sol (sol et parois), voute, trame}. Couleur des sommets : R jour qui vient de l'entrée, V 1 pour le sol, B hasard.
-static func creuser(l: Array) -> Dictionary:
+static func creuser(l: Array, coupes := []) -> Dictionary:
 	if _bruit == null:
 		_bruit = FastNoiseLite.new()
 		_bruit.seed = 31
@@ -232,7 +501,8 @@ static func creuser(l: Array) -> Dictionary:
 						continue
 					var c := j * nx + i
 					var d := maxf(0.0, e)
-					var w := 1.0 / (0.02 + d * d * d * d)
+					var pr := 1.0 - d * d / (r * r)                 # s'efface au bord : la galerie d'à côté n'y change pas le sol
+					var w := (pr * pr + 1e-6) / (0.02 + d * d * d * d)
 					P[c] += w
 					Y[c] += w * ym[0]
 					H[c] += w * float(m.haut)
@@ -254,7 +524,8 @@ static func creuser(l: Array) -> Dictionary:
 					if x > r:
 						continue
 					var c := j * nx + i
-					var w := 1.0 / (0.02 + x * x * x * x)
+					var pr := 1.0 - x * x / (r * r)
+					var w := (pr * pr + 1e-6) / (0.02 + x * x * x * x)
 					P[c] += w
 					Y[c] += w * lerpf(ym[k], ym[k + 1], t)
 					H[c] += w * float(m.haut)
@@ -283,8 +554,26 @@ static func creuser(l: Array) -> Dictionary:
 				br *= clampf(s * 0.5, 0.0, 1.0)
 				E[c] = maxf(E[c], -s)
 		E[c] += br
-	var T := {"o": o, "nx": nx, "nz": nz, "E": E, "Y": Y, "H": H, "M": M, "J": J}
-	return _mailler(T, bouches)
+	var E0 := E.duplicate()                          # avant les coupes : de quoi garder la voûte haute jusqu'au plan
+	var W := E.duplicate()                           # là où l'on marche : un peu au-delà du plan
+	for m in coupes:
+		for c in n:
+			if E0[c] > 1e8:
+				continue
+			var q := Vector2(o.x + (c % nx) * PAS, o.y + (c / nx) * PAS)
+			var v: Vector2 = q - m.p
+			var s: float = v.dot(m.u)
+			if s < -2.0 or absf(v.x) > 9.0 or absf(v.y) > 9.0:
+				continue
+			var ext: PackedVector2Array = m.ext              # seulement le bout de cette galerie, pas une autre qui passe devant
+			var d := INF
+			for k in ext.size() - 1:
+				d = minf(d, Geometry2D.get_closest_point_to_segment(q, ext[k], ext[k + 1]).distance_to(q))
+			if d < float(m.demi) + 0.98:
+				E[c] = maxf(E[c], s)
+				W[c] = maxf(W[c], s - 0.7)
+	var T := {"o": o, "nx": nx, "nz": nz, "E": E, "E0": E0, "W": W, "Y": Y, "H": H, "M": M, "J": J}
+	return _mailler(T, bouches, coupes)
 
 
 class Amas:
@@ -324,11 +613,12 @@ class Amas:
 		return m
 
 
-static func _mailler(T: Dictionary, bouches: Array) -> Dictionary:
+static func _mailler(T: Dictionary, bouches: Array, coupes := []) -> Dictionary:
 	var nx: int = T.nx
 	var nz: int = T.nz
 	var o: Vector2 = T.o
 	var E: PackedFloat32Array = T.E
+	var E0: PackedFloat32Array = T.E0
 	var Y: PackedFloat32Array = T.Y
 	var H: PackedFloat32Array = T.H
 	var M: PackedFloat32Array = T.M
@@ -349,7 +639,7 @@ static func _mailler(T: Dictionary, bouches: Array) -> Dictionary:
 		var c2 := c + (1 if k == 1 else nx if k == 2 else 0)
 		var x := o.x + (c % nx + (t if k == 1 else 0.0)) * PAS
 		var z := o.y + (c / nx + (t if k == 2 else 0.0)) * PAS
-		var e := lerpf(E[c], E[c2], t) if k > 0 else E[c]
+		var e := minf(0.0, lerpf(E0[c], E0[c2], t)) if k > 0 else E0[c]
 		var y := lerpf(Y[c], Y[c2], t)
 		var h := lerpf(H[c], H[c2], t)
 		var m := lerpf(M[c], M[c2], t)
@@ -413,6 +703,10 @@ static func _mailler(T: Dictionary, bouches: Array) -> Dictionary:
 						var v: Vector2 = Vector2(ma.x, ma.z) - m.bouche
 						return absf(v.dot(m.u)) < 0.25 and absf(v.dot(Vector2(-m.u.y, m.u.x))) < m.demi + 0.4):
 					continue                         # la bouche reste ouverte
+				if coupes.any(func(m):
+						var v: Vector2 = Vector2(ma.x, ma.z) - m.p
+						return absf(v.dot(m.u)) < 0.3 and absf(v.dot(Vector2(-m.u.y, m.u.x))) < float(m.demi) + 0.7):
+					continue                         # et le raccord avec le niveau d'à côté
 				var A: Array = monter.call(a)
 				var C: Array = monter.call(b)
 				for r in RANGS.size() - 1:
@@ -446,10 +740,11 @@ static func garnir(m: Dictionary, T: Dictionary) -> Array:
 	var e: Dictionary = m.e
 	var a := Kits.Assemblage.new()
 	var feux := []
-	var l: PackedVector2Array = m.l
+	var l: PackedVector2Array = m.g.l if m.has("g") else m.l
+	var my: PackedFloat32Array = m.g.y if m.has("g") else m.y
 	var fer := Color(0.55, 0.52, 0.5)
 	if est(e) and not m.salle and option(e, "rails"):
-		_rails(a, l, m.y, fer)
+		_rails(a, l, my, fer)
 	var descend := m.has("bouche")
 	if m.salle or not (descend or option(e, "etais") or option(e, "lanternes")):
 		return [a.maillage() if option(e, "rails") else null, feux]
@@ -468,7 +763,7 @@ static func garnir(m: Dictionary, T: Dictionary) -> Array:
 		var t := (l[j + 1] - l[j]) / L
 		var q := l[j] + t * s
 		var n := Vector2(-t.y, t.x)
-		var y := lerpf(m.y[j], m.y[j + 1], s / L)
+		var y := lerpf(my[j], my[j + 1], s / L)
 		var cotes := []
 		for sg in [-1.0, 1.0]:                                    # jusqu'à la paroi, de chaque côté
 			var d := 0.4
@@ -543,3 +838,95 @@ static func apercu(e: Dictionary) -> ArrayMesh:
 					st.add_vertex(v)
 		avant = ici
 	return st.commit()
+
+
+# ================================================================ chemins posés au sol
+## Le chemin `e` là où il passe sur le sol de cet ensemble : il en reprend la trame, sans marche ni trou. null s'il n'y passe pas.
+static func tapis(e: Dictionary, T: Dictionary) -> ArrayMesh:
+	var L := ligne(e)
+	var l: PackedVector2Array = L[0]
+	var demi := Routes.larg(e) * 0.5
+	var plein := Routes.plein(e)
+	var nx: int = T.nx
+	var nz: int = T.nz
+	var o: Vector2 = T.o
+	var d := {}                                      # point de la trame -> [distance au bord du chemin, hauteur voulue]
+	var r := demi + 0.9
+	for k in l.size() - 1:
+		var b := Rect2(l[k], Vector2.ZERO).expand(l[k + 1]).grow(r)
+		for j in range(maxi(0, int((b.position.y - o.y) / PAS)), mini(nz - 1, ceili((b.end.y - o.y) / PAS)) + 1):
+			for i in range(maxi(0, int((b.position.x - o.x) / PAS)), mini(nx - 1, ceili((b.end.x - o.x) / PAS)) + 1):
+				var q := Vector2(o.x + i * PAS, o.y + j * PAS)
+				var p := Geometry2D.get_closest_point_to_segment(q, l[k], l[k + 1])
+				var x := p.distance_to(q) - (0.0 if plein else demi)
+				var c := j * nx + i
+				if x < 0.9 and (not d.has(c) or x < d[c][0]):
+					d[c] = [x, lerpf(L[1][k], L[1][k + 1], l[k].distance_to(p) / maxf(0.01, l[k].distance_to(l[k + 1])))]
+	if plein:                                        # une place : tout le dedans
+		var b := Cadastre.boite(l)
+		for j in range(maxi(0, int((b.position.y - o.y) / PAS)), mini(nz - 1, ceili((b.end.y - o.y) / PAS)) + 1):
+			for i in range(maxi(0, int((b.position.x - o.x) / PAS)), mini(nx - 1, ceili((b.end.x - o.x) / PAS)) + 1):
+				var c := j * nx + i
+				if Geometry2D.is_point_in_polygon(Vector2(o.x + i * PAS, o.y + j * PAS), l):
+					d[c] = [-d[c][0] if d.has(c) else -0.9, d[c][1] if d.has(c) else sol_en(e, l[0])]
+	var E: PackedFloat32Array = T.E
+	var E0: PackedFloat32Array = T.E0
+	var Y: PackedFloat32Array = T.Y
+	var J: PackedFloat32Array = T.J
+	for c in d.keys():                               # une galerie qui passe au-dessus ou au-dessous n'est pas concernée
+		if E[c] > 1e8 or absf(Y[c] - d[c][1]) > (2.2 if plein else 1.5):
+			d.erase(c)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rang := {}
+	var idx := []
+	for c: int in d:
+		if c % nx == nx - 1 or not (d.has(c + 1) and d.has(c + nx) and d.has(c + nx + 1)):
+			continue
+		var s := [c, c + 1, c + nx + 1, c + nx]
+		if s.all(func(x): return E[x] >= 0.0) or s.all(func(x): return d[x][0] > 0.55):
+			continue
+		for x: int in s:
+			if rang.has(x):
+				continue
+			var q := Vector2(o.x + (x % nx) * PAS, o.y + (x / nx) * PAS)
+			rang[x] = rang.size()
+			st.set_uv2(Vector2(d[x][0], minf(E[x], 1.0)))
+			st.set_color(Color(J[x], 0.0, 0.0))
+			st.add_vertex(Vector3(q.x, Y[x] + 0.10 * (1.0 - clampf(-E0[x] / 0.45, 0.0, 1.0)) + _bruit.get_noise_2d(q.x * 3.1 + 50.0, q.y * 3.1) * 0.06 + 0.02, q.y))
+		idx.append_array([rang[s[0]], rang[s[1]], rang[s[2]], rang[s[0]], rang[s[2]], rang[s[3]]])
+	if idx.is_empty():
+		return null
+	for x in idx:
+		st.add_index(x)
+	st.generate_normals()
+	return st.commit()
+
+
+## Le sol d'une mine, pour ce qui se pose le long d'un chemin (bordures) : la trame la plus proche de la hauteur du chemin.
+class Sol:
+	extends Monde
+	var trames := []
+	var e: Dictionary
+
+	func _init(l: Array, p_e: Dictionary) -> void:
+		trames = l
+		e = p_e
+
+	func niveau(_x: float, _z: float) -> float:
+		return -INF
+
+	## Hauteur du sol, ou NAN dans la roche.
+	func lu(q: Vector2, y: float) -> float:
+		var h := NAN
+		for T in trames:
+			if Mines.lire(T, "E", q) < -0.05:
+				var v := Mines.lire(T, "Y", q)
+				if absf(v - y) < 1.8 and (is_nan(h) or absf(v - y) < absf(h - y)):
+					h = v
+		return h
+
+	func hauteur(x: float, z: float) -> float:
+		var y := Mines.sol_en(e, Vector2(x, z))
+		var h := lu(Vector2(x, z), y)
+		return y if is_nan(h) else h

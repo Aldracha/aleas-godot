@@ -22,3 +22,7 @@ chez soi (B > Atelier).
 ## Code
 Une grotte est l'**étage −1** (`scripts/commun/grottes.gd`) : une surface, des parois et une rampe derrière la bouche.
 `scripts/client/grottes_visuel.gd` dessine la bouche et le dedans ; dehors n'est plus affiché quand on est dessous.
+
+Les mines dessinées dans le mode créatif (`docs/mode-creatif.md`) ont **plusieurs niveaux** : étages −1 à −6. `Mines.niveaux` répartit les
+galeries : deux morceaux restent au même étage tant qu'aucun ne passe au-dessus de l'autre ; là où un tunnel en lacets change d'étage,
+un **joint** (`Batiments.joints`) fait passer le marcheur de l'un à l'autre. `CarteCreation` en fait les sols et les parois du jeu.

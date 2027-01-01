@@ -9,12 +9,18 @@ const TEINTES := {"fer": Color("7d695d"), "cuivre": Color("71806c"), "etain": Co
 var vue: VueCreation
 var galeries := {}                       # numéro -> élément
 var entrees := {}                        # numéro -> élément
+var chemins := {}                        # numéro -> élément ; -1 : celui qu'on trace
 var dedans := Node3D.new()
 var atelier := true                      # vue d'en haut, pour dessiner : ni voûte ni nuit
 var y_travail := 0.0                     # la profondeur où l'on dessine, quand on vise la roche
-var reseaux := []                        # [{m: [morceaux], T: trame}]
+var reseaux := []                        # [{m: [morceaux], n (étage), T: trame, lie (relié à une entrée)}]
+var niveau_vu := 0                       # 0 : tous ; 1, 2… : on ne montre pas ceux du dessus
+var plafond_vu := INF                    # pendant qu'on trace : rien de ce qui est au-dessus de cette hauteur
+var _serres := {}
 var _faits := {}                         # empreinte -> {n: Node3D, T}
 var _sale := true
+var _chemins_sales := {}                 # numéros à reposer
+var _tapis := {}                         # numéro -> [nœuds]
 var _fantome: MeshInstance3D
 static var _mat: ShaderMaterial
 static var _noms_teintes := {}
@@ -50,6 +56,14 @@ func galerie(id: int, e: Dictionary) -> void:
 	_sale = true
 
 
+func chemin(id: int, e: Dictionary) -> void:
+	if e.is_empty():
+		chemins.erase(id)
+	else:
+		chemins[id] = e
+	_chemins_sales[id] = true
+
+
 ## La bouche, dehors. Rend le nœud à poser.
 func entree(id: int, e: Dictionary) -> Node3D:
 	_sale = true
@@ -80,6 +94,8 @@ func montrer(sous: bool, p_atelier: bool) -> void:
 	materiau("fer")
 	for r in TEINTES:
 		materiau(r).set_shader_parameter("atelier", 1.0 if atelier else 0.0)
+	for e in chemins.values():
+		materiau_chemin(e).set_shader_parameter("atelier", 1.0 if atelier else 0.0)
 	if sous:
 		refaire()
 	if sous and atelier and _fantome == null:
@@ -101,13 +117,14 @@ func montrer(sous: bool, p_atelier: bool) -> void:
 
 
 func _process(_d: float) -> void:
-	if _sale and vue.sous:
+	if (_sale or not _chemins_sales.is_empty()) and vue.sous:
 		refaire()
 
 
 ## Recreuse les réseaux qui ont changé.
 func refaire() -> void:
 	if not _sale:
+		_paver()
 		return
 	_sale = false
 	var l := []
@@ -118,20 +135,152 @@ func refaire() -> void:
 		l.append(Mines.descente(id, entrees[id], seuil(entrees[id])))
 	reseaux.clear()
 	var gardes := {}
-	for g in Mines.reseaux(l):
+	_serres = Mines.serres(l)
+	var N := Mines.niveaux(l)
+	# la roche d'une mine : celle de son entrée, d'un niveau à l'autre
+	for E in N.ensembles:
+		E.roche = roche_de(E.m)
+	var gagne := true
+	while gagne:
+		gagne = false
+		for jt in N.joints:
+			var bouts: Array = N.ensembles.filter(func(E): return E.n in [jt.ea, jt.eb] and _touche(E, jt.p))
+			var su := bouts.filter(func(E): return E.roche != "")
+			if su.size() > 0 and su.size() < bouts.size():
+				for E in bouts:
+					if E.roche == "":
+						E.roche = su[0].roche
+				gagne = true
+	for E in N.ensembles:
+		var g: Array = E.m
 		g.sort_custom(func(a, b): return a.id < b.id)
-		var s := []
+		var s := [E.n, E.roche]
+		for x in E.coupes:
+			s.append_array([x.p, x.u])
 		for m in g:
 			s.append_array([m.l, m.y, m.demi, m.haut, m.mur, m.brut, m.salle, m.e.get("roche", ""), Mines.option(m.e, "etais"), Mines.option(m.e, "lanternes"), Mines.option(m.e, "rails")])
 		var k := hash(s)
 		if not _faits.has(k):
-			_faits[k] = _faire(g)
+			_faits[k] = _faire(g, E.coupes, E.roche if E.roche != "" else "fer")
+			for id in chemins:
+				_chemins_sales[id] = true
 		gardes[k] = true
-		reseaux.append({"m": g, "T": _faits[k].T, "marche": Mines.marche(g)})
+		var haut := -INF                                       # le sol le plus bas et le plus haut de cet ensemble
+		var bas := INF
+		for m in g:
+			for y in (m.g.y if m.has("g") else m.y):
+				haut = maxf(haut, y)
+				bas = minf(bas, y)
+		_faits[k].merge({"bas": bas, "haut": haut, "niveau": -int(E.n)}, true)
+		reseaux.append({"m": g, "n": E.n, "T": _faits[k].T, "lie": g.any(func(m): return m.has("bouche")), "cle": k})
 	for k in _faits.keys():
 		if not gardes.has(k):
 			_faits[k].n.queue_free()
 			_faits.erase(k)
+	# de proche en proche, d'un niveau à l'autre : ce qui mène dehors
+	var suite := true
+	while suite:
+		suite = false
+		for jt in N.joints:
+			var a := reseaux.filter(func(r): return r.n == jt.ea and _touche(r, jt.p))
+			var b := reseaux.filter(func(r): return r.n == jt.eb and _touche(r, jt.p))
+			if a.any(func(r): return r.lie) != b.any(func(r): return r.lie):
+				for r in a + b:
+					r.lie = true
+				suite = true
+	_paver()
+	_cacher()
+
+
+## Pose les chemins qui ont changé, sur chaque niveau où ils passent.
+func _paver() -> void:
+	for id in _chemins_sales:
+		for n in _tapis.get(id, []):
+			if is_instance_valid(n):
+				n.queue_free()
+		_tapis.erase(id)
+		var e: Dictionary = chemins.get(id, {})
+		if e.is_empty() or (e.points as Array).size() < 2:
+			continue
+		var l := []
+		var b := Cadastre.boite(Mines.ligne(e)[0])
+		var pris := []
+		for r in reseaux:
+			var T: Dictionary = r.T
+			if not b.grow(3.0).intersects(Rect2(T.o, Vector2(T.nx, T.nz) * Mines.PAS)):
+				continue
+			var m := Mines.tapis(e, T)
+			if m == null:
+				continue
+			pris.append(T)
+			var mi := Vignettes._mi(m, materiau_chemin(e))
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.sorting_offset = 0.1 * float(e.get("rang", 0)) + (1.0 if id < 0 else id * 0.0001)
+			_faits[r.cle].n.add_child(mi)
+			l.append(mi)
+			if str(e.get("bord", "")) != "":
+				var sol := Mines.Sol.new([T], e)
+				var bd := Routes.bordure(e, sol, func(q: Vector2) -> bool: return not is_nan(sol.lu(q, Mines.sol_en(e, q))))
+				if bd and bd.get_surface_count() > 0:
+					var mb := Vignettes._mi(bd, Kits.materiau())
+					_faits[r.cle].n.add_child(mb)
+					l.append(mb)
+		_tapis[id] = l
+	_chemins_sales.clear()
+
+
+static var _mats_chemins := {}
+
+
+static func materiau_chemin(e: Dictionary) -> ShaderMaterial:
+	var g := str(e.get("genre", "terre"))
+	if not _mats_chemins.has(g):
+		var G := Routes.genre(e)
+		var nom: String = Routes.MATIERES[int(G.sol)]
+		var m := ShaderMaterial.new()
+		m.shader = load("res://rendu/chemin_mine.gdshader")
+		m.set_shader_parameter("matiere", load("res://monde/textures/%s.png" % nom))
+		if ResourceLoader.exists("res://monde/textures/%s_relief.png" % nom):
+			m.set_shader_parameter("relief", load("res://monde/textures/%s_relief.png" % nom))
+		m.set_shader_parameter("echelle", Routes.ECHELLES[int(G.sol)])
+		m.set_shader_parameter("use", float(G.get("use", 0.0)))
+		m.set_shader_parameter("net", 1.0 if nom in ["pave", "dalles"] else 0.0)
+		m.set_shader_parameter("atelier", float(materiau("fer").get_shader_parameter("atelier") if materiau("fer").get_shader_parameter("atelier") != null else 0.0))
+		_mats_chemins[g] = m
+	return _mats_chemins[g]
+
+
+## Le chemin posé à cet endroit, ou 0.
+func chemin_en(q: Vector2, y := NAN) -> int:
+	var mieux := 0
+	for id in chemins:
+		var e: Dictionary = chemins[id]
+		if id > 0 and (e.points as Array).size() > 1 and Routes.distance(Mines.ligne(e)[0], Routes.larg(e) * 0.5, Routes.plein(e), q) < 0.1 and (is_nan(y) or absf(Mines.sol_en(e, q) - y) < 1.6):
+			mieux = id
+	return mieux
+
+
+static func _touche(r: Dictionary, p: Vector2) -> bool:
+	return r.m.any(func(m): return Array(m.coupes).any(func(c): return c.p.distance_to(p) < 0.1) if m.has("coupes") else false)
+
+
+## Dans l'atelier, les niveaux du dessus s'effacent quand on travaille en dessous.
+func _cacher() -> void:
+	for r in reseaux:
+		var F: Dictionary = _faits[r.cle]
+		F.n.visible = not atelier or ((niveau_vu == 0 or int(F.niveau) >= niveau_vu) and float(F.bas) < plafond_vu)
+		for b in F.n.find_children("*", "StaticBody3D", true, false):
+			b.collision_layer = int(b.get_meta("couche")) if vue.sous and F.n.visible else 0
+
+
+func regler_plafond(y: float) -> void:
+	if absf(y - plafond_vu) > 0.4 or is_inf(y) != is_inf(plafond_vu):
+		plafond_vu = y
+		_cacher()
+
+
+func profondeur_max() -> int:
+	return reseaux.map(func(r): return -int(r.n)).max() if not reseaux.is_empty() else 1
 
 
 static func roche_de(g: Array) -> String:
@@ -141,14 +290,14 @@ static func roche_de(g: Array) -> String:
 	for m in g:
 		if str(m.e.get("roche", "")) != "":
 			return str(m.e.roche)
-	return "fer"
+	return ""
 
 
-func _faire(g: Array) -> Dictionary:
+func _faire(g: Array, coupes: Array, roche: String) -> Dictionary:
 	var n := Node3D.new()
 	dedans.add_child(n)
-	var R := Mines.creuser(g)
-	var mat := materiau(roche_de(g))
+	var R := Mines.creuser(g, coupes)
+	var mat := materiau(roche)
 	var sol := Vignettes._mi(R.sol, mat)
 	n.add_child(sol)
 	var voute := Vignettes._mi(R.voute, mat)
@@ -169,7 +318,7 @@ func _faire(g: Array) -> Dictionary:
 
 
 func _corps(n: Node3D, m: Mesh, couche: int) -> void:
-	if m == null:
+	if m == null or vue.jeu:
 		return
 	var b := StaticBody3D.new()
 	b.collision_layer = couche if vue.sous else 0
@@ -231,13 +380,15 @@ func _jour(n: Node3D, m: Dictionary) -> Node3D:
 
 
 # ================================================================ viser, se renseigner
-## La galerie ou l'entrée sous ce point, ou 0.
-func en(q: Vector2) -> int:
+## La galerie ou l'entrée sous ce point, ou 0 ; `y` : à cette hauteur, s'il y en a l'une au-dessus de l'autre.
+func en(q: Vector2, y := NAN) -> int:
 	var mieux := 0
 	var d := 0.5
 	for id in galeries:
 		if (galeries[id].points as Array).size() > 1:
 			var x := Mines.distance(galeries[id], q)
+			if x < 0.5 and not is_nan(y):
+				x += 3.0 * maxf(0.0, absf(Mines.sol_en(galeries[id], q) - y) - 1.2)
 			if x < d:
 				d = x
 				mieux = id
@@ -249,31 +400,35 @@ func en(q: Vector2) -> int:
 	return mieux
 
 
-## Où s'accroche un tracé : [point, hauteur du sol], ou [] — le milieu d'une galerie proche, le pied d'une descente.
-func accroche(q: Vector2, portee := 1.8) -> Array:
+## Où s'accroche un tracé : [point, hauteur du sol], ou [] — le milieu d'une galerie proche, le pied d'une descente. `y` : la
+## profondeur où l'on trace ; ce qui en est loin (une galerie qui passe au-dessus) n'attire pas.
+func accroche(q: Vector2, portee := 1.8, y := NAN) -> Array:
 	var res := []
+	var court := INF
+	var loin := func(h: float) -> bool: return not is_nan(y) and absf(h - y) > 2.2
 	for id in entrees:
 		var p := Mines.pied(entrees[id])
-		if p.distance_to(q) < maxf(portee, 2.4):
+		if p.distance_to(q) < maxf(portee, 2.4) and not loin.call(float(entrees[id].y)):
 			return [p, float(entrees[id].y)]
 	for id in galeries:
 		var e: Dictionary = galeries[id]
 		if (e.points as Array).size() < 2:
 			continue
 		if Mines.salle(e):
-			if Geometry2D.is_point_in_polygon(q, Mines.ligne(e)[0]):
+			if Geometry2D.is_point_in_polygon(q, Mines.ligne(e)[0]) and not loin.call(float(e.ys[0])):
 				return [q, float(e.ys[0])]
 			continue
 		var L := Mines.ligne(e)
 		var l: PackedVector2Array = L[0]
 		for b in [0, l.size() - 1]:                            # un bout, d'abord
-			if l[b].distance_to(q) < portee:
+			if l[b].distance_to(q) < portee and not loin.call(L[1][b]):
 				return [l[b], L[1][b]]
 		for k in l.size() - 1:
 			var c := Geometry2D.get_closest_point_to_segment(q, l[k], l[k + 1])
-			if c.distance_to(q) < portee:
-				portee = c.distance_to(q)
-				res = [c, lerpf(L[1][k], L[1][k + 1], l[k].distance_to(c) / maxf(0.01, l[k].distance_to(l[k + 1])))]
+			var h := lerpf(L[1][k], L[1][k + 1], l[k].distance_to(c) / maxf(0.01, l[k].distance_to(l[k + 1])))
+			if c.distance_to(q) < minf(portee, court) and not loin.call(h):
+				court = c.distance_to(q)
+				res = [c, h]
 	return res
 
 
@@ -292,14 +447,14 @@ func souci(id: int) -> String:
 	if r.is_empty():
 		return ""
 	var m: Dictionary = r.m.filter(func(x): return x.id == id)[0]
-	if float(r.marche) > 0.6:
-		return "Deux galeries se touchent à des hauteurs différentes : %.1f m d'écart. Règle la hauteur d'un point." % r.marche
+	if _serres.has(id):
+		return "Deux galeries passent l'une sur l'autre de trop près : il manque %.1f m entre elles. Change la hauteur d'un point." % _serres[id]
 	for k in m.l.size() - 1:
 		if absf(m.y[k + 1] - m.y[k]) / maxf(0.1, m.l[k].distance_to(m.l[k + 1])) > 0.75:
 			return "Trop raide par endroits : on ne pourrait pas y marcher."
 	if epaisseur(m) < 1.0:
 		return "Trop près de la surface : elle perce le sol par endroits."
-	if not r.m.any(func(x): return x.has("bouche")):
+	if not r.lie:
 		return "Pas encore reliée à une entrée."
 	return ""
 

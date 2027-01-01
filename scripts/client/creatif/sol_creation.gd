@@ -90,7 +90,7 @@ func renaturer(r: Rect2i) -> void:
 			var i := z * T + x
 			var c := _carte[i]
 			if R.masque[i] or R.dessous[i] != 0.0 or R.dessus[i] != 0.0:
-				c = CarteNeuve.naturel(H, T, x, z, mer)
+				c = CarteNeuve.naturel(H, T, x, z, mer, monde.herbe)
 				if W[i] > -900.0 and H[i] > mer:          # le lit et la rive d'une rivière
 					var d := W[i] - H[i]
 					if d > -0.05:

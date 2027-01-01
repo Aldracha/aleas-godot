@@ -48,7 +48,7 @@ func suivre_sol(avant: Dictionary, zone: Rect2i) -> void:
 				bouge[id] = d
 	for id in c.creation.elements.keys():
 		var e: Dictionary = c.creation.elements[id]
-		if e.get("mine", false) or not e.has("y") or e.g == "galerie":
+		if e.get("mine", false) or not e.has("y") or e.g == "galerie" or e.has("ys"):
 			continue
 		if e.has("dans"):
 			if bouge.has(int(e.dans)):
@@ -342,6 +342,7 @@ func nom_de_mine() -> String:
 
 func point_galerie() -> Vector2:
 	var r := c.rayon()
+	c.vue.mines.regler_plafond(c.vue.mines.y_travail + 2.4)     # ce qui passe au-dessus s'efface
 	c.vue.mines.y_travail = (float(ys.back()) if not ys.is_empty() else c.vue.mines.y_travail) + (c.haut_plus if not ys.is_empty() else 0.0)
 	var s := c.vue.sol(r[0], r[1], 400.0)
 	var h := c.vue.viser(r[0], r[1], [], VueCreation.PLEIN)
@@ -355,7 +356,9 @@ func point_galerie() -> Vector2:
 		_y = float(ys[0])
 		return c._trace[0]
 	if not Input.is_key_pressed(KEY_ALT):
-		var a := c.vue.mines.accroche(q)
+		var a := c.vue.mines.accroche(q, 1.8, c.vue.mines.y_travail)
+		if a.is_empty() and c._trace.is_empty():
+			a = c.vue.mines.accroche(q)                      # le premier point : quelle que soit la profondeur
 		if not a.is_empty():
 			_y = a[1]
 			return a[0]
@@ -404,6 +407,106 @@ func finir_galerie(boucle := false) -> void:
 	elif plein and pts.size() == 2:
 		ui.message("Il faut au moins trois points pour faire une salle.")
 	c._montrer_trace()
+
+
+# ================================================================ chemins sous terre
+## Le sol d'une galerie sous la souris, ou INF (de la roche).
+func sol_vise(o: Vector3, dir: Vector3) -> Vector3:
+	var h := c.vue.viser(o, dir, [], VueCreation.PLEIN)
+	return h.p if not h.is_empty() and int(h.id) == 0 and h.n.y > 0.6 and not h.get("plan", false) else Vector3.INF
+
+
+func point_chemin() -> Vector2:
+	var r := c.rayon()
+	var s := sol_vise(r[0], r[1])
+	if s == Vector3.INF:                                 # à côté d'une galerie : on revient à son milieu
+		var h := c.vue.sol(r[0], r[1], 400.0)
+		var a := c.vue.mines.accroche(Vector2(h.x, h.z), 5.0) if h != Vector3.INF else []
+		if a.is_empty():
+			return Vector2.INF
+		s = Vector3(a[0].x, a[1], a[0].y)
+	c.vue.mines.y_travail = s.y
+	var q := Vector2(s.x, s.z)
+	_y = s.y
+	if c._trace.size() > 2 and q.distance_to(c._trace[0]) < FERMER and absf(float(ys[0]) - _y) < 1.5:
+		_y = float(ys[0])
+		return c._trace[0]
+	if Input.is_key_pressed(KEY_ALT):
+		return q
+	for id in c.vue.mines.chemins:                       # au bout d'un autre chemin
+		if id > 0:
+			var L := Mines.ligne(c.vue.mines.chemins[id])
+			for k in [0, L[0].size() - 1]:
+				if L[0][k].distance_to(q) < 1.2 and absf(L[1][k] - _y) < 1.5:
+					_y = L[1][k]
+					return L[0][k]
+	var m := c.vue.mines.accroche(q, 0.7, _y)            # au milieu de la galerie
+	if not m.is_empty():
+		_y = m[1]
+		return m[0]
+	return q
+
+
+func chemin_neuf(pts: Array, hauteurs: Array, boucle: bool) -> Dictionary:
+	var e := {"g": "route", "genre": c.cle, "points": pts.map(func(q): return [q.x, q.y]), "ys": hauteurs.duplicate(), "ferme": boucle, "courbe": ui.chemin_courbe, "larg": ui.chemin_larg}
+	if boucle:
+		e.plein = ui.route_place
+	return e
+
+
+func finir_chemin(boucle := false) -> void:
+	var pts := c._trace.duplicate()
+	var h := ys.duplicate()
+	ys.clear()
+	c._trace.clear()
+	c._trace_vu = []
+	if pts.size() > 1:
+		c.creation.commencer("Poser un chemin sous terre")
+		c.creation.ajouter(chemin_neuf(pts, h, boucle))
+		c.creation.finir()
+		ui.message("Chemin posé. Il suit le sol, même si tu changes la galerie.")
+	c._montrer_trace()
+
+
+func montrer_chemin(pts: Array) -> void:
+	var h := ys.duplicate()
+	while h.size() < pts.size():
+		h.append(_y)
+	for k in pts.size():
+		c._trace_mi.add_child(c._bille(Vector3(pts[k].x, float(h[k]) + 0.12, pts[k].y), 0.14, Color("ffd76a")))
+	var boucle: bool = pts.size() > 3 and (pts.back() as Vector2).is_equal_approx(pts[0])
+	if boucle:
+		pts.pop_back()
+		h.pop_back()
+	if pts.size() > 1:
+		var e := chemin_neuf(pts, h, boucle)
+		c.vue.mines.chemin(-1, e)
+		var L: PackedVector2Array = Mines.ligne(e)[0]
+		var long := 0.0
+		for k in L.size() - 1:
+			long += L[k].distance_to(L[k + 1])
+		ui.aide_vive("%d m" % roundi(long))
+
+
+## Un chemin tout le long de cette galerie, ou une place dans cette salle.
+func paver_galerie(id: int, genre: String) -> int:
+	var e: Dictionary = c.creation.elements[id]
+	if e.g == "entree":                                  # la descente, de la bouche au pied
+		var b := Mines.bouche(e)
+		var pied := Mines.pied(e)
+		c.creation.commencer("Poser un chemin dans la descente")
+		var d := c.creation.ajouter({"g": "route", "genre": genre, "points": [[b.x, b.y], [pied.x, pied.y]], "ys": [snappedf(c.vue.mines.seuil(e), 0.01), float(e.y)], "courbe": false, "larg": snappedf(maxf(0.8, float(e.get("larg", 3.0)) - 0.9), 0.1)})
+		c.creation.finir()
+		return d
+	var n := {"g": "route", "genre": genre, "points": (e.points as Array).duplicate(true), "ys": (e.ys as Array).duplicate(), "courbe": e.get("courbe", false), "ferme": e.get("ferme", false)}
+	if Mines.salle(e):
+		n.plein = true
+	else:
+		n.larg = snappedf(maxf(0.8, Mines.champ(e, "larg") - 0.9), 0.1)
+	c.creation.commencer("Poser un chemin dans la galerie")
+	var neuf := c.creation.ajouter(n)
+	c.creation.finir()
+	return neuf
 
 
 func montrer_galerie(pts: Array) -> void:

@@ -15,6 +15,7 @@ const COMMANDES := {
 	"qui": ["mj", "/mj qui : les personnages présents et où ils sont"],
 	"annonce": ["mj", "/mj annonce <texte> : message à tous les joueurs"],
 	"tp": ["mj", "/mj tp <x> <z>  ou  /mj tp <nom> : te déplacer"],
+	"carte": ["mj", "/mj carte [nom] : aller sur une autre carte ; sans nom, leur liste"],
 	"convoquer": ["mj", "/mj convoquer <nom> : faire venir quelqu'un près de toi"],
 	"heure": ["mj", "/mj heure <0-24> : avancer jusqu'à cette heure"],
 	"jour": ["mj", "/mj jour [n] : passer au matin suivant (n fois) : cultures, péremption, repas des villageois"],
@@ -182,6 +183,15 @@ func _faire(j: Dictionary, cmd: String, a: Array) -> String:
 				return _teleporter(j, Vector2(float(a[0]), float(a[1])))
 			var c := cible(j, a)
 			return "Personne de ce nom." if c.is_empty() else _teleporter(j, Vector2(c.pos.x + 1.5, c.pos.z), c)
+		"carte":
+			var l := Cartes.cles()
+			var voulu := Donnees._simplifier(" ".join(a))
+			if voulu != "":
+				for k in l:
+					if k != sim.carte and (k == voulu or Donnees._simplifier(Cartes.titre(k)).contains(voulu)):
+						sim.voyage._partants[int(j.id)] = {"vers": k, "arr": "", "x": j.pos.x, "z": j.pos.z, "u": Vector2.ZERO}
+						return "En route : %s." % Cartes.titre(k)
+			return "%sTu es ici : %s. Les cartes : %s." % ["Pas d'autre carte de ce nom. " if voulu != "" else "", Cartes.titre(sim.carte), ", ".join(l.map(func(k): return Cartes.titre(k)))]
 		"convoquer":
 			var c := cible(j, a)
 			if c.is_empty() or c.get("pnj", false):

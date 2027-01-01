@@ -43,7 +43,7 @@ static func ep(e: Dictionary) -> float:
 ## Altitude du sommet du mur en ce point.
 static func sommet(e: Dictionary, monde: Monde, p: Vector2) -> float:
 	if Routes.est(e):
-		return monde.hauteur(p.x, p.y)
+		return Mines.sol_en(e, p) if Routes.dessous(e) else monde.hauteur(p.x, p.y)
 	if Eaux.est(e):
 		return maxf(monde.hauteur(p.x, p.y), monde.niveau(p.x, p.y))
 	if e.get("g", "") == "galerie":

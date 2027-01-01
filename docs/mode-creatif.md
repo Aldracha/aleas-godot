@@ -10,7 +10,12 @@ Accueil → **Mode créatif** (ou `Aleas.exe -- --creatif`).
 - **Copie de la capitale** : toute la ville du jeu (maisons, remparts, tours, portes, objets des rues), prête à être modifiée.
 - **Terrain sans la ville** : la même vallée, avec les rues pavées seulement.
 - **Carte vierge** : une carte neuve de 1 km, sans rien dessus, pour dessiner une autre région. Quatre départs : plaine,
-  collines, île, montagnes. Le sol (herbe, roche, sable au bord de l'eau) se pose tout seul selon la pente.
+  collines, île, montagnes. Trois climats (tempéré, froid, aride), plus ou moins de bois. Le sol (herbe, roche, sable au bord
+  de l'eau) se pose tout seul selon la pente.
+- **Retoucher le val** : la vraie carte du jeu, avec sa ville et ses gens. On y ajoute du relief, de l'eau, des chemins, des
+  mines, et des passages vers d'autres cartes. La ville elle-même n'est pas dans le projet.
+- **Mettre une carte en jeu** : menu « Projet ». Elle devient une vraie région, où l'on va à pied depuis le val :
+  `docs/cartes.md`.
 - Un projet = un fichier `.json`, enregistré tout seul toutes les 20 s et à la sortie. Il est rangé dans le dossier de données
   du jeu **et** dans `creations/`, à côté de `Aleas.exe` : c'est ce dossier qu'on se passe pour partager un projet.
 - « Ranger dans mes modèles » garde une maison meublée, un mur ou un groupe d'objets pour les reposer dans n'importe quel projet.
@@ -167,7 +172,15 @@ Les maisons (avec leurs meubles), les routes, les arbres, les objets et les gens
   les objets du catalogue.
 - Un message prévient si deux galeries se touchent à des hauteurs différentes, si c'est trop raide, ou si la voûte perce le sol.
 - « Sous terre », dans la liste en haut, y ramène à tout moment. **V** : s'y promener ; on entre et on sort par la bouche.
-- Une mine n'a qu'un étage : deux galeries qui se croisent se rejoignent, même si l'une est plus bas.
+- **Plusieurs niveaux** : une galerie peut passer sous une autre, ou sous une salle, sans la rejoindre, s'il reste un peu de roche
+  entre les deux ; un message prévient quand elles sont trop près. Un tunnel en lacets ou en colimaçon mène de l'une à l'autre.
+  Jusqu'à six niveaux.
+- Ce qui passe au-dessus s'efface pendant qu'on trace en dessous. « Montrer » (au-dessus des cartes) cache les niveaux du haut.
+- **Un tunnel qui monte** : clique un point, puis « Sol à », ou « Descend de » en négatif pour l'entrée. Avec une entrée de chaque
+  côté, il traverse la montagne.
+- **Des chemins sous terre** : terre battue, gravier, pavés, dalles ou sable, tracés sur le sol d'une galerie ou d'une caverne. Ou, plus
+  vite : choisir une galerie, une salle ou une entrée, puis « Y poser un chemin ». Ils suivent la pente et gardent leur place si l'on
+  change la hauteur de la galerie. Un clic choisit le chemin ; un second, la galerie en dessous.
 
 ## Bâtiments
 
@@ -183,11 +196,10 @@ qu'il lance aux passants et **dialogues à choix**, qu'on essaie aussitôt. V po
 
 ## Ce que le mode créatif ne fait pas (encore)
 
-- Une création **n'est pas encore la ville du jeu** : il faudra un pas de plus, qui écrit le projet dans les données du serveur
-  (murs qui arrêtent, portes, parcelles, prix, habitants).
+- Une **copie de la capitale** ne remplace pas encore la ville du jeu (gardes, marchés, parcelles et prix en dépendent). Une carte
+  vierge ou des retouches du val, si : `docs/cartes.md`.
 - On travaille seul sur un projet ; à deux, on se passe le fichier.
 - Terrasses, étages à part, étages qui avancent et panneaux ôtés vont dans les maisons qu'on trace, pas dans les bâtiments tout faits.
-- Une mine n'a qu'un étage de galeries.
 
 ## Pour le code
 

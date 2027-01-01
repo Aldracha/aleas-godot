@@ -47,15 +47,21 @@ var lumieres: Lumieres        # torches, lanternes, foyers (29/12)
 var allure: Allure            # apparence composée : tenue portée, corpulence, âge, barbière (lot 4)
 var prevot: Prevot            # parcelles, ventes, impôts, registre, usages des bâtiments (lot 8)
 var batiments := Batiments.new()   # murs et planchers bâtis (collisions, hauteurs, étages)
-var calendrier_debut := 0.0   # palier 5 : date réelle (unix) de la création du monde = printemps de l'an 1
-var decalage_jours := 0.0     # palier 5 : avance du calendrier donnée par un MJ (/mj saison)
+var calendrier_debut: float: get = _lire_debut, set = _ecrire_debut   # palier 5 : date réelle (unix) de la création du monde = printemps de l'an 1
+var decalage_jours: float: get = _lire_decalage, set = _ecrire_decalage     # palier 5 : avance du calendrier donnée par un MJ (/mj saison)
 var unix_force := -1.0        # tests : date réelle imposée
+var voyage: Voyage            # les passages vers les autres cartes (01/01)
+## Plusieurs cartes, une Simulation chacune : la principale compte le temps, garde les personnages et numérote les objets pour toutes.
+var carte := "val"
+var maitre: Simulation = null
+var secondaires: Array = []
 var _climat_cle := ""
 var joueurs := {}          # id -> Dictionary (joueurs, robots et villageois)
 var ressources := {}       # id -> {type, x, z, coups, repousse_a}
 var structures := {}       # id -> {id, type, x, z, angle, par, proprio, contenu?}
 var prochaine_structure := 1
-var temps := 0.0
+var temps: float: get = _lire_temps, set = _ecrire_temps
+var _commun := {"temps": 0.0, "debut": 0.0, "decalage": 0.0, "uid": 1}
 var chemin_sauvegarde := ""
 var vue_imposee := "fp"   # vue à la première personne imposée aux joueurs (décision du 28/12) ; "" avec --vue-libre (le MJ garde la 3e personne)
 var cle_nakama := ""       # si renseignée : seuls les joueurs avec un jeton de compte Nakama valide entrent
@@ -67,12 +73,36 @@ var _sauvegardes := {}     # clé de personnage -> données de joueur déconnect
 var _points_eau: Array[Vector2] = []
 var _prochain_robot := 1000
 var _dons := {}            # "a>b" -> temps du dernier don (karma : pas de farm)
-var prochain_uid := 1      # numéro du prochain exemplaire d'objet unique (outil, vêtement, meuble)
+var prochain_uid: int: get = _lire_uid, set = _ecrire_uid      # numéro du prochain exemplaire d'objet unique (outil, vêtement, meuble)
 var pluie_du_jour := false # a-t-il plu depuis le dernier matin ? (arrose les champs ; palier 5 : météo)
 
 
-func _init(p_reseau: Node, p_chemin_sauvegarde := "") -> void:
+func _lire_temps() -> float: return _commun.temps
+func _ecrire_temps(v: float) -> void: _commun.temps = v
+func _lire_debut() -> float: return _commun.debut
+func _ecrire_debut(v: float) -> void: _commun.debut = v
+func _lire_decalage() -> float: return _commun.decalage
+func _ecrire_decalage(v: float) -> void: _commun.decalage = v
+func _lire_uid() -> int: return _commun.uid
+func _ecrire_uid(v: int) -> void: _commun.uid = v
+
+
+## Toutes les cartes qui vivent ensemble, la principale d'abord.
+func mondes() -> Array:
+	var m: Simulation = maitre if maitre else self
+	return [m] + m.secondaires
+
+
+func _init(p_reseau: Node, p_chemin_sauvegarde := "", p_maitre: Simulation = null) -> void:
 	reseau = p_reseau
+	carte = Donnees.carte_active
+	maitre = p_maitre
+	if maitre:
+		_commun = maitre._commun
+		_sauvegardes = maitre._sauvegardes
+		cle_nakama = maitre.cle_nakama
+		vue_imposee = maitre.vue_imposee
+		maitre.secondaires.append(self)
 	R = Donnees.regles
 	monde = Donnees.monde
 	chemin_sauvegarde = p_chemin_sauvegarde
@@ -84,7 +114,8 @@ func _init(p_reseau: Node, p_chemin_sauvegarde := "") -> void:
 			_grille[c] = []
 		_grille[c].append(id)
 	_points_eau = monde.points_eau()
-	calendrier_debut = unix_now()
+	if maitre == null:
+		calendrier_debut = unix_now()
 	meteo = Meteo.new(self)
 	vie = Vie.new(self)
 	factions = Factions.new(self)
@@ -109,6 +140,10 @@ func _init(p_reseau: Node, p_chemin_sauvegarde := "") -> void:
 	boites = Boites.new(self)
 	art = Art.new(self)
 	prevot = Prevot.new(self)
+	voyage = Voyage.new(self)
+	if maitre:
+		admin.roles = maitre.admin.roles
+		admin.role_pour_tous = maitre.admin.role_pour_tous
 	_charger()
 	# capitale : enceinte (murs, chemin de ronde, porte) et bâtiments de la ville (jamais sauvegardés)
 	Capitale.installer(batiments, monde)
@@ -156,6 +191,12 @@ func _decouvertes() -> void:
 
 # ================================================================ boucle
 func _process(delta: float) -> void:
+	Donnees.activer(carte)
+	_avancer(delta)
+	Donnees.activer(Donnees.carte_au_repos)
+
+
+func _avancer(delta: float) -> void:
 	_acc += delta
 	var n := 0
 	while _acc >= Regles.PAS and n < 5:
@@ -167,7 +208,8 @@ func _process(delta: float) -> void:
 
 
 func tick() -> void:
-	temps += Regles.PAS
+	if maitre == null:
+		temps += Regles.PAS
 	_tick += 1
 	stats.ticks = _tick
 	if _tick % 20 == 1:
@@ -184,6 +226,7 @@ func tick() -> void:
 		if not j.robot:
 			_points_talent(j)
 	eau.chaque_tick()
+	voyage.partir()
 	if _tick % 20 == 0:
 		_repousses()
 		village.chaque_seconde()
@@ -204,12 +247,18 @@ func tick() -> void:
 	if _tick % 10 == 0:
 		for j in joueurs.values():
 			_envoyer_perso(j)
-	if chemin_sauvegarde != "" and _tick % int(R.sauvegarde_toutes_les * R.tick_serveur) == 0:
+	if chemin_sauvegarde != "" and maitre == null and _tick % int(R.sauvegarde_toutes_les * R.tick_serveur) == 0:
 		sauvegarder()
 
 
 # ================================================================ joueurs
 func commande(id: int, type: String, args: Array) -> void:
+	Donnees.activer(carte)
+	_commande(id, type, args)
+	Donnees.activer(Donnees.carte_au_repos)
+
+
+func _commande(id: int, type: String, args: Array) -> void:
 	if type == "rejoindre":
 		if joueurs.has(id):
 			return
@@ -258,23 +307,43 @@ static func _options(args: Array) -> Dictionary:
 	return args[2] if args.size() > 2 and typeof(args[2]) == TYPE_DICTIONARY else {}
 
 
-func ajouter_joueur(id: int, pseudo: String, skin: String, robot := false, compte := "", options := {}) -> void:
+## `arrive` : il vient d'une autre carte, ou sa carte est prête (Reseau) ; sinon, s'il en faut une autre, Reseau l'y envoie.
+func ajouter_joueur(id: int, pseudo: String, skin: String, robot := false, compte := "", options := {}, arrive := false) -> void:
+	Donnees.activer(carte)
+	_ajouter_joueur(id, pseudo, skin, robot, compte, options, arrive)
+	Donnees.activer(Donnees.carte_au_repos)
+
+
+func _ajouter_joueur(id: int, pseudo: String, skin: String, robot: bool, compte: String, options: Dictionary, arrive: bool) -> void:
 	pseudo = _nettoyer_pseudo(pseudo)
 	if pseudo == "":
 		reseau.vers(id, "s_refuse", ["Nom de personnage invalide (2 à 20 lettres)."])
 		return
 	var cle_perso := compte if compte != "" else pseudo.to_lower()
-	for j in joueurs.values():
+	for j in _tous_les_gens():
 		if j.has("bete") or j.has("bandit"):
 			continue          # « Renard » ou « Brigand » restent des noms de personnage possibles
 		if j.cle == cle_perso or j.pseudo.to_lower() == pseudo.to_lower():
 			reseau.vers(id, "s_refuse", ["Ce nom est déjà pris par un personnage en jeu."])
 			return
 	var depart := monde.point("apparition") + Vector2(randf_range(-3, 3), randf_range(-3, 3))
-	var j := nouveau_personnage(id, pseudo, skin, robot, cle_perso, depart)
 	var sauve: Dictionary = _sauvegardes.get(cle_perso, {})
+	var essai := depart_libre() and sauve.is_empty()          # essayer une carte : un nouveau venu peut commencer ailleurs
+	if essai and options.get("depart") is Array and options.depart.size() == 2 and (arrive or str(options.get("carte", carte)) == carte):
+		depart = Vector2(clampf(float(options.depart[0]), 4.0, monde.taille - 4.0), clampf(float(options.depart[1]), 4.0, monde.taille - 4.0))
+	var chez := str(sauve.get("carte", str(options.get("carte", mondes()[0].carte)) if essai else mondes()[0].carte))
+	if not robot and not arrive and reseau.has_method("envoyer") and (chez != carte or Donnees.dessinee != null) \
+			and reseau.envoyer(id, chez if Cartes.existe(chez) else carte, [pseudo, skin, false, compte, options], {}):
+		return                # il lui faut d'abord la carte
+	var j := nouveau_personnage(id, pseudo, skin, robot, cle_perso, depart)
 	if not sauve.is_empty():
-		j.pos = monde.position_3d(float(sauve.x), float(sauve.z))
+		j.pos = monde.position_3d(float(sauve.x), float(sauve.z)) if chez == carte else monde.position_3d(depart.x, depart.y)
+		if sauve.has("passage"):
+			var a := Donnees.dessinee.arrivee(str(sauve.passage[0]), str(sauve.passage[1])) if Donnees.dessinee else [depart, 0.0, 0]
+			j.pos = monde.position_3d(a[0].x, a[0].y)
+			j.angle = float(a[1])
+			sauve.etage = int(a[2])
+			sauve.erase("passage")
 		for k in ["jauges", "inventaire", "connus", "veilleur", "bourse", "karma", "reputation", "talents", "niveaux", "points", "temps_jeu",
 				"equipement", "quetes", "age_creation", "cree_jour", "esperance", "reputations", "foi", "benedictions", "avertissements",
 				"attributs", "temps_actif", "etage", "grottes"]:
@@ -282,7 +351,7 @@ func ajouter_joueur(id: int, pseudo: String, skin: String, robot := false, compt
 				j[k] = sauve[k]
 		j.bourse = int(j.bourse)
 		j.points = int(j.points)
-		j.etage = int(j.get("etage", 0))
+		j.etage = int(sauve.get("etage", 0)) if chez == carte else 0
 		if j.etage != 0:
 			j.pos = Regles._poser(monde, j.pos.x, j.pos.z, batiments, j.etage)
 	migrer_inventaire(j.inventaire)
@@ -310,11 +379,37 @@ func ajouter_joueur(id: int, pseudo: String, skin: String, robot := false, compt
 			reseau.vers(autre.id, "s_evenement", [{"t": "arrivee", "id": id, "nom": _nom_vu_par(autre, j), "skin": j.skin, "main": objet_en_main(j)}])
 	if not robot:
 		prevot.bornage.accueillir(j)
-	if not robot and sauve.is_empty():
+	if not robot and sauve.is_empty() and maitre == null:
 		_message(j, "Une voix, en toi : « Tu ne te souviens de rien. Va voir la silhouette encapuchonnée, près du feu du village. »", "voix")
 
 
+## Commencer où l'on veut : en solo et pour les tests, pas sur un serveur.
+func depart_libre() -> bool:
+	return mondes()[0].admin.role_pour_tous != "" or OS.get_cmdline_user_args().has("--depart-libre")
+
+
+func _tous_les_gens() -> Array:
+	var l := []
+	for m in mondes():
+		l.append_array(m.joueurs.values())
+	return l
+
+
+## Il n'est plus sur cette carte ; les autres ne le voient plus. Ce qu'il est reste mémorisé.
+func oublier_joueur(j: Dictionary) -> void:
+	joueurs.erase(int(j.id))
+	for autre in joueurs.values():
+		if not autre.robot:
+			reseau.vers(autre.id, "s_evenement", [{"t": "depart", "id": int(j.id)}])
+
+
 func retirer_joueur(id: int) -> void:
+	Donnees.activer(carte)
+	_retirer_joueur(id)
+	Donnees.activer(Donnees.carte_au_repos)
+
+
+func _retirer_joueur(id: int) -> void:
 	if joueurs.has(id) and joueurs[id].has("monte"):
 		elevage.descendre(joueurs[id])
 	if joueurs.has(id) and joueurs[id].has("tire"):
@@ -323,11 +418,8 @@ func retirer_joueur(id: int) -> void:
 		return
 	var j: Dictionary = joueurs[id]
 	_memoriser(j)
-	joueurs.erase(id)
 	journal.emit("départ : %s (#%d)" % [j.pseudo, id])
-	for autre in joueurs.values():
-		if not autre.robot:
-			reseau.vers(autre.id, "s_evenement", [{"t": "depart", "id": id}])
+	oublier_joueur(j)
 
 
 func ajouter_robot() -> int:
@@ -373,7 +465,7 @@ func _etat_initial(j: Dictionary) -> Dictionary:
 	for a in joueurs.values():
 		if a.id != j.id:
 			autres.append({"id": a.id, "nom": _nom_vu_par(j, a), "skin": a.skin, "pnj": a.get("pnj", false), "bandit": a.has("bandit"), "main": objet_en_main(a)})
-	return {"id": j.id, "pseudo": j.pseudo, "cle": j.cle, "skin": j.skin, "temps": temps, "duree_jour": R.duree_jour,
+	return {"id": j.id, "carte": Cartes.infos(carte) if Donnees.dessinee or maitre else {"cle": carte, "titre": Cartes.titre_de(carte, carte), "md5": ""}, "angle": j.angle, "pseudo": j.pseudo, "cle": j.cle, "skin": j.skin, "temps": temps, "duree_jour": R.duree_jour,
 		"pos": j.pos, "epuisees": epuisees, "entamees": entamees, "structures": structures.values().map(_structure_publique),
 		"joueurs": autres, "jauges": j.jauges, "inventaire": j.inventaire, "veilleur": j.veilleur, "climat": climat_public(), "vue": vue_imposee,
 		"parcelles": prevot.cad.parcelles.values(), "parcelle_obligatoire": prevot.cad.obligatoire, "liens": elevage.liens()}
@@ -413,6 +505,7 @@ func _appliquer_entrees(j: Dictionary) -> void:
 	# crédit de pas : au plus un pas de déplacement par tick (+ petite réserve pour la gigue réseau)
 	j.credit = minf(j.credit + 1.0, 6.0)
 	var bouge := false
+	var avant_tout := Vector2(j.pos.x, j.pos.z)
 	if j.has("chute") and not j.entrees.is_empty():
 		j.dernier_seq = j.entrees[-1][0]        # en l'air : on ne marche pas
 		j.entrees.clear()
@@ -477,6 +570,8 @@ func _appliquer_entrees(j: Dictionary) -> void:
 				j.etat = j.emote
 	if not j.get("pnj", false) and not j.robot:
 		eau.apres_pas(j)
+		if bouge:
+			voyage.apres_pas(j, avant_tout)
 		if j.has("monte"):
 			elevage.apres_pas(j)
 
@@ -1251,6 +1346,8 @@ func _action_ext(j: Dictionary, type: String, a: Array) -> void:
 				erreur = "Aldebert est trop loin."
 			else:
 				erreur = village.livrer(j, a[0])
+		"prendre_chemin":
+			erreur = voyage.prendre(j)
 		"ouvrir_reserve", "deposer", "retirer":
 			if a.is_empty() or typeof(a[0]) != TYPE_INT:
 				return
@@ -1697,7 +1794,7 @@ func chaleur_vetements(j: Dictionary) -> float:
 
 # ================================================================ climat et âge (palier 5)
 func unix_now() -> float:
-	return unix_force if unix_force >= 0.0 else Time.get_unix_time_from_system()
+	return maitre.unix_now() if maitre else unix_force if unix_force >= 0.0 else Time.get_unix_time_from_system()
 
 
 ## Jours (réels) écoulés depuis la création du monde, avance des MJ comprise : la base du calendrier.
@@ -1745,8 +1842,8 @@ func climat_public() -> Dictionary:
 	var jours := jours_calendrier()
 	var d := Calendrier.date(jours)
 	var s := Calendrier.saison(jours)
-	var v := monde.point("village")
-	return {"jours": snappedf(jours, 0.001), "annee": d[0], "saison": d[1], "jour_saison": d[3], "meteo": meteo.actuelle,
+	var v := monde.centre_de_vie()
+	return {"jours": snappedf(jours, 0.001), "annee": d[0], "saison": d[1], "aspect": str(Donnees.climat.get("aspect", "")) if str(Donnees.climat.get("aspect", "")) != "" else d[1], "jour_saison": d[3], "meteo": meteo.actuelle,
 		"lever": s.lever, "coucher": s.coucher, "air": snappedf(meteo.temperature_air(monde.position_3d(v.x, v.y)), 0.1)}
 
 
@@ -1850,7 +1947,7 @@ func _structure_proche(pos: Vector3, type: String, rayon: float, toutes := false
 func _feux() -> void:
 	var F: Dictionary = R.feu
 	for s in structures.values():
-		if s.type != "feu_de_camp":
+		if s.type != "feu_de_camp" or s.get("dessine", false):        # celui d'une carte dessinée ne s'éteint pas
 			continue
 		if not s.has("fin"):
 			s.fin = temps + float(F.duree_initiale_s)          # feux d'avant (sauvegardes) : ils finissent de brûler
@@ -1920,7 +2017,7 @@ func _chat(j: Dictionary, mode: String, texte: String) -> void:
 	var global := mode == "hrp"
 	var portee: float = 1e9 if global else float(R.chat[mode])
 	var vu: float = float(R.chat.chuchotement_visible) if mode == "chuchoter" else 0.0
-	for autre in joueurs.values():
+	for autre in (_tous_les_gens() if global else joueurs.values()):
 		var d: float = j.pos.distance_to(autre.pos)
 		if autre.robot:
 			if autre.id != j.id and d <= portee:
@@ -1997,7 +2094,7 @@ func _envoyer_perso(j: Dictionary) -> void:
 func _memoriser(j: Dictionary) -> void:
 	if j.robot:
 		return
-	_sauvegardes[j.cle] = {"x": j.pos.x, "z": j.pos.z, "etage": int(j.get("etage", 0)), "pseudo": j.pseudo, "skin": j.skin, "jauges": j.jauges, "inventaire": j.inventaire,
+	_sauvegardes[j.cle] = {"carte": carte, "x": j.pos.x, "z": j.pos.z, "etage": int(j.get("etage", 0)), "pseudo": j.pseudo, "skin": j.skin, "jauges": j.jauges, "inventaire": j.inventaire,
 		"connus": j.connus, "veilleur": j.veilleur, "bourse": j.bourse, "karma": j.karma, "reputation": j.reputation,
 		"talents": j.talents, "niveaux": j.niveaux, "points": j.points, "temps_jeu": j.temps_jeu,
 		"equipement": j.equipement, "quetes": j.quetes,
@@ -2010,15 +2107,26 @@ func _memoriser(j: Dictionary) -> void:
 func sauvegarder() -> void:
 	if chemin_sauvegarde == "":
 		return
-	for j in joueurs.values():
-		_memoriser(j)
+	if maitre == null:
+		for m in mondes():                          # les voyageurs sont dans la sauvegarde principale, où qu'ils soient
+			for j in m.joueurs.values():
+				if not j.get("pnj", false):
+					m._memoriser(j)
+		for m in secondaires:
+			m.sauvegarder()
+	Donnees.activer(carte)
+	_sauvegarder()
+	Donnees.activer(Donnees.carte_au_repos)
+
+
+func _sauvegarder() -> void:
 	var res := {}
 	for id in ressources:
 		var r: Dictionary = ressources[id]
 		if r.repousse_a >= 0.0 or r.coups < _coups_max(r.type):
 			res[str(id)] = [r.coups, r.repousse_a]
 	var data := {"version": 3, "carte": Donnees.edition_carte(), "temps": temps, "ressources": res, "structures": structures.values().filter(func(s): return not Capitale.est_ville(s) and s.type != "fleche"),
-		"joueurs": _sauvegardes, "village": village.exporter(), "prochain_uid": prochain_uid, "courrier": courrier.exporter(), "cadastre": prevot.exporter(), "art": art.exporter(), "elevage": elevage.exporter(),
+		"joueurs": _sauvegardes if maitre == null else {}, "village": village.exporter(), "prochain_uid": prochain_uid, "courrier": courrier.exporter(), "cadastre": prevot.exporter(), "art": art.exporter(), "elevage": elevage.exporter(),
 		"calendrier": {"debut": calendrier_debut, "decalage_jours": decalage_jours},
 		"meteo": {"actuelle": meteo.actuelle, "jusqu_a": meteo.jusqu_a, "forcee": meteo.forcee, "temperature_forcee": meteo.temperature_forcee},
 		}
@@ -2033,14 +2141,15 @@ func _charger() -> void:
 	var data = JSON.parse_string(FileAccess.get_file_as_string(chemin_sauvegarde))
 	if typeof(data) != TYPE_DICTIONARY:
 		return
-	if str(data.get("carte", "vallee")) != Donnees.edition_carte():
+	if maitre == null and str(data.get("carte", "vallee")) != Donnees.edition_carte():
 		data = Demenagement.preparer(data, chemin_sauvegarde, monde)
 		journal.emit(str(data.get("demenagement", "")))
-	temps = float(data.get("temps", 0.0))
 	prochain_uid = maxi(prochain_uid, int(data.get("prochain_uid", 1)))
-	var cal: Dictionary = data.get("calendrier", {})
-	calendrier_debut = float(cal.get("debut", calendrier_debut))
-	decalage_jours = float(cal.get("decalage_jours", 0.0))
+	if maitre == null:
+		temps = float(data.get("temps", 0.0))
+		var cal: Dictionary = data.get("calendrier", {})
+		calendrier_debut = float(cal.get("debut", calendrier_debut))
+		decalage_jours = float(cal.get("decalage_jours", 0.0))
 	var met: Dictionary = data.get("meteo", {})
 	meteo.actuelle = str(met.get("actuelle", "beau"))
 	meteo.jusqu_a = float(met.get("jusqu_a", 0.0))
@@ -2067,8 +2176,9 @@ func _charger() -> void:
 			continue
 		structures[s.id] = s
 		prochaine_structure = max(prochaine_structure, s.id + 1)
-	_sauvegardes = data.get("joueurs", {})
-	for cle in _sauvegardes:
+	if maitre == null:
+		_sauvegardes = data.get("joueurs", {})
+	for cle in (_sauvegardes if maitre == null else {}):
 		migrer_inventaire(_sauvegardes[cle].get("inventaire", {}))
 		for p in _sauvegardes[cle].get("equipement", {}):
 			var e: Dictionary = _sauvegardes[cle].equipement[p]

@@ -23,6 +23,11 @@ static func trace(e: Dictionary) -> bool:
 	return e.get("g", "") in ["route", "eau", "galerie"]
 
 
+## Un chemin posé sous terre, sur le sol d'une galerie : chaque point a sa hauteur, comme ceux des galeries.
+static func dessous(e: Dictionary) -> bool:
+	return est(e) and e.has("ys")
+
+
 static func larg(e: Dictionary) -> float:
 	return float(e.get("larg", genre(e).larg))
 
@@ -241,6 +246,8 @@ static func ruban(e: Dictionary, monde: Monde, plus := 0.05) -> Mesh:
 # ================================================================ passer l'eau
 ## Là où la route traverse l'eau : [{x, z, y, a (degrés), long}], de quoi y poser un pont dans l'axe.
 static func passages_d_eau(e: Dictionary, monde: Monde) -> Array:
+	if dessous(e):
+		return []
 	if plein(e):
 		return []
 	var l := ligne(e)

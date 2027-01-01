@@ -17,6 +17,7 @@ const TAILLE_AUTRE := 6            # id (2 moitiés), x, z, angle, état
 const RETARD_INTERPOLATION := 0.15   # on affiche les autres joueurs 150 ms dans le passé (mouvement fluide)
 
 var monde: Monde
+var carte := {}                    # celle où l'on est : {cle, titre, md5}
 var R: Dictionary
 var id := 0
 var pseudo := ""
@@ -96,6 +97,8 @@ func recevoir_bienvenue(d: Dictionary) -> void:
 	id = int(d.id)
 	pseudo = d.pseudo
 	cle = d.get("cle", "")
+	carte = d.get("carte", {})
+	angle = float(d.get("angle", 0.0))
 	pos = d.pos
 	pos_precedente = pos
 	temps_serveur = float(d.temps)
