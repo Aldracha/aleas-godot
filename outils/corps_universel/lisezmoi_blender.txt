@@ -1,0 +1,30 @@
+ALÉAS, LES PERSONNAGES DE BASE
+
+Ce sont les corps affichés dans le jeu, à l'échelle (1 unité = 1 mètre), bras écartés.
+
+OÙ EST QUOI (liste en haut à droite)
+ - HOMME et FEMME, et dans chacun : Corps, Coiffures, Barbes, Vêtements.
+ - Presque tout est caché : clique l'œil à côté d'un nom pour le montrer.
+
+HABILLER
+ - Montre un vêtement. Si la peau passe à travers : clique le corps, onglet de la clé à molette, et allume l'écran de
+   « Cacher sous : » ce vêtement. Le jeu fait la même chose tout seul.
+
+CHANGER LE VISAGE OU LA SILHOUETTE
+ - Clique le corps, onglet vert « Données », « Clés de forme » : monte une valeur (Nez, Mâchoire, Silhouette forte, Âge…).
+ - Les yeux, les coiffures et les vêtements ont leurs propres clés : mets la même valeur si tu veux qu'ils suivent.
+
+CHANGER LES COULEURS
+ - Onglet « Ombrage ». Dans la matière, le groupe « Couleur de peau », « Couleur des cheveux » ou « Couleur des yeux » :
+   entre dedans (Tab), change la couleur. Elle change partout d'un coup.
+
+DESSINER DESSUS
+ - Chaque corps est déjà déplié (calque « UV »). Les images sont dans le fichier.
+
+SI ON VEUT LE REMETTRE DANS LE JEU
+ - Nouvelle coiffure, nouvel habit, accessoire : fais-le comme un objet à part, sans toucher au corps. C'est le plus simple.
+ - Retoucher le corps : on peut déplacer ses points, mais il ne faut ni en ajouter ni en enlever, sinon les réglages
+   du jeu et les vêtements ne suivent plus.
+ - Envoie le .blend : on s'occupe de l'intégrer.
+
+Corps, coiffures et tenues d'origine : Quaternius (CC0, libres de droits). Nos retouches aussi.

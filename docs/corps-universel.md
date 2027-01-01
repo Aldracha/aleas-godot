@@ -37,6 +37,11 @@ UBC="…/Universal Base Characters[Standard]" MCO="…/Modular Character Outfits
 - **Un corps de plus** (versions complètes : Regular, Teen) : `Recalage` accepte n'importe quel corps du même squelette ; il
   faudra une valeur de plus dans le code d'apparence.
 
+## Dans Blender
+`python3 outils/corps_universel/vers_blender.py sortie.blend` écrit les corps du jeu dans un fichier Blender : homme et femme, squelette,
+48 clés de forme, coiffures, barbes, vêtements, images comprises. Le pack d'origine ne contient pas de `.blend`. Une coiffure ou un habit
+nouveau se fait comme un objet à part ; les points des corps se déplacent, mais ne s'ajoutent ni ne s'enlèvent.
+
 ## Dans le code
 
 | Fichier | Rôle |
