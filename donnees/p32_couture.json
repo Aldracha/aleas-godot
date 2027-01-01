@@ -1,0 +1,2606 @@
+{
+ "_note": "Atelier de couture (1er janvier). Un vêtement sur mesure est un PATRON : une coupe (formes), jusqu'à trois étoffes (matière, teinture, motif), des bords et des ornements. Couleurs : « plein » est la teinte obtenue avec 5 doses sur de la laine blanche ; les doses se mélangent comme de vraies teintures. Pour ajouter un motif : une image carrée noire, rouge, verte et bleue dans personnages/couture/motifs/ et une ligne ici, ou dans le dossier mes_motifs/ du jeu. Notes : docs/couture.md. Calcul : scripts/commun/patrons.gd. Formes : scripts/client/couture/.",
+ "reglages": {
+  "talent": "ouvrage_textile",
+  "poste": "metier_tisser",
+  "tissus_max": 3,
+  "doses_max": 9,
+  "colorants_max": 3,
+  "orne_max": [
+   6,
+   12,
+   24,
+   48,
+   90
+  ],
+  "orne_points_max": 400,
+  "m2_par_coupon": 0.75,
+  "colorant_par_m2": 0.35,
+  "modeles_gardes_max": 24,
+  "motif_perso_octets": 9000,
+  "motifs_perso_max": 300,
+  "nom_max": 32
+ },
+ "niveaux": [
+  {
+   "nom": "Ravaudeur",
+   "a": 0
+  },
+  {
+   "nom": "Apprenti tailleur",
+   "a": 10
+  },
+  {
+   "nom": "Couturier",
+   "a": 25
+  },
+  {
+   "nom": "Maître couturier",
+   "a": 45
+  },
+  {
+   "nom": "Grand couturier",
+   "a": 70
+  }
+ ],
+ "prestances": [
+  [
+   0,
+   "Haillon"
+  ],
+  [
+   8,
+   "Simple"
+  ],
+  [
+   20,
+   "Soigné"
+  ],
+  [
+   38,
+   "Élégant"
+  ],
+  [
+   60,
+   "Somptueux"
+  ],
+  [
+   85,
+   "Princier"
+  ]
+ ],
+ "matieres": {
+  "toile": {
+   "nom": "Toile",
+   "objet": "Item_Res_Toile",
+   "niveau": 0,
+   "couleur": "d9c9a6",
+   "affinite": 0.75,
+   "chaleur": 1.0,
+   "solidite": 1.0,
+   "poids": 0.45,
+   "prestance": 0,
+   "grain_m": 0.055
+  },
+  "laine": {
+   "nom": "Drap de laine",
+   "objet": "Item_Res_Drap",
+   "niveau": 0,
+   "couleur": "e6dcc6",
+   "affinite": 1.0,
+   "chaleur": 2.2,
+   "solidite": 1.15,
+   "poids": 0.6,
+   "prestance": 4,
+   "grain_m": 0.1
+  },
+  "lin": {
+   "nom": "Lin fin",
+   "objet": "Item_Res_LinFin",
+   "niveau": 10,
+   "couleur": "f1ece0",
+   "affinite": 0.8,
+   "chaleur": 0.7,
+   "solidite": 0.8,
+   "poids": 0.25,
+   "prestance": 8,
+   "grain_m": 0.055
+  },
+  "cuir": {
+   "nom": "Cuir",
+   "objet": "Item_Res_Cuir",
+   "niveau": 15,
+   "couleur": "a06c42",
+   "affinite": 0.55,
+   "chaleur": 1.4,
+   "solidite": 2.2,
+   "poids": 0.9,
+   "prestance": 6,
+   "grain_m": 0.16
+  },
+  "fourrure": {
+   "nom": "Fourrure",
+   "objet": "Item_Res_Fourrure",
+   "niveau": 15,
+   "couleur": "8d7357",
+   "affinite": 0.25,
+   "chaleur": 3.6,
+   "solidite": 1.3,
+   "poids": 0.9,
+   "prestance": 10,
+   "grain_m": 0.16
+  },
+  "soie": {
+   "nom": "Soie",
+   "objet": "Item_Res_Soie",
+   "niveau": 35,
+   "couleur": "f4ecd8",
+   "affinite": 1.15,
+   "chaleur": 0.8,
+   "solidite": 0.7,
+   "poids": 0.15,
+   "prestance": 22,
+   "grain_m": 0.12
+  },
+  "velours": {
+   "nom": "Velours",
+   "objet": "Item_Res_Velours",
+   "niveau": 45,
+   "couleur": "e9dfd0",
+   "affinite": 1.25,
+   "chaleur": 2.0,
+   "solidite": 1.0,
+   "poids": 0.45,
+   "prestance": 30,
+   "grain_m": 0.1
+  },
+  "brocart": {
+   "nom": "Brocart",
+   "objet": "Item_Res_Brocart",
+   "niveau": 60,
+   "couleur": "efe2c0",
+   "affinite": 1.0,
+   "chaleur": 1.6,
+   "solidite": 1.1,
+   "poids": 0.55,
+   "prestance": 40,
+   "grain_m": 0.07
+  }
+ },
+ "colorants": {
+  "garance": {
+   "nom": "Garance",
+   "objet": "Item_Tei_Garance",
+   "plein": "9a3526",
+   "note": "rouge"
+  },
+  "guede": {
+   "nom": "Guède",
+   "objet": "Item_Tei_Guede",
+   "plein": "27457f",
+   "note": "bleu"
+  },
+  "gaude": {
+   "nom": "Gaude",
+   "objet": "Item_Tei_Gaude",
+   "plein": "dcb02c",
+   "note": "jaune"
+  },
+  "brou": {
+   "nom": "Brou de noix",
+   "objet": "Item_Tei_Brou",
+   "plein": "5a3a22",
+   "note": "brun",
+   "sans_mordant": true
+  },
+  "galle": {
+   "nom": "Noix de galle",
+   "objet": "Item_Tei_Galle",
+   "plein": "77706a",
+   "note": "gris ; noir avec du fer",
+   "sans_mordant": true
+  },
+  "orseille": {
+   "nom": "Orseille",
+   "objet": "Item_Tei_Orseille",
+   "plein": "84407e",
+   "note": "violet",
+   "niveau": 15
+  },
+  "vertgris": {
+   "nom": "Vert-de-gris",
+   "objet": "Item_Tei_VertGris",
+   "plein": "5f9a84",
+   "note": "vert d'eau",
+   "niveau": 15
+  },
+  "cochenille": {
+   "nom": "Kermès",
+   "objet": "Item_Tei_Cochenille",
+   "plein": "b3132a",
+   "note": "écarlate",
+   "niveau": 35
+  }
+ },
+ "mordants": {
+  "aucun": {
+   "nom": "Sans mordant",
+   "force": 0.55,
+   "note": "La couleur reste pâle."
+  },
+  "alun": {
+   "nom": "Alun",
+   "objet": "Item_Tei_Alun",
+   "force": 1.0,
+   "note": "Couleur vive et franche."
+  },
+  "fer": {
+   "nom": "Fer (clous)",
+   "objet": "Item_Res_Clou",
+   "force": 1.0,
+   "gris": [
+    0.07,
+    0.07,
+    0.065
+   ],
+   "galle": 3.2,
+   "note": "Assombrit et éteint ; avec la noix de galle, du noir.",
+   "niveau": 5
+  },
+  "cendre": {
+   "nom": "Cendre (charbon)",
+   "objet": "Item_Res_Charbon",
+   "force": 0.95,
+   "gris": [
+    -0.03,
+    0.03,
+    -0.05
+   ],
+   "note": "Tire les rouges vers le rose et le violet.",
+   "niveau": 10
+  }
+ },
+ "fils": {
+  "or": {
+   "nom": "Fil d'or",
+   "objet": "Item_Cou_FilOr",
+   "couleur": "e2b548",
+   "niveau": 45
+  },
+  "argent": {
+   "nom": "Fil d'argent",
+   "objet": "Item_Cou_FilArgent",
+   "couleur": "cfd3d6",
+   "niveau": 35
+  }
+ },
+ "formes": {
+  "haut": {
+   "groupes": [
+    {
+     "nom": "Encolure",
+     "cles": {
+      "encolure": {
+       "nom": "Forme",
+       "genre": "liste",
+       "defaut": "ronde",
+       "choix": [
+        {
+         "id": "ronde",
+         "nom": "Ronde",
+         "niveau": 0
+        },
+        {
+         "id": "bateau",
+         "nom": "Bateau",
+         "niveau": 0
+        },
+        {
+         "id": "v",
+         "nom": "En V",
+         "niveau": 0
+        },
+        {
+         "id": "carree",
+         "nom": "Carrée",
+         "niveau": 10
+        },
+        {
+         "id": "lacee",
+         "nom": "Fendue, à lacet",
+         "niveau": 10
+        },
+        {
+         "id": "montante",
+         "nom": "Montante",
+         "niveau": 15
+        },
+        {
+         "id": "coeur",
+         "nom": "En cœur",
+         "niveau": 25
+        }
+       ],
+       "aide": ""
+      },
+      "prof": {
+       "nom": "Profondeur",
+       "genre": "curseur",
+       "defaut": 0.25,
+       "gauche": "fermée",
+       "droite": "plongeante",
+       "min": 0.0,
+       "max": 1.0,
+       "pas": 0.01
+      },
+      "larg": {
+       "nom": "Largeur",
+       "genre": "curseur",
+       "defaut": 0.3,
+       "gauche": "étroite",
+       "droite": "large",
+       "min": 0.0,
+       "max": 1.0,
+       "pas": 0.01
+      }
+     }
+    },
+    {
+     "nom": "Manches",
+     "cles": {
+      "manche": {
+       "nom": "Coupe",
+       "genre": "liste",
+       "defaut": "droite",
+       "choix": [
+        {
+         "id": "droite",
+         "nom": "Droites",
+         "niveau": 0
+        },
+        {
+         "id": "evasee",
+         "nom": "Évasées",
+         "niveau": 10
+        },
+        {
+         "id": "ballon",
+         "nom": "Froncées au poignet",
+         "niveau": 15
+        },
+        {
+         "id": "gigot",
+         "nom": "Gigot",
+         "niveau": 25
+        },
+        {
+         "id": "bouffante",
+         "nom": "Ballon à l'épaule",
+         "niveau": 25
+        }
+       ],
+       "aide": ""
+      },
+      "m_long": {
+       "nom": "Longueur",
+       "genre": "curseur",
+       "defaut": 1.0,
+       "gauche": "sans manches",
+       "droite": "au poignet",
+       "min": 0.0,
+       "max": 1.0,
+       "pas": 0.01
+      },
+      "m_ampl": {
+       "nom": "Ampleur",
+       "genre": "curseur",
+       "defaut": 0.25,
+       "gauche": "ajustées",
+       "droite": "amples",
+       "min": 0.0,
+       "max": 1.0,
+       "pas": 0.01
+      }
+     }
+    },
+    {
+     "nom": "Corps",
+     "cles": {
+      "long": {
+       "nom": "Longueur",
+       "genre": "curseur",
+       "defaut": 0.22,
+       "gauche": "à la taille",
+       "droite": "au sol",
+       "min": 0.0,
+       "max": 1.0,
+       "pas": 0.01
+      },
+      "cintre": {
+       "nom": "Taille",
+       "genre": "curseur",
+       "defaut": 0.5,
+       "gauche": "flottante",
+       "droite": "cintrée",
+       "min": 0.0,
+       "max": 1.0,
+       "pas": 0.01
+      },
+      "ampleur": {
+       "nom": "Ampleur",
+       "genre": "curseur",
+       "defaut": 0.2,
+       "gauche": "près du corps",
+       "droite": "ample",
+       "min": 0.0,
+       "max": 1.0,
+       "pas": 0.01
+      },
+      "epaisseur": {
+       "nom": "Épaisseur de l'étoffe",
+       "genre": "curseur",
+       "defaut": 0.2,
+       "gauche": "fine",
+       "droite": "épaisse, matelassée",
+       "min": 0.0,
+       "max": 1.0,
+       "pas": 0.01
+      }
+     }
+    },
+    {
+     "nom": "Bas du vêtement",
+     "cles": {
+      "evase": {
+       "nom": "Évasement",
+       "genre": "curseur",
+       "defaut": 0.3,
+       "gauche": "droite",
+       "droite": "cloche",
+       "min": 0.0,
+       "max": 1.0,
+       "pas": 0.01
+      },
+      "plis": {
+       "nom": "Plis",
+       "genre": "curseur",
+       "defaut": 0,
+       "gauche": "aucun",
+       "droite": "beaucoup",
+       "min": 0,
+       "max": 24,
+       "pas": 1,
+       "niveau": 5
+      },
+      "creux": {
+       "nom": "Profondeur des plis",
+       "genre": "curseur",
+       "defaut": 0.4,
+       "gauche": "légers",
+       "droite": "creusés",
+       "min": 0.0,
+       "max": 1.0,
+       "pas": 0.01,
+       "niveau": 5
+      },
+      "fente": {
+       "nom": "Fente",
+       "genre": "liste",
+       "defaut": "aucune",
+       "choix": [
+        {
+         "id": "aucune",
+         "nom": "Aucune",
+         "niveau": 0
+        },
+        {
+         "id": "cotes",
+         "nom": "Sur les côtés",
+         "niveau": 10
+        },
+        {
+         "id": "devant",
+         "nom": "Devant",
+         "niveau": 10
+        },
+        {
+         "id": "gauche",
+         "nom": "Une seule jambe",
+         "niveau": 25
+        }
+       ],
+       "aide": ""
+      },
+      "ourlet": {
+       "nom": "Bas",
+       "genre": "liste",
+       "defaut": "droit",
+       "choix": [
+        {
+         "id": "droit",
+         "nom": "Droit",
+         "niveau": 0
+        },
+        {
+         "id": "arrondi",
+         "nom": "Plus court devant et derrière",
+         "niveau": 10
+        },
+        {
+         "id": "dents",
+         "nom": "Crénelé",
+         "niveau": 25
+        },
+        {
+         "id": "pointes",
+         "nom": "En pointes",
+         "niveau": 25
+        }
+       ],
+       "aide": ""
+      },
+      "traine": {
+       "nom": "Traîne",
+       "genre": "curseur",
+       "defaut": 0,
+       "gauche": "aucune",
+       "droite": "longue",
+       "min": 0.0,
+       "max": 1.0,
+       "pas": 0.01,
+       "niveau": 45
+      }
+     }
+    }
+   ]
+  },
+  "jupe": {
+   "groupes": [
+    {
+     "nom": "Jupe",
+     "cles": {
+      "hauteur": {
+       "nom": "Taille",
+       "genre": "curseur",
+       "defaut": 0.5,
+       "gauche": "basse",
+       "droite": "haute",
+       "min": 0.0,
+       "max": 1.0,
+       "pas": 0.01
+      },
+      "long": {
+       "nom": "Longueur",
+       "genre": "curseur",
+       "defaut": 0.85,
+       "gauche": "courte",
+       "droite": "au sol",
+       "min": 0.0,
+       "max": 1.0,
+       "pas": 0.01
+      },
+      "epaisseur": {
+       "nom": "Épaisseur de l'étoffe",
+       "genre": "curseur",
+       "defaut": 0.2,
+       "gauche": "fine",
+       "droite": "épaisse",
+       "min": 0.0,
+       "max": 1.0,
+       "pas": 0.01
+      }
+     }
+    },
+    {
+     "nom": "Tombé",
+     "cles": {
+      "evase": {
+       "nom": "Évasement",
+       "genre": "curseur",
+       "defaut": 0.45,
+       "gauche": "droite",
+       "droite": "cloche",
+       "min": 0.0,
+       "max": 1.0,
+       "pas": 0.01
+      },
+      "plis": {
+       "nom": "Plis",
+       "genre": "curseur",
+       "defaut": 12,
+       "gauche": "aucun",
+       "droite": "beaucoup",
+       "min": 0,
+       "max": 24,
+       "pas": 1
+      },
+      "creux": {
+       "nom": "Profondeur des plis",
+       "genre": "curseur",
+       "defaut": 0.4,
+       "gauche": "légers",
+       "droite": "creusés",
+       "min": 0.0,
+       "max": 1.0,
+       "pas": 0.01,
+       "niveau": 5
+      },
+      "fente": {
+       "nom": "Fente",
+       "genre": "liste",
+       "defaut": "aucune",
+       "choix": [
+        {
+         "id": "aucune",
+         "nom": "Aucune",
+         "niveau": 0
+        },
+        {
+         "id": "cotes",
+         "nom": "Sur les côtés",
+         "niveau": 10
+        },
+        {
+         "id": "devant",
+         "nom": "Devant",
+         "niveau": 10
+        },
+        {
+         "id": "gauche",
+         "nom": "Une seule jambe",
+         "niveau": 25
+        }
+       ],
+       "aide": ""
+      },
+      "ourlet": {
+       "nom": "Bas",
+       "genre": "liste",
+       "defaut": "droit",
+       "choix": [
+        {
+         "id": "droit",
+         "nom": "Droit",
+         "niveau": 0
+        },
+        {
+         "id": "arrondi",
+         "nom": "Plus court devant et derrière",
+         "niveau": 10
+        },
+        {
+         "id": "dents",
+         "nom": "Crénelé",
+         "niveau": 25
+        },
+        {
+         "id": "pointes",
+         "nom": "En pointes",
+         "niveau": 25
+        }
+       ],
+       "aide": ""
+      },
+      "traine": {
+       "nom": "Traîne",
+       "genre": "curseur",
+       "defaut": 0,
+       "gauche": "aucune",
+       "droite": "longue",
+       "min": 0.0,
+       "max": 1.0,
+       "pas": 0.01,
+       "niveau": 45
+      }
+     }
+    }
+   ]
+  },
+  "pantalon": {
+   "groupes": [
+    {
+     "nom": "Pantalon",
+     "cles": {
+      "coupe": {
+       "nom": "Coupe",
+       "genre": "liste",
+       "defaut": "droit",
+       "choix": [
+        {
+         "id": "droit",
+         "nom": "Droit",
+         "niveau": 0
+        },
+        {
+         "id": "ajuste",
+         "nom": "Chausses ajustées",
+         "niveau": 10
+        },
+        {
+         "id": "bouffant",
+         "nom": "Bouffant",
+         "niveau": 15
+        },
+        {
+         "id": "evase",
+         "nom": "Évasé du bas",
+         "niveau": 15
+        }
+       ],
+       "aide": ""
+      },
+      "p_ampl": {
+       "nom": "Ampleur",
+       "genre": "curseur",
+       "defaut": 0.3,
+       "gauche": "étroit",
+       "droite": "large",
+       "min": 0.0,
+       "max": 1.0,
+       "pas": 0.01
+      },
+      "long": {
+       "nom": "Longueur",
+       "genre": "curseur",
+       "defaut": 1.0,
+       "gauche": "court",
+       "droite": "à la cheville",
+       "min": 0.0,
+       "max": 1.0,
+       "pas": 0.01
+      },
+      "hauteur": {
+       "nom": "Taille",
+       "genre": "curseur",
+       "defaut": 0.5,
+       "gauche": "basse",
+       "droite": "haute",
+       "min": 0.0,
+       "max": 1.0,
+       "pas": 0.01
+      },
+      "epaisseur": {
+       "nom": "Épaisseur de l'étoffe",
+       "genre": "curseur",
+       "defaut": 0.2,
+       "gauche": "fine",
+       "droite": "épaisse",
+       "min": 0.0,
+       "max": 1.0,
+       "pas": 0.01
+      }
+     }
+    }
+   ]
+  }
+ },
+ "bords": {
+  "aucun": {
+   "nom": "Simple ourlet",
+   "niveau": 0
+  },
+  "galon": {
+   "nom": "Galon",
+   "niveau": 5,
+   "objet": "Item_Cou_Ruban",
+   "par_m": 1,
+   "larg": [
+    0.015,
+    0.1
+   ],
+   "prestance": 3
+  },
+  "volant": {
+   "nom": "Volant froncé",
+   "niveau": 15,
+   "larg": [
+    0.03,
+    0.2
+   ],
+   "prestance": 4
+  },
+  "dentelle": {
+   "nom": "Dentelle",
+   "niveau": 25,
+   "objet": "Item_Cou_Dentelle",
+   "par_m": 1,
+   "larg": [
+    0.02,
+    0.14
+   ],
+   "prestance": 9
+  },
+  "fourrure": {
+   "nom": "Fourrure",
+   "niveau": 15,
+   "objet": "Item_Res_Fourrure",
+   "par_m": 0.5,
+   "larg": [
+    0.02,
+    0.1
+   ],
+   "prestance": 7
+  },
+  "col": {
+   "nom": "Col droit",
+   "niveau": 15,
+   "larg": [
+    0.02,
+    0.11
+   ],
+   "prestance": 3,
+   "ou": [
+    "encolure"
+   ]
+  },
+  "franges": {
+   "nom": "Franges",
+   "niveau": 10,
+   "larg": [
+    0.02,
+    0.12
+   ],
+   "prestance": 2
+  }
+ },
+ "lieux": {
+  "haut": {
+   "encolure": "Encolure",
+   "poignet": "Poignets",
+   "ourlet": "Bas",
+   "taille": "Taille"
+  },
+  "jupe": {
+   "ceinture": "Taille",
+   "ourlet": "Bas"
+  },
+  "pantalon": {
+   "ceinture": "Taille",
+   "cheville": "Chevilles"
+  }
+ },
+ "dentelles": [
+  "Picots",
+  "Réseau à fleurs",
+  "Guipure"
+ ],
+ "ornements": {
+  "bouton": {
+   "nom": "Bouton d'os",
+   "objet": "Item_Cou_Bouton",
+   "niveau": 0,
+   "taille": 0.011,
+   "prestance": 0.2,
+   "couleurs": [
+    [
+     "Os",
+     "e8dcc2"
+    ],
+    [
+     "Bois",
+     "6e4a2c"
+    ],
+    [
+     "Corne",
+     "3b312b"
+    ]
+   ]
+  },
+  "bouton_metal": {
+   "nom": "Bouton ciselé",
+   "objet": "Item_Cou_BoutonMetal",
+   "niveau": 10,
+   "taille": 0.012,
+   "prestance": 0.4,
+   "couleurs": [
+    [
+     "Étain",
+     "b9bcc0"
+    ],
+    [
+     "Bronze",
+     "b07a3c"
+    ],
+    [
+     "Argent",
+     "dfe2e6"
+    ],
+    [
+     "Or",
+     "e6b84a"
+    ]
+   ],
+   "metal": true
+  },
+  "noeud": {
+   "nom": "Nœud de ruban",
+   "objet": "Item_Cou_Ruban",
+   "niveau": 5,
+   "taille": 0.045,
+   "prestance": 1.0,
+   "couleurs": "teinture"
+  },
+  "rosette": {
+   "nom": "Rosette",
+   "objet": "Item_Cou_Ruban",
+   "niveau": 15,
+   "taille": 0.038,
+   "prestance": 1.2,
+   "couleurs": "teinture"
+  },
+  "perle": {
+   "nom": "Perle de verre",
+   "objet": "Item_Cou_Perle",
+   "niveau": 5,
+   "taille": 0.006,
+   "prestance": 0.25,
+   "couleurs": [
+    [
+     "Blanche",
+     "f2efe8"
+    ],
+    [
+     "Rouge",
+     "a32a2a"
+    ],
+    [
+     "Bleue",
+     "2d5a9a"
+    ],
+    [
+     "Verte",
+     "3c7a4a"
+    ],
+    [
+     "Ambre",
+     "c98a2c"
+    ],
+    [
+     "Noire",
+     "25232a"
+    ]
+   ],
+   "brillant": true
+  },
+  "perle_fine": {
+   "nom": "Perle fine",
+   "objet": "Item_Cou_PerleFine",
+   "niveau": 25,
+   "taille": 0.007,
+   "prestance": 1.0,
+   "couleurs": [
+    [
+     "Nacre",
+     "f4ece2"
+    ],
+    [
+     "Rosée",
+     "eccfc4"
+    ],
+    [
+     "Grise",
+     "8f9097"
+    ]
+   ],
+   "brillant": true
+  },
+  "goutte": {
+   "nom": "Perle en goutte",
+   "objet": "Item_Cou_PerleFine",
+   "niveau": 35,
+   "taille": 0.01,
+   "prestance": 1.4,
+   "couleurs": [
+    [
+     "Nacre",
+     "f4ece2"
+    ],
+    [
+     "Rosée",
+     "eccfc4"
+    ]
+   ],
+   "brillant": true,
+   "pend": true
+  },
+  "pierre": {
+   "nom": "Pierre sertie",
+   "objet": "Item_Cou_Pierre",
+   "niveau": 35,
+   "taille": 0.011,
+   "prestance": 2.0,
+   "couleurs": [
+    [
+     "Grenat",
+     "8e1020"
+    ],
+    [
+     "Saphir",
+     "1a3f9a"
+    ],
+    [
+     "Émeraude",
+     "0f7a46"
+    ],
+    [
+     "Ambre",
+     "d68a1e"
+    ],
+    [
+     "Améthyste",
+     "6a3a9a"
+    ]
+   ],
+   "brillant": true,
+   "serti": true
+  },
+  "etoile": {
+   "nom": "Breloque étoile",
+   "objet": "Item_Cou_Breloque",
+   "niveau": 15,
+   "taille": 0.014,
+   "prestance": 0.7,
+   "couleurs": [
+    [
+     "Étain",
+     "b9bcc0"
+    ],
+    [
+     "Bronze",
+     "b07a3c"
+    ],
+    [
+     "Argent",
+     "dfe2e6"
+    ],
+    [
+     "Or",
+     "e6b84a"
+    ]
+   ],
+   "metal": true
+  },
+  "lune": {
+   "nom": "Breloque lune",
+   "objet": "Item_Cou_Breloque",
+   "niveau": 15,
+   "taille": 0.014,
+   "prestance": 0.7,
+   "couleurs": [
+    [
+     "Étain",
+     "b9bcc0"
+    ],
+    [
+     "Bronze",
+     "b07a3c"
+    ],
+    [
+     "Argent",
+     "dfe2e6"
+    ],
+    [
+     "Or",
+     "e6b84a"
+    ]
+   ],
+   "metal": true
+  },
+  "feuille": {
+   "nom": "Breloque feuille",
+   "objet": "Item_Cou_Breloque",
+   "niveau": 15,
+   "taille": 0.016,
+   "prestance": 0.7,
+   "couleurs": [
+    [
+     "Étain",
+     "b9bcc0"
+    ],
+    [
+     "Bronze",
+     "b07a3c"
+    ],
+    [
+     "Argent",
+     "dfe2e6"
+    ],
+    [
+     "Or",
+     "e6b84a"
+    ]
+   ],
+   "metal": true
+  },
+  "lys": {
+   "nom": "Breloque fleur de lys",
+   "objet": "Item_Cou_Breloque",
+   "niveau": 25,
+   "taille": 0.017,
+   "prestance": 0.9,
+   "couleurs": [
+    [
+     "Étain",
+     "b9bcc0"
+    ],
+    [
+     "Bronze",
+     "b07a3c"
+    ],
+    [
+     "Argent",
+     "dfe2e6"
+    ],
+    [
+     "Or",
+     "e6b84a"
+    ]
+   ],
+   "metal": true
+  },
+  "grelot": {
+   "nom": "Grelot",
+   "objet": "Item_Cou_Grelot",
+   "niveau": 15,
+   "taille": 0.012,
+   "prestance": 0.6,
+   "couleurs": [
+    [
+     "Étain",
+     "b9bcc0"
+    ],
+    [
+     "Bronze",
+     "b07a3c"
+    ],
+    [
+     "Argent",
+     "dfe2e6"
+    ],
+    [
+     "Or",
+     "e6b84a"
+    ]
+   ],
+   "metal": true,
+   "pend": true
+  },
+  "medaille": {
+   "nom": "Médaille",
+   "objet": "Item_Cou_Breloque",
+   "niveau": 25,
+   "taille": 0.017,
+   "prestance": 1.0,
+   "couleurs": [
+    [
+     "Étain",
+     "b9bcc0"
+    ],
+    [
+     "Bronze",
+     "b07a3c"
+    ],
+    [
+     "Argent",
+     "dfe2e6"
+    ],
+    [
+     "Or",
+     "e6b84a"
+    ]
+   ],
+   "metal": true
+  },
+  "gland": {
+   "nom": "Pompon à franges",
+   "objet": "Item_Res_Laine",
+   "niveau": 10,
+   "taille": 0.03,
+   "prestance": 0.6,
+   "couleurs": "teinture",
+   "pend": true
+  },
+  "plume": {
+   "nom": "Plume",
+   "objet": "Item_Res_Plume",
+   "niveau": 5,
+   "taille": 0.07,
+   "prestance": 0.6,
+   "couleurs": [
+    [
+     "Blanche",
+     "efeae0"
+    ],
+    [
+     "Brune",
+     "6a4a32"
+    ],
+    [
+     "Noire",
+     "26242a"
+    ],
+    [
+     "Rousse",
+     "a8582a"
+    ]
+   ]
+  }
+ },
+ "motifs": {
+  "rayures_fines": {
+   "nom": "Rayures fines",
+   "niveau": 0,
+   "couleurs": 1,
+   "taille_m": 0.16
+  },
+  "rayures_larges": {
+   "nom": "Rayures larges",
+   "niveau": 0,
+   "couleurs": 1,
+   "taille_m": 0.16
+  },
+  "damier": {
+   "nom": "Damier",
+   "niveau": 5,
+   "couleurs": 1,
+   "taille_m": 0.16
+  },
+  "fenetre": {
+   "nom": "Carreaux",
+   "niveau": 5,
+   "couleurs": 1,
+   "taille_m": 0.14
+  },
+  "pois": {
+   "nom": "Pois",
+   "niveau": 5,
+   "couleurs": 1,
+   "taille_m": 0.12
+  },
+  "semis": {
+   "nom": "Semis de points",
+   "niveau": 5,
+   "couleurs": 1,
+   "taille_m": 0.12
+  },
+  "rayures_trois": {
+   "nom": "Rayures trois couleurs",
+   "niveau": 10,
+   "couleurs": 3,
+   "taille_m": 0.18
+  },
+  "chevrons": {
+   "nom": "Chevrons",
+   "niveau": 10,
+   "couleurs": 1,
+   "taille_m": 0.14
+  },
+  "arete": {
+   "nom": "Arêtes",
+   "niveau": 10,
+   "couleurs": 1,
+   "taille_m": 0.14
+  },
+  "losanges": {
+   "nom": "Losanges",
+   "niveau": 10,
+   "couleurs": 2,
+   "taille_m": 0.14
+  },
+  "arlequin": {
+   "nom": "Arlequin",
+   "niveau": 15,
+   "couleurs": 2,
+   "taille_m": 0.24
+  },
+  "vagues": {
+   "nom": "Ondes",
+   "niveau": 15,
+   "couleurs": 2,
+   "taille_m": 0.16
+  },
+  "croisettes": {
+   "nom": "Croisettes",
+   "niveau": 15,
+   "couleurs": 2,
+   "taille_m": 0.14
+  },
+  "trefles": {
+   "nom": "Trèfles",
+   "niveau": 15,
+   "couleurs": 1,
+   "taille_m": 0.14
+  },
+  "etoiles": {
+   "nom": "Étoiles",
+   "niveau": 15,
+   "couleurs": 2,
+   "taille_m": 0.16
+  },
+  "tartan": {
+   "nom": "Tartan",
+   "niveau": 20,
+   "couleurs": 3,
+   "taille_m": 0.2
+  },
+  "fleurettes": {
+   "nom": "Fleurettes",
+   "niveau": 20,
+   "couleurs": 3,
+   "taille_m": 0.15
+  },
+  "feuilles": {
+   "nom": "Feuilles au vent",
+   "niveau": 20,
+   "couleurs": 2,
+   "taille_m": 0.18
+  },
+  "hermine": {
+   "nom": "Hermine",
+   "niveau": 20,
+   "couleurs": 1,
+   "taille_m": 0.13
+  },
+  "vair": {
+   "nom": "Vair",
+   "niveau": 20,
+   "couleurs": 1,
+   "taille_m": 0.14
+  },
+  "ecailles": {
+   "nom": "Écailles",
+   "niveau": 25,
+   "couleurs": 2,
+   "taille_m": 0.16
+  },
+  "grecque": {
+   "nom": "Grecque",
+   "niveau": 25,
+   "couleurs": 1,
+   "taille_m": 0.16
+  },
+  "rameaux": {
+   "nom": "Rameaux fleuris",
+   "niveau": 25,
+   "couleurs": 3,
+   "taille_m": 0.2
+  },
+  "lys": {
+   "nom": "Fleurs de lys",
+   "niveau": 30,
+   "couleurs": 2,
+   "taille_m": 0.18
+  },
+  "croix_entrelacees": {
+   "nom": "Croix entrelacées",
+   "niveau": 30,
+   "couleurs": 2,
+   "taille_m": 0.18
+  },
+  "roses": {
+   "nom": "Roses",
+   "niveau": 35,
+   "couleurs": 3,
+   "taille_m": 0.18
+  },
+  "ciel": {
+   "nom": "Ciel de nuit",
+   "niveau": 35,
+   "couleurs": 2,
+   "taille_m": 0.24
+  },
+  "flammes": {
+   "nom": "Flammes",
+   "niveau": 35,
+   "couleurs": 2,
+   "taille_m": 0.24
+  },
+  "noeuds": {
+   "nom": "Nœuds",
+   "niveau": 40,
+   "couleurs": 3,
+   "taille_m": 0.18
+  },
+  "entrelacs": {
+   "nom": "Entrelacs",
+   "niveau": 40,
+   "couleurs": 2,
+   "taille_m": 0.18
+  },
+  "mosaique": {
+   "nom": "Mosaïque",
+   "niveau": 45,
+   "couleurs": 3,
+   "taille_m": 0.2
+  },
+  "oiseaux": {
+   "nom": "Oiseaux",
+   "niveau": 45,
+   "couleurs": 3,
+   "taille_m": 0.22
+  },
+  "vigne": {
+   "nom": "Vigne",
+   "niveau": 50,
+   "couleurs": 3,
+   "taille_m": 0.26
+  },
+  "plumes": {
+   "nom": "Plumes de paon",
+   "niveau": 55,
+   "couleurs": 3,
+   "taille_m": 0.2
+  },
+  "damas": {
+   "nom": "Damas",
+   "niveau": 60,
+   "couleurs": 2,
+   "taille_m": 0.28
+  },
+  "grenades": {
+   "nom": "Grenades",
+   "niveau": 65,
+   "couleurs": 3,
+   "taille_m": 0.3
+  }
+ },
+ "emblemes": {
+  "etoile": {
+   "nom": "Étoile",
+   "niveau": 10
+  },
+  "croix": {
+   "nom": "Croix",
+   "niveau": 10
+  },
+  "coeur": {
+   "nom": "Cœur",
+   "niveau": 10
+  },
+  "lune": {
+   "nom": "Lune",
+   "niveau": 15
+  },
+  "ble": {
+   "nom": "Gerbe de blé",
+   "niveau": 15
+  },
+  "marteau": {
+   "nom": "Marteaux",
+   "niveau": 15
+  },
+  "epee": {
+   "nom": "Épée",
+   "niveau": 20
+  },
+  "tour": {
+   "nom": "Tour",
+   "niveau": 20
+  },
+  "arbre": {
+   "nom": "Arbre",
+   "niveau": 25
+  },
+  "lys": {
+   "nom": "Fleur de lys",
+   "niveau": 25
+  },
+  "soleil": {
+   "nom": "Soleil",
+   "niveau": 30
+  },
+  "rose": {
+   "nom": "Rose",
+   "niveau": 30
+  },
+  "ecu": {
+   "nom": "Écu",
+   "niveau": 30
+  },
+  "cerf": {
+   "nom": "Cerf",
+   "niveau": 35
+  }
+ },
+ "galons": {
+  "uni": {
+   "nom": "Uni",
+   "niveau": 0,
+   "couleurs": 0
+  },
+  "lisere": {
+   "nom": "Liseré",
+   "niveau": 5,
+   "couleurs": 2
+  },
+  "tresse": {
+   "nom": "Tresse",
+   "niveau": 10,
+   "couleurs": 3
+  },
+  "losanges": {
+   "nom": "Losanges",
+   "niveau": 15,
+   "couleurs": 3
+  },
+  "grecque": {
+   "nom": "Grecque",
+   "niveau": 20,
+   "couleurs": 2
+  },
+  "fleurs": {
+   "nom": "Fleurs",
+   "niveau": 30,
+   "couleurs": 3
+  },
+  "rinceau": {
+   "nom": "Rinceau",
+   "niveau": 35,
+   "couleurs": 3
+  },
+  "ecus": {
+   "nom": "Écus",
+   "niveau": 40,
+   "couleurs": 3
+  }
+ },
+ "modeles": [
+  {
+   "genre": "haut",
+   "nom": "Chemise de toile",
+   "f": {
+    "encolure": "lacee",
+    "prof": 0.45,
+    "larg": 0.25,
+    "m_ampl": 0.35,
+    "long": 0.2,
+    "ampleur": 0.35,
+    "cintre": 0.1
+   },
+   "tissus": [
+    {
+     "m": "toile",
+     "c": {}
+    }
+   ]
+  },
+  {
+   "genre": "haut",
+   "nom": "Cotte de laine",
+   "f": {
+    "encolure": "ronde",
+    "long": 0.42,
+    "evase": 0.35,
+    "cintre": 0.6,
+    "m_ampl": 0.15
+   },
+   "tissus": [
+    {
+     "m": "laine",
+     "c": {
+      "guede": 4,
+      "m": "alun"
+     }
+    },
+    {
+     "m": "laine",
+     "c": {
+      "gaude": 5,
+      "m": "alun"
+     }
+    }
+   ],
+   "bords": {
+    "encolure": {
+     "g": "galon",
+     "l": 0.3,
+     "t": 1,
+     "motif": "lisere",
+     "c": [
+      {
+       "garance": 5,
+       "m": "alun"
+      },
+      {}
+     ]
+    },
+    "ourlet": {
+     "g": "galon",
+     "l": 0.3,
+     "t": 1,
+     "motif": "lisere",
+     "c": [
+      {
+       "garance": 5,
+       "m": "alun"
+      },
+      {}
+     ]
+    }
+   }
+  },
+  {
+   "genre": "haut",
+   "nom": "Robe de bourgeoise",
+   "f": {
+    "encolure": "carree",
+    "prof": 0.35,
+    "larg": 0.5,
+    "manche": "evasee",
+    "m_ampl": 0.6,
+    "long": 1.0,
+    "cintre": 1.0,
+    "evase": 0.55,
+    "plis": 14,
+    "creux": 0.5
+   },
+   "tissus": [
+    {
+     "m": "laine",
+     "c": {
+      "garance": 5,
+      "m": "alun"
+     }
+    },
+    {
+     "m": "lin",
+     "c": {}
+    }
+   ],
+   "bords": {
+    "encolure": {
+     "g": "dentelle",
+     "l": 0.3,
+     "t": 1,
+     "n": 1
+    },
+    "poignet": {
+     "g": "galon",
+     "l": 0.5,
+     "t": 1,
+     "motif": "tresse",
+     "c": [
+      {
+       "gaude": 5,
+       "m": "alun"
+      },
+      {},
+      {
+       "guede": 6,
+       "m": "alun"
+      }
+     ]
+    },
+    "ourlet": {
+     "g": "galon",
+     "l": 0.6,
+     "t": 1,
+     "motif": "tresse",
+     "c": [
+      {
+       "gaude": 5,
+       "m": "alun"
+      },
+      {},
+      {
+       "guede": 6,
+       "m": "alun"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "genre": "haut",
+   "nom": "Robe de cour",
+   "f": {
+    "encolure": "coeur",
+    "prof": 0.35,
+    "larg": 0.6,
+    "manche": "gigot",
+    "m_ampl": 0.8,
+    "long": 1.0,
+    "cintre": 1.0,
+    "evase": 0.8,
+    "plis": 18,
+    "creux": 0.5,
+    "traine": 0.5
+   },
+   "tissus": [
+    {
+     "m": "velours",
+     "c": {
+      "guede": 6,
+      "orseille": 2,
+      "m": "alun"
+     }
+    },
+    {
+     "m": "soie",
+     "c": {
+      "gaude": 1,
+      "m": "alun"
+     },
+     "motif": {
+      "id": "damas",
+      "t": 1.0,
+      "rot": 0,
+      "c": [
+       {
+        "fil": "or"
+       },
+       {}
+      ]
+     }
+    }
+   ],
+   "zones": {
+    "manches": 0,
+    "jupe": 0,
+    "corps": 1
+   },
+   "bords": {
+    "encolure": {
+     "g": "dentelle",
+     "l": 0.35,
+     "t": 1,
+     "n": 3
+    },
+    "ourlet": {
+     "g": "galon",
+     "l": 0.9,
+     "t": 1,
+     "motif": "rinceau",
+     "c": [
+      {
+       "fil": "or"
+      },
+      {
+       "fil": "or"
+      },
+      {
+       "cochenille": 7,
+       "m": "alun"
+      }
+     ]
+    },
+    "taille": {
+     "g": "galon",
+     "l": 0.35,
+     "t": 1,
+     "motif": "losanges",
+     "c": [
+      {
+       "fil": "or"
+      },
+      {
+       "fil": "or"
+      },
+      {}
+     ]
+    }
+   },
+   "orne": [
+    {
+     "o": "perle_fine",
+     "c": 0,
+     "bord": "encolure",
+     "pas": 0.03
+    },
+    {
+     "o": "pierre",
+     "c": 1,
+     "z": "corps",
+     "a": 0.0,
+     "h": 0.52
+    }
+   ]
+  },
+  {
+   "genre": "haut",
+   "nom": "Pourpoint mi-parti",
+   "f": {
+    "encolure": "montante",
+    "prof": 0.4,
+    "manche": "bouffante",
+    "m_ampl": 0.6,
+    "long": 0.16,
+    "cintre": 0.9,
+    "evase": 0.5,
+    "epaisseur": 0.5,
+    "ourlet": "dents"
+   },
+   "tissus": [
+    {
+     "m": "laine",
+     "c": {
+      "cochenille": 7,
+      "m": "alun"
+     }
+    },
+    {
+     "m": "laine",
+     "c": {
+      "gaude": 6,
+      "m": "alun"
+     }
+    }
+   ],
+   "zones": {
+    "mi": 1
+   },
+   "bords": {
+    "encolure": {
+     "g": "col",
+     "l": 0.2,
+     "t": 0
+    }
+   },
+   "orne": [
+    {
+     "o": "bouton_metal",
+     "c": 3,
+     "z": "corps",
+     "ligne": 8
+    }
+   ]
+  },
+  {
+   "genre": "haut",
+   "nom": "Tunique de chasse",
+   "f": {
+    "encolure": "v",
+    "prof": 0.3,
+    "m_long": 0.6,
+    "m_ampl": 0.2,
+    "long": 0.34,
+    "cintre": 0.5,
+    "evase": 0.3,
+    "fente": "cotes",
+    "epaisseur": 0.35
+   },
+   "tissus": [
+    {
+     "m": "cuir",
+     "c": {
+      "brou": 4,
+      "m": "aucun"
+     }
+    },
+    {
+     "m": "laine",
+     "c": {
+      "guede": 3,
+      "gaude": 4,
+      "m": "alun"
+     }
+    }
+   ],
+   "zones": {
+    "manches": 1
+   },
+   "bords": {
+    "ourlet": {
+     "g": "franges",
+     "l": 0.4,
+     "t": 0
+    },
+    "encolure": {
+     "g": "fourrure",
+     "l": 0.3
+    }
+   }
+  },
+  {
+   "genre": "jupe",
+   "nom": "Jupe plissée",
+   "f": {},
+   "tissus": [
+    {
+     "m": "laine",
+     "c": {
+      "guede": 3,
+      "gaude": 4,
+      "m": "alun"
+     }
+    },
+    {
+     "m": "laine",
+     "c": {}
+    }
+   ],
+   "bords": {
+    "ourlet": {
+     "g": "galon",
+     "l": 0.3,
+     "t": 1,
+     "motif": "uni",
+     "c": []
+    }
+   }
+  },
+  {
+   "genre": "jupe",
+   "nom": "Jupe à volants",
+   "f": {
+    "long": 0.7,
+    "evase": 0.7,
+    "plis": 10
+   },
+   "tissus": [
+    {
+     "m": "toile",
+     "c": {
+      "garance": 2,
+      "gaude": 3,
+      "m": "alun"
+     },
+     "motif": {
+      "id": "rayures_fines",
+      "t": 1.0,
+      "rot": 0,
+      "c": [
+       {
+        "garance": 5,
+        "m": "alun"
+       }
+      ]
+     }
+    },
+    {
+     "m": "lin",
+     "c": {}
+    }
+   ],
+   "bords": {
+    "ourlet": {
+     "g": "volant",
+     "l": 0.6,
+     "t": 1
+    }
+   }
+  },
+  {
+   "genre": "pantalon",
+   "nom": "Braies larges",
+   "f": {
+    "p_ampl": 0.5
+   },
+   "tissus": [
+    {
+     "m": "toile",
+     "c": {
+      "brou": 4,
+      "m": "aucun"
+     }
+    }
+   ]
+  },
+  {
+   "genre": "pantalon",
+   "nom": "Chausses mi-parties",
+   "f": {
+    "coupe": "ajuste"
+   },
+   "tissus": [
+    {
+     "m": "laine",
+     "c": {
+      "cochenille": 7,
+      "m": "alun"
+     }
+    },
+    {
+     "m": "laine",
+     "c": {
+      "gaude": 6,
+      "m": "alun"
+     },
+     "motif": {
+      "id": "rayures_larges",
+      "t": 0.6,
+      "rot": 0,
+      "c": [
+       {
+        "galle": 6,
+        "m": "fer"
+       }
+      ]
+     }
+    }
+   ],
+   "zones": {
+    "mi": 1
+   }
+  },
+  {
+   "genre": "pantalon",
+   "nom": "Pantalon bouffant",
+   "f": {
+    "coupe": "bouffant",
+    "p_ampl": 0.8,
+    "long": 0.55
+   },
+   "tissus": [
+    {
+     "m": "velours",
+     "c": {
+      "galle": 6,
+      "m": "fer"
+     }
+    },
+    {
+     "m": "soie",
+     "c": {
+      "cochenille": 7,
+      "m": "alun"
+     }
+    }
+   ],
+   "bords": {
+    "cheville": {
+     "g": "galon",
+     "l": 0.3,
+     "t": 1,
+     "motif": "uni",
+     "c": []
+    }
+   }
+  }
+ ],
+ "cultures": {
+  "garance": {
+   "nom": "Garance",
+   "graine": "Item_Gra_Garance",
+   "pousse_jours": 4,
+   "recolte": {
+    "Item_Tei_Garance": 14,
+    "Item_Gra_Garance": 3
+   },
+   "talent": "cultures",
+   "saisons": [
+    "printemps",
+    "automne"
+   ]
+  },
+  "guede": {
+   "nom": "Guède",
+   "graine": "Item_Gra_Guede",
+   "pousse_jours": 4,
+   "recolte": {
+    "Item_Tei_Guede": 12,
+    "Item_Gra_Guede": 3
+   },
+   "talent": "cultures",
+   "saisons": [
+    "printemps",
+    "ete"
+   ]
+  },
+  "gaude": {
+   "nom": "Gaude",
+   "graine": "Item_Gra_Gaude",
+   "pousse_jours": 3,
+   "recolte": {
+    "Item_Tei_Gaude": 14,
+    "Item_Gra_Gaude": 3
+   },
+   "talent": "cultures",
+   "saisons": [
+    "printemps",
+    "ete"
+   ]
+  }
+ },
+ "objets": {
+  "Item_Res_Drap": {
+   "nom": "Drap de laine",
+   "type": "Ressource",
+   "stack": 40,
+   "poids": 0.6,
+   "description": "Laine filée, tissée puis foulée. Chaud, un peu raide ; prend très bien la teinture."
+  },
+  "Item_Res_LinFin": {
+   "nom": "Lin fin",
+   "type": "Ressource",
+   "stack": 40,
+   "poids": 0.25,
+   "description": "Un lin filé serré, presque blanc. Pour les chemises et ce qui touche la peau."
+  },
+  "Item_Res_Soie": {
+   "nom": "Soie",
+   "type": "Ressource",
+   "stack": 40,
+   "poids": 0.15,
+   "description": "Venue de très loin. Elle brille, tombe bien et boit les couleurs."
+  },
+  "Item_Res_Velours": {
+   "nom": "Velours",
+   "type": "Ressource",
+   "stack": 40,
+   "poids": 0.45,
+   "description": "Soie à poils courts : profond, lourd, cher."
+  },
+  "Item_Res_Brocart": {
+   "nom": "Brocart",
+   "type": "Ressource",
+   "stack": 40,
+   "poids": 0.55,
+   "description": "Soie tissée avec des fils de métal."
+  },
+  "Item_Tei_Garance": {
+   "nom": "Garance",
+   "type": "Ressource",
+   "stack": 60,
+   "poids": 0.05,
+   "description": "Racine. Rouge, du rose au brique."
+  },
+  "Item_Tei_Guede": {
+   "nom": "Guède",
+   "type": "Ressource",
+   "stack": 60,
+   "poids": 0.05,
+   "description": "Feuilles fermentées en boules. Bleu. Avec la gaude : vert ; avec la garance : violet."
+  },
+  "Item_Tei_Gaude": {
+   "nom": "Gaude",
+   "type": "Ressource",
+   "stack": 60,
+   "poids": 0.05,
+   "description": "Plante entière. Jaune franc."
+  },
+  "Item_Tei_Brou": {
+   "nom": "Brou de noix",
+   "type": "Ressource",
+   "stack": 60,
+   "poids": 0.05,
+   "description": "Brun chaud, qui tient sans mordant."
+  },
+  "Item_Tei_Galle": {
+   "nom": "Noix de galle",
+   "type": "Ressource",
+   "stack": 60,
+   "poids": 0.05,
+   "description": "Gris ; avec du fer, presque noir."
+  },
+  "Item_Tei_Orseille": {
+   "nom": "Orseille",
+   "type": "Ressource",
+   "stack": 60,
+   "poids": 0.05,
+   "description": "Lichen. Violet tirant sur le rose."
+  },
+  "Item_Tei_Cochenille": {
+   "nom": "Kermès",
+   "type": "Ressource",
+   "stack": 60,
+   "poids": 0.05,
+   "description": "Petites graines rouges, en fait des insectes. Écarlate : la couleur des puissants."
+  },
+  "Item_Tei_VertGris": {
+   "nom": "Vert-de-gris",
+   "type": "Ressource",
+   "stack": 60,
+   "poids": 0.05,
+   "description": "Cuivre rongé par le vinaigre. Vert d'eau."
+  },
+  "Item_Tei_Alun": {
+   "nom": "Alun",
+   "type": "Ressource",
+   "stack": 60,
+   "poids": 0.05,
+   "description": "Mordant : fixe la couleur et la garde vive."
+  },
+  "Item_Cou_FilOr": {
+   "nom": "Fil d'or",
+   "type": "Ressource",
+   "stack": 60,
+   "poids": 0.02,
+   "description": "Fil de soie guipé d'or."
+  },
+  "Item_Cou_FilArgent": {
+   "nom": "Fil d'argent",
+   "type": "Ressource",
+   "stack": 60,
+   "poids": 0.02,
+   "description": "Fil de soie guipé d'argent."
+  },
+  "Item_Cou_Bouton": {
+   "nom": "Boutons",
+   "type": "Ressource",
+   "stack": 80,
+   "poids": 0.01,
+   "description": "Taillés dans l'os."
+  },
+  "Item_Cou_BoutonMetal": {
+   "nom": "Boutons d'étain",
+   "type": "Ressource",
+   "stack": 80,
+   "poids": 0.01,
+   "description": "Coulés, avec une petite fleur au milieu."
+  },
+  "Item_Cou_Ruban": {
+   "nom": "Ruban",
+   "type": "Ressource",
+   "stack": 60,
+   "poids": 0.02,
+   "description": "Une aune de ruban."
+  },
+  "Item_Cou_Dentelle": {
+   "nom": "Dentelle",
+   "type": "Ressource",
+   "stack": 60,
+   "poids": 0.02,
+   "description": "Une aune de dentelle au fuseau. Des jours d'ouvrage."
+  },
+  "Item_Cou_Perle": {
+   "nom": "Perles de verre",
+   "type": "Ressource",
+   "stack": 80,
+   "poids": 0.01,
+   "description": "Un petit sachet."
+  },
+  "Item_Cou_PerleFine": {
+   "nom": "Perles fines",
+   "type": "Ressource",
+   "stack": 80,
+   "poids": 0.01,
+   "description": "Pêchées en mer, percées une à une."
+  },
+  "Item_Cou_Breloque": {
+   "nom": "Breloques",
+   "type": "Ressource",
+   "stack": 80,
+   "poids": 0.02,
+   "description": "Petites figures de métal à coudre : étoiles, lunes, feuilles, fleurs de lys."
+  },
+  "Item_Cou_Grelot": {
+   "nom": "Grelots",
+   "type": "Ressource",
+   "stack": 80,
+   "poids": 0.03,
+   "description": "On t'entend venir."
+  },
+  "Item_Cou_Pierre": {
+   "nom": "Pierres taillées",
+   "type": "Ressource",
+   "stack": 80,
+   "poids": 0.02,
+   "description": "Grenat, saphir, émeraude, ambre : serties, prêtes à coudre."
+  },
+  "Item_Gra_Garance": {
+   "nom": "Graines de garance",
+   "type": "Graine",
+   "stack": 50,
+   "poids": 0.02,
+   "description": "Plante à couleur. À semer dans un champ."
+  },
+  "Item_Gra_Guede": {
+   "nom": "Graines de guède",
+   "type": "Graine",
+   "stack": 50,
+   "poids": 0.02,
+   "description": "Plante à couleur. À semer dans un champ."
+  },
+  "Item_Gra_Gaude": {
+   "nom": "Graines de gaude",
+   "type": "Graine",
+   "stack": 50,
+   "poids": 0.02,
+   "description": "Plante à couleur. À semer dans un champ."
+  },
+  "Item_Vet_MesureHaut": {
+   "nom": "Vêtement sur mesure",
+   "type": "Vêtement",
+   "stack": 1,
+   "poids": 1.0,
+   "emplacement": "torse",
+   "chaleur": 3,
+   "durabilite": 300,
+   "patron": "haut",
+   "description": "Cousu d'après un patron, à l'atelier de couture."
+  },
+  "Item_Vet_MesureBas": {
+   "nom": "Bas sur mesure",
+   "type": "Vêtement",
+   "stack": 1,
+   "poids": 0.8,
+   "emplacement": "jambes",
+   "chaleur": 2,
+   "durabilite": 300,
+   "patron": "bas",
+   "description": "Jupe ou pantalon, cousu d'après un patron, à l'atelier de couture."
+  }
+ },
+ "recettes": {
+  "drap_laine": {
+   "nom": "Drap de laine",
+   "poste": "metier_tisser",
+   "ingredients": {
+    "Item_Res_Laine": 3
+   },
+   "produit": {
+    "Item_Res_Drap": 1
+   },
+   "xp": "tissage"
+  },
+  "lin_fin": {
+   "nom": "Lin fin",
+   "poste": "metier_tisser",
+   "ingredients": {
+    "Item_Res_Fibre": 10
+   },
+   "produit": {
+    "Item_Res_LinFin": 1
+   },
+   "xp": "tissage",
+   "niveau": 15
+  },
+  "velours": {
+   "nom": "Velours",
+   "poste": "metier_tisser",
+   "ingredients": {
+    "Item_Res_Soie": 2,
+    "Item_Res_Laine": 1
+   },
+   "produit": {
+    "Item_Res_Velours": 1
+   },
+   "xp": "tissage",
+   "niveau": 45
+  },
+  "brocart": {
+   "nom": "Brocart",
+   "poste": "metier_tisser",
+   "ingredients": {
+    "Item_Res_Soie": 2,
+    "Item_Cou_FilOr": 1
+   },
+   "produit": {
+    "Item_Res_Brocart": 1
+   },
+   "xp": "tissage",
+   "niveau": 60
+  },
+  "fil_or": {
+   "nom": "Fil d'or",
+   "poste": "metier_tisser",
+   "ingredients": {
+    "Item_Lin_Or": 1,
+    "Item_Res_Soie": 1
+   },
+   "produit": {
+    "Item_Cou_FilOr": 12
+   },
+   "xp": "tissage",
+   "niveau": 45
+  },
+  "fil_argent": {
+   "nom": "Fil d'argent",
+   "poste": "metier_tisser",
+   "ingredients": {
+    "Item_Lin_Argent": 1,
+    "Item_Res_Soie": 1
+   },
+   "produit": {
+    "Item_Cou_FilArgent": 12
+   },
+   "xp": "tissage",
+   "niveau": 35
+  },
+  "boutons_os": {
+   "nom": "Boutons d'os",
+   "poste": "etabli",
+   "ingredients": {
+    "Item_Res_Os": 1
+   },
+   "produit": {
+    "Item_Cou_Bouton": 6
+   },
+   "xp": "ouvrage_textile"
+  },
+  "boutons_etain": {
+   "nom": "Boutons d'étain",
+   "poste": "billot",
+   "ingredients": {
+    "Item_Lin_Etain": 1
+   },
+   "produit": {
+    "Item_Cou_BoutonMetal": 12
+   },
+   "xp": "ouvrage_textile",
+   "niveau": 15
+  },
+  "breloques": {
+   "nom": "Breloques",
+   "poste": "billot",
+   "ingredients": {
+    "Item_Lin_Bronze": 1
+   },
+   "produit": {
+    "Item_Cou_Breloque": 10
+   },
+   "xp": "ouvrage_textile",
+   "niveau": 25
+  },
+  "grelots": {
+   "nom": "Grelots",
+   "poste": "billot",
+   "ingredients": {
+    "Item_Lin_Bronze": 1
+   },
+   "produit": {
+    "Item_Cou_Grelot": 8
+   },
+   "xp": "ouvrage_textile",
+   "niveau": 25
+  },
+  "ruban": {
+   "nom": "Ruban",
+   "poste": "metier_tisser",
+   "ingredients": {
+    "Item_Res_Toile": 1
+   },
+   "produit": {
+    "Item_Cou_Ruban": 4
+   },
+   "xp": "ouvrage_textile"
+  },
+  "dentelle": {
+   "nom": "Dentelle au fuseau",
+   "poste": "metier_tisser",
+   "ingredients": {
+    "Item_Res_LinFin": 1
+   },
+   "produit": {
+    "Item_Cou_Dentelle": 3
+   },
+   "xp": "ouvrage_textile",
+   "niveau": 35
+  },
+  "vert_de_gris": {
+   "nom": "Vert-de-gris",
+   "poste": "billot",
+   "ingredients": {
+    "Item_Min_Cuivre": 1,
+    "Item_Ali_Baies": 2
+   },
+   "produit": {
+    "Item_Tei_VertGris": 6
+   },
+   "xp": "ouvrage_textile"
+  }
+ },
+ "articles": {
+  "Item_Res_Drap": {
+   "prix": 14,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Res_LinFin": {
+   "prix": 16,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Res_Soie": {
+   "prix": 45,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Res_Velours": {
+   "prix": 110,
+   "achete": true
+  },
+  "Item_Res_Brocart": {
+   "prix": 150,
+   "achete": true
+  },
+  "Item_Tei_Garance": {
+   "prix": 2,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Tei_Guede": {
+   "prix": 3,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Tei_Gaude": {
+   "prix": 2,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Tei_Brou": {
+   "prix": 2,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Tei_Galle": {
+   "prix": 3,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Tei_Orseille": {
+   "prix": 5,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Tei_Cochenille": {
+   "prix": 12,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Tei_VertGris": {
+   "prix": 4,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Tei_Alun": {
+   "prix": 3,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Cou_FilOr": {
+   "prix": 20,
+   "achete": true
+  },
+  "Item_Cou_FilArgent": {
+   "prix": 10,
+   "achete": true
+  },
+  "Item_Cou_Bouton": {
+   "prix": 1,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Cou_BoutonMetal": {
+   "prix": 3,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Cou_Ruban": {
+   "prix": 3,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Cou_Dentelle": {
+   "prix": 18,
+   "achete": true
+  },
+  "Item_Cou_Perle": {
+   "prix": 3,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Cou_PerleFine": {
+   "prix": 25,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Cou_Breloque": {
+   "prix": 5,
+   "achete": true
+  },
+  "Item_Cou_Grelot": {
+   "prix": 5,
+   "achete": true
+  },
+  "Item_Cou_Pierre": {
+   "prix": 40,
+   "vend": true,
+   "achete": true
+  },
+  "Item_Gra_Garance": {
+   "prix": 3,
+   "vend": true
+  },
+  "Item_Gra_Guede": {
+   "prix": 3,
+   "vend": true
+  },
+  "Item_Gra_Gaude": {
+   "prix": 3,
+   "vend": true
+  }
+ }
+}

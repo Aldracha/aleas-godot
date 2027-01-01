@@ -105,7 +105,8 @@ static func valider(a: Dictionary) -> Dictionary:
 	return r
 
 
-## etat : {gris 0-3, calvitie 0-3, tenue {emplacement: objet}, teintes [torse, jambes]}
+## etat : {gris 0-3, calvitie 0-3, tenue {emplacement: objet}, teintes [torse, jambes], mesure {torse, jambes : n° de patron}}
+## Un vêtement sur mesure s'écrit à la fin : « ~12~0 », le patron du haut puis celui du bas (0 : aucun).
 static func encoder(a: Dictionary, etat := {}) -> String:
 	var s := PREFIXE + str(a.sexe)
 	for g in GENES.slice(1, 10):
@@ -117,11 +118,22 @@ static func encoder(a: Dictionary, etat := {}) -> String:
 	for p in PLACES:
 		s += SIGNES[maxi(0, (Donnees.apparence.vetements[p] as Array).find(str(tenue.get(p, ""))))]
 	var teintes: Array = etat.get("teintes", [0, 0])
-	return s + SIGNES[int(teintes[0])] + SIGNES[int(teintes[1])] + _propre(str(a.get("reglages", "")))
+	s += SIGNES[int(teintes[0])] + SIGNES[int(teintes[1])] + _propre(str(a.get("reglages", "")))
+	var mes: Dictionary = etat.get("mesure", {})
+	return s if mes.is_empty() else s + "~%d~%d" % [int(mes.get("torse", 0)), int(mes.get("jambes", 0))]
 
 
 ## Gènes, gris, calvitie et tenue d'un code ; {} s'il est malformé.
 static func decoder(id: String) -> Dictionary:
+	var mesure := {}
+	if id.contains("~"):
+		var l := id.split("~")
+		if l.size() != 3 or not l[1].is_valid_int() or not l[2].is_valid_int() or id.length() > LONGUEUR + 60:
+			return {}
+		id = l[0]
+		for k in 2:
+			if int(l[k + 1]) > 0:
+				mesure[["torse", "jambes"][k]] = int(l[k + 1])
 	if id.length() < LONGUEUR or id.length() > LONGUEUR + (Donnees.corps3d.get("reglages", []) as Array).size() or not id.begins_with(PREFIXE):
 		return {}
 	var fins := id.substr(LONGUEUR)
@@ -159,6 +171,13 @@ static func decoder(id: String) -> Dictionary:
 	if maxi(n[20], n[21]) >= (Donnees.apparence.teintures as Array).size():
 		return {}
 	a["reglages"] = fins
+	if not mesure.is_empty():                              # le patron lui-même, s'il est déjà arrivé
+		a["mesure"] = mesure
+		a["patrons"] = {}
+		for p in mesure:
+			var pat: Dictionary = Patrons.connus.get(str(mesure[p]), {})
+			if not pat.is_empty() and Patrons.place(str(pat.genre)) == p:
+				a.patrons[p] = pat
 	return a
 
 

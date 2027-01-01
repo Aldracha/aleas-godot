@@ -190,6 +190,16 @@ static func _garder(cle: String, f: Dictionary) -> void:
 		_cache.clear()
 	for groupe in ["corps", "tete"]:
 		f[groupe] = _maillage(f[groupe])
+	for p in f.get("mesure", {}):
+		Etoffes.poser(f.corps, f.mesure[p][0], f.mesure[p][1])
+		var c: PackedFloat32Array = f.mesure[p][0].cotes
+		if not f.has("cotes"):
+			f.cotes = c
+		else:
+			for i in c.size():
+				f.cotes[i] = maxf(f.cotes[i], c[i])
+		f.mesure[p][0] = {}
+	f.erase("couvert")
 	_cache[cle] = f
 
 
@@ -219,9 +229,60 @@ static func _calculer(a: Dictionary) -> Dictionary:
 		if h >= 0:
 			porte |= 1 << h
 	var res := {"joints": joints, "universel": true}
+	_vetir(a, F, res)
+	if res.has("mesure"):
+		noms = noms.filter(func(n): return not (n[0] in ["ceinture_nue", "ceinture_rodeur"] and res.mesure.has("torse")))
 	for groupe in ["corps", "tete"]:
 		res[groupe] = _assembler(a, noms.filter(func(n): return _est_tete(n[0]) == (groupe == "tete")), F, porte, res)
 	return res
+
+
+## Les vêtements sur mesure (atelier de couture) : taillés sur ce corps-ci. a.patrons : {torse, jambes}
+static func _vetir(a: Dictionary, F: Dictionary, res: Dictionary) -> void:
+	var pats: Dictionary = a.get("patrons", {})
+	if pats.is_empty():
+		return
+	var s: String = a.sexe
+	var v := _deformer(piece("corps", s), s, F)
+	var t: Dictionary = a.get("tenue", {})
+	res.mesure = {}
+	var autre := {}
+	var bottes := forme_de(str(t.get("pieds", "")))
+	if not piece(bottes, s).is_empty() and bottes.contains("Botte"):
+		var h := 0.0
+		for q in _deformer(piece(bottes, s), s, F):
+			h = maxf(h, q.y)
+		autre.bottes = h
+	if pats.has("jambes"):
+		res.mesure.jambes = [Etoffes.composer(pats.jambes, s, v, res.joints, autre), pats.jambes]
+	if pats.has("torse"):
+		var o := {"dessous": pats.has("jambes") or str(t.get("jambes", "")) != "", "ceinture": str(t.get("ceinture", "")) != ""}
+		if pats.has("jambes"):
+			o.env = res.mesure.jambes[0].P
+		res.mesure.torse = [Etoffes.composer(pats.torse, s, v, res.joints, o), pats.torse]
+	# ce que les vêtements cachent du corps, sommet par sommet
+	var c := PackedByteArray()
+	c.resize(ToileCorps.base(s).n)
+	for p in res.mesure:
+		var k: PackedByteArray = res.mesure[p][0].couvert
+		for i in c.size():
+			c[i] |= k[i]
+	res.couvert = c
+
+
+## Les sommets d'une pièce, après les réglages du corps.
+static func _deformer(p: Dictionary, s: String, F: Dictionary) -> PackedVector3Array:
+	var v: PackedVector3Array = (p[s] as PackedVector3Array).duplicate()
+	for c in F:
+		var e: Variant = _D.cibles[c].p.get(p.cle)
+		if e == null:
+			continue
+		var idx: PackedInt32Array = e[0]
+		var d: PackedVector3Array = e[1]
+		var w: float = F[c]
+		for k in idx.size():
+			v[idx[k]] += d[k] * w
+	return v
 
 
 ## Ce qui disparaît en première personne : tout ce qui tient à la tête.
@@ -310,6 +371,17 @@ static func _assembler(a: Dictionary, noms: Array, F: Dictionary, porte: int, re
 		var couv: PackedInt32Array = p.couv
 		var base := V.size()
 		var filtre: bool = porte != 0 and (nom == "corps" or nom.begins_with("Item_"))
+		var sous := PackedByteArray()                      # caché par un vêtement sur mesure
+		if res.has("couvert"):
+			if nom == "corps":
+				var vers: PackedInt32Array = ToileCorps.base(s).vers
+				sous.resize(n)
+				for i in n:
+					sous[i] = res.couvert[vers[i]]
+			elif res.mesure.has("torse") and nom_[1] == str(a.get("tenue", {}).get("jambes", "-")):
+				sous.resize(n)
+				for i in n:
+					sous[i] = 1 if v[i].y > float(res.mesure.torse[0].cache_y) and v[i].y < float(res.mesure.torse[0].haut_y) + 0.10 else 0
 		for l in 3:
 			var ix: PackedInt32Array = p.lods[l][0]
 			var niv: PackedInt32Array = p.lods[l][1]
@@ -321,6 +393,8 @@ static func _assembler(a: Dictionary, noms: Array, F: Dictionary, porte: int, re
 				var i := ix[t * 3]
 				var j := ix[t * 3 + 1]
 				var k := ix[t * 3 + 2]
+				if not sous.is_empty() and sous[i] and sous[j] and sous[k]:
+					continue
 				if filtre and (couv[i] & porte) != 0 and (couv[j] & porte) != 0 and (couv[k] & porte) != 0:
 					continue
 				if perd and niv[t] > 0 and niv[t] <= chauve:

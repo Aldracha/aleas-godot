@@ -338,6 +338,7 @@ func appliquer(p: Array, h: Vector3) -> void:
 	var hanches := Vector3(0, _jambe * 12.0 * PX, 0)
 	var lieu := hanches + Vector3(h.x, (h.y - 12.0) * _jambe, h.z) * PX + bassin * (_bassin - hanches)
 	_mettre_bassin(_parent_bassin * lieu)
+	_degager_mains()
 
 
 # ================================================================ animations importées, et passage de l'une à l'autre
@@ -410,9 +411,33 @@ func mimer(plan: Array, regard: float, hauteur := NAN, calme := 0.0) -> void:
 		lieu.y = (_S.affine_inverse() * Vector3(0, hauteur, 0)).y + (h.y - (Clips.L[plan[0][0]].h[0] as Vector3).y) * repos.y
 	_mettre_bassin(lieu)
 	_fondu = t
+	_degager_mains()
 	# où sont les mains, pour ce qu'elles tiennent
 	for c in ["d", "g"]:
 		_G["avant_bras_" + c] = (_S * sq.get_bone_global_pose(_os["main_" + c])).basis.orthonormalized().get_rotation_quaternion()
+
+
+## Une jupe large : le bras s'écarte juste assez pour que la main tombe à côté du tissu, et non dedans.
+func _degager_mains() -> void:
+	var f: Dictionary = sq.get_meta("formes", {})
+	if not f.has("cotes"):
+		return
+	var R: PackedFloat32Array = f.cotes
+	for c in ["d", "g"]:
+		var m := sq.get_bone_global_pose(_os["main_" + c]).origin
+		var k := int((m.y - 0.07) / 0.05)
+		if k < 0 or k >= R.size() or R[k] <= 0.0 or absf(m.z) > 0.24:
+			continue
+		var ep := sq.get_bone_global_pose(_os["bras_" + c])
+		var s := signf(ep.origin.x)
+		var voulu := R[k] + 0.055 - m.x * s
+		var l := ep.origin.distance_to(m)
+		if voulu <= 0.0 or l < 0.05:
+			continue
+		var q := Quaternion(Vector3.BACK, s * asin(minf(voulu / l, 0.62)))
+		var i: int = _os["bras_" + c]
+		var haut := sq.get_bone_global_pose(sq.get_bone_parent(i)).basis.get_rotation_quaternion()
+		sq.set_bone_pose_rotation(i, (haut.inverse() * q * ep.basis.get_rotation_quaternion()).normalized())
 
 
 ## Où est le creux de la main (repère du personnage), et comment l'avant-bras est tourné.

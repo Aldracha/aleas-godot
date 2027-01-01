@@ -208,6 +208,9 @@ func _proportions() -> void:
 
 ## Modèle 3D acheté, s'il est installé (modeles.pck) : il remplace les volumes du jeu, pas les animations ni les outils.
 func _poser_squelette(a: Dictionary) -> void:
+	for p in a.get("mesure", {}):                        # un vêtement sur mesure dont on n'a pas encore le patron
+		if not Patrons.connus.has(str(a.mesure[p])):
+			Patrons.attendre(str(a.mesure[p]), _corps_pret.bind(skin))
 	var sexe: String = a.get("sexe", "m")
 	var maison := corps_aleas() and not a.is_empty()
 	var voulu := maison or (externe and ModelesPrives.a_des_personnages())

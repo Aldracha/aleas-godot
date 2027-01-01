@@ -32,6 +32,7 @@ var elevage: Dictionary          # bêtes de ferme, enclos, montures (lot 7)
 var vetements: Dictionary        # vêtements ajoutés avec les personnages HD
 var depouilles: Dictionary       # corps à dépecer, fouiller, enterrer ; cimetière (29/12)
 var portes_: Dictionary          # serrures, clés, enseignes (29/12)
+var couture: Dictionary          # atelier de couture : formes, étoffes, teintures, motifs, ornements (1er janvier)
 var serrures: Dictionary         # crochetage : niveaux de serrure, crochets, bruit (1er janvier)
 var bornage := {}                  # bornage des terrains (p19_bornage.json)
 var lumieres: Dictionary         # torches, lanternes, foyers de cuisson (29/12)
@@ -208,12 +209,13 @@ func _tout_lire() -> void:
 			["vetements", "res://donnees/p15_vetements.json"], ["depouilles", "res://donnees/p16_corps.json"], ["lumieres", "res://donnees/p17_lumieres.json"], ["portes_", "res://donnees/p18_portes.json"], ["serrures", "res://donnees/p31_serrures.json"],
 			["bornage", "res://donnees/p19_bornage.json"], ["metaux", "res://donnees/p20_metaux.json"],
 			["art", "res://donnees/p23_art.json"], ["meubles", "res://donnees/p24_meubles.json"], ["corps3d", "res://donnees/p25_corps.json"],
-			["creation", "res://donnees/p26_creation.json"], ["modeles", "res://donnees/p27_modeles.json"], ["animaux", "res://donnees/p28_animaux.json"]]:
+			["creation", "res://donnees/p26_creation.json"], ["modeles", "res://donnees/p27_modeles.json"], ["animaux", "res://donnees/p28_animaux.json"], ["couture", "res://donnees/p32_couture.json"]]:
 		if FileAccess.file_exists(opt[1]):
 			set(opt[0], lire(opt[1]))
 			objets.merge(get(opt[0]).get("objets", {}))
 			recettes.merge(get(opt[0]).get("recettes", {}))
 			commerce.articles.merge(get(opt[0]).get("articles", {}))
+	cultures.cultures.merge(couture.get("cultures", {}))
 	types_ressources.merge(metaux.get("types", {}))
 	atelier.postes.merge(metaux.get("postes", {}))
 	atelier.postes.merge(art.get("postes", {}))

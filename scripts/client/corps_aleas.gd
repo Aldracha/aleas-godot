@@ -135,7 +135,13 @@ static func _pieces(a: Dictionary) -> Array:
 
 # ================================================================ composer
 static func _cle(a: Dictionary) -> String:
-	return "%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [a.sexe, a.peau, a.visage, a.yeux, a.sourcils, a.cheveux, a.couleur, a.barbe, a.marque, a.marque2, a.morpho, a.get("gris", 0), a.get("calvitie", 0), a.get("tenue", {}), a.get("teintes", [0, 0]), a.get("reglages", "")]
+	return "%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [a.sexe, a.peau, a.visage, a.yeux, a.sourcils, a.cheveux, a.couleur, a.barbe, a.marque, a.marque2, a.morpho, a.get("gris", 0), a.get("calvitie", 0), a.get("tenue", {}), a.get("teintes", [0, 0]), a.get("reglages", "")] + _cle_mesure(a)
+
+
+## Les vêtements sur mesure comptent aussi (et l'image d'un motif, qui peut arriver après).
+static func _cle_mesure(a: Dictionary) -> String:
+	var P: Dictionary = a.get("patrons", {})
+	return "" if P.is_empty() else "|" + JSON.stringify(P).md5_text()
 
 
 static func pret(a: Dictionary) -> bool:
