@@ -447,7 +447,7 @@ func _degager_mains() -> void:
 var _jupe_h := PackedFloat32Array()          # angle de chaque baleine, du haut puis du bas
 var _jupe_t := 0
 var _jupe_ou := Vector3.INF
-const ETOFFE_JAMBE := [["cuisse_", "mollet_", 0.45, 0.115], ["cuisse_", "mollet_", 0.75, 0.110], ["mollet_", "", 0.0, 0.105], ["mollet_", "pied_", 0.45, 0.095], ["pied_", "", 0.0, 0.095], ["pied_", "bout", 1.0, 0.065]]
+const ETOFFE_JAMBE := [["cuisse_", "mollet_", 0.22, 0.115], ["cuisse_", "mollet_", 0.45, 0.115], ["cuisse_", "mollet_", 0.75, 0.110], ["mollet_", "", 0.0, 0.105], ["mollet_", "pied_", 0.45, 0.095], ["pied_", "", 0.0, 0.095], ["pied_", "bout", 1.0, 0.065]]
 
 func _balancer_jupe() -> void:
 	var f: Dictionary = sq.get_meta("formes", {})
@@ -477,7 +477,7 @@ func _balancer_jupe() -> void:
 				p += a.basis * Vector3(0, -0.05, 0.15)
 			elif e[1] != "":
 				p = p.lerp(sq.get_bone_global_pose(_os[e[1] + c]).origin, e[2])
-			pts.append([p, e[3]])
+			pts.append([p, maxf(e[3], float(W.get("cuisse", 0.0))) if e[0] == "cuisse_" else e[3]])
 	var inv := bp.basis.get_rotation_quaternion().inverse()
 	var voulu := PackedFloat32Array()
 	voulu.resize(16)
@@ -526,11 +526,15 @@ static func _repousse(pts: Array, w: Vector3, s: Vector3, long: float) -> float:
 		var l := absf(v.dot(cote))
 		if l > 0.24:
 			continue
-		var x := v.dot(s) + float(e[1])
+		var ray := float(e[1])
+		var x := v.dot(s) + ray
 		var y := -v.y
 		if (y < 0.02 and x < 0.12) or x < -0.25 or Vector2(x, y).length() > long + 0.12:
 			continue
-		r = maxf(r, atan2(x, y) * (1.0 if l < 0.11 else 1.0 - (l - 0.11) / 0.13))
+		# l'étoffe tendue est tangente à la jambe : un peu plus haut que son point le plus avancé
+		var centre := Vector2(x - ray, y)
+		var angle := maxf(atan2(x, y), atan2(centre.x, centre.y) + asin(clampf(ray / maxf(centre.length(), ray), 0.0, 1.0))) if y > 0.05 else atan2(x, y)
+		r = maxf(r, angle * (1.0 if l < 0.11 else 1.0 - (l - 0.11) / 0.13))
 	return r
 
 

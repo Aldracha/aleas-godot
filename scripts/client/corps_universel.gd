@@ -269,6 +269,10 @@ static func _vetir(a: Dictionary, F: Dictionary, res: Dictionary) -> void:
 		var o := {"dessous": pats.has("jambes") or str(t.get("jambes", "")) != "", "ceinture": str(t.get("ceinture", "")) != ""}
 		if pats.has("jambes"):
 			o.env = res.mesure.jambes[0].P
+		else:                                              # des braies du jeu : elles sont plus larges que la jambe
+			var bas := piece(forme_de(str(t.get("jambes", ""))), s)
+			if not bas.is_empty():
+				o.env = _deformer(bas, s, F)
 		res.mesure.torse = [Etoffes.composer(pats.torse, s, v, res.joints, o), pats.torse]
 	# ce que les vêtements cachent du corps, sommet par sommet
 	var c := PackedByteArray()

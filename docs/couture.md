@@ -47,10 +47,16 @@ Modéliser une pièce, dessiner un galon ou une dentelle : [vetements-a-modeler.
   (`…~12~0` : le haut, le bas). Qui voit le vêtement demande le patron une fois.
 - **Les formes** (`scripts/client/couture/`) se taillent sur le corps de celui qui le porte, avec sa carrure : `tailleur.gd` (corsage,
   manches, jupes, pantalons), `garnitures.gd` (bords, ornements), `etoffes.gd` (matières). Sur un autre fil : l'image ne s'arrête pas.
-- **Les jupes** pendent à seize os ajoutés au squelette, repoussés par les jambes à chaque image (`corps_squelette.gd`).
+- **Les jupes** pendent à seize os ajoutés au squelette, repoussés par les jambes à chaque image (`corps_squelette.gd`). Une basque ou
+  une jupe courte suit aussi les cuisses, en partie (`COURTE`, dans `tailleur.gd`).
 - Images : `outils/vitrine/couture.tscn`, `outils/vitrine/atelier_couture.tscn`. Tests : `tests/test_couture.gd`.
 
 ## Limites
 - Les vêtements d'avant (tunique, robe, gambison…) ne se modifient pas ici. Sous un tabard, une jupe large peut dépasser.
-- En pleine course, un genou peut percer un instant une jupe.
+- En pleine course, un genou peut percer un instant une jupe, et le bout d'une botte le bas d'une robe.
 - Pas encore de capes, de chapeaux, de gants ni de chaussures sur mesure.
+
+## Étude : la couture par pièces
+Demande d'Arthy (1er janvier) : composer un vêtement de pièces interchangeables, calculées ou modelées dans Blender. Rien n'est encore
+dans le jeu. L'essai (une manche et un col modelés, portés par les six corps ; un surcot par-dessus une robe) est sur la branche
+`essai-pieces` : `scripts/client/couture/pieces_modelees.gd`, `outils/couture/pieces_essai.py`, `outils/essai/mesures.gd`.

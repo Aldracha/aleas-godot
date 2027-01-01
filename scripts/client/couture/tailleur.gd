@@ -610,6 +610,8 @@ static func _tomber(F: Dictionary, B: Dictionary, P: PackedVector3Array, R: Dict
 	var q := Piece.new()
 	var os0: int = CorpsUniversel._D.os.size()
 	var genou: float = R.genou.y
+	var rampe := clampf(long * 0.4, 0.04, 0.11)               # une basque courte se soulève dès la taille
+	var tient := COURTE * smoothstep(genou - 0.05, genou + 0.15, y1)      # et suit en partie les cuisses
 	var traine := float(F.traine)
 	var fentes := []
 	match str(F.fente):
@@ -688,7 +690,7 @@ static func _tomber(F: Dictionary, B: Dictionary, P: PackedVector3Array, R: Dict
 				y += 0.005
 				rr += 0.0012
 			var v := Vector3(sin(ta) * rr, y, zc + cos(ta) * rr)
-			_ajouter_poids(q, v, Vector2(t * (tour * 0.85 + tour0 * 0.15), descend * bas / long), os0, genou, t, y0 - y, y)
+			_ajouter_poids(q, v, Vector2(t * (tour * 0.85 + tour0 * 0.15), descend * bas / long), os0, genou, t, (y0 - y) / rampe, y, tient)
 			q.par.append(Vector2(t, h))
 	for k in nv:
 		for c in nc - 1:
@@ -707,6 +709,7 @@ static func _tomber(F: Dictionary, B: Dictionary, P: PackedVector3Array, R: Dict
 		for z in [["w", 0], ["k", kg], ["b", nv]]:
 			W[z[0]].append(Vector3(0, y0 - dy * int(z[1]), zc) + s * float(ray[z[1]][c]))
 	W.long = y1 < genou - 0.05
+	W.cuisse = _grosseur(autre.get("env", PackedVector3Array()), R)
 	q.baleines = W
 	_normales_grille(q, nc, nv + 1)
 	q.bords["ourlet"] = []
@@ -720,6 +723,22 @@ static func _tomber(F: Dictionary, B: Dictionary, P: PackedVector3Array, R: Dict
 			for k in range(int(0.32 * nv), nv):
 				q.bords["fente"].append([k * nc + c, (k + 1) * nc + c] if cols[c][1] == -1 else [(k + 1) * nc + c, k * nc + c])
 	return q
+
+
+## Le rayon de ce qui habille la cuisse (braies, pantalon) : la jupe s'écarte d'autant quand la jambe se lève.
+static func _grosseur(pts: PackedVector3Array, R: Dictionary) -> float:
+	var a: Vector3 = R.hanche
+	var b: Vector3 = R.genou
+	var l := []
+	for q in pts:
+		var t := (a.y - q.y) / maxf(a.y - b.y, 0.01)
+		if q.x > 0.0 and t > 0.3 and t < 0.9:
+			var c := a.lerp(b, t)
+			l.append(Vector2(q.x - c.x, q.z - c.z).length())
+	if l.size() < 20:
+		return 0.11
+	l.sort()
+	return clampf(float(l[int(l.size() * 0.95)]) + 0.01, 0.11, 0.17)
 
 
 static func _sous(env: Array, y: float, y0: float, H: float, nh: int, t: float) -> float:
@@ -744,21 +763,30 @@ static func _ourlet(F: Dictionary, t: float, h: float) -> float:
 ## Une jupe ne suit pas les jambes : elle pend à seize baleines (huit directions, au-dessus et au-dessous du genou), que le
 ## squelette écarte à chaque image pour laisser passer les cuisses, les genoux et les pieds (CorpsSquelette). En haut, elle tient au bassin.
 const DIRS := 8
+const COURTE := 0.45                                      # part d'une jupe courte qui suit les cuisses, comme un pan de tunique
 
 
-static func _ajouter_poids(q: ToileCorps.Piece, v: Vector3, uv: Vector2, os0: int, genou: float, t: float, chute: float, y: float) -> void:
+static func _ajouter_poids(q: ToileCorps.Piece, v: Vector3, uv: Vector2, os0: int, genou: float, t: float, chute: float, y: float, tient := 0.0) -> void:
 	q.p.append(v)
 	q.n.append(Vector3.UP)
 	q.uv.append(uv)
 	q.g.append(0.0)
-	var libre := smoothstep(0.0, 0.11, chute)
+	var libre := smoothstep(0.0, 1.0, chute)
 	var bas := smoothstep(genou + 0.06, genou - 0.06, y)
 	var f := fposmod(t / TAU * DIRS, DIRS)
 	var i := int(f) % DIRS
 	var j := (i + 1) % DIRS
 	var u := f - floorf(f)
-	q._poids({_os("pelvis"): 1.0 - libre, os0 + i: libre * (1.0 - bas) * (1.0 - u) + 1e-5, os0 + j: libre * (1.0 - bas) * u + 1e-5,
-		os0 + DIRS + i: libre * bas * (1.0 - u) + 1e-5, os0 + DIRS + j: libre * bas * u + 1e-5})
+	var d := {_os("pelvis"): 1.0 - libre, os0 + i: libre * (1.0 - bas) * (1.0 - u) + 1e-5, os0 + j: libre * (1.0 - bas) * u + 1e-5,
+		os0 + DIRS + i: libre * bas * (1.0 - u) + 1e-5, os0 + DIRS + j: libre * bas * u + 1e-5}
+	if tient > 0.0:
+		for o in d:
+			if o >= os0:
+				d[o] *= 1.0 - tient
+		var gauche := smoothstep(-0.07, 0.07, v.x)
+		d[_os("thigh_l")] = libre * tient * gauche
+		d[_os("thigh_r")] = libre * tient * (1.0 - gauche)
+	q._poids(d)
 
 
 static func _normales_grille(q: ToileCorps.Piece, nc: int, nl: int) -> void:
