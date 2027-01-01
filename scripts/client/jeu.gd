@@ -43,6 +43,7 @@ const NOMS_POSTES := {"etabli": "l'établi", "billot": "le billot", "metier_tiss
 var sons: Sons                      # tout ce qu'on entend
 var arpenteur: Arpenteur            # tracé des parcelles ouvert (chaîne d'arpenteur)
 var parcelles: ParcellesVisuel      # bornes, panneaux et limites (touche P)
+var couture: AtelierCouture          # un vêtement en train (1er janvier)
 var serrure: EcranCrochetage         # une serrure qu'on crochète (1er janvier)
 var atelier: AtelierArt              # tableau, tapis ou bas-relief ouvert (lot 7 du 29/12)
 var architecte: Architecte          # éditeur de plans ouvert (table d'architecte, ou agrandir un bâtiment)
@@ -85,6 +86,8 @@ func _ready() -> void:
 	hud.regarder.connect(regarder_oeuvre)
 	visuel.demander_oeuvre = etat.demander_oeuvre
 	etat.oeuvre_recue.connect(_sur_oeuvre)
+	Patrons.connus.clear()                 # les numéros de patron sont ceux de ce monde-ci
+	Patrons.demander_patron = etat.demander_patron
 	hud.arpenter.connect(ouvrir_arpenteur)
 	hud.arpenter_sur.connect(ouvrir_arpenteur)
 	parcelles = ParcellesVisuel.new(etat)
@@ -1068,7 +1071,7 @@ func _interagir() -> void:
 
 
 func _outil_ouvert() -> bool:
-	return architecte != null or arpenteur != null or atelier != null or serrure != null
+	return architecte != null or arpenteur != null or atelier != null or serrure != null or couture != null
 
 
 func ouvrir_arpenteur(id := "") -> void:
@@ -1092,6 +1095,18 @@ func ouvrir_serrure(ev: Dictionary) -> void:
 	add_child(serrure)
 	serrure.ouvrir(etat, ev)
 	serrure.ferme.connect(func(): serrure = null)
+
+
+## Composer un vêtement au métier à tisser (événement « couture » du serveur).
+func ouvrir_couture(ev: Dictionary) -> void:
+	if couture != null:
+		return
+	hud.fermer_panneau()
+	hud._dialogue.visible = false
+	couture = AtelierCouture.new()
+	add_child(couture)
+	couture.ouvrir(etat, ev)
+	couture.ferme.connect(func(): couture = null)
 
 
 ## Peindre, tisser, sculpter (événement « art_editer » du serveur), ou regarder une œuvre de près.
@@ -1337,7 +1352,14 @@ func _sur_evenement(ev: Dictionary) -> void:
 		"crochetage_fin":
 			if serrure != null:
 				serrure.verdict(ev)
+		"couture":
+			ouvrir_couture(ev)
+		"couture_faite", "motif_range":
+			if couture != null:
+				couture.evenement(ev)
 		"art_garde", "refus":
+			if couture != null:
+				couture.evenement(ev)
 			if atelier != null:
 				atelier.evenement(ev)
 		"architecte":

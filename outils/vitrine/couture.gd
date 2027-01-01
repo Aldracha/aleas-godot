@@ -86,10 +86,16 @@ func _ready() -> void:
 	var dx := float(lire.call("--dx", "0"))
 	cam.look_at_from_position(Vector3(dx, v + d * float(lire.call("--haut", "0.1")), d), Vector3(dx, v, 0))
 	var pas := float(lire.call("--marche", "0"))
+	if pas > 0.0 or a.has("--etat"):
+		for p in gens:
+			p.calme = 0.0
+			p.etat = int(lire.call("--etat", str(Personnage.ETAT_COURSE if pas > 3.0 else Personnage.ETAT_MARCHE)))
 	for i in int(lire.call("--images", "40")):
 		for p in gens:
 			if pas > 0.0:
-				p.position += p.global_basis.z.normalized() * pas / 60.0
+				p.position += p.global_basis.z.normalized() * pas * get_process_delta_time()
+		if pas > 0.0:
+			cam.position += (gens[0] as Node3D).global_basis.z.normalized() * pas * get_process_delta_time()
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(str(lire.call("--sortie", "/tmp/c.png")))

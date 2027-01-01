@@ -193,14 +193,24 @@ static func _garder(cle: String, f: Dictionary) -> void:
 	for p in f.get("mesure", {}):
 		Etoffes.poser(f.corps, f.mesure[p][0], f.mesure[p][1])
 		var c: PackedFloat32Array = f.mesure[p][0].cotes
+		var W: Dictionary = f.mesure[p][0].get("baleines", {})
+		if not W.is_empty() and (not f.has("baleines") or W.long):
+			f.baleines = W
 		if not f.has("cotes"):
 			f.cotes = c
 		else:
 			for i in c.size():
 				f.cotes[i] = maxf(f.cotes[i], c[i])
+		if f.mesure[p][0].has("pieces"):                   # l'atelier de couture veut savoir où l'on clique
+			f.decoupe = f.mesure[p][0].pieces
 		f.mesure[p][0] = {}
 	f.erase("couvert")
 	_cache[cle] = f
+
+
+## Un essai de l'atelier de couture, qui ne servira plus.
+static func oublier(a: Dictionary) -> void:
+	_cache.erase(CorpsAleas._cle(a))
 
 
 ## Les formes d'une apparence : {corps, tete (ArrayMesh), joints, bas, haut}. Gardées en mémoire.
@@ -547,6 +557,19 @@ static func habiller(sk: Skeleton3D, f: Dictionary) -> void:
 		sk.set_bone_rest(i, Transform3D(Basis(), ou - (f.joints[pr] if pr >= 0 else Vector3.ZERO)))
 		sk.set_bone_pose_position(i, sk.get_bone_rest(i).origin)
 		peau.add_bind(i, Transform3D(Basis(), -ou))
+	if f.has("baleines"):                                  # les seize os d'une jupe (Tailleur), ajoutés une fois pour toutes
+		var W: Dictionary = f.baleines
+		var n: int = _D.os.size()
+		var bassin: int = _D.os.find("pelvis")
+		for i in 16:
+			if sk.get_bone_count() <= n + i:
+				sk.add_bone("baleine_%d" % i)
+			var ou: Vector3 = W.w[i] if i < 8 else W.k[i - 8]
+			var sur: Vector3 = f.joints[bassin] if i < 8 else W.w[i - 8]
+			sk.set_bone_parent(n + i, bassin if i < 8 else n + i - 8)
+			sk.set_bone_rest(n + i, Transform3D(Basis(), ou - sur))
+			sk.set_bone_pose_position(n + i, ou - sur)
+			peau.add_bind(n + i, Transform3D(Basis(), -ou))
 	for m in ["corps", "tete"]:
 		var mi := sk.get_node(m) as MeshInstance3D
 		mi.mesh = f[m]

@@ -43,6 +43,7 @@ var corps: Depouilles         # corps à dépecer, fouiller, enterrer (29/12)
 var boites: Boites
 var art: Art                  # tableaux, tapis, bas-reliefs, et ce qui s'accroche au mur (lot 7 du 29/12)
 var portes: Portes            # portes, serrures, clés, enseignes (29/12)
+var couture: Couture          # vêtements sur mesure, motifs des joueurs (1er janvier)
 var crochetage: Crochetage    # crocheter portes et coffres, bruit, gardes (1er janvier)
 var lumieres: Lumieres        # torches, lanternes, foyers (29/12)
 var allure: Allure            # apparence composée : tenue portée, corpulence, âge, barbière (lot 4)
@@ -139,6 +140,7 @@ func _init(p_reseau: Node, p_chemin_sauvegarde := "", p_maitre: Simulation = nul
 	lumieres = Lumieres.new(self)
 	portes = Portes.new(self)
 	crochetage = Crochetage.new(self)
+	couture = Couture.new(self)
 	boites = Boites.new(self)
 	art = Art.new(self)
 	prevot = Prevot.new(self)
@@ -1485,7 +1487,7 @@ func _action_ext(j: Dictionary, type: String, a: Array) -> void:
 			else:
 				erreur = village.changer_metier(j, v, a[1])
 		_:
-			erreur = elevage.action(j, type, a) if type.begins_with("elv_") else prevot.bornage.action(j, type, a) if type.begins_with("bor_") else prevot.action(j, type, a) if type.begins_with("cad_") or type.begins_with("cpt_") else allure.action(j, type, a) if type.begins_with("app_") else art.action(j, type, a) if type.begins_with("art_") else "Action inconnue."
+			erreur = elevage.action(j, type, a) if type.begins_with("elv_") else prevot.bornage.action(j, type, a) if type.begins_with("bor_") else prevot.action(j, type, a) if type.begins_with("cad_") or type.begins_with("cpt_") else allure.action(j, type, a) if type.begins_with("app_") else art.action(j, type, a) if type.begins_with("art_") else couture.action(j, type, a) if type.begins_with("cou_") else "Action inconnue."
 	if erreur != "":
 		_refus(j, erreur)
 	else:
@@ -1815,7 +1817,7 @@ func chaleur_vetements(j: Dictionary) -> float:
 	var c := 0.0
 	for p in j.get("equipement", {}):
 		var e: Dictionary = j.equipement[p]
-		c += float(Donnees.objets.get(e.o, {}).get("chaleur", 0)) * (0.7 + 0.3 * Inventaire.effet(e.q, "force"))
+		c += Inventaire.chaleur(e) * (0.7 + 0.3 * Inventaire.effet(e.q, "force"))
 	return c
 
 
@@ -2153,7 +2155,7 @@ func _sauvegarder() -> void:
 		if r.repousse_a >= 0.0 or r.coups < _coups_max(r.type):
 			res[str(id)] = [r.coups, r.repousse_a]
 	var data := {"version": 3, "carte": Donnees.edition_carte(), "temps": temps, "ressources": res, "structures": structures.values().filter(func(s): return not Capitale.est_ville(s) and s.type != "fleche"),
-		"joueurs": _sauvegardes if maitre == null else {}, "village": village.exporter(), "prochain_uid": prochain_uid, "courrier": courrier.exporter(), "cadastre": prevot.exporter(), "art": art.exporter(), "elevage": elevage.exporter(),
+		"joueurs": _sauvegardes if maitre == null else {}, "village": village.exporter(), "prochain_uid": prochain_uid, "courrier": courrier.exporter(), "cadastre": prevot.exporter(), "art": art.exporter(), "couture": couture.exporter(), "elevage": elevage.exporter(),
 		"calendrier": {"debut": calendrier_debut, "decalage_jours": decalage_jours},
 		"meteo": {"actuelle": meteo.actuelle, "jusqu_a": meteo.jusqu_a, "forcee": meteo.forcee, "temperature_forcee": meteo.temperature_forcee},
 		}
@@ -2216,6 +2218,7 @@ func _charger() -> void:
 	prevot.importer(data.get("cadastre", {}))
 	elevage.importer(data.get("elevage", []))
 	art.importer(data.get("art", {}))
+	couture.importer(data.get("couture", {}))
 	for s2 in structures.values():
 		for e in s2.get("courrier", []):
 			e.u = int(e.u)

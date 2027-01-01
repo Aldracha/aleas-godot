@@ -19,7 +19,7 @@ static func R() -> Dictionary:
 
 # ================================================================ poids et capacité
 static func poids_exemplaire(e: Dictionary) -> float:
-	return float(Donnees.objets.get(e.o, {}).get("poids", 0.0)) + float(e.get("eau", 0)) * 1.0
+	return float(e.get("kg", Donnees.objets.get(e.o, {}).get("poids", 0.0))) + float(e.get("eau", 0)) * 1.0
 
 
 static func poids(d: Dictionary) -> float:
@@ -28,6 +28,8 @@ static func poids(d: Dictionary) -> float:
 		t += float(Donnees.objets.get(o, {}).get("poids", 0.0)) * int(d[o])
 	for e in Inventaire.exemplaires(d):
 		t += float(e.get("eau", 0)) * 1.0
+		if e.has("kg"):
+			t += float(e.kg) - float(Donnees.objets.get(e.o, {}).get("poids", 0.0))
 	return t
 
 

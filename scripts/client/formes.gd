@@ -603,6 +603,22 @@ static func _plant(st: SurfaceTool, culture: String, stade: int, p: Vector3, rnd
 						var an := TAU * q / 5.0
 						_feuille(st, f, Vector3(cos(an), 0.35, sin(an)).normalized(), 0.05, 0.02, Color("7f9be8").lightened(rnd.randf() * 0.12), 0.0)
 					_prim(st, _boule(0.012, 4, 2), Transform3D(Basis(), f + Vector3(0, 0.015, 0)), Color("f0e6a0"))
+		"garance", "guede", "gaude":                       # plantes à couleur : feuilles au pied, tiges en fleur
+			var vert: Color = {"garance": Color("6f9a4c"), "guede": Color("7fa08a"), "gaude": Color("8fae52")}[culture]
+			var hh: float = [0.10, 0.34, {"garance": 0.55, "guede": 0.85, "gaude": 0.95}[culture]][stade - 1] * h
+			for k in ([4, 6, 7][stade - 1] as int):
+				var an := TAU * k / ([4, 6, 7][stade - 1] as int) + rnd.randf() * 0.4
+				_feuille(st, p, Vector3(cos(an), 0.8, sin(an)).normalized(), hh * 0.45 + 0.06, 0.035, vert.darkened(rnd.randf() * 0.15), 0.3)
+			if stade >= 2:
+				var fleur: Color = {"garance": Color("a8322a"), "guede": Color("f0d83c"), "gaude": Color("e6d060")}[culture]
+				for k in 3:
+					var an := rnd.randf() * TAU
+					var d := Vector3(cos(an) * 0.22, 1.0, sin(an) * 0.22).normalized()
+					_feuille(st, p, d, hh, 0.008, vert.lightened(0.1), 0.0)
+					if stade == 3:
+						for q in (5 if culture == "gaude" else 4):
+							var b := p + d * hh * (0.62 + 0.38 * q / 4.0 if culture == "gaude" else 1.0) + (Vector3(rnd.randf_range(-0.05, 0.05), rnd.randf_range(-0.03, 0.04), rnd.randf_range(-0.05, 0.05)) if culture != "gaude" else Vector3.ZERO)
+							_prim(st, _boule(0.016 if culture == "garance" else 0.024, 4, 2), Transform3D(Basis(), b), fleur.lightened(rnd.randf() * 0.15))
 		"chou":
 			var c: Color = [Color("8fbf7a"), Color("6fa582"), Color("7fae92")][stade - 1]
 			var r: float = [0.1, 0.24, 0.4][stade - 1] * h

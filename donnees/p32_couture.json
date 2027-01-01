@@ -2601,6 +2601,14 @@
   "Item_Gra_Gaude": {
    "prix": 3,
    "vend": true
+  },
+  "Item_Vet_MesureHaut": {
+   "prix": 20,
+   "achete": true
+  },
+  "Item_Vet_MesureBas": {
+   "prix": 20,
+   "achete": true
   }
  }
 }

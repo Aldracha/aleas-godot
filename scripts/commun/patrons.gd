@@ -63,6 +63,12 @@ static func zone(p: Dictionary, z: String) -> int:
 
 
 # ================================================================ vérifier
+## Un patron écrit en texte (presse-papiers, réseau, fichier) ; {} s'il est illisible.
+static func lire(t: String) -> Dictionary:
+	var j := JSON.new()
+	return valider(j.data) if t != "" and j.parse(t) == OK else {}
+
+
 static func _nombre(x: Variant, a: float, b: float, defaut: float) -> float:
 	if not typeof(x) in [TYPE_FLOAT, TYPE_INT] or not is_finite(float(x)):
 		return defaut
@@ -476,7 +482,7 @@ static func notes(p: Dictionary, qualite := "") -> Dictionary:
 		coupe += float(e[0]) * 0.035
 	x += minf(coupe, 12.0) + minf(float(surfaces(p).values().reduce(func(a, b): return a + b, 0.0)) * 1.6, 8.0)
 	var q := float(QUALITES.get(qualite, 1.0))
-	x = clampf(x * (0.6 + 0.4 * q), 0.0, 100.0)
+	x = 100.0 * (1.0 - exp(-x * (0.6 + 0.4 * q) / 62.0))    # de plus en plus dur à monter
 	var titre := ""
 	for l in D().prestances:
 		if x >= float(l[0]):

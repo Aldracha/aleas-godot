@@ -339,6 +339,7 @@ func appliquer(p: Array, h: Vector3) -> void:
 	var lieu := hanches + Vector3(h.x, (h.y - 12.0) * _jambe, h.z) * PX + bassin * (_bassin - hanches)
 	_mettre_bassin(_parent_bassin * lieu)
 	_degager_mains()
+	_balancer_jupe()
 
 
 # ================================================================ animations importées, et passage de l'une à l'autre
@@ -412,6 +413,7 @@ func mimer(plan: Array, regard: float, hauteur := NAN, calme := 0.0) -> void:
 	_mettre_bassin(lieu)
 	_fondu = t
 	_degager_mains()
+	_balancer_jupe()
 	# où sont les mains, pour ce qu'elles tiennent
 	for c in ["d", "g"]:
 		_G["avant_bras_" + c] = (_S * sq.get_bone_global_pose(_os["main_" + c])).basis.orthonormalized().get_rotation_quaternion()
@@ -438,6 +440,98 @@ func _degager_mains() -> void:
 		var i: int = _os["bras_" + c]
 		var haut := sq.get_bone_global_pose(sq.get_bone_parent(i)).basis.get_rotation_quaternion()
 		sq.set_bone_pose_rotation(i, (haut.inverse() * q * ep.basis.get_rotation_quaternion()).normalized())
+
+
+## Une jupe pend droit, et s'ouvre devant les jambes : chacune de ses huit « baleines » est repoussée par les cuisses, les genoux, les
+## mollets et les pieds qui viennent de son côté, puis retombe sans hâte. Elle traîne un peu quand on avance.
+var _jupe_h := PackedFloat32Array()          # angle de chaque baleine, du haut puis du bas
+var _jupe_t := 0
+var _jupe_ou := Vector3.INF
+const ETOFFE_JAMBE := [["cuisse_", "mollet_", 0.45, 0.115], ["cuisse_", "mollet_", 0.75, 0.110], ["mollet_", "", 0.0, 0.105], ["mollet_", "pied_", 0.45, 0.095], ["pied_", "", 0.0, 0.095], ["pied_", "bout", 1.0, 0.065]]
+
+func _balancer_jupe() -> void:
+	var f: Dictionary = sq.get_meta("formes", {})
+	if not f.has("baleines") or not is_inside_tree():
+		return
+	var W: Dictionary = f.baleines
+	var n0: int = CorpsUniversel._D.os.size()
+	if _jupe_h.size() != 16:
+		_jupe_h.resize(16)
+	var t := Time.get_ticks_msec()
+	var delta := clampf((t - _jupe_t) / 1000.0, 0.0, 0.1)
+	_jupe_t = t
+	# l'élan : vers où l'on va, dans le repère du squelette
+	var ici := global_position
+	var elan := Vector3.ZERO
+	if _jupe_ou.is_finite() and delta > 0.0 and ici.distance_to(_jupe_ou) < 2.0:
+		elan = (global_basis.orthonormalized().inverse() * (ici - _jupe_ou) / delta).limit_length(7.0)
+	_jupe_ou = ici
+	var bp := sq.get_bone_global_pose(_os.bassin)
+	var lacet := Quaternion(Vector3.UP, atan2(bp.basis.z.x, bp.basis.z.z))
+	var pts := []
+	for c in ["d", "g"]:
+		for e in ETOFFE_JAMBE:
+			var a := sq.get_bone_global_pose(_os[e[0] + c])
+			var p := a.origin
+			if e[1] == "bout":
+				p += a.basis * Vector3(0, -0.05, 0.15)
+			elif e[1] != "":
+				p = p.lerp(sq.get_bone_global_pose(_os[e[1] + c]).origin, e[2])
+			pts.append([p, e[3]])
+	var inv := bp.basis.get_rotation_quaternion().inverse()
+	var voulu := PackedFloat32Array()
+	voulu.resize(16)
+	var haut := []
+	for d in 8:
+		var s: Vector3 = lacet * Vector3(sin(TAU * d / 8.0), 0, cos(TAU * d / 8.0))
+		var w := bp * ((W.w[d] as Vector3) - (f.joints[_os.bassin] as Vector3))
+		var r: Vector3 = W.k[d] - W.w[d]
+		var repos := atan2(Vector2(W.k[d].x - W.w[d].x, W.k[d].z - W.w[d].z).dot(Vector2(sin(TAU * d / 8.0), cos(TAU * d / 8.0))), maxf(-r.y, 0.01))
+		var long := r.length()
+		voulu[d] = clampf(_repousse(pts, w, s, long + 0.10) - repos, 0.0, 2.3)
+		voulu[d] += maxf(0.0, -elan.dot(s)) * 0.030 - maxf(0.0, elan.dot(s)) * 0.0
+		haut.append([w, s, r, repos])
+	for d in 8:                                            # l'étoffe est d'une pièce : une baleine entraîne ses voisines
+		voulu[d] = maxf(voulu[d], 0.45 * maxf(voulu[(d + 7) % 8], voulu[(d + 1) % 8]))
+	for d in 8:
+		_jupe_h[d] = lerpf(_jupe_h[d], voulu[d], 1.0 - exp(-delta * (30.0 if voulu[d] > _jupe_h[d] else 9.0)))
+		if absf(_jupe_h[d]) < 0.0005:
+			_jupe_h[d] = 0.0
+		var axe: Vector3 = Vector3.UP.cross(haut[d][1])      # tourner autour de cet axe mène du bas vers le dehors
+		var q := Quaternion(axe.normalized(), -_jupe_h[d]) * lacet
+		sq.set_bone_pose_rotation(n0 + d, (inv * q).normalized())
+		haut[d].append(q)
+	if not W.long:
+		return
+	for d in 8:
+		var k: Vector3 = haut[d][0] + (haut[d][4] as Quaternion) * (haut[d][2] as Vector3)
+		var r: Vector3 = W.b[d] - W.k[d]
+		var repos := atan2(Vector2(r.x, r.z).dot(Vector2(sin(TAU * d / 8.0), cos(TAU * d / 8.0))), maxf(-r.y, 0.01))
+		voulu[8 + d] = clampf(_repousse(pts, k, haut[d][1], r.length() + 0.05) - repos, -0.35 * clampf(_jupe_h[d], 0.0, 1.0), 1.6) + maxf(0.0, -elan.dot(haut[d][1])) * 0.05
+	for d in 8:
+		voulu[8 + d] = maxf(voulu[8 + d], 0.45 * maxf(voulu[8 + (d + 7) % 8], voulu[8 + (d + 1) % 8]))
+	for d in 8:
+		_jupe_h[8 + d] = lerpf(_jupe_h[8 + d], voulu[8 + d], 1.0 - exp(-delta * (30.0 if voulu[8 + d] > _jupe_h[8 + d] else 7.0)))
+		var axe: Vector3 = Vector3.UP.cross(haut[d][1])
+		var q := Quaternion(axe.normalized(), -_jupe_h[8 + d]) * lacet
+		sq.set_bone_pose_rotation(n0 + 8 + d, ((haut[d][4] as Quaternion).inverse() * q).normalized())
+
+
+## L'angle, depuis la verticale, que doit prendre une étoffe accrochée en w pour passer devant ces points, du côté s.
+static func _repousse(pts: Array, w: Vector3, s: Vector3, long: float) -> float:
+	var r := -1.0
+	var cote := Vector3.UP.cross(s)
+	for e in pts:
+		var v: Vector3 = e[0] - w
+		var l := absf(v.dot(cote))
+		if l > 0.24:
+			continue
+		var x := v.dot(s) + float(e[1])
+		var y := -v.y
+		if (y < 0.02 and x < 0.12) or x < -0.25 or Vector2(x, y).length() > long + 0.12:
+			continue
+		r = maxf(r, atan2(x, y) * (1.0 if l < 0.11 else 1.0 - (l - 0.11) / 0.13))
+	return r
 
 
 ## Où est le creux de la main (repère du personnage), et comment l'avant-bras est tourné.

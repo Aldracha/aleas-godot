@@ -128,11 +128,14 @@ static func composer(pat: Dictionary, s: String, v: PackedVector3Array, joints: 
 	for pc in T.pieces:
 		R.P.append_array(pc.p.p)
 		if pc.zone == "jupe":
+			R.baleines = pc.p.baleines
 			for q in pc.p.p:
 				var k := int(q.y / 0.05)
 				if k >= 0 and k < 30 and absf(q.z - float(R_.zc)) < 0.12:
 					cotes[k] = maxf(cotes[k], absf(q.x))
 	R.cotes = cotes
+	if pat.has("_e"):
+		R.pieces = T.pieces
 	return R
 
 
@@ -217,7 +220,7 @@ static func _orner(pat: Dictionary, o: Dictionary, pieces: Array, larges: Dictio
 		for h in lieux:
 			var e := Garnitures.endroit(pc, float(o.a), h)
 			if not e.is_empty():
-				Garnitures.poser(t, str(o.o), e.p + e.n * 0.0012, e.n, Vector3.UP, taille, float(o.get("r", 0)), tm[0], tm[1], tm[2], e.os, e.w)
+				Garnitures.poser(t, str(o.o), e.p + e.n * (0.0012 + (taille * 0.16 if str(o.o) in ["rosette", "noeud", "plume", "medaille"] else 0.0)), e.n, Vector3.UP, taille, float(o.get("r", 0)), tm[0], tm[1], tm[2], e.os, e.w)
 
 
 ## L'encolure fendue : un lacet qui croise, et ses deux bouts qui pendent.

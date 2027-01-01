@@ -607,7 +607,8 @@ static func _tomber(F: Dictionary, B: Dictionary, P: PackedVector3Array, R: Dict
 	var evas := float(F.evase)
 	var pente := evas * 0.62 + (0.02 if evas > 0.0 else 0.0)           # m de rayon par m de chute
 	var q := Piece.new()
-	var W := _poids_jupe(R)
+	var os0: int = CorpsUniversel._D.os.size()
+	var genou: float = R.genou.y
 	var traine := float(F.traine)
 	var fentes := []
 	match str(F.fente):
@@ -650,8 +651,14 @@ static func _tomber(F: Dictionary, B: Dictionary, P: PackedVector3Array, R: Dict
 			for c in nc:
 				var m: float = avant[k][c] * 0.4 + (avant[k - 1][c] + avant[mini(k + 1, nv)][c] if k < nv else avant[k][c] * 2.0) * 0.15 + (avant[k][posmod(c - 1, nc)] + avant[k][(c + 1) % nc]) * 0.15
 				ray[k][c] = maxf(m, libre[k][c])
+	var tour0 := 0.0
+	for c in nc:
+		tour0 += ray[0][c] / nc
 	for k in nv + 1:
 		var h := float(k) / nv
+		var tour := 0.0                                      # l'étoffe s'étale sans suivre les plis : un motif ne s'y tord pas
+		for c in nc:
+			tour += ray[k][c] / nc
 		for c in nc:
 			var t: float = cols[c][0]
 			var bas := long * (1.0 + _ourlet(F, t, h)) + (traine * 0.55 * smoothstep(0.2, 1.0, -cos(t)) if k > 0 else 0.0)
@@ -675,7 +682,7 @@ static func _tomber(F: Dictionary, B: Dictionary, P: PackedVector3Array, R: Dict
 				y += 0.005
 				rr += 0.0012
 			var v := Vector3(sin(ta) * rr, y, zc + cos(ta) * rr)
-			_ajouter_poids(q, v, Vector2(t * (rr * 0.5 + _lire_tour(r0, t) * 0.5), bas * h), W, t, y0 - y, y)
+			_ajouter_poids(q, v, Vector2(t * (tour * 0.55 + tour0 * 0.45), bas * h), os0, genou, t, y0 - y, y)
 			q.par.append(Vector2(t, h))
 	for k in nv:
 		for c in nc - 1:
@@ -684,6 +691,17 @@ static func _tomber(F: Dictionary, B: Dictionary, P: PackedVector3Array, R: Dict
 					continue                                 # l'ouverture
 			var a := k * nc + c
 			q.tri.append_array([a, a + 1, a + nc, a + 1, a + nc + 1, a + nc])
+	# les baleines : où elles s'accrochent, à la taille et au genou, et où finit l'étoffe
+	var W := {"w": PackedVector3Array(), "k": PackedVector3Array(), "b": PackedVector3Array()}
+	var kg := clampi(roundi((y0 - genou) / dy), 1, nv)
+	for d in DIRS:
+		var th := TAU * d / DIRS
+		var c := clampi(roundi((wrapf(th, -PI, PI) + PI) / TAU * (nc - 1)), 0, nc - 1)
+		var s := Vector3(sin(th), 0, cos(th))
+		for z in [["w", 0], ["k", kg], ["b", nv]]:
+			W[z[0]].append(Vector3(0, y0 - dy * int(z[1]), zc) + s * float(ray[z[1]][c]))
+	W.long = y1 < genou - 0.05
+	q.baleines = W
 	_normales_grille(q, nc, nv + 1)
 	q.bords["ourlet"] = []
 	for c in range(nc - 1, 0, -1):
@@ -717,25 +735,24 @@ static func _ourlet(F: Dictionary, t: float, h: float) -> float:
 	return 0.0
 
 
-## Ce que suit une jupe : le bassin en haut, puis les deux cuisses, chacune de son côté, un peu les mollets tout en bas.
-static func _poids_jupe(R: Dictionary) -> Dictionary:
-	return {"bassin": _os("pelvis"), "cg": _os("thigh_l"), "cd": _os("thigh_r"), "mg": _os("calf_l"), "md": _os("calf_r"), "genou": float(R.genou.y)}
+## Une jupe ne suit pas les jambes : elle pend à seize baleines (huit directions, au-dessus et au-dessous du genou), que le
+## squelette écarte à chaque image pour laisser passer les cuisses, les genoux et les pieds (CorpsSquelette). En haut, elle tient au bassin.
+const DIRS := 8
 
 
-static func _ajouter_poids(q: ToileCorps.Piece, v: Vector3, uv: Vector2, W: Dictionary, t: float, chute: float, y: float) -> void:
+static func _ajouter_poids(q: ToileCorps.Piece, v: Vector3, uv: Vector2, os0: int, genou: float, t: float, chute: float, y: float) -> void:
 	q.p.append(v)
 	q.n.append(Vector3.UP)
 	q.uv.append(uv)
 	q.g.append(0.0)
-	var jambe := smoothstep(0.03, 0.34, chute) * 0.80
-	var g := smoothstep(-0.75, 0.75, sin(t))
-	var mollet := 0.42 * smoothstep(float(W.genou) + 0.04, float(W.genou) - 0.25, y)
-	var l := [[W.bassin, 1.0 - jambe], [W.cg, jambe * g * (1.0 - mollet)], [W.cd, jambe * (1.0 - g) * (1.0 - mollet)], [W.mg, jambe * g * mollet], [W.md, jambe * (1.0 - g) * mollet]]
-	l.sort_custom(func(a, b): return a[1] > b[1])
-	var s: float = l[0][1] + l[1][1] + l[2][1] + l[3][1]
-	for k in 4:
-		q.os.append(int(l[k][0]))
-		q.w.append(float(l[k][1]) / s)
+	var libre := smoothstep(0.0, 0.11, chute)
+	var bas := smoothstep(genou + 0.06, genou - 0.06, y)
+	var f := fposmod(t / TAU * DIRS, DIRS)
+	var i := int(f) % DIRS
+	var j := (i + 1) % DIRS
+	var u := f - floorf(f)
+	q._poids({_os("pelvis"): 1.0 - libre, os0 + i: libre * (1.0 - bas) * (1.0 - u) + 1e-5, os0 + j: libre * (1.0 - bas) * u + 1e-5,
+		os0 + DIRS + i: libre * bas * (1.0 - u) + 1e-5, os0 + DIRS + j: libre * bas * u + 1e-5})
 
 
 static func _normales_grille(q: ToileCorps.Piece, nc: int, nl: int) -> void:

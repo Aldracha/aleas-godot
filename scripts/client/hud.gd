@@ -989,7 +989,7 @@ func _section_equipement() -> void:
 			quoi.modulate = Color(1, 1, 1, 0.4)
 		else:
 			var def: Dictionary = Donnees.objets.get(e.o, {})
-			chaleur += float(def.get("chaleur", 0))
+			chaleur += Inventaire.chaleur(e)
 			protection += float(def.get("protection", 0))
 			quoi.text = Inventaire.decrire(e)
 			quoi.tooltip_text = quoi.text

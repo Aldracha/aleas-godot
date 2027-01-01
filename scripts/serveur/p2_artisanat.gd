@@ -102,6 +102,8 @@ func reparer(j: Dictionary, uid: int) -> String:
 		return "Cet objet ne s'use pas."
 	if float(e.d) >= float(e.m):
 		return "Il est en parfait état."
+	if e.has("patron"):
+		return sim.couture.repriser(j, e)
 	var id_rec := ""
 	for r in Donnees.recettes:
 		if Donnees.recettes[r].get("produit", {}).has(e.o):

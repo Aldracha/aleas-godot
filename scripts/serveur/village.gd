@@ -328,7 +328,7 @@ func _valeur_vente(j: Dictionary, objet: String, qte: int) -> int:
 	ex.sort_custom(func(a, b): return Inventaire.rang_qualite(a.q) < Inventaire.rang_qualite(b.q) if a.q != b.q else float(a.d) < float(b.d))
 	var total := 0
 	for e in ex.slice(0, qte):
-		total += maxi(1, roundi(unitaire * Inventaire.facteur_prix(e)))
+		total += maxi(1, roundi((unitaire if not e.has("val") else unitaire * float(e.val) / float(Donnees.commerce.articles[objet].prix)) * Inventaire.facteur_prix(e)))
 	return total
 
 

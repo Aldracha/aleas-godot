@@ -105,6 +105,7 @@ class Piece:
 	var os := PackedInt32Array()
 	var w := PackedFloat32Array()
 	var g := PackedFloat32Array()
+	var baleines := {}                                    # jupes : ce qui les tient (Tailleur._tomber)
 	var par := PackedVector2Array()                       # jupes : angle et hauteur, de 0 à 1
 	var tri := PackedInt32Array()
 	var bords := {}

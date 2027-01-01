@@ -279,6 +279,24 @@ func demander_oeuvre(oid: String) -> Dictionary:
 	return oeuvres.get(oid, {})           # en solo, la réponse est immédiate
 
 
+## La coupe d'un vêtement sur mesure, et l'image d'un motif ajouté par un joueur : on les demande une fois, à qui les a.
+var _demandes := {}
+
+func demander_patron(pid: String) -> void:
+	_demander("cou_voir", pid)
+
+
+func demander_motif(mid: String) -> void:
+	_demander("cou_motif", mid)
+
+
+func _demander(quoi: String, lequel: String) -> void:
+	var t := Time.get_ticks_msec()
+	if t > int(_demandes.get(quoi + lequel, 0)):
+		_demandes[quoi + lequel] = t + 4000
+		Reseau.action_ext(quoi, [lequel])
+
+
 func recevoir_evenement(ev: Dictionary) -> void:
 	match ev.t:
 		"arrivee":
@@ -311,6 +329,10 @@ func recevoir_evenement(ev: Dictionary) -> void:
 			oeuvres[str(ev.id)] = ev.o
 			OeuvresVisuel.oublier(str(ev.id))
 			oeuvre_recue.emit(str(ev.id))
+		"patron":                                        # la coupe d'un vêtement sur mesure
+			MotifsPerso.patron_recu(str(ev.id), ev.p, demander_motif)
+		"motif":
+			MotifsPerso.motif_recu(str(ev.id), ev.m, demander_motif)
 		"oeuvre_changee":
 			if oeuvres.has(str(ev.id)):
 				oeuvres.erase(str(ev.id))

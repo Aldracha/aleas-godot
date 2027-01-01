@@ -254,6 +254,11 @@ func construire() -> void:
 		tous.text = "Voir tout l'artisanat"
 		tous.pressed.connect(func(): ouvrir(""))
 		_onglets.add_child(tous)
+		if poste == str(Donnees.couture.reglages.poste):
+			var cou := Button.new()
+			cou.text = "Atelier de couture : composer un vêtement…"
+			cou.pressed.connect(func(): Reseau.action_ext("cou_ouvrir", [-1]))
+			_onglets.add_child(cou)
 	else:
 		_titre.text = _nom_ecran()
 		for f in _liste_familles():

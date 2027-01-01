@@ -52,8 +52,12 @@ func code(j: Dictionary) -> String:
 	var tenue := {}
 	for p in Apparence.PLACES:
 		tenue[p] = str(j.equipement.get(p, {}).get("o", ""))
+	var mesure := {}
+	for p in ["torse", "jambes"]:
+		if j.equipement.get(p, {}).has("patron"):
+			mesure[p] = int(j.equipement[p].patron)
 	var v := vieillesse(j)
-	return Apparence.encoder(j.apparence, {"gris": v[0], "calvitie": v[1], "tenue": tenue})
+	return Apparence.encoder(j.apparence, {"gris": v[0], "calvitie": v[1], "tenue": tenue, "mesure": mesure})
 
 
 ## Recalcule le code ; s'il a changé, tout le monde l'apprend (y compris ceux qui sont loin : ils le verront arriver).

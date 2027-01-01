@@ -47,6 +47,11 @@ static func durabilite_max(objet: String, q: String) -> float:
 	return roundf(base * effet(q, "durabilite"))
 
 
+## Ce qu'un vêtement tient chaud : un vêtement sur mesure a le sien, selon ses étoffes.
+static func chaleur(e: Dictionary) -> float:
+	return float(e.ch) if e.has("ch") else float(Donnees.objets.get(e.get("o", ""), {}).get("chaleur", 0))
+
+
 static func nouvel(uid: int, objet: String, q := "correcte", fabricant := "") -> Dictionary:
 	var m := durabilite_max(objet, q)
 	var e := {"u": uid, "o": objet, "q": q, "d": m, "m": m}
@@ -66,9 +71,11 @@ static func decrire(e: Dictionary) -> String:
 		return "%s n° %d%s" % [Donnees.nom_objet(e.o), int(e.num), " (%s)" % e.de if e.has("de") else ""]
 	if e.has("plan"):
 		return "Plan : %s (%d x %d m, de %s)" % [str(e.plan.get("nom", "")), int(e.plan.get("w", 0)) * 2, int(e.plan.get("d", 0)) * 2, str(e.plan.get("auteur", "?"))]
-	var t := "%s (%s" % [Donnees.nom_objet(e.o), Donnees.nom_qualite(e.q).to_lower()]
+	var t := "%s (%s" % [str(e.titre) if e.has("patron") else Donnees.nom_objet(e.o), Donnees.nom_qualite(e.q).to_lower()]
 	if float(e.get("m", 0)) > 0:
 		t += ", %d/%d" % [int(e.d), int(e.m)]
+	if e.has("pr"):
+		t += ", prestance %d" % int(e.pr)
 	if e.has("eau"):
 		t += ", eau %d" % int(e.eau)
 	if e.get("abime", false):

@@ -284,6 +284,8 @@ func _remplir_fiche() -> void:
 			_bouton("S'exercer dessus (crochet)", func():
 				hud.fermer_panneau()
 				Reseau.action_ext("crocheter", ["etude", uid, -1]))
+		if e.has("patron"):
+			_bouton("Reprendre son patron (métier à tisser)", func(): Reseau.action_ext("cou_ouvrir", [uid]))
 		if o == Portes.CLE:
 			_bouton("Tailler un double (établi, 1 bois)", func(): Reseau.action_ext("cle_double", [uid]))
 		if e.has("lettre"):
