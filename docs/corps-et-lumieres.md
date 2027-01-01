@@ -20,3 +20,5 @@ Données : `donnees/p16_corps.json`, `donnees/p17_lumieres.json`. Tests : `tests
   si cela n'aide pas, il les remet. **F3** montre le compte, dans le jeu et dans le mode créatif.
 - Le moteur a ses propres limites, dans `project.godot` (`rendering/limits/opengl`) : 48 lumières par objet, 64 par image. Avant le
   31/12, il s'arrêtait à 8 par objet, donc 8 pour tout un plancher.
+- **Ombres** (1er janvier) : en rendu avancé, les flammes les plus proches portent des ombres (4 en « Beau », 9 en « Très beau »), voir
+  `docs/graphismes.md`.

@@ -163,7 +163,7 @@ func _fumer(o: Vector3) -> void:
 	while _fumees.size() < n:
 		var f := nuage(20, 7.5, matiere("particule", {"trouble": 1.0}), 1.5, {"direction": Vector3.UP, "spread": 7.0, "initial_velocity_min": 0.55, "initial_velocity_max": 0.9, "gravity": Vector3(0.11, 0.02, 0.06), "angle_max": 360.0,
 			"angular_velocity_min": -14.0, "angular_velocity_max": 14.0, "scale_amount_curve": courbe([[0, 0.28], [1, 2.2]]),
-			"color_ramp": degrade([[0.0, Color(0.62, 0.61, 0.60, 0.0)], [0.08, Color(0.66, 0.65, 0.64, 0.42)], [0.5, Color(0.74, 0.74, 0.75, 0.20)], [1.0, Color(0.8, 0.8, 0.82, 0.0)]]), "preprocess": 6.0})
+			"color_ramp": degrade([[0.0, Color(0.62, 0.61, 0.60, 0.0)], [0.08, Color(0.60, 0.59, 0.58, 0.27)], [0.5, Color(0.66, 0.66, 0.68, 0.12)], [1.0, Color(0.8, 0.8, 0.82, 0.0)]]), "preprocess": 6.0})
 		f.emitting = false
 		f.visible = false
 		add_child(f)

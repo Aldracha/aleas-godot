@@ -120,6 +120,10 @@ func _process(_d: float) -> void:
 	if cam == null or not is_visible_in_tree():
 		return
 	var o := cam.global_position
+	if o.y - visuel.monde.hauteur(o.x, o.z) > portee:            # vue de haut (mode créatif) : elle ne se verrait pas
+		if not _carres.is_empty():
+			vider()
+		return
 	var ici := Vector2i(floori(o.x / CASE), floori(o.z / CASE))
 	if ici != _ou:
 		_ou = ici

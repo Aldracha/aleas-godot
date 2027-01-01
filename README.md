@@ -28,6 +28,7 @@ Capitale fortifiée et gardes (`docs/capitale.md`), faune, créatures, brigands,
 lettres, boîtes aux lettres et cartes, touche M (`docs/courrier.md`).
 Nuit du 29/12 : portes et clés (`docs/portes.md`), dépouilles et torches (`docs/corps-et-lumieres.md`), grottes et métaux
 (`docs/mines.md`), tableaux et tapis (`docs/art.md`), mobilier (`docs/meubles.md`), nouvelle carte (`docs/carte-val.md`), corps, visages et habits des personnages (`docs/corps-aleas.md`), **mode créatif** (`docs/mode-creatif.md`).
+Depuis le 1er janvier, le PC utilise le rendu avancé de Godot, avec trois niveaux de graphismes et de l'herbe (`docs/graphismes.md`).
 Sur téléphone : manette virtuelle à gauche, boutons à droite, glisser à droite de l'écran pour tourner la caméra.
 
 ## Organisation
@@ -43,6 +44,7 @@ Sur téléphone : manette virtuelle à gauche, boutons à droite, glisser à dro
 | `scripts/commun/` | Code partagé client et serveur : données, monde, règles de déplacement, réseau, robots |
 | `scripts/serveur/` | Simulation qui fait autorité, vérification des jetons de compte Nakama |
 | `scripts/client/` | Affichage : relief Terrain3D, personnages, interface, caméra |
+| `rendu/` | Nuanceurs du ciel, de l'eau, de l'herbe et des particules (`docs/graphismes.md`) |
 | `tests/` | Tests de la phase 0 (relief, réseau, comptes) |
 | `modeles/kits/` | Pièces et matières de la ville ; kits de Quaternius, CC0 (`docs/kits.md`) |
 | `addons/terrain_3d/` | Terrain3D 1.1 (licence MIT) |

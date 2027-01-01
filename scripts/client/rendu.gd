@@ -80,7 +80,7 @@ static func regler_air(e: Environment, soleil: DirectionalLight3D) -> void:
 	e.tonemap_white = 6.0
 	e.tonemap_exposure = 1.25 if beau else 1.0
 	e.adjustment_enabled = beau
-	e.adjustment_saturation = 1.18
+	e.adjustment_saturation = 1.13
 	e.adjustment_contrast = 1.04
 	e.ssao_enabled = beau
 	e.ssao_radius = 1.1

@@ -82,7 +82,7 @@ func _relief() -> void:
 		ta.set_albedo_texture(load("res://monde/textures/%s.png" % noms[i]))
 		if ResourceLoader.exists("res://monde/textures/%s_relief.png" % noms[i]):          # absent de la version web, pour le poids
 			ta.set_normal_texture(load("res://monde/textures/%s_relief.png" % noms[i]))
-			ta.set_normal_depth(0.45 if noms[i] == "herbe" else 0.9)
+			ta.set_normal_depth({"herbe": 0.45, "roche": 0.6}.get(noms[i], 0.9))
 			ta.set_ao_strength(0.6)
 		ta.set_uv_scale(Routes.ECHELLES[i])
 		ta.set_roughness(0.0)
@@ -94,6 +94,9 @@ func _relief() -> void:
 	var mat: Resource = ClassDB.instantiate("Terrain3DMaterial")
 	mat.set_auto_shader_enabled(false)
 	mat.set_shader_param("blend_sharpness", 0.85)
+	if Rendu.avance() and mat.has_method("set_projection_enabled"):
+		mat.set_projection_enabled(true)               # sur les pentes, les images se posent de côté au lieu de s'étirer
+		mat.set_shader_param("projection_threshold", 0.75)
 	t.set_material(mat)
 	t.set_mesh_lods(5)
 	t.set_mesh_size(48)

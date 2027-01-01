@@ -50,6 +50,8 @@ var _mode := ""                 # "sac", "batir", "perso", "menu", "commerce", "
 var _commerce: Dictionary = {}
 var _reserve_id := -1
 var _perf: Label
+var _rame := 0.0                     # depuis combien de secondes le jeu passe sous 30 images par seconde
+var _rame_dit := false
 var _emotes: PanelContainer
 var joystick: Joystick
 ## Émotes : libellé, commande de chat, clé côté serveur (Simulation.EMOTES)
@@ -358,13 +360,20 @@ func _process(delta: float) -> void:
 	if _toast_t > 0.0:
 		_toast_t -= delta
 		_toast.modulate.a = clampf(_toast_t, 0.0, 1.0)
+	# le jeu rame avec les beaux graphismes : on le dit une fois, sans rien changer tout seul
+	if not _rame_dit and Rendu.avance() and Rendu.niveau > Rendu.LEGER:
+		_rame = _rame + delta if Engine.get_frames_per_second() < 30.0 else 0.0
+		if _rame > 12.0:
+			_rame_dit = true
+			toast("Le jeu rame ? Menu (Échap), Graphismes : « %s » est plus rapide." % Rendu.NOMS[Rendu.niveau - 1])
+			_toast_t = 9.0
 	if _perf.visible:
-		_perf.text = "%d i/s · %.1f ms\nappels de dessin : %d\nobjets visibles : %d\nping : %s\njoueurs vus : %d\nrecalages : %d (max %.2f m)\nmémoire vidéo : %d Mo\nlumières : %d sur %d" % [
+		_perf.text = "%d i/s · %.1f ms\nappels de dessin : %d\nobjets visibles : %d\nping : %s\njoueurs vus : %d\nrecalages : %d (max %.2f m)\nmémoire vidéo : %d Mo\nlumières : %d sur %d\ngraphismes : %s" % [
 			Engine.get_frames_per_second(), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
 			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 			Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
 			"local" if Reseau.est_serveur() else "%d ms" % Reseau.rtt_ms, etat.autres.size(), etat.corrections, etat.ecart_max,
-			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576, Flamme.allumees, maxi(0, Flamme.budget)]
+			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576, Flamme.allumees, maxi(0, Flamme.budget), Rendu.NOMS[maxi(0, Rendu.niveau)].to_lower() if Rendu.avance() else "rendu simple"]
 
 
 func invite(texte: String) -> void:
