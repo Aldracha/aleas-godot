@@ -16,6 +16,7 @@ var a := {}                  # gènes, plus gris / calvitie / tenue quand on par
 var _champs: Array
 var _lignes := {}            # gène -> fonction qui rafraîchit la ligne
 var _barbe: Control
+var _bati: Control              # « Solide », « Élancé » : deux curseurs réglés d'un clic
 var _pages := {}             # groupe -> [ses lignes] ; « general », puis « visage » et « corps » (réglages fins)
 var _onglets := {}
 var _page := "general"
@@ -59,6 +60,8 @@ func _init(depart: Dictionary, champs: Array = TOUT) -> void:
 			_barbe = l
 		if _pages.has("general"):
 			_pages.general.append(l)
+		if g == "sexe" and not fins.is_empty() and CorpsAleas.universel:
+			_choix_bati()
 	for d in fins:
 		_curseur(d)
 	for p in ["visage", "corps"]:
@@ -78,6 +81,8 @@ func ouvrir_page(p: String) -> void:
 		_onglets[k].set_pressed_no_signal(k == p)
 	if _barbe:
 		_barbe.visible = a.sexe == "m" and p == "general"
+	if _bati:
+		_bati.visible = not Apparence.batis(a.sexe).is_empty() and p == "general"
 	page.emit(p)
 
 
@@ -120,7 +125,7 @@ func _boutons_traits(groupe: String) -> void:
 		b.pressed.connect(func():
 			var h := RandomNumberGenerator.new()
 			h.randomize()
-			var tir := Apparence.lire_reglages({"reglages": Apparence.traits_au_hasard(h)})
+			var tir := Apparence.lire_reglages({"reglages": Apparence.traits_au_hasard(h, str(a.sexe))})
 			var r := Apparence.lire_reglages(a)
 			for d in Donnees.corps3d.reglages:
 				if d.groupe == groupe:
@@ -146,6 +151,8 @@ func rafraichir() -> void:
 		(_lignes[g] as Callable).call()
 	if _barbe:
 		_barbe.visible = a.sexe == "m" and _page == "general"
+	if _bati:
+		_bati.visible = not Apparence.batis(a.sexe).is_empty() and _page == "general"
 
 
 func _mettre(g: String, v: Variant) -> void:
@@ -172,6 +179,37 @@ func _choix_sexe(l: HBoxContainer) -> void:
 	_lignes["sexe"] = func():
 		for s in bs:
 			bs[s].set_pressed_no_signal(a.sexe == s)
+
+
+## Le bâti : des boutons qui règlent « Carrure » et « Muscles » d'un coup ; les curseurs de la page Silhouette restent libres.
+func _choix_bati() -> void:
+	var l := HBoxContainer.new()
+	l.add_theme_constant_override("separation", 4)
+	var t := Label.new()
+	t.text = "Bâti"
+	t.custom_minimum_size.x = 96
+	t.add_theme_font_size_override("font_size", 13)
+	l.add_child(t)
+	var bs := []
+	for b in Apparence.batis("m"):
+		var q := Button.new()
+		q.text = b.nom
+		q.toggle_mode = true
+		q.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		q.tooltip_text = "Règle la carrure et les muscles. Pour affiner : page « Silhouette »."
+		q.pressed.connect(func():
+			var r := Apparence.lire_reglages(a)
+			r.merge(b.reglages, true)
+			_mettre("reglages", Apparence.ecrire_reglages(r)))
+		l.add_child(q)
+		bs.append([q, b.reglages])
+	add_child(l)
+	_bati = l
+	_pages.general.append(l)
+	_lignes["bati"] = func():
+		var r := Apparence.lire_reglages(a)
+		for x in bs:
+			x[0].set_pressed_no_signal((x[1] as Dictionary).keys().all(func(k): return absf(float(r.get(k, 0.0)) - float(x[1][k])) < 0.05))
 
 
 func _glissiere(l: HBoxContainer) -> void:

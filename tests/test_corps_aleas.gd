@@ -151,6 +151,20 @@ func _universel() -> void:
 				if o != "" and CorpsUniversel.piece(CorpsUniversel.forme_de(o), s).is_empty():
 					manque.append([o, s])
 	ok("Chaque habit existe pour les deux sexes", manque.is_empty(), str(manque))
+	# le corps du pack est celui d'un super-héros : le nôtre est plus étroit, et on choisit entre deux bâtis
+	var ep := func(r: Dictionary) -> float:
+		var j: Array = CorpsUniversel._calculer(Apparence.decoder(Apparence.encoder(Apparence.defaut("m").merged({"reglages": Apparence.ecrire_reglages(r)}, true)))).joints
+		return 2.0 * (j[CorpsUniversel._D.os.find("upperarm_l")] as Vector3).x
+	var pack := 2.0 * (CorpsUniversel._D.joints.m[CorpsUniversel._D.os.find("upperarm_l")] as Vector3).x
+	var B := Apparence.batis("m")
+	ok("Deux bâtis d'homme : solide, élancé", B.size() == 2 and ep.call(B[0].reglages) < pack - 0.02 and ep.call(B[1].reglages) < ep.call(B[0].reglages) - 0.01, "%.3f au lieu de %.3f, et %.3f" % [ep.call(B[0].reglages), pack, ep.call(B[1].reglages)])
+	ok("Un curseur ramène la carrure d'avant", ep.call({"carrure": 0.5}) > pack - 0.005, "%.3f" % ep.call({"carrure": 0.5}))
+	var larges := {}
+	for i in 60:
+		var h := Apparence.decoder(Apparence.habiller("villageois", "Essai %d" % i))
+		if h.sexe == "m":
+			larges["solide" if float(Apparence.lire_reglages(h).get("carrure", 0.0)) > -0.3 else "élancé"] = int(larges.get("solide" if float(Apparence.lire_reglages(h).get("carrure", 0.0)) > -0.3 else "élancé", 0)) + 1
+	ok("Les habitants ont l'un ou l'autre", larges.size() == 2 and larges.values().min() > 10, str(larges))
 	ok("Le squelette est celui des animations de Quaternius", ["pelvis", "spine_01", "upperarm_l", "thigh_r", "Head"].all(func(n): return n in CorpsUniversel._D.os))
 	var couches := {}
 	for c in forme().corps.surface_get_arrays(0)[Mesh.ARRAY_COLOR]:

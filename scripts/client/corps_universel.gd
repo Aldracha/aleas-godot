@@ -111,6 +111,11 @@ static func _formes(a: Dictionary) -> Dictionary:
 	var lus := Apparence.lire_reglages(a)
 	for k in lus:
 		totaux[k] = float(totaux.get(k, 0.0)) + float(lus[k])
+	var base: Dictionary = R.get("batis", {}).get(s, {}).get("base", {})      # le milieu des curseurs n'est pas le corps du pack
+	for k in base:
+		var b := float(base[k])
+		var v := float(totaux.get(k, 0.0))
+		totaux[k] = b + v * (1.0 + b if v < 0.0 else 1.0)
 	for k in totaux:
 		ajouter.call(k, clampf(totaux[k], -1.5, 1.5))
 	ajouter.call("maigre", 0.85 if int(a.morpho) == 0 else 0.0)

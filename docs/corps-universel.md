@@ -10,6 +10,13 @@ gris, calvitie, 15 vêtements, teintures. **Les codes d'apparence ne changent pa
 L'accueil laisse choisir entre « Corps d'Aléas » (celui-ci), « Premier corps » (celui de ce midi), « Pack acheté », « Modelé » et
 « En blocs », pour comparer.
 
+## Deux bâtis d'homme (1er janvier)
+Le corps d'homme gratuit du pack s'appelle « Superhero » : 57 cm d'épaules pour 1,82 m. Il a été ramené à 52 cm, et deux bâtis se
+choisissent à la création (page « Général ») : **Solide** (52 cm) et **Élancé** (49 cm). Ce sont des positions toutes faites des
+curseurs « Carrure » et « Muscles », qui restent libres : au maximum, ils redonnent la carrure du pack. Les habitants ont l'un ou l'autre.
+Réglages : `batis`, dans `donnees/p25_corps.json`. Les femmes n'ont pas changé. Le fichier Blender garde les corps du pack : pour y voir
+l'homme du jeu, mettre la clé de forme « carrure » en moins à 0,5 et « muscles » en moins à 0,4.
+
 ## D'où vient chaque pièce
 
 | Du pack | À nous, retaillé sur le nouveau corps |

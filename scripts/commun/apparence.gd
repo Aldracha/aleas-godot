@@ -77,15 +77,25 @@ static func au_hasard(sexe := "") -> Dictionary:
 	a.taille = clampi(roundi(randfn(float(a.taille), 8.0)), int(Donnees.apparence.taille.min), int(Donnees.apparence.taille.max))
 	var tir := RandomNumberGenerator.new()
 	tir.randomize()
-	a.reglages = traits_au_hasard(tir)
+	a.reglages = traits_au_hasard(tir, str(a.sexe))
 	return a
 
 
-## Des traits différents pour chacun, sans caricature.
-static func traits_au_hasard(h: RandomNumberGenerator) -> String:
+## Les bâtis proposés pour ce sexe : [{nom, reglages}] (donnees/p25_corps.json).
+static func batis(sexe: String) -> Array:
+	return (Donnees.corps3d.get("batis", {}) as Dictionary).get(sexe, {}).get("choix", [])
+
+
+## Des traits différents pour chacun, sans caricature ; l'un des bâtis, au hasard.
+static func traits_au_hasard(h: RandomNumberGenerator, sexe := "") -> String:
 	var r := {}
 	for d in Donnees.corps3d.get("reglages", []):
 		r[d.cle] = clampf(h.randfn(0.0, 0.42 if d.groupe == "visage" else 0.3), -0.9, 0.9)
+	var l := batis(sexe)
+	if not l.is_empty():
+		var b: Dictionary = l[absi(hash(ecrire_reglages(r))) % l.size()].reglages      # sans tirer de plus : la suite (habits, teintes) ne change pas
+		for k in b:
+			r[k] = clampf(float(r.get(k, 0.0)) * 0.7 + float(b[k]), -1.0, 1.0)
 	return ecrire_reglages(r)
 
 
@@ -203,7 +213,7 @@ static func habiller(role: String, nom: String) -> String:
 	a.marque = h.randi_range(1, 7) if h.randf() < 0.25 else 0
 	a.taille = clampi(roundi(h.randfn(float(a.taille), 6.0)), int(D.taille.min), int(D.taille.max))
 	a.morpho = 1 if h.randf() < 0.7 else [0, 2][h.randi_range(0, 1)]
-	a.reglages = traits_au_hasard(h)
+	a.reglages = traits_au_hasard(h, str(a.sexe))
 	a.merge(R.get("traits", {}), true)
 	var tenue := {}
 	for p in R.get("tenue", {}):

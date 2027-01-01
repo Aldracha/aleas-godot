@@ -107,6 +107,16 @@
    "groupe": "corps"
   }
  ],
+ "batis": {
+  "_note": "Le corps d'homme du pack est celui d'un super-héros (57 cm d'épaules). « base » le ramène à un homme solide (52 cm) : c'est le milieu des curseurs. « choix » : ce que proposent les boutons « Bâti » à la création, et entre quoi les habitants sont tirés.",
+  "m": {
+   "base": { "carrure": -0.5, "muscles": -0.4 },
+   "choix": [
+    { "nom": "Solide", "reglages": { "carrure": 0.0, "muscles": 0.0 } },
+    { "nom": "Élancé", "reglages": { "carrure": -0.6, "muscles": -0.3 } }
+   ]
+  }
+ },
  "symetriques": [
   "visage_larg",
   "machoire",

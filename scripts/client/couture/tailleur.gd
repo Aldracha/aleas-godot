@@ -186,7 +186,8 @@ static func ampleur_manche(F: Dictionary, t: float, fin: float) -> float:
 
 static func _haut(F: Dictionary, B: Dictionary, P: PackedVector3Array, N: PackedVector3Array, R: Dictionary, autre: Dictionary, res: Dictionary) -> void:
 	var ep := 0.002 + float(F.epaisseur) * 0.010
-	var aise := AISE + ep + (0.008 if autre.get("dessous", false) else 0.0)
+	var bas := AISE + ep + (0.008 if autre.get("dessous", false) else 0.0)       # à la taille, par-dessus le pantalon
+	var aise := 0.005 + ep                                 # aux épaules et aux bras, l'étoffe est posée sur la peau
 	var yt: float = R.taille
 	var xs: float = R.xs - 0.022
 	var fin := float(F.m_long)
@@ -213,8 +214,8 @@ static func _haut(F: Dictionary, B: Dictionary, P: PackedVector3Array, N: Packed
 		var q := G[i]
 		manche[i] = minf(absf(P[i].x) - xs, (float(B.bras[i]) + float(B.main[i]) - 0.28) * 0.10)
 		var h := Vector3(q.x, 0, q.z - zc)
-		var bas := 1.0 - smoothstep(yt + 0.10, cou.y - 0.13, q.y)
-		var a := float(F.ampleur) * 0.055 * bas * (1.0 - 0.9 * float(F.cintre) * (1.0 - smoothstep(0.0, 0.16, q.y - yt)))
+		var vers_bas := 1.0 - smoothstep(yt + 0.10, cou.y - 0.13, q.y)
+		var a := (bas - aise) * (1.0 - smoothstep(yt + 0.04, yt + 0.22, q.y)) + float(F.ampleur) * 0.055 * vers_bas * (1.0 - 0.9 * float(F.cintre) * (1.0 - smoothstep(0.0, 0.16, q.y - yt)))
 		G[i] = q + h.normalized() * a * (1.0 - smoothstep(-0.03, 0.01, manche[i]))
 	var z := _piece(B, G, garde)
 	var tout: ToileCorps.Piece = z[0]
@@ -254,7 +255,7 @@ static func _haut(F: Dictionary, B: Dictionary, P: PackedVector3Array, N: Packed
 	if a_basque:
 		var r0 := _contour(corps, "taille", zc)
 		if not r0.is_empty():
-			var j := _tomber(F, B, P, R, r0, yt, yb, aise, autre)
+			var j := _tomber(F, B, P, R, r0, yt, yb, bas, autre)
 			res.pieces.append({"p": j, "zone": "jupe", "par": j.par})
 	# ------------------------------ ce que l'étoffe cache
 	var couvert: PackedByteArray = res.couvert
