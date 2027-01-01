@@ -27,7 +27,7 @@ Parcelles : P, ou la carte ; on ne bâtit que chez soi (`docs/parcelles.md`). Es
 Capitale fortifiée et gardes (`docs/capitale.md`), faune, créatures, brigands, chasse (`docs/faune.md`),
 lettres, boîtes aux lettres et cartes, touche M (`docs/courrier.md`).
 Nuit du 29/12 : portes et clés (`docs/portes.md`), dépouilles et torches (`docs/corps-et-lumieres.md`), grottes et métaux
-(`docs/mines.md`), tableaux et tapis (`docs/art.md`), mobilier (`docs/meubles.md`), nouvelle carte (`docs/carte-val.md`), corps, visages et habits des personnages (`docs/corps-aleas.md`), **mode créatif** (`docs/mode-creatif.md`), plusieurs cartes reliées par des chemins (`docs/cartes.md`).
+(`docs/mines.md`), tableaux et tapis (`docs/art.md`), mobilier (`docs/meubles.md`), nouvelle carte (`docs/carte-val.md`), corps, visages et habits des personnages (`docs/corps-aleas.md`), **mode créatif** (`docs/mode-creatif.md`), plusieurs cartes reliées par des chemins (`docs/cartes.md`), **crochetage** (`docs/crochetage.md`), **atelier de couture** (`docs/couture.md`).
 Depuis le 1er janvier, le PC utilise le rendu avancé de Godot, avec trois niveaux de graphismes et de l'herbe (`docs/graphismes.md`).
 Sur téléphone : manette virtuelle à gauche, boutons à droite, glisser à droite de l'écran pour tourner la caméra.
 

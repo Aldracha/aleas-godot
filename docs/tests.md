@@ -32,6 +32,8 @@ Dans l'éditeur Godot : ouvrir une scène `tests/test_*.tscn` puis F6. Le résul
 | `test_voyage` | Plusieurs cartes : une carte dessinée devient jouable (rivière, murs, maison, mine à deux niveaux, bêtes), on y va et on en revient avec son sac et sa monture, sauvegarde par carte | 40 |
 | `test_reseau_cartes.sh` | Un vrai serveur et un client sans aucune carte : il les reçoit, marche, et passe de l'une à l'autre | 8 |
 | `test_portes` | Lot 2 : portes, serrures, clés, enseignes | 44 |
+| `test_crochetage` | Serrures à chevilles, bruit, gardes, coffres, rayures | 71 |
+| `test_couture` | Patrons, teintures, fournitures, motifs des joueurs, formes sur tous les corps | 80 |
 | `test_bornage` | Lot 3 : bornage en marchant, demandes au prévôt, greffier, permis, diviser et réunir | 72 |
 | `test_architecte` | Lot 4 : ouvertures, demi-cases, terrasses, toits par partie, pentes, raccords | 64 |
 | `test_carte` | Lots 5 et 6 : la carte « val », portes des 76 maisons atteintes à pied, remparts, pont, grottes, chaîne des métaux, boîtes de la ville, déménagement d'une sauvegarde, coût du serveur | 88 |

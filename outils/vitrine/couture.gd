@@ -32,6 +32,10 @@ func _ready() -> void:
 	add_child(sol)
 	CorpsAleas.asynchrone = false
 	var liste := str(lire.call("--modeles", "0")).split(",")
+	var galerie := []                                    # --galerie fichier.json : [[patron, patron]…], un personnage chacun
+	if a.has("--galerie"):
+		galerie = JSON.parse_string(FileAccess.get_file_as_string(lire.call("--galerie", "")))
+		liste = PackedStringArray(range(galerie.size()).map(func(_k): return "g"))
 	if a.has("--patron"):
 		liste = PackedStringArray(["p"])
 	var M: Array = Donnees.couture.modeles
@@ -42,8 +46,8 @@ func _ready() -> void:
 	for i in liste.size():
 		var mes := {}
 		var t0 := Time.get_ticks_msec()
-		for k in (str(liste[i]).split("+") if liste[i] != "p" else PackedStringArray(["p"])):
-			var ps := [JSON.parse_string(FileAccess.get_file_as_string(lire.call("--patron", "")))] if k == "p" else [M[int(k)]]
+		for k in (str(liste[i]).split("+") if not liste[i] in ["p", "g"] else PackedStringArray([liste[i]])):
+			var ps: Array = [JSON.parse_string(FileAccess.get_file_as_string(lire.call("--patron", "")))] if k == "p" else galerie[i] if k == "g" else [M[int(k)]]
 			if k == "p" and typeof(ps[0]) == TYPE_ARRAY:
 				ps = ps[0]
 			for p in ps:

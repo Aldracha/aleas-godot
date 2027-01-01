@@ -22,6 +22,8 @@ lancer "Animations, postures, gestes (lot 2)" "timeout 300 godot --headless res:
 lancer "Apparence, tenue, âge, barbière (lot 4)" "timeout 300 godot --headless res://tests/test_apparence.tscn" "^APPARENCE"
 lancer "Dépouilles, cimetière, torches (29/12)" "timeout 300 godot --headless res://tests/test_corps.tscn" "^CORPS"
 lancer "Portes, serrures, clés, enseignes (29/12)" "timeout 300 godot --headless res://tests/test_portes.tscn" "^PORTES"
+lancer "Crochetage : serrures, bruit, gardes, coffres (01/01)" "timeout 300 godot --headless res://tests/test_crochetage.tscn" "^CROCHETAGE"
+lancer "Couture : patrons, teintures, motifs, formes (01/01)" "timeout 300 godot --headless res://tests/test_couture.tscn" "^COUTURE"
 lancer "Bornage des terrains, permis, architecte (29/12)" "timeout 300 godot --headless res://tests/test_bornage.tscn" "^BORNAGE"
 lancer "Carte du val, ville, grottes, métaux (29/12)" "timeout 300 godot --headless res://tests/test_carte.tscn" "^CARTE"
 lancer "Tableaux, tapis, bas-reliefs, accroche (29/12)" "timeout 120 godot --headless res://tests/test_art.tscn" "^ART"

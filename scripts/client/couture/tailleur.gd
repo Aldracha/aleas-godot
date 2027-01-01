@@ -237,8 +237,9 @@ static func _haut(F: Dictionary, B: Dictionary, P: PackedVector3Array, N: Packed
 	corps.couper(_valeurs(corps, fm, n, func(q): return minf(absf(q.x) - xs, 1.0), true), "emmanchure")
 	corps.couper(_reste(corps), "encolure")
 	corps.tasser()
+	_dechirer(corps, func(q: Vector3) -> float: return atan2(q.x, q.z - zc))      # la couture est dans le dos
 	for i in corps.p.size():
-		corps.uv[i] = Vector2(atan2(corps.p[i].x, corps.p[i].z - zc) * 0.15, cou.y - corps.p[i].y)
+		corps.uv[i] = Vector2(corps.uv[i].x * 0.15, cou.y - corps.p[i].y)
 	res.pieces.append({"p": corps, "zone": "corps", "par": _par(corps, func(q: Vector3, _g: float) -> Vector2: return Vector2(atan2(q.x, q.z - zc), (cou.y - q.y) / (cou.y - yt)))})
 	# ------------------------------ les manches
 	if fin > 0.02:
@@ -654,11 +655,16 @@ static func _tomber(F: Dictionary, B: Dictionary, P: PackedVector3Array, R: Dict
 	var tour0 := 0.0
 	for c in nc:
 		tour0 += ray[0][c] / nc
+	var descend := 0.0                                       # longueur d'étoffe depuis la taille, le long du tombé
+	var tour_avant := tour0
 	for k in nv + 1:
 		var h := float(k) / nv
 		var tour := 0.0                                      # l'étoffe s'étale sans suivre les plis : un motif ne s'y tord pas
 		for c in nc:
 			tour += ray[k][c] / nc
+		if k > 0:
+			descend += Vector2(dy, tour - tour_avant).length()
+		tour_avant = tour
 		for c in nc:
 			var t: float = cols[c][0]
 			var bas := long * (1.0 + _ourlet(F, t, h)) + (traine * 0.55 * smoothstep(0.2, 1.0, -cos(t)) if k > 0 else 0.0)
@@ -682,7 +688,7 @@ static func _tomber(F: Dictionary, B: Dictionary, P: PackedVector3Array, R: Dict
 				y += 0.005
 				rr += 0.0012
 			var v := Vector3(sin(ta) * rr, y, zc + cos(ta) * rr)
-			_ajouter_poids(q, v, Vector2(t * (tour * 0.55 + tour0 * 0.45), bas * h), os0, genou, t, y0 - y, y)
+			_ajouter_poids(q, v, Vector2(t * (tour * 0.85 + tour0 * 0.15), descend * bas / long), os0, genou, t, y0 - y, y)
 			q.par.append(Vector2(t, h))
 	for k in nv:
 		for c in nc - 1:
@@ -786,8 +792,9 @@ static func _jupe_seule(F: Dictionary, B: Dictionary, P: PackedVector3Array, N: 
 	c.couper(f, "bas")
 	c.couper(_reste(c), "ceinture")
 	c.tasser()
+	_dechirer(c, func(q: Vector3) -> float: return atan2(q.x, q.z - float(R.zc)))
 	for i in c.p.size():
-		c.uv[i] = Vector2(atan2(c.p[i].x, c.p[i].z - float(R.zc)) * 0.15, yt - c.p[i].y)
+		c.uv[i] = Vector2(c.uv[i].x * 0.15, yt - c.p[i].y)
 	res.pieces.append({"p": c, "zone": "corps", "par": _par(c, func(q: Vector3, _g: float) -> Vector2: return Vector2(atan2(q.x, q.z - float(R.zc)), (yt - q.y) / 0.03))})
 	var yb: float = minf(lerpf(yt - 0.10, 0.02, clampf(float(F.long), 0.0, 1.0)) + float(autre.get("ourlet", 0.0)), yt - 0.08)
 	var r0 := _contour(c, "bas", R.zc)

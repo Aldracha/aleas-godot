@@ -1584,6 +1584,15 @@ func _commande_capture(cmd: String) -> void:
 		_:
 			if cmd.begins_with("SERR") and Reseau.simulation:         # SERR3 : une serrure de fer (avec --crocheteur, un robot joue)
 				Reseau.simulation.crochetage.commencer(Reseau.simulation.joueurs[etat.id], "essai", 4242, int(cmd.substr(4)))
+			elif cmd.begins_with("MJ:") and Reseau.simulation:          # MJ:couture, MJ:heure_14 (les espaces s'écrivent _)
+				Reseau.simulation.admin.executer(Reseau.simulation.joueurs[etat.id], cmd.substr(3).replace("_", " "))
+			elif cmd.begins_with("COUDRE:") and Reseau.simulation:      # COUDRE:3 : coudre ce patron du métier et l'enfiler
+				var jc: Dictionary = Reseau.simulation.joueurs[etat.id]
+				Reseau.simulation.couture._libre[int(jc.id)] = true
+				Reseau.simulation.couture.coudre(jc, JSON.stringify(Donnees.couture.modeles[int(cmd.substr(7))]))
+				for ec in Inventaire.exemplaires(jc.inventaire):
+					if ec.has("patron"):
+						Reseau.simulation.equiper(jc, int(ec.u))
 			elif cmd.begins_with("Z-") and Reseau.simulation:          # Z-2 : sous terre, à ce niveau, au même endroit
 				var jm: Dictionary = Reseau.simulation.joueurs[etat.id]
 				jm.etage = int(cmd.substr(1))

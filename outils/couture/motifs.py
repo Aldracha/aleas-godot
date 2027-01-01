@@ -511,7 +511,7 @@ def etoffes():
     h = .45 * np.sin(np.pi * s) + .55 * bruit(44, 4) + .3 * bruit(20, 5)
     r["laine"] = etoffe(h, .76 + .13 * h + .07 * bruit(4, 6), np.full((T, T), .97), .9)
     h = .5 * bruit(16, 7) + .5 * np.sin(2 * np.pi * y * 128) * .12
-    r["soie"] = etoffe(h * .25, .90 + .05 * np.sin(2 * np.pi * (y * 64)) + .03 * bruit(5, 8), np.full((T, T), .34) + .05 * bruit(20, 8), .5)
+    r["soie"] = etoffe(h * .25, .90 + .05 * np.sin(2 * np.pi * (y * 64)) + .03 * bruit(5, 8), np.full((T, T), .43) + .05 * bruit(20, 8), .5)
     h = bruit(70, 9) * .6 + bruit(30, 10) * .4
     r["velours"] = etoffe(h, .74 + .10 * h + .10 * bruit(3, 11), np.full((T, T), .88), .5)
     c = np.abs(bruit(14, 12)) ** .5; p = bruit(60, 13)
@@ -522,7 +522,7 @@ def etoffes():
     poil /= np.abs(poil).max(); touffe = bruit(7, 16)
     r["fourrure"] = etoffe(poil + .8 * touffe, .62 + .45 * poil + .22 * touffe, np.full((T, T), .95), 1.1)
     h, d = trame(64); g = np.sin(2 * np.pi * (x * 32 + y * 32)) * .5
-    r["brocart"] = etoffe(h * .5 + g * .2, .84 + .10 * h, .50 - .08 * h, .9)
+    r["brocart"] = etoffe(h * .5 + g * .2, .84 + .10 * h, .66 - .08 * h, .9)
     return r
 
 

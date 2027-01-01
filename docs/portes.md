@@ -10,3 +10,5 @@ Données : `donnees/p18_portes.json`. Code : `scripts/serveur/p18_portes.gd`, `s
 - Maison achetée ou louée en ville : serrure neuve et clés remises. Quand la ville reprend la maison, elle change les serrures.
 - **Enseigne** : sur une échoppe, un atelier ou n'importe quel usage : son nom (26 lettres), quatre styles, douze motifs, six
   couleurs.
+- **Niveau de serrure** (1er janvier) : de bois à trésor, selon la serrure posée ; un loquet tient les portes sans serrure. Un coffre
+  peut en recevoir une. Comment on les force : [crochetage.md](crochetage.md).
