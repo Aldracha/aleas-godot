@@ -50,4 +50,7 @@ void fragment() {
 	ROUGHNESS = clamp(r.b, 0.1, 1.0);
 	METALLIC = r.a * 0.6;
 	SPECULAR = c < 4 ? 0.3 : 0.35;
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	BACKLIGHT = c < 4 ? vec3(0.34, 0.09, 0.05) : ALBEDO * 0.10 * (1.0 - METALLIC);      // oreilles et doigts rougissent devant le soleil
+#endif
 }

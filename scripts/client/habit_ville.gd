@@ -643,18 +643,43 @@ static func _faitieres(a: Kits.Assemblage, c: Vector3, gx: float, dx: float, tei
 
 ## Une cheminée au faîte, vers un pignon (ni sur les halles, ni sur les granges, ni sur la chapelle).
 static func _cheminee(a: Kits.Assemblage, s: Dictionary, g: int, toits: Dictionary) -> void:
+	var c := _ou_cheminee(s, g, toits)
+	if not c.is_empty():
+		a.piece(c[0], c[1], {Kits.PIERRE_TAILLEE: Color(0.95, 0.92, 0.88)})
+
+
+## [pièce, place] ou [].
+static func _ou_cheminee(s: Dictionary, g: int, toits: Dictionary) -> Array:
 	var L: Array = s.modules.filter(func(m): return Batiments.def(m.t).get("famille", "") == "toit" and not m.has("q") and not m.has("r"))
 	if L.is_empty() or L.any(func(m): return m.t == "toit_chaume") or s.modules.any(func(m): return str(m.t).begins_with("portique")) or str(s.get("plan", "")).contains("chapelle"):
-		return
+		return []
 	var haut: float = toits.values().max()
 	var au_faite := L.filter(func(m): return absf(float(toits[Vector2i(int(m.i), int(m.j))]) - haut) < 0.01)
 	if au_faite.is_empty():
-		return
+		return []
 	var m: Dictionary = au_faite[0 if g % 2 == 0 else -1]
 	var h: Array = m.h
 	var z := 0.0 if float(h[1]) > float(h[0]) + 0.01 and float(h[1]) > float(h[2]) + 0.01 else -1.0
 	var p := FormesBatiments.transformation(s, m) * Transform3D(Basis(Vector3.UP, PI * 0.5).scaled(Vector3(0.78, 0.8, 0.78)), Vector3(0.35 if g % 2 == 0 else -0.35, haut - 1.25, z + 0.42))
-	a.piece("Prop_Chimney" if (g / 5) % 2 == 0 else "Prop_Chimney2", p, {Kits.PIERRE_TAILLEE: Color(0.95, 0.92, 0.88)})
+	return ["Prop_Chimney" if (g / 5) % 2 == 0 else "Prop_Chimney2", p]
+
+
+## Là où sort la fumée, dans le repère du bâtiment ; Vector3.INF s'il n'a pas de cheminée.
+static func sortie_cheminee(s: Dictionary) -> Vector3:
+	var toits := {}
+	for m in s.modules:
+		if Batiments.def(m.t).get("famille", "") == "toit" and Batiments.bati(m):
+			toits[Vector2i(int(m.i), int(m.j))] = (m.get("h", [0.0]) as Array).max()
+	if toits.is_empty():
+		return Vector3.INF
+	var c := _ou_cheminee(s, graine(s), toits)
+	if c.is_empty():
+		return Vector3.INF
+	var haut := Vector3.ZERO
+	for v in Kits.piece(c[0]).v:
+		if v.y > haut.y:
+			haut.y = v.y
+	return (c[1] as Transform3D) * haut
 
 
 ## De la vigne vierge sur une façade de la rue, une maison sur quatre.

@@ -694,6 +694,8 @@ for cle, p in PIECES.items():
         l3 = [p.F] + [f for f in p.lods[1:]]
         while len(l3) < 3:
             l3.append(l3[-1])
+        # une coupe raccourcie garde parfois les silhouettes lointaines de la coupe entière, avec des points qu'elle n'a plus
+        l3 = [f if len(f) and f.max() < p.n else l3[0] for f in l3]
     else:
         f = p.nom.split("_")[0]
         b1, b2 = BUTS.get(f, (len(p.F) * .36, len(p.F) * .12))

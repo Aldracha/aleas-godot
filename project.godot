@@ -30,9 +30,25 @@ enabled=PackedStringArray("res://addons/terrain_3d/plugin.cfg")
 
 pointing/emulate_touch_from_mouse=false
 
+[shader_globals]
+
+bruit={
+"type": "sampler2D",
+"value": "res://monde/textures/bruit.png"
+}
+mouille={
+"type": "float",
+"value": 0.0
+}
+clarte={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+
 [rendering]
 
-renderer/rendering_method="gl_compatibility"
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.web="gl_compatibility"
 limits/opengl/max_renderable_lights=64
 limits/opengl/max_renderable_lights.web=24
 limits/opengl/max_lights_per_object=48

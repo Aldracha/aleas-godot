@@ -9,14 +9,17 @@ const TRONCON := 128.0          # la végétation est rangée par carrés : on n
 var monde: Monde
 var terrain: Node3D           # Terrain3D (extension)
 var grottes: GrottesVisuel
+var herbe: Herbe              # l'herbe autour de la caméra
+var ambiance: Ambiance        # fumées, feuilles, poussières, lucioles, éclaboussures
 var foret: Foret              # arbres, rochers et buissons de la carte
 var creatif := false            # mode créatif : ni ville ni habitants, le projet les pose lui-même
 var sous_terre := false        # on est dans une grotte : le dehors ne s'affiche plus
 var soleil: DirectionalLight3D
 var lune: DirectionalLight3D
 var environnement: Environment
-var ciel: ProceduralSkyMaterial
+var ciel: ShaderMaterial        # rendu/ciel.gdshader
 var eau: MeshInstance3D
+var carte_hauteurs: ImageTexture        # la hauteur du sol, un point par mètre, pour les dessins de l'eau et de la pluie
 var _multimesh := {}          # type -> MultiMeshInstance3D
 const DETAIL_BATIMENTS := 48.0       # au-delà, les murs et les toits se dessinent sans leurs reliefs
 var demander_oeuvre: Callable      # EtatClient.demander_oeuvre
@@ -33,6 +36,10 @@ var _saison := ""
 var _meteo := ""
 var _lum_meteo := 1.0           # 1 = beau temps ; moins sous la pluie, la neige, le brouillard
 var _brouillard_meteo := 0.0
+var _couvert := 0.35            # les nuages, et ce vers quoi ils vont
+var _couvert_voulu := 0.35
+var _mouille := 0.0             # le sol se mouille vite et sèche lentement (rendu : « mouille »)
+var _mouille_voulu := 0.0
 var precipitations: Node3D      # suit la caméra (placé par le jeu)
 var _pluie: CPUParticles3D
 var _neige: CPUParticles3D
@@ -50,6 +57,10 @@ func _ready() -> void:
 	grottes = GrottesVisuel.new(monde)
 	add_child(grottes)
 	_vegetation()
+	herbe = Herbe.new(self)
+	add_child(herbe)
+	ambiance = Ambiance.new(self)
+	add_child(ambiance)
 	if creatif:
 		_cimetiere()
 	else:
@@ -69,6 +80,10 @@ func _relief() -> void:
 		var ta: Resource = ClassDB.instantiate("Terrain3DTextureAsset")
 		ta.set_name(noms[i])
 		ta.set_albedo_texture(load("res://monde/textures/%s.png" % noms[i]))
+		if ResourceLoader.exists("res://monde/textures/%s_relief.png" % noms[i]):          # absent de la version web, pour le poids
+			ta.set_normal_texture(load("res://monde/textures/%s_relief.png" % noms[i]))
+			ta.set_normal_depth(0.45 if noms[i] == "herbe" else 0.9)
+			ta.set_ao_strength(0.6)
 		ta.set_uv_scale(Routes.ECHELLES[i])
 		ta.set_roughness(0.0)
 		assets.set_texture_asset(i, ta)
@@ -90,9 +105,18 @@ func _relief() -> void:
 		Image.create_from_data(n, n, false, Image.FORMAT_RGBA8, monde.octets("couleur")),
 	]
 	t.get_data().import_images(images, Vector3.ZERO, 0.0, 1.0)
+	var h: Image = images[0].duplicate()
+	h.convert(Image.FORMAT_RH)
+	carte_hauteurs = ImageTexture.create_from_image(h)
+	SolRendu.poser(t, monde.niveau_eau - 0.05)
 
 
 ## Hauteur vue par Terrain3D (sert au test de cohérence avec Monde.hauteur, utilisé par le serveur).
+## Le sol est-il en herbe ici ?
+func pre_en(x: float, z: float) -> bool:
+	return int(terrain.get_data().get_control_base_id(Vector3(x, 0, z))) == 0
+
+
 func hauteur_affichee(x: float, z: float) -> float:
 	return terrain.get_data().get_height(Vector3(x, 0, z))
 
@@ -106,35 +130,16 @@ func _eau() -> void:
 	pm.subdivide_depth = 1
 	eau.mesh = pm
 	eau.position = Vector3(monde.taille / 2.0, monde.niveau_eau - 0.05, monde.taille / 2.0)
-	var sh := Shader.new()
-	sh.code = """
-shader_type spatial;
-render_mode blend_mix, depth_draw_opaque, cull_back, specular_schlick_ggx;
-uniform vec4 couleur_profonde : source_color = vec4(0.10, 0.25, 0.32, 0.86);
-uniform vec4 couleur_claire : source_color = vec4(0.28, 0.52, 0.55, 0.72);
-float vague(vec2 p, float t) {
-	return sin(p.x * 0.9 + t * 1.3) * 0.5 + sin(p.y * 1.3 - t * 1.1) * 0.35 + sin((p.x + p.y) * 2.7 + t * 2.0) * 0.15;
-}
-void fragment() {
-	vec3 wp = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	float t = TIME;
-	float e = 0.08;
-	float h0 = vague(wp.xz, t);
-	vec3 n = normalize(vec3(-(vague(wp.xz + vec2(e, 0.0), t) - h0) / e * 0.06, 1.0, -(vague(wp.xz + vec2(0.0, e), t) - h0) / e * 0.06));
-	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	vec4 c = mix(couleur_claire, couleur_profonde, 0.5 + 0.5 * fres);
-	ALBEDO = c.rgb;
-	ALPHA = clamp(c.a + fres * 0.2, 0.0, 0.95);
-	ROUGHNESS = 0.08;
-	SPECULAR = 0.6;
-}
-"""
 	var m := ShaderMaterial.new()
-	m.shader = sh
+	m.shader = load("res://rendu/eau.gdshader")
+	m.set_shader_parameter("hauteurs", carte_hauteurs)
+	m.set_shader_parameter("niveau", eau.position.y)
+	m.set_shader_parameter("taille", float(monde.taille))
 	eau.material_override = m
 	eau.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	eau.layers = Reflet.COUCHE_CACHEE
 	add_child(eau)
+	add_child(Reflet.new(self))
 
 
 # ================================================================ végétation et rochers
@@ -301,6 +306,9 @@ func ajouter_structure(s: Dictionary) -> void:
 				c.visible = not s.get("eteint", false)
 	add_child(n)
 	_structures[id] = n
+	if int(s.get("etage", 0)) >= 0 and int(s.get("bat", -1)) < 0:
+		var b := mi.mesh.get_aabb() if mi.mesh else AABB()
+		herbe.occuper(id, float(s.x), float(s.z), clampf(maxf(b.size.x, b.size.z) * 0.45, 0.3, 4.0))
 	_allumer(s, n)
 	if sous_terre or int(s.get("etage", 0)) < 0:
 		_montrer(n)
@@ -341,6 +349,7 @@ func _allumer(s: Dictionary, n: Node3D) -> void:
 		fl.position = Vector3(float(L.flamme[0]), float(L.flamme[1]), float(L.flamme[2]))
 		fl.pied = maxf(0.2, fl.position.y)
 		fl.s_entend = foyer or s.type == "brasero"
+		Flamme.sur(n)
 		n.add_child(fl)
 	fl.visible = not s.get("eteint", false) if foyer else bool(s.get("allume", false))
 
@@ -524,6 +533,12 @@ func _ajouter_batiment(s: Dictionary) -> void:
 		n.add_child(l)
 	add_child(n)
 	_structures[id] = n
+	herbe.occuper(id, float(s.x), float(s.z), Batiments.rayon(s) + 0.5, s)
+	var conduit := HabitVille.sortie_cheminee(s) if ville else Vector3.INF
+	if conduit.is_finite():
+		ambiance.cheminees[id] = n.transform * conduit
+	else:
+		ambiance.cheminees.erase(id)
 	if _masque == id:
 		_masque = -1
 
@@ -662,6 +677,8 @@ func retirer_structure(id: int) -> void:
 	if _structures.has(id):
 		_structures[id].queue_free()
 		_structures.erase(id)
+		herbe.liberer(id)
+		ambiance.cheminees.erase(id)
 
 
 ## Où brûlent les feux (pour les entendre).
@@ -673,32 +690,9 @@ func _ajouter_feu(n: Node3D) -> void:
 	var l := Flamme.creer(9.0, 1.0, false)
 	l.position = Vector3(0, 0.55, 0)
 	l.s_entend = true
+	Flamme.sur(n)
 	n.add_child(l)
-	var f := CPUParticles3D.new()
-	f.amount = 24
-	f.lifetime = 0.9
-	f.direction = Vector3.UP
-	f.spread = 12.0
-	f.initial_velocity_min = 0.8
-	f.initial_velocity_max = 1.6
-	f.gravity = Vector3(0, 0.6, 0)
-	f.scale_amount_min = 0.5
-	f.scale_amount_max = 1.0
-	f.color_ramp = Gradient.new()
-	f.color_ramp.set_color(0, Color(1.0, 0.85, 0.3))
-	f.color_ramp.set_color(1, Color(0.8, 0.2, 0.05, 0.0))
-	var q := QuadMesh.new()
-	q.size = Vector2(0.22, 0.22)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.vertex_color_use_as_albedo = true
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	q.material = m
-	f.mesh = q
-	f.position = Vector3(0, 0.25, 0)
-	n.add_child(f)
+	Ambiance.feu(n)
 
 
 ## Le cimetière, hors des murs : muret bas, entrée tournée vers la ville, une grande stèle au fond.
@@ -791,6 +785,7 @@ func _village() -> void:
 			fv.pied = fv.position.y
 			fv.visible = false
 			lan.add_child(fv)
+			lan.layers = Flamme.COUCHE
 			_flammes_ville.append(fv)
 		if Kits.disponible():
 			for r in DecorVille.liste(monde):
@@ -919,17 +914,16 @@ func _montrer(c: Node) -> void:
 # ================================================================ ciel et jour/nuit
 func _ciel_et_lumiere() -> void:
 	environnement = Environment.new()
-	ciel = ProceduralSkyMaterial.new()
-	ciel.sky_horizon_color = Color(0.72, 0.78, 0.82)
-	ciel.ground_horizon_color = Color(0.55, 0.6, 0.6)
+	ciel = ShaderMaterial.new()
+	ciel.shader = load("res://rendu/ciel.gdshader")
 	var sky := Sky.new()
 	sky.sky_material = ciel
+	sky.radiance_size = Sky.RADIANCE_SIZE_128
+	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL          # il bouge tout le temps : sa lumière se recalcule peu à peu
 	environnement.background_mode = Environment.BG_SKY
 	environnement.sky = sky
 	environnement.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	environnement.ambient_light_energy = 0.8
-	environnement.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	environnement.tonemap_white = 6.0
 	environnement.fog_enabled = true
 	environnement.fog_light_color = Color(0.7, 0.76, 0.8)
 	environnement.fog_density = 0.0035
@@ -939,16 +933,19 @@ func _ciel_et_lumiere() -> void:
 	add_child(we)
 	soleil = DirectionalLight3D.new()
 	soleil.shadow_enabled = true
-	soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	soleil.directional_shadow_max_distance = 70.0
-	soleil.shadow_blur = 1.5
-	soleil.shadow_bias = 0.06
-	soleil.shadow_normal_bias = 5.0        # sans cela, les murs éclairés de biais se couvrent de hachures (ombres d'eux-mêmes)
 	add_child(soleil)
 	lune = DirectionalLight3D.new()
 	lune.light_color = Color(0.55, 0.65, 1.0)
 	lune.shadow_enabled = false
 	add_child(lune)
+	_regler_rendu()
+	Rendu.suivre(_regler_rendu)
+
+
+## Le niveau de graphismes a changé (ou on commence).
+func _regler_rendu() -> void:
+	Rendu.regler_moteur(get_viewport())
+	Rendu.regler_air(environnement, soleil)
 
 
 ## heure de 0 à 24 ; met à jour soleil, lune, ciel, brouillard. lever et coucher : selon la saison (palier 5).
@@ -963,7 +960,8 @@ func regler_heure(heure: float, lever := 6.0, coucher := 18.0) -> void:
 	soleil.rotation = Vector3(-a, deg_to_rad(-35.0), 0)
 	var jour := clampf(haut * 3.0 + 0.3, 0.0, 1.0)
 	var aube := clampf(1.0 - absf(haut) * 4.0, 0.0, 1.0) * clampf(haut + 0.3, 0.0, 1.0)
-	soleil.light_energy = jour * 0.85 * _lum_meteo
+	var beau := environnement.ssao_enabled                     # rendu avancé : la lumière porte plus loin, les creux s'ombrent
+	soleil.light_energy = jour * (1.55 if beau else 0.85) * _lum_meteo
 	soleil.light_color = Color(1.0, 0.95, 0.88).lerp(Color(1.0, 0.55, 0.3), aube)
 	soleil.visible = jour > 0.01
 	soleil.shadow_enabled = ombres and jour > 0.2
@@ -972,16 +970,21 @@ func regler_heure(heure: float, lever := 6.0, coucher := 18.0) -> void:
 	lune.visible = jour < 0.99
 	var c_jour := Color(0.36, 0.55, 0.85)
 	var c_nuit := Color(0.02, 0.03, 0.08)
-	ciel.sky_top_color = c_nuit.lerp(c_jour, jour)
-	ciel.sky_horizon_color = Color(0.06, 0.07, 0.12).lerp(Color(0.72, 0.78, 0.82), jour).lerp(Color(0.95, 0.6, 0.4), aube * 0.7)
-	ciel.ground_horizon_color = ciel.sky_horizon_color
-	ciel.ground_bottom_color = Color(0.05, 0.05, 0.06).lerp(Color(0.3, 0.32, 0.3), jour)
-	environnement.ambient_light_energy = lerpf(0.3, 0.45, jour)
-	environnement.fog_light_color = ciel.sky_horizon_color
-	environnement.fog_density = 0.0035 + _brouillard_meteo
+	var haut_ciel := c_nuit.lerp(c_jour, jour)
+	var horizon := Color(0.06, 0.07, 0.12).lerp(Color(0.72, 0.78, 0.82), jour).lerp(Color(0.95, 0.6, 0.4), aube * 0.7)
+	environnement.ambient_light_energy = lerpf(0.3, 0.45, jour) * (1.35 if beau else 1.0)
 	if _lum_meteo < 0.9:
-		ciel.sky_top_color = ciel.sky_top_color.lerp(Color(0.4, 0.42, 0.45) * jour, 1.0 - _lum_meteo)
-		ciel.sky_horizon_color = ciel.sky_horizon_color.lerp(Color(0.55, 0.57, 0.6) * maxf(jour, 0.15), 1.0 - _lum_meteo)
+		haut_ciel = haut_ciel.lerp(Color(0.4, 0.42, 0.45) * jour, 1.0 - _lum_meteo)
+		horizon = horizon.lerp(Color(0.55, 0.57, 0.6) * maxf(jour, 0.15), 1.0 - _lum_meteo)
+	var gris := smoothstep(0.45, 0.85, _couvert)                 # ciel bouché : plus de bleu, un soleil pâle, une lumière égale partout
+	if gris > 0.0:
+		haut_ciel = haut_ciel.lerp(Color(0.44, 0.47, 0.52) * maxf(jour, 0.06), gris * 0.85)
+		horizon = horizon.lerp(Color(0.60, 0.63, 0.67) * maxf(jour, 0.10), gris * 0.85)
+		soleil.light_energy *= 1.0 - 0.72 * gris
+		environnement.ambient_light_energy *= 1.0 + (0.9 if beau else 0.25) * gris
+	environnement.fog_light_color = horizon
+	environnement.fog_density = 0.0035 + _brouillard_meteo
+	_air(heure, lever, jour, aube, haut_ciel, horizon)
 	if _meteo == "orage":
 		_eclair_t -= 1.0 / 60.0
 		if _eclair_t <= 0.0:
@@ -996,6 +999,7 @@ func regler_heure(heure: float, lever := 6.0, coucher := 18.0) -> void:
 		environnement.ambient_light_energy = 0.3
 		environnement.fog_light_color = Color("050505")
 		environnement.fog_density = 0.012
+		environnement.volumetric_fog_density = 0.006
 		soleil.visible = false
 		lune.visible = false
 	grottes.regler(sous_terre, vue_fp, jour)
@@ -1010,6 +1014,45 @@ func regler_heure(heure: float, lever := 6.0, coucher := 18.0) -> void:
 			f.visible = nuit == 1
 
 
+var _ciel_dit := []
+var _ciel_t := -1.0
+
+
+## Le ciel, et l'air entre les choses : brume du matin, rayons, brouillard.
+func _air(heure: float, lever: float, jour: float, aube: float, haut_ciel: Color, horizon: Color) -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	_couvert = move_toward(_couvert, _couvert_voulu, get_process_delta_time() * 0.06) if _ciel_t >= 0.0 else _couvert_voulu
+	_mouille = move_toward(_mouille, _mouille_voulu, get_process_delta_time() * (0.05 if _mouille_voulu > _mouille else 0.012)) if _ciel_t >= 0.0 else _mouille_voulu
+	# le ciel se redessine quand quelque chose a changé, et vingt fois par seconde au plus pour les nuages
+	var dit := [snappedf(heure, 0.004), _couvert, _lum_meteo]
+	if dit != _ciel_dit or t - _ciel_t > 0.05:
+		_ciel_dit = dit
+		_ciel_t = t
+		for x in [["haut", haut_ciel], ["horizon", horizon], ["sol", Color(0.05, 0.05, 0.06).lerp(Color(0.3, 0.32, 0.3), jour)], ["vers_soleil", soleil.basis.z], ["couleur_soleil", soleil.light_color],
+				["vers_lune", lune.basis.z], ["jour", jour], ["aube", aube], ["couvert", _couvert], ["temps", t]]:
+			ciel.set_shader_parameter(x[0], x[1])
+		RenderingServer.global_shader_parameter_set("mouille", _mouille)
+	# la clarté de l'air, pour ce qui n'a pas d'ombre : fumées, neige, éclaboussures
+	var cl := (horizon.srgb_to_linear() * 0.75 + soleil.light_color.srgb_to_linear() * soleil.light_energy * 0.28 + Color(0.012, 0.016, 0.03)) * (1.0 if environnement.ssao_enabled else 0.9)
+	RenderingServer.global_shader_parameter_set("clarte", Vector3(cl.r, cl.g, cl.b))
+	if _pluie:
+		(_pluie.mesh.material as StandardMaterial3D).albedo_color = Color(0.75, 0.8, 0.9, 0.5) * Color(1, 1, 1) * clampf(0.12 + jour * 0.75, 0.0, 1.0)
+	ambiance.heure = heure
+	ambiance.jour = jour
+	environnement.ssr_enabled = Rendu.avance() and Rendu.niveau == Rendu.TRES_BEAU and _mouille > 0.25
+	if not environnement.volumetric_fog_enabled:
+		return
+	# la brume du matin se lève une heure avant le soleil et se dissipe en trois heures
+	var matin := smoothstep(-1.2, 0.3, heure - lever) * (1.0 - smoothstep(1.2, 3.6, heure - lever))
+	var d := 0.003 + 0.012 * matin * _lum_meteo + _brouillard_meteo * 2.2 + 0.004 * aube + 0.004 * _mouille
+	environnement.volumetric_fog_density = d
+	environnement.volumetric_fog_albedo = Color(0.92, 0.94, 1.0).lerp(Color(1.0, 0.9, 0.8), aube)
+	environnement.volumetric_fog_emission = horizon * 0.006
+	soleil.light_volumetric_fog_energy = 0.7 + 0.35 * matin
+	environnement.fog_density = 0.0012 + 0.0012 * matin + _brouillard_meteo
+	environnement.fog_aerial_perspective = 0.55
+
+
 # ================================================================ saisons et météo (palier 5)
 ## Couleur de l'herbe et du feuillage selon la saison (l'hiver blanchit la vallée).
 func regler_saison(saison: String) -> void:
@@ -1022,7 +1065,13 @@ func regler_saison(saison: String) -> void:
 		# l'hiver recouvre l'herbe d'une texture de neige ; les autres saisons la teintent
 		var neige: bool = s.get("neige_sol", false)
 		_herbe.set_albedo_texture(load("res://monde/textures/%s.png" % ("neige" if neige else "herbe")))
+		if ResourceLoader.exists("res://monde/textures/neige_relief.png"):
+			_herbe.set_normal_texture(load("res://monde/textures/%s_relief.png" % ("neige" if neige else "herbe")))
 		_herbe.set_albedo_color(Color.WHITE if neige else Color(float(th[0]), float(th[1]), float(th[2])))
+	ambiance.saison = saison
+	var fe: Array = s.get("teinte_feuillage", [1, 1, 1])
+	ambiance.feuilles.color = Color(0.85, 0.45, 0.12) if saison == "automne" else Color(0.42, 0.52, 0.16) * Color(float(fe[0]), float(fe[1]), float(fe[2]))
+	herbe.saison(saison, Color(float(th[0]), float(th[1]), float(th[2])))
 	Nature.regler_saison(saison, Color.WHITE if s.get("neige_sol", false) else Color(float(th[0]), float(th[1]), float(th[2])))
 
 
@@ -1036,6 +1085,8 @@ func regler_meteo(type: String) -> void:
 	_brouillard_meteo = (1.0 - vis) * 0.03
 	_creer_precipitations()
 	var part: String = m.get("particules", "")
+	_couvert_voulu = 0.34 if vis >= 0.99 else clampf(0.55 + (1.0 - vis) * 0.9, 0.55, 1.0)
+	_mouille_voulu = 1.0 if part == "pluie" else 0.0
 	_pluie.emitting = part == "pluie"
 	_neige.emitting = part == "neige"
 	_pluie.amount = 900 if type == "orage" else 600
@@ -1049,7 +1100,9 @@ func _creer_precipitations() -> void:
 	precipitations = Node3D.new()
 	add_child(precipitations)
 	_pluie = _particules(Color(0.75, 0.8, 0.9, 0.55), Vector2(0.03, 0.6), Vector3(0, -24, 0), 1.1)
-	_neige = _particules(Color(1, 1, 1, 0.95), Vector2(0.16, 0.16), Vector3(0.6, -1.2, 0), 7.0)
+	_neige = _particules(Color(1, 1, 1, 0.95), Vector2(0.10, 0.10), Vector3(0.6, -1.2, 0), 7.0)
+	_neige.mesh.material = Ambiance.matiere("particule")
+	_neige.color = Color(1.2, 1.2, 1.25, 0.9)
 
 
 func _particules(couleur: Color, taille: Vector2, gravite: Vector3, vie_s: float) -> CPUParticles3D:

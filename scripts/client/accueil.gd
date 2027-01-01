@@ -276,6 +276,8 @@ func _construire_interface() -> void:
 
 	# ---- colonne de droite : jouer
 	_entete(jouer, "Jouer")
+	if Rendu.avance():
+		jouer.add_child(ChoixGraphismes.new(300))
 	jouer.add_child(_etiquette("Seul : le monde tourne sur ta machine, avec des robots pour voisins"))
 	var ligne := HBoxContainer.new()
 	jouer.add_child(ligne)

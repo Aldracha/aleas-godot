@@ -559,6 +559,7 @@ func _tenir_torche(oui: bool) -> void:
 	mi.material_override = Formes.materiau()
 	_torche.add_child(mi)
 	var f := Flamme.creer(float(Donnees.lumieres.torche.portee))
+	f.ombre = false
 	f.position = Vector3(0, 0.55, 0)
 	_torche.add_child(f)
 	_torche.position = Vector3(0, -5, 1) * PX

@@ -39,6 +39,8 @@ func _process(_d: float) -> void:
 ## Repeint le sol là où des routes ont changé, puis refait les bordures d'alentour (elles s'ouvrent aux croisements).
 func peindre() -> void:
 	voirie.peindre()
+	var z := voirie.peints
+	visuel.herbe.refaire_zone(Rect2(z))
 	for id in voirie.routes:
 		if id > 0 and noeuds.has(id) and str(voirie.routes[id].e.get("bord", "")) != "" and voirie.peints.intersects(voirie.routes[id].rect):
 			_border(id, noeuds[id], voirie.routes[id].e)
@@ -117,6 +119,7 @@ func _refaire(id: int) -> void:
 			if e.g == "pnj":
 				(ancien.get_node("perso") as Personnage).etiquette.text = str(e.get("nom", ""))
 			_couper_un(id)
+			_degager(id, e)
 			return
 	_retirer(id)
 	var n: Node3D = null
@@ -137,6 +140,20 @@ func _refaire(id: int) -> void:
 		n.set_meta("e", e)
 		noeuds[id] = n
 		_couper_un(id)
+		_degager(id, e)
+
+
+## L'herbe ne pousse pas sous ce qui est posé au sol (les bâtiments s'en chargent eux-mêmes ; un mur est trop mince pour la gêner).
+func _degager(id: int, e: Dictionary) -> void:
+	if e.g != "objet" or Nature.existe(str(e.c)):
+		return
+	var c := cadre(id)
+	var b: AABB = (c[0] as Transform3D) * (c[1] as AABB)
+	var m := b.get_center()
+	if b.position.y - monde.hauteur(m.x, m.z) < 0.5:
+		visuel.herbe.occuper(id, m.x, m.z, clampf(maxf(b.size.x, b.size.z) * 0.5, 0.25, 9.0))
+	else:
+		visuel.herbe.liberer(id)
 
 
 static func _memes(a: Dictionary, b: Dictionary, sauf: Array) -> bool:
@@ -154,6 +171,7 @@ func _retirer(id: int) -> void:
 	if n == null:
 		return
 	noeuds.erase(id)
+	visuel.herbe.liberer(id)
 	if not is_instance_valid(n):
 		return
 	var e: Dictionary = n.get_meta("e", {})
@@ -349,6 +367,8 @@ func _flammes(n: Node3D, c: String, e: Dictionary, t: float) -> void:
 			L = [d.flamme]
 			portee = float(d.get("portee", 7.0))
 			taille = 1.5 if type == "brasero" or Donnees.lumieres.foyers.has(type) else 0.75
+	if not L.is_empty():
+		Flamme.sur(n)
 	for k in L.size():
 		var f := Flamme.creer(portee * maxf(t, 0.6), taille * t)
 		f.position = Vector3(float(L[k][0]), float(L[k][1]), float(L[k][2])) * t

@@ -11,11 +11,16 @@ const MAX := 40
 const MAX_LEGER := 10                # navigateur, téléphone
 const MIN := 8
 const LOIN := 90.0
+# en rendu avancé, les flammes les plus proches portent des ombres : leur lumière ne traverse plus les murs
+const OMBRES := [0, 4, 9]
+const LOIN_OMBRE := 26.0
+const COUCHE := 1 << 18              # la lanterne ou le brasero qui la porte : ils ne font pas d'ombre à leur propre flamme
 
 static var toutes: Array[Flamme] = []
 static var _mat: Array = []
 
 var force := 1.5
+var ombre := true                   # faux : tenue à la main, celui qui la porte cacherait la moitié de la clarté
 var s_entend := false               # feux et foyers : on les entend crépiter (Sons)
 var portee := 8.0
 var lumiere: OmniLight3D
@@ -38,6 +43,11 @@ static func creer(p_portee := 8.0, taille := 1.0, avec_flamme := true) -> Flamme
 	f.lumiere.omni_range = p_portee
 	f.lumiere.omni_attenuation = 1.1
 	f.lumiere.shadow_enabled = false
+	f.lumiere.shadow_caster_mask = 0xFFFFFFFF & ~COUCHE
+	f.lumiere.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
+	f.lumiere.shadow_bias = 0.06
+	f.lumiere.light_size = 0.06
+	f.lumiere.light_volumetric_fog_energy = 1.6
 	f.lumiere.position.y = 0.25
 	f.lumiere.visible = false
 	f.add_child(f.lumiere)
@@ -78,6 +88,13 @@ static func _forme() -> ArrayMesh:
 	am.surface_set_material(0, m)
 	_mat = [am]
 	return am
+
+
+## L'objet qui porte cette flamme n'en arrête pas la lumière.
+static func sur(n: Node) -> void:
+	for m in n.get_children():
+		if m is MeshInstance3D:
+			m.layers = COUCHE
 
 
 func _enter_tree() -> void:
@@ -167,16 +184,24 @@ static func _choisir(oeil: Vector3, cam: Camera3D) -> void:
 		if prises.size() <= budget:
 			break
 	allumees = mini(prises.size(), budget)
+	var avec_ombre: int = OMBRES[Rendu.niveau] if Rendu.avance() and Rendu.niveau >= 0 else 0
 	for x in pres:
 		x[1]._voulu = false
+	var portent := {}
 	for k in allumees:
 		var f: Flamme = prises[k][1]
 		f._voulu = true
+		if avec_ombre > 0 and f.ombre and prises[k][0] < LOIN_OMBRE * LOIN_OMBRE:
+			avec_ombre -= 1
+			portent[f] = true
 		if prises[k][0] > LOIN * LOIN * 0.5 or f._gain > 0.0:
 			continue
 		if not f.has_meta("vue"):                          # la première fois qu'on la voit : elle est déjà allumée
 			f.set_meta("vue", true)
 			f._gain = 1.0
+	for x in pres:
+		if x[1].lumiere.shadow_enabled != portent.has(x[1]):
+			x[1].lumiere.shadow_enabled = portent.has(x[1])
 	Halos.montrer(prises.slice(allumees) if prises.size() > allumees else [], cam)
 
 

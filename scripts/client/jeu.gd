@@ -203,6 +203,7 @@ func _process(delta: float) -> void:
 	parcelles.visible = etat.etage >= 0
 	visuel.regler_heure(_heure_forcee if _heure_forcee >= 0.0 else fmod(8.0 + etat.temps_estime() / etat.duree_jour * 24.0, 24.0),
 		float(c.get("lever", 6.0)), float(c.get("coucher", 18.0)))
+	visuel.herbe.passants = [moi] + _autres.values()
 	if visuel.precipitations:
 		visuel.precipitations.position = _cam_cible       # autour du personnage, là où regarde la caméra
 	_acc_interaction += delta
@@ -1280,7 +1281,11 @@ func _captures(args: Dictionary) -> void:
 		if v.size() > 6:
 			for cmd in v[6].split("+"):
 				_commande_capture(cmd)
-		await get_tree().create_timer(float(v[2])).timeout
+		if v[2].begins_with("f"):                     # « f12 » : douze images, quel que soit le temps qu'elles prennent
+			for k in int(v[2].substr(1)):
+				await get_tree().process_frame
+		else:
+			await get_tree().create_timer(float(v[2])).timeout
 		var img := get_viewport().get_texture().get_image()
 		img.save_png("%s/vue_%d.png" % [dossier, i])
 		print("capture %d : %d i/s, %d appels de dessin, %d milliers de triangles" % [i, Engine.get_frames_per_second(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
@@ -1450,6 +1455,85 @@ func _commande_capture(cmd: String) -> void:
 		_:
 			if cmd.begins_with("B:"):
 				_entrer_construction(cmd.substr(2))
+			elif cmd.begins_with("OEIL:"):        # OEIL:x:z:hauteur:lacet:tangage (degrés) : une caméra libre, à cette hauteur du sol
+				var o := cmd.split(":")
+				if not has_node("oeil_libre"):
+					var libre := Camera3D.new()
+					libre.name = "oeil_libre"
+					libre.fov = 70.0
+					libre.near = 0.05
+					libre.far = 600.0
+					add_child(libre)
+				var oeil: Camera3D = get_node("oeil_libre")
+				oeil.position = monde.position_3d(float(o[1]), float(o[2])) + Vector3(0, float(o[3]), 0)
+				oeil.rotation = Vector3(deg_to_rad(float(o[5])), deg_to_rad(float(o[4])), 0)
+				oeil.make_current()
+			elif cmd.begins_with("RENDU:"):
+				Rendu.niveau = int(cmd.substr(6))
+				visuel._regler_rendu()
+			elif cmd.begins_with("ENV:") or cmd.begins_with("SOLEIL:"):        # ENV:ssao_enabled:false, pour régler ou chercher un défaut
+				var q := cmd.split(":")
+				(visuel.environnement if q[0] == "ENV" else visuel.soleil).set(q[1], str_to_var(q[2]))
+			elif cmd.begins_with("CACHE:"):       # CACHE:terrain, eau, foret, murs…
+				for c in visuel.get_children():
+					if c == visuel.get(cmd.substr(6)) or (cmd == "CACHE:murs" and c in visuel._structures.values()) or (cmd == "CACHE:reste" and c is Node3D and not c in visuel._structures.values() and not c in [visuel.terrain, visuel.eau, visuel.foret, visuel.soleil, visuel.lune]):
+						c.visible = false
+			elif cmd == "GRANDS":                 # qui occupe beaucoup de place autour de la caméra ?
+				for v3 in get_tree().root.find_children("*", "VisualInstance3D", true, false):
+					var b3: AABB = v3.global_transform * v3.get_aabb()
+					if v3.is_visible_in_tree() and b3.has_point(camera.global_position):
+						print("GRAND ", v3.get_class(), " ", get_path_to(v3), " ", b3)
+			elif cmd.begins_with("SANS:"):        # cacher tous les objets d'une classe
+				for v3 in get_tree().root.find_children("*", cmd.substr(5), true, false):
+					v3.visible = false
+			elif cmd.begins_with("SANSRES:"):     # cacher (ou, avec SEULRES, ne garder que) les maillages à squelette d'un fichier
+				for v3 in get_tree().root.find_children("*", "MeshInstance3D", true, false):
+					if v3.get_node_or_null(v3.skeleton) is Skeleton3D and v3.mesh:
+						var ou3: String = str(v3.mesh.resource_path) + "|" + str(get_path_to(v3))
+						v3.visible = not cmd.substr(8) in ou3
+						if v3.visible and v3.global_position.distance_to(camera.global_position) < 40:
+							print("RESTE ", cmd, " ", ou3, " ", v3.global_position, " ", v3.global_transform.basis.get_scale(), " ", v3.mesh.get_surface_count())
+			elif cmd.begins_with("BIT:"):
+				var k4 := 0
+				for v3 in get_tree().root.find_children("*", "MeshInstance3D", true, false):
+					if v3.name == "tete" and v3.get_node_or_null(v3.skeleton) is Skeleton3D:
+						v3.visible = not (k4 >> int(cmd.substr(4))) & 1
+						if cmd == "BIT:9":
+							print("TETE ", k4, " ", get_path_to(v3), " ", v3.global_position, " surf ", v3.mesh.get_surface_count(), " som ", v3.mesh.surface_get_array_len(0) if v3.mesh.get_surface_count() else 0, " ", v3.mesh.get_aabb(), " ", v3.get_aabb(), " ", v3.get_parent().get_parent().get_parent().get_parent().get("apparence"))
+							var s4: Skeleton3D = v3.get_parent()
+							var t4: Array = v3.mesh.surface_get_arrays(0)
+							var w4: PackedFloat32Array = t4[Mesh.ARRAY_WEIGHTS]
+							var b4: PackedInt32Array = t4[Mesh.ARRAY_BONES]
+							var n4: PackedVector3Array = t4[1]
+							var mal := 0
+							var nz := 0
+							var po := 0
+							for i4 in n4.size():
+								if n4[i4].length() < 0.9 or not n4[i4].is_finite():
+									nz += 1
+								var so := 0.0
+								for j4 in 4:
+									so += w4[i4 * 4 + j4]
+									if b4[i4 * 4 + j4] >= s4.get_bone_count():
+										mal += 1
+								if absf(so - 1.0) > 0.01:
+									po += 1
+							print("  TETE bis ", k4, " os ", s4.get_bone_count(), " hors ", mal, " normales ", nz, " poids ", po, " format ", v3.mesh.surface_get_format(0), " w ", w4.size(), " idx ", t4[Mesh.ARRAY_INDEX].size(), " min ", Array(t4[Mesh.ARRAY_INDEX]).max())
+							for o4 in s4.get_bone_count():
+								var g4: Transform3D = s4.get_bone_global_pose(o4)
+								if not g4.is_finite() or g4.origin.length() > 3 or absf(g4.basis.determinant() - 1.0) > 0.05:
+									print("   OS ", k4, " ", s4.get_bone_name(o4), " ", g4)
+						k4 += 1
+			elif cmd == "SEUL":                   # personne à l'image
+				for x in _autres.values() + [moi]:
+					for v3 in x.find_children("*", "VisualInstance3D", true, false):
+						v3.layers = 0
+			elif cmd.begins_with("SAISON:"):
+				visuel.regler_saison(cmd.substr(7))
+			elif cmd.begins_with("METEO:"):
+				visuel.regler_meteo(cmd.substr(6))
+				visuel._couvert = visuel._couvert_voulu
+				visuel._mouille = visuel._mouille_voulu
 			elif cmd.begins_with("Y:"):
 				_cam_yaw = float(cmd.substr(2))
 			elif cmd == "POSE":

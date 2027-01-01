@@ -838,6 +838,8 @@ func _remplir_menu() -> void:
 	_titre("Menu")
 	for t in TOUCHES:
 		_ligne("%s (%s)" % [str(t[1]).capitalize().left(1) + str(t[1]).substr(1), t[0]], [["Ouvrir", func(): basculer(t[2])]])
+	_titre("Graphismes")
+	_panneau_liste.add_child(ChoixGraphismes.new(520))
 	_titre("Son")
 	for b in [["Effets", "Bruits et interface"], ["Ambiance", "Vent, pluie, feux, rivière, bêtes de nuit"]]:
 		var h := HBoxContainer.new()

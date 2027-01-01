@@ -1686,6 +1686,7 @@ func confirmer(question: String, f: Callable) -> void:
 
 func _montrer_aide() -> void:
 	var v := _boite("Mode créatif : les gestes")
+	v.add_child(ChoixGraphismes.new(620))
 	for x in [["Voler", "Bouton droit tenu : regarder. Z Q S D : avancer, reculer, de côté. E ou Espace : monter. A : descendre. Maj : vite. Bouton droit + molette : vitesse. Bouton du milieu : glisser la vue."],
 			["Poser", "Clique une image du catalogue, puis le sol, une table, un mur. Molette ou R : tourner. Ctrl+molette : monter ou descendre. Alt+molette : agrandir. Clic droit : arrêter."],
 			["Déplacer", "Clique l'objet, puis fais-le glisser, ou tire une des trois flèches. T : anneaux pour le tourner et le pencher. Flèches du clavier et Page haut, Page bas : petits pas (Maj : 1 cm)."],
