@@ -43,6 +43,7 @@ const NOMS_POSTES := {"etabli": "l'établi", "billot": "le billot", "metier_tiss
 var sons: Sons                      # tout ce qu'on entend
 var arpenteur: Arpenteur            # tracé des parcelles ouvert (chaîne d'arpenteur)
 var parcelles: ParcellesVisuel      # bornes, panneaux et limites (touche P)
+var serrure: EcranCrochetage         # une serrure qu'on crochète (1er janvier)
 var atelier: AtelierArt              # tableau, tapis ou bas-relief ouvert (lot 7 du 29/12)
 var architecte: Architecte          # éditeur de plans ouvert (table d'architecte, ou agrandir un bâtiment)
 
@@ -950,6 +951,9 @@ func _chercher_interaction() -> void:
 		var sp: Dictionary = etat.structures[pv_c[0]]
 		var ep := Portes.etat(sp, sp.modules[pv_c[1]])
 		texte_porte = "fermer la porte" if ep.get("o", false) else ("porte fermée à clé" if ep.get("v", false) and not Portes.a_la_cle(etat.inventaire, int(ep.get("s", 0))) else "ouvrir la porte")
+		if _interaction.is_empty() and ep.get("v", false) and not Portes.a_la_cle(etat.inventaire, int(ep.get("s", 0))) and not Crochetage.crochet(etat.inventaire).is_empty():
+			_interaction = ["crocheter", ["porte", pv_c[0], pv_c[1]], "[E] Crocheter : %s   ·   porte fermée à clé" % Serrures.niveau(int(ep.get("n", 1))).nom.to_lower()]
+			texte_porte = ""
 		if _interaction.is_empty():
 			_interaction = ["porte", [pv_c[0], pv_c[1]], "[E ou clic] %s" % texte_porte.capitalize().left(1) + texte_porte.substr(1)]
 			texte_porte = ""
@@ -1015,6 +1019,9 @@ func _interagir() -> void:
 		Reseau.action_ext("bor_planter", [])
 		moi.frapper("marteau")
 		return
+	if _interaction[0] == "crocheter":
+		Reseau.action_ext("crocheter", _interaction[1].duplicate())
+		return
 	if _interaction[0] == "porte":
 		Reseau.action_ext("porte", _interaction[1])
 		return
@@ -1061,7 +1068,7 @@ func _interagir() -> void:
 
 
 func _outil_ouvert() -> bool:
-	return architecte != null or arpenteur != null or atelier != null
+	return architecte != null or arpenteur != null or atelier != null or serrure != null
 
 
 func ouvrir_arpenteur(id := "") -> void:
@@ -1071,6 +1078,20 @@ func ouvrir_arpenteur(id := "") -> void:
 	add_child(arpenteur)
 	arpenteur.ouvrir(etat, id)
 	arpenteur.ferme.connect(func(): arpenteur = null)
+
+
+## Une serrure devant soi, un crochet en main (événements « crochetage » et « crochetage_fin » du serveur).
+func ouvrir_serrure(ev: Dictionary) -> void:
+	if serrure != null:
+		return
+	hud.fermer_panneau()
+	hud._dialogue.visible = false
+	serrure = EcranCrochetage.new()
+	if OS.get_cmdline_user_args().has("--crocheteur"):       # captures : un robot joue la serrure
+		serrure.robot = load("res://tests/robot_crocheteur.gd").new(Serrures.creer(int(ev.graine), int(ev.n), ev.m, ev.outil), 1.0)
+	add_child(serrure)
+	serrure.ouvrir(etat, ev)
+	serrure.ferme.connect(func(): serrure = null)
 
 
 ## Peindre, tisser, sculpter (événement « art_editer » du serveur), ou regarder une œuvre de près.
@@ -1311,6 +1332,11 @@ func _sur_evenement(ev: Dictionary) -> void:
 				parcelles._sale = true          # l'enseigne a pu changer
 		"art_editer":
 			ouvrir_atelier(ev)
+		"crochetage":
+			ouvrir_serrure(ev)
+		"crochetage_fin":
+			if serrure != null:
+				serrure.verdict(ev)
 		"art_garde", "refus":
 			if atelier != null:
 				atelier.evenement(ev)
@@ -1534,7 +1560,9 @@ func _commande_capture(cmd: String) -> void:
 			j.bourse = 140
 			j.niveaux = {"abattage": 7.5, "assemblage_de_charpente": 12.0, "travail_du_bois": 4.0, "botanique": 2.0}
 		_:
-			if cmd.begins_with("Z-") and Reseau.simulation:          # Z-2 : sous terre, à ce niveau, au même endroit
+			if cmd.begins_with("SERR") and Reseau.simulation:         # SERR3 : une serrure de fer (avec --crocheteur, un robot joue)
+				Reseau.simulation.crochetage.commencer(Reseau.simulation.joueurs[etat.id], "essai", 4242, int(cmd.substr(4)))
+			elif cmd.begins_with("Z-") and Reseau.simulation:          # Z-2 : sous terre, à ce niveau, au même endroit
 				var jm: Dictionary = Reseau.simulation.joueurs[etat.id]
 				jm.etage = int(cmd.substr(1))
 				jm.pos.y = etat.batiments.hauteur(jm.pos.x, jm.pos.z, jm.etage)

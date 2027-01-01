@@ -312,6 +312,15 @@ static func _geste(p: Array, geste: String, t: float) -> void:
 			p[CD].x = -0.95 + k5 * 0.75
 			p[BG] = Vector3(-0.65 - k5 * 0.55, 0, -0.12)
 			p[CG].x = -0.8 + k5 * 0.65
+		"crochete", "coud":
+			if geste == "crochete":
+				_a_genoux(p)
+			var kc := sin(t * 5.0) * 0.06
+			p[TETE].x = 0.3
+			p[BD] = Vector3(-0.85 + kc, 0, 0.12)
+			p[CD].x = -0.75 - kc
+			p[BG] = Vector3(-0.8, 0, -0.12)
+			p[CG].x = -0.8 + kc * 0.5
 		"marteau":
 			var k6 := _coup(t, 0.55)
 			p[CORPS].y = -0.1

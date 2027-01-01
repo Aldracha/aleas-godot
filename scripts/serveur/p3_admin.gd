@@ -15,6 +15,7 @@ const COMMANDES := {
 	"qui": ["mj", "/mj qui : les personnages présents et où ils sont"],
 	"annonce": ["mj", "/mj annonce <texte> : message à tous les joueurs"],
 	"tp": ["mj", "/mj tp <x> <z>  ou  /mj tp <nom> : te déplacer"],
+	"crochet": ["test", "/mj crochet <0 à 5> : essayer une serrure (0 loquet, 1 bois, 2 ferrée, 3 fer, 4 maître, 5 trésor)"],
 	"carte": ["mj", "/mj carte [nom] : aller sur une autre carte ; sans nom, leur liste"],
 	"convoquer": ["mj", "/mj convoquer <nom> : faire venir quelqu'un près de toi"],
 	"heure": ["mj", "/mj heure <0-24> : avancer jusqu'à cette heure"],
@@ -183,6 +184,8 @@ func _faire(j: Dictionary, cmd: String, a: Array) -> String:
 				return _teleporter(j, Vector2(float(a[0]), float(a[1])))
 			var c := cible(j, a)
 			return "Personne de ce nom." if c.is_empty() else _teleporter(j, Vector2(c.pos.x + 1.5, c.pos.z), c)
+		"crochet":
+			return sim.crochetage.commencer(j, "essai", 1 + randi() % 99999, int(a[0]) if a.size() > 0 and str(a[0]).is_valid_int() else 1)
 		"carte":
 			var l := Cartes.cles()
 			var voulu := Donnees._simplifier(" ".join(a))

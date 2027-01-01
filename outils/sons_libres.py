@@ -336,6 +336,53 @@ def coffre():
     yield mix(1.25, (cale(lire("kenney", "metal_latch.ogg", v=0.75)), 0, 0.55), (bords(lire("coffre", "chestopen.wav", 0.0, 0.85), 0.08, 0.15), 0.12, 0.8), (sec(cale(lire("boisfer", "wood_hit_08.ogg", v=0.8)), 0.05, 0.07), 0.93, 0.8))
 
 
+# ------------------------------------------------------------------ crochetage (1er janvier)
+def serr_touche():                                     # une cheville libre : petit tic clair
+    for v, f in [(1.25, 900), (1.4, 1100), (1.15, 800)]:
+        yield mix(0.16, (sec(aigu(cale(lire("kenney", "metal_click.ogg", 0.09, 0.26, v)), f), 0.006, 0.02), 0, 1.0), (sec(grave(cale(lire("boisfer", "metal_hit_03.ogg", v=1.3)), 2500), 0.004, 0.012), 0, 0.3))
+
+
+def serr_dure():                                       # celle que le pêne coince : plus sourd, avec du corps
+    for v in (0.95, 1.05):
+        yield mix(0.24, (sec(grave(cale(lire("serrure", "LockedDoorHandleJiggle.ogg", 0.07, 0.24, v)), 2600), 0.02, 0.04), 0, 1.0), (sec(grave(cale(lire("boisfer", "wood_close_01.ogg", v=1.5)), 900), 0.01, 0.03), 0, 0.6))
+
+
+def serr_declic():                                     # net et clair
+    for v in (1.0, 1.1):
+        yield mix(0.34, (sec(cale(lire("serrure", "UnlockDoor.ogg", 0.19, 0.45, v)), 0.03, 0.05), 0, 1.0), (sec(aigu(cale(lire("kenney", "metal_latch.ogg", v=1.1)), 1500), 0.01, 0.03), 0.004, 0.45))
+
+
+def serr_faux():                                       # le même, mat : il manque l'aigu
+    for v in (0.82, 0.9):
+        yield mix(0.3, (sec(grave(cale(lire("serrure", "UnlockDoor.ogg", 0.19, 0.45, v)), 1500), 0.02, 0.04), 0, 1.0), (sec(grave(cale(lire("boisfer", "wood_close_02.ogg", v=1.4)), 700), 0.01, 0.04), 0, 0.5))
+
+
+def serr_haut():                                       # trop haut : la cheville se coince, claquement sec
+    yield mix(0.5, (sec(cale(lire("boisfer", "metal_hit_01.ogg", v=0.8)), 0.03, 0.06), 0, 0.9), (sec(grave(cale(lire("casse", "metal_hit_02.ogg", v=0.7)), 2500), 0.03, 0.08), 0.01, 0.7))
+
+
+def serr_relache():                                    # tout retombe
+    c = [(sec(cale(lire("serrure", "LockedDoorHandleJiggle.ogg", a, b, v)), 0.03, 0.05), t, f) for a, b, v, t, f in [(0.07, 0.24, 1.0, 0.0, 1.0), (0.24, 0.4, 1.1, 0.07, 0.8), (0.4, 0.6, 0.95, 0.13, 0.7), (0.07, 0.24, 1.2, 0.18, 0.5)]]
+    yield mix(0.5, *c)
+
+
+def serr_bute():                                       # le crochet racle une cheville
+    for v in (1.2, 1.35):
+        yield mix(0.2, (sec(aigu(cale(lire("kenney", "metal_click.ogg", 0.25, 0.45, v)), 1200), 0.02, 0.03), 0, 1.0), (sec(cale(lire("boisfer", "metal_hit_05.ogg", v=1.4)), 0.008, 0.015), 0.01, 0.3))
+
+
+def serr_plie():                                       # le crochet plie
+    yield bords(mix(0.5, (aigu(lire("kenney", "creak_2.ogg", 0.1, 0.5, 1.5), 900), 0, 1.0)), 0.02, 0.15)
+
+
+def serr_casse():                                      # … et casse
+    yield mix(0.7, (cale(lire("boisfer", "wood_cracking_03.ogg", v=1.35)), 0, 0.5), (sec(cale(lire("boisfer", "metal_hit_04.ogg", v=1.35)), 0.05, 0.09), 0.005, 1.0), (sec(aigu(cale(lire("boisfer", "metal_falling_01.ogg", v=1.3)), 1500), 0.2, 0.1), 0.22, 0.3))
+
+
+def serr_ouvre():                                      # le pêne recule
+    yield mix(0.75, (cale(lire("serrure", "UnlockDoor.ogg", 0.15)), 0, 1.0), (sec(cale(lire("kenney", "metal_latch.ogg", v=0.7)), 0.05, 0.06), 0.16, 0.7), (sec(grave(cale(lire("boisfer", "wood_close_01.ogg")), 1200), 0.04, 0.08), 0.17, 0.5))
+
+
 def pieces():
     for n, b, v in [("item_coins_01.ogg", 0.4, 0.92), ("item_coins_02.ogg", 0.6, 1.0), ("item_coins_03.ogg", 0.46, 0.9)]:
         yield mix(0.6, (sec(doux(lire("rpg", n, 0, b, v), 3500, -8), 0.22, 0.09), 0, 1.0), (lire("kenney", "handle_small_leather.ogg"), 0.0, 0.3))
@@ -377,6 +424,9 @@ SONS = {
     "chute": (chute, -19, 0.95), "plouf": (plouf, -17, 0.8),
     "arbre_tombe": (arbre_tombe, -14, 0.95), "porte_ouvre": (porte_ouvre, -20, 0.7), "coffre": (coffre, -21, 0.6), "tonnerre": (tonnerre, -13, 0.97),
     "chouette": (chouette, -17, 0.5), "pieces": (pieces, -20, 0.5), "papier": (papier, -19, 0.5),
+    "serr_touche": (serr_touche, -24, 0.4), "serr_dure": (serr_dure, -22, 0.55), "serr_declic": (serr_declic, -19, 0.7), "serr_faux": (serr_faux, -20, 0.6),
+    "serr_haut": (serr_haut, -17, 0.85), "serr_relache": (serr_relache, -19, 0.7), "serr_bute": (serr_bute, -22, 0.5), "serr_plie": (serr_plie, -23, 0.4),
+    "serr_casse": (serr_casse, -16, 0.9), "serr_ouvre": (serr_ouvre, -18, 0.8),
 }
 
 

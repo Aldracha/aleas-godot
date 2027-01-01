@@ -280,6 +280,10 @@ func _remplir_fiche() -> void:
 			_bouton("Arpenter sur le plan (prévôt)…", func():
 				hud.fermer_panneau()
 				hud.arpenter.emit())
+		if Serrures.de_l_objet(o) > 0 and not Crochetage.crochet(etat.inventaire).is_empty():
+			_bouton("S'exercer dessus (crochet)", func():
+				hud.fermer_panneau()
+				Reseau.action_ext("crocheter", ["etude", uid, -1]))
 		if o == Portes.CLE:
 			_bouton("Tailler un double (établi, 1 bois)", func(): Reseau.action_ext("cle_double", [uid]))
 		if e.has("lettre"):

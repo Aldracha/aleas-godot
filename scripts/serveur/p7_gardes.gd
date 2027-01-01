@@ -66,6 +66,18 @@ func penser(v: Dictionary) -> Dictionary:
 				res.chat = ["crier", ["Halte, brigand !", "Au voleur !", "À moi la garde !"][randi() % 3]]
 			return res
 		g.cible = -1
+		# un bruit de serrure : il va voir, et regarde autour de lui un moment (p31_crochetage.gd)
+		if g.has("enquete"):
+			if t > float(g.enquete.fin):
+				g.erase("enquete")
+				if randf() < 0.5:
+					res.chat = ["dire", ["Rien. J'ai dû rêver.", "Un chat, sans doute.", "Mouais."][randi() % 3]]
+			else:
+				var la := Vector2(float(g.enquete.x), float(g.enquete.z))
+				if ici.distance_to(la) > 2.2:
+					return sim.village._aller(v, res, la, ici, 1.0)
+				v.angle = float(v.angle) + 0.06
+				return res
 	match str(g.poste):
 		"porte":
 			var poste := Vector2(float(C.gardes[v.id - ID_PREMIER_GARDE].x), float(C.gardes[v.id - ID_PREMIER_GARDE].z))

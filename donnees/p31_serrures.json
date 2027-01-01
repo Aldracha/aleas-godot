@@ -1,0 +1,59 @@
+{
+ "_note": "Crochetage (1er janvier). Une serrure a des chevilles ; on tire sur le pêne (tension), une seule cheville à la fois se coince : il faut la trouver, puis la lever jusqu'au déclic. Tous les « rayons » sont en mètres : la distance à laquelle on entend. docs/crochetage.md",
+ "reglages": {
+  "pas_par_seconde": 30,
+  "portee": 2.0,
+  "attente_s": 4.0,
+  "coffre_ouvert_s": 90,
+  "proprietaire_absent": false,
+  "_proprietaire_absent": "false : on ne crochète pas ce qui est à un joueur déconnecté ; true : si",
+  "garde_voit": 6.0,
+  "garde_cherche_s": 25,
+  "amende": 25,
+  "xp_etude": 0.35,
+  "xp_plafond_etude": 20,
+  "lumiere_min": 0.35
+},
+ "ambiance": {
+  "_note": "ce qui couvre le bruit : le rayon est multiplié",
+  "pluie": 0.6, "orage": 0.4, "neige": 0.85, "brouillard": 0.9, "cloche": 0.25, "nuit": 1.15
+},
+ "maitrise": {
+  "_note": "Maraudage (0 à 100) et attributs (3 = neutre). marge : tolérance ; bruit : rayon.",
+  "marge_par_niveau": 0.007, "marge_par_dexterite": 0.05, "marge_manque": 0.011, "marge_min": 0.45,
+  "bruit_par_niveau": -0.0045, "bruit_par_dexterite": -0.03, "bruit_min": 0.4,
+  "indice_par_niveau": 0.008, "indice_par_perception": 0.07
+},
+ "niveaux": [
+  {"nom": "Loquet", "chevilles": 2, "marge": 0.085, "depasse": 0.20, "tension": [1, 5], "bruit": 0.7, "maraudage": 0, "xp": 0.4, "lourdes": 0, "ressorts": 0, "gorges": 0, "derive": 0, "fige": 10},
+  {"nom": "Serrure de bois", "chevilles": 3, "marge": 0.07, "depasse": 0.16, "tension": [1, 4], "bruit": 0.8, "maraudage": 0, "xp": 0.7, "lourdes": 0, "ressorts": 0, "gorges": 0, "derive": 0, "fige": 9},
+  {"nom": "Serrure ferrée", "chevilles": 4, "marge": 0.06, "depasse": 0.14, "tension": [2, 4], "bruit": 0.9, "maraudage": 10, "xp": 1.0, "lourdes": 1, "ressorts": 0, "gorges": 0, "derive": 0, "fige": 8},
+  {"nom": "Serrure de fer", "chevilles": 5, "marge": 0.05, "depasse": 0.12, "tension": [2, 3], "bruit": 1.0, "maraudage": 25, "xp": 1.5, "lourdes": 1, "ressorts": 1, "gorges": 0, "derive": 0, "fige": 7},
+  {"nom": "Serrure de maître", "chevilles": 6, "marge": 0.042, "depasse": 0.10, "tension": [2, 3], "bruit": 1.05, "maraudage": 45, "xp": 2.2, "lourdes": 1, "ressorts": 1, "gorges": 2, "derive": 1, "fige": 6},
+  {"nom": "Serrure de trésor", "chevilles": 7, "marge": 0.036, "depasse": 0.085, "tension": [2, 3], "bruit": 1.1, "maraudage": 65, "xp": 3.0, "lourdes": 1, "ressorts": 2, "gorges": 2, "derive": 1, "fige": 5}
+ ],
+ "crochets": {
+  "Item_Out_CrochetBois": {"solide": 0.62, "bruit": 0.85},
+  "Item_Out_CrochetFer": {"solide": 0.95, "bruit": 1.0},
+  "Item_Out_CrochetMaitre": {"solide": 1.35, "bruit": 0.8}
+},
+ "serrures": {"Item_Serrure": 1, "Item_Serrure_Ferree": 2, "Item_Serrure_Fer": 3, "Item_Serrure_Maitre": 4, "Item_Serrure_Tresor": 5},
+ "objets": {
+  "Item_Out_CrochetBois": {"nom": "Crochet de bois dur", "type": "Outil", "stack": 1, "poids": 0.05, "durabilite": 12, "description": "Discret, mais il casse vite. Pour les loquets et les serrures de bois."},
+  "Item_Out_CrochetFer": {"nom": "Crochet de fer", "type": "Outil", "stack": 1, "poids": 0.08, "durabilite": 40, "description": "Le crochet ordinaire des maraudeurs et des serruriers."},
+  "Item_Out_CrochetMaitre": {"nom": "Trousse de serrurier", "type": "Outil", "stack": 1, "poids": 0.3, "durabilite": 120, "description": "Une douzaine de crochets limés fin, dans un étui de cuir."},
+  "Item_Serrure_Ferree": {"nom": "Serrure ferrée", "type": "Serrure", "stack": 1, "poids": 1.0, "description": "Bois ferré, quatre chevilles dont une lourde. Livrée avec deux clés."},
+  "Item_Serrure_Fer": {"nom": "Serrure de fer", "type": "Serrure", "stack": 1, "poids": 1.4, "description": "Cinq chevilles, dont une à ressort. Livrée avec deux clés."},
+  "Item_Serrure_Maitre": {"nom": "Serrure de maître", "type": "Serrure", "stack": 1, "poids": 1.6, "description": "Six chevilles, dont deux à gorge : elles donnent de faux déclics. Livrée avec deux clés."},
+  "Item_Serrure_Tresor": {"nom": "Serrure de trésor", "type": "Serrure", "stack": 1, "poids": 2.2, "description": "Sept chevilles et bien des pièges. Livrée avec deux clés."}
+},
+ "recettes": {
+  "crochet_bois": {"nom": "Crochet de bois dur", "poste": "etabli", "ingredients": {"Item_Res_Bois": 1}, "produit": {"Item_Out_CrochetBois": 1}, "qualite": true, "xp": "menuiserie"},
+  "crochet_fer": {"nom": "Crochet de fer", "poste": "forge", "ingredients": {"Item_Lin_Fer": 1, "Item_Res_Charbon": 1}, "produit": {"Item_Out_CrochetFer": 1}, "qualite": true, "xp": "forge"},
+  "trousse_serrurier": {"nom": "Trousse de serrurier", "poste": "forge", "ingredients": {"Item_Lin_Fer": 3, "Item_Lin_Bronze": 1, "Item_Res_Cuir": 1, "Item_Res_Charbon": 2}, "produit": {"Item_Out_CrochetMaitre": 1}, "qualite": true, "talent": "forge", "xp": "forge"},
+  "serrure_ferree": {"nom": "Serrure ferrée et deux clés", "poste": "forge", "ingredients": {"Item_Res_Planche": 2, "Item_Res_Clou": 6, "Item_Lin_Fer": 1}, "produit": {"Item_Serrure_Ferree": 1}, "xp": "forge"},
+  "serrure_fer": {"nom": "Serrure de fer et deux clés", "poste": "forge", "ingredients": {"Item_Lin_Fer": 3, "Item_Res_Charbon": 2}, "produit": {"Item_Serrure_Fer": 1}, "talent": "forge", "xp": "forge"},
+  "serrure_maitre": {"nom": "Serrure de maître et deux clés", "poste": "forge", "ingredients": {"Item_Lin_Fer": 4, "Item_Lin_Bronze": 2, "Item_Res_Charbon": 3}, "produit": {"Item_Serrure_Maitre": 1}, "talent": "forge", "niveau": 40, "xp": "forge"},
+  "serrure_tresor": {"nom": "Serrure de trésor et deux clés", "poste": "forge", "ingredients": {"Item_Lin_Fer": 5, "Item_Lin_Bronze": 3, "Item_Lin_Argent": 1, "Item_Res_Charbon": 4}, "produit": {"Item_Serrure_Tresor": 1}, "talent": "forge", "niveau": 65, "xp": "forge"}
+}
+}

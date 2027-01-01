@@ -152,6 +152,7 @@
    "dexterite": 0.4,
    "difficulte": 3
   },
+  "crocheter": {"dexterite": 1.0, "perception": 0.4, "difficulte": 5},
   "cultiver": {
    "constitution": 0.4,
    "perception": 0.4,

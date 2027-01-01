@@ -74,6 +74,7 @@ func basculer(j: Dictionary, id: int, k: int) -> String:
 		if e.get("v", false):
 			if not a_la_cle(j.inventaire, int(e.s)):
 				return "La porte est fermée à clé."
+			sim.crochetage.remarquer(j, e)
 			e.erase("v")
 		e.o = true
 		e.t = sim.temps
@@ -104,8 +105,8 @@ func _annoncer(s: Dictionary, m: Dictionary) -> void:
 # ================================================================ serrures et clés
 ## Numérote les serrures neuves et taille leurs deux clés (appelé dès qu'une serrure est créée).
 func graver(d: Dictionary) -> void:
-	for e in Inventaire.exemplaires(d, SERRURE).duplicate():
-		if not e.has("num"):
+	for e in Inventaire.exemplaires(d).duplicate():
+		if Serrures.de_l_objet(str(e.o)) > 0 and not e.has("num"):
 			e.num = int(e.u)
 			_tailler(d, int(e.num), 2)
 
@@ -124,26 +125,39 @@ func _maitre(j: Dictionary, s: Dictionary, m: Dictionary) -> bool:
 	return Cadastre.maitre_etage(s, int(m.n)) == j.cle or s.get("proprio", "") == j.cle
 
 
-func poser_serrure(j: Dictionary, id: int, k: int) -> String:
+## Les sortes de serrures qu'il a dans son sac (1 : bois, 2 : ferrée…).
+static func serrures_du_sac(inventaire: Dictionary) -> Array:
+	var r := []
+	for e in Inventaire.exemplaires(inventaire):
+		var n := Serrures.de_l_objet(str(e.o))
+		if n > 0 and not n in r:
+			r.append(n)
+	r.sort()
+	return r
+
+
+func poser_serrure(j: Dictionary, id: int, k: int, sorte := 1) -> String:
 	var x := _porte(j, id, k)
 	if x.is_empty():
 		return "Approche-toi de la porte."
 	if not _maitre(j, x[0], x[1]):
 		return "Ce n'est pas chez toi."
-	var l := Inventaire.exemplaires(j.inventaire, SERRURE)
+	var l := Inventaire.exemplaires(j.inventaire).filter(func(e): return sorte > 0 and Serrures.de_l_objet(str(e.o)) == sorte)
 	if l.is_empty():
 		return "Il te faut une serrure (à l'établi : 2 planches et 1 corde)."
 	var neuve: Dictionary = l[0]
 	sim.retirer_exemplaire(j.inventaire, int(neuve.u))
 	var e := _ecrire(x[0], x[1])
 	e.s = int(neuve.num)
+	e.n = sorte
 	e.erase("v")
+	e.erase("r")
 	for c in Inventaire.exemplaires(j.inventaire, CLE):
 		if int(c.get("num", 0)) == int(e.s):
 			c.de = str(x[0].nom)
 	sim.montrer_geste(j, "marteau")
 	_annoncer(x[0], x[1])
-	sim._message(j, "Serrure n° %d posée. Les anciennes clés de cette porte n'ouvrent plus." % int(e.s), "info")
+	sim._message(j, Serrures.niveau(sorte).nom + " n° %d posée. Les anciennes clés de cette porte n'ouvrent plus." % int(e.s), "info")
 	return ""
 
 
@@ -159,9 +173,11 @@ func verrouiller(j: Dictionary, id: int, k: int, oui: bool) -> String:
 	if oui and _encombree(x[0], x[1]):
 		return "Quelqu'un est dans l'embrasure."
 	if oui:
+		sim.crochetage.remarquer(j, e)
 		e.v = true
 		e.erase("o")
 	else:
+		sim.crochetage.remarquer(j, e)
 		e.erase("v")
 	_annoncer(x[0], x[1])
 	sim._message(j, "Tu %s la porte à clé." % ("fermes" if oui else "déverrouilles"), "info")
@@ -193,6 +209,7 @@ func neuves(s: Dictionary, cle: String) -> void:
 		if est_porte(m) and int(m.n) == 0:
 			var e := _ecrire(s, m)
 			e.s = numero
+			e.erase("n")
 			e.erase("v")
 			n += 1
 			_annoncer(s, m)
@@ -250,8 +267,15 @@ func choix(j: Dictionary, s: Dictionary) -> Array:
 	var r := []
 	if int(e.get("s", 0)) > 0 and a_la_cle(j.inventaire, int(e.s)):
 		r.append({"texte": "Déverrouiller la porte" if e.get("v", false) else "Fermer la porte à clé (n° %d)" % int(e.s), "type": "porte_verrou", "args": [int(s.id), mieux, not e.get("v", false)]})
+	elif e.get("v", false) and not Crochetage.crochet(j.inventaire).is_empty():
+		r.append({"texte": "Crocheter : %s" % Serrures.niveau(int(e.get("n", 1))).nom.to_lower(), "type": "crocheter", "args": ["porte", int(s.id), mieux]})
 	if _maitre(j, s, m):
-		r.append({"texte": "Poser une serrure" if int(e.get("s", 0)) == 0 else "Changer la serrure (n° %d)" % int(e.s), "type": "porte_serrure", "args": [int(s.id), mieux]})
+		var quoi := "Poser une serrure" if int(e.get("s", 0)) == 0 else "Changer la serrure (n° %d)" % int(e.s)
+		var l := serrures_du_sac(j.inventaire)
+		if l.is_empty():
+			r.append({"texte": quoi, "type": "porte_serrure", "args": [int(s.id), mieux]})
+		for n in l:
+			r.append({"texte": "%s : %s" % [quoi, Serrures.niveau(n).nom.to_lower()], "type": "porte_serrure", "args": [int(s.id), mieux, n]})
 	return r
 
 

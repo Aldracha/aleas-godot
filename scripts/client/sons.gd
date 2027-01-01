@@ -266,6 +266,8 @@ func evenement(ev: Dictionary) -> void:
 			var nom := "plouf" if surface(bas) == "eau" else "chute"
 			var db := remap(clampf((ev.de as Vector3).y - bas.y, 1.0, 7.0), 1.0, 7.0, -12.0, -2.0)
 			get_tree().create_timer(float(ev.duree)).timeout.connect(func(): _jouer(nom, bas, db, 0.06))
+		"bruit":                       # quelqu'un travaille une serrure, pas loin
+			_jouer(str(EcranCrochetage.SONS.get(str(ev.son), "serr_dure")), ev.p + Vector3.UP, lerpf(-14.0, 2.0, float(ev.f)), 0.05)
 		"reserve":
 			_jouer("coffre", null, -8.0, 0.04)
 		"cadastre":

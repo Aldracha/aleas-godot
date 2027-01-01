@@ -22,6 +22,8 @@ class FauxReseau:
 	func dialogue(id: int) -> Dictionary:
 		var d := evenements(id, "dialogue")
 		return d.back() if not d.is_empty() else {}
+	func messages(id: int) -> Array:
+		return evenements(id, "message").map(func(e): return str(e.get("texte", "")))
 	func refus(id: int) -> Array:
 		return evenements(id, "refus").map(func(e): return e.texte)
 

@@ -328,6 +328,17 @@ func c_chat(mode: String, texte: String) -> void:
 		monde_de(_expediteur()).commande(_expediteur(), "chat", [mode, texte])
 
 
+## Crochetage : les gestes de la main, par paquets (Serrures.coder).
+@rpc("any_peer", "reliable")
+func c_gestes(b: PackedByteArray) -> void:
+	if est_serveur():
+		monde_de(_expediteur()).commande(_expediteur(), "gestes", [b])
+
+
+func gestes(b: PackedByteArray) -> void:
+	_vers_serveur("c_gestes", [b])
+
+
 ## La carte annoncée est chargée chez le joueur : il peut entrer.
 @rpc("any_peer", "reliable")
 func c_pret() -> void:

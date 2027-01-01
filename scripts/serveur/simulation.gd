@@ -43,6 +43,7 @@ var corps: Depouilles         # corps à dépecer, fouiller, enterrer (29/12)
 var boites: Boites
 var art: Art                  # tableaux, tapis, bas-reliefs, et ce qui s'accroche au mur (lot 7 du 29/12)
 var portes: Portes            # portes, serrures, clés, enseignes (29/12)
+var crochetage: Crochetage    # crocheter portes et coffres, bruit, gardes (1er janvier)
 var lumieres: Lumieres        # torches, lanternes, foyers (29/12)
 var allure: Allure            # apparence composée : tenue portée, corpulence, âge, barbière (lot 4)
 var prevot: Prevot            # parcelles, ventes, impôts, registre, usages des bâtiments (lot 8)
@@ -137,6 +138,7 @@ func _init(p_reseau: Node, p_chemin_sauvegarde := "", p_maitre: Simulation = nul
 	corps = Depouilles.new(self)
 	lumieres = Lumieres.new(self)
 	portes = Portes.new(self)
+	crochetage = Crochetage.new(self)
 	boites = Boites.new(self)
 	art = Art.new(self)
 	prevot = Prevot.new(self)
@@ -241,6 +243,7 @@ func tick() -> void:
 		corps.chaque_seconde()
 		lumieres.chaque_seconde()
 		portes.chaque_seconde()
+		crochetage.chaque_seconde()
 		_climat_seconde()
 	if _tick % int(R.tick_serveur / R.instantanes_par_seconde) == 0:
 		_envoyer_instantanes()
@@ -285,6 +288,9 @@ func _commande(id: int, type: String, args: Array) -> void:
 			_action_ext(joueurs[id], str(args[0]), args[1] if typeof(args[1]) == TYPE_ARRAY else [])
 		"chat":
 			_chat(joueurs[id], str(args[0]), str(args[1]))
+		"gestes":
+			if typeof(args[0]) == TYPE_PACKED_BYTE_ARRAY and args[0].size() <= 720:
+				crochetage.gestes(joueurs[id], args[0])
 
 
 func nouveau_personnage(id: int, pseudo: String, skin: String, robot: bool, cle: String, depart: Vector2) -> Dictionary:
@@ -398,6 +404,7 @@ func _tous_les_gens() -> Array:
 ## Il n'est plus sur cette carte ; les autres ne le voient plus. Ce qu'il est reste mémorisé.
 func oublier_joueur(j: Dictionary) -> void:
 	joueurs.erase(int(j.id))
+	crochetage.oublier(int(j.id))
 	for autre in joueurs.values():
 		if not autre.robot:
 			reseau.vers(autre.id, "s_evenement", [{"t": "depart", "id": int(j.id)}])
@@ -1042,10 +1049,14 @@ func _agir_structure(j: Dictionary, type: String, s: Dictionary) -> String:
 					choix.append({"texte": "Se coucher", "type": "se_coucher", "args": [int(s.id)]})
 				if s.type == "tabouret" or usage_m == "assise":
 					choix.append({"texte": "S'asseoir", "type": "s_asseoir_meuble", "args": [int(s.id)]})
-				if usage_m == "rangement" and (a_moi or Cadastre.droit(prevot.cad.en(Vector2(float(s.x), float(s.z))), j.cle, "coffres")):
-					choix.append({"texte": "Ouvrir", "type": "ouvrir_reserve", "args": [int(s.id)]})
-				if s.type == "coffre" and (a_moi or Cadastre.droit(prevot.cad.en(Vector2(float(s.x), float(s.z))), j.cle, "coffres")):
-					choix.append({"texte": "Ouvrir le coffre", "type": "ouvrir_reserve", "args": [int(s.id)]})
+				if Crochetage.est_coffre(s):
+					if crochetage.acces(j, s):
+						choix.append({"texte": "Ouvrir le coffre" if s.type == "coffre" else "Ouvrir", "type": "ouvrir_reserve", "args": [int(s.id)]})
+					elif not Crochetage.crochet(j.inventaire).is_empty():
+						choix.append({"texte": "Crocheter : %s" % Serrures.niveau(int(Crochetage.serrure_de(s).n)).nom.to_lower(), "type": "crocheter", "args": ["coffre", int(s.id), -1]})
+					if a_moi:
+						for n in Portes.serrures_du_sac(j.inventaire):
+							choix.append({"texte": "Poser dessus : %s" % Serrures.niveau(n).nom.to_lower(), "type": "serrure_coffre", "args": [int(s.id), n]})
 				if a_moi:
 					choix.append({"texte": "Reprendre (dans le sac)", "type": "ramasser", "args": [int(s.id)]})
 				var e: Dictionary = s.get("ex", {})
@@ -1243,10 +1254,24 @@ func _action_ext(j: Dictionary, type: String, a: Array) -> void:
 			erreur = courrier.lire(j, a[0])
 		"torche":
 			erreur = lumieres.basculer(j)
-		"porte", "porte_serrure":
+		"porte":
 			if not _args(a, [TYPE_INT, TYPE_INT]):
 				return
-			erreur = portes.basculer(j, a[0], a[1]) if type == "porte" else portes.poser_serrure(j, a[0], a[1])
+			erreur = portes.basculer(j, a[0], a[1])
+		"porte_serrure":
+			if not _args(a, [TYPE_INT, TYPE_INT]) and not _args(a, [TYPE_INT, TYPE_INT, TYPE_INT]):
+				return
+			erreur = portes.poser_serrure(j, a[0], a[1], a[2] if a.size() > 2 else 1)
+		"crocheter":
+			if not _args(a, [TYPE_STRING, TYPE_INT, TYPE_INT]) or not a[0] in ["porte", "coffre", "etude"]:
+				return
+			erreur = crochetage.commencer(j, a[0], a[1], a[2])
+		"crocheter_fin":
+			crochetage.arreter(j)
+		"serrure_coffre":
+			if not _args(a, [TYPE_INT, TYPE_INT]):
+				return
+			erreur = crochetage.poser_sur_coffre(j, a[0], a[1])
 		"porte_verrou":
 			if not _args(a, [TYPE_INT, TYPE_INT, TYPE_BOOL]):
 				return
@@ -1355,7 +1380,7 @@ func _action_ext(j: Dictionary, type: String, a: Array) -> void:
 			var rangement: bool = Donnees.meubles.types.get(s.get("type", ""), {}).get("usage", "") == "rangement"
 			if s.is_empty() or not (s.type in ["reserve", "coffre", "chantier", "batiment", "ballot"] or rangement or Charge.est_vehicule(s) or Elevage.est_enclos(s)):
 				erreur = "Ce n'est pas une réserve."
-			elif (s.type == "coffre" or rangement) and s.get("proprio", "") != j.cle and not Cadastre.droit(prevot.cad.en(Vector2(float(s.x), float(s.z))), j.cle, "coffres"):
+			elif (s.type == "coffre" or rangement) and not crochetage.acces(j, s):
 				erreur = "Le coffre est fermé à clé."
 			elif s.type == "batiment" and (s.get("proprio", "") != j.cle or type == "deposer"):
 				erreur = "Le bâtiment est fini : seul son propriétaire reprend ce qui reste."
@@ -1363,6 +1388,8 @@ func _action_ext(j: Dictionary, type: String, a: Array) -> void:
 					else Vector2(j.pos.x, j.pos.z).distance_to(Vector2(s.x, s.z)) > A.portee_station + 0.5):
 				erreur = "La réserve est trop loin."
 			elif type == "ouvrir_reserve":
+				if s.get("proprio", "") == j.cle:
+					crochetage.remarquer(j, s, "rayures")
 				reseau.vers(j.id, "s_evenement", [{"t": "reserve", "id": s.id, "contenu": s.contenu, "proprio": s.par, "a_moi": s.proprio == j.cle or s.proprio == "", "max": charge.contenance(s)}])
 			else:
 				if not _args(a, [TYPE_INT, TYPE_INT, TYPE_INT]):
@@ -1603,7 +1630,7 @@ func donner_a(d: Dictionary, objet: String, n: int, q := "correcte", fabricant :
 		for i in n:
 			ajouter_exemplaire(d, Inventaire.nouvel(prochain_uid, objet, q, fabricant))
 			prochain_uid += 1
-		if objet == Portes.SERRURE:
+		if Serrures.de_l_objet(objet) > 0:
 			portes.graver(d)
 		return
 	d[objet] = int(d.get(objet, 0)) + n

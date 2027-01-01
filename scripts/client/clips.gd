@@ -128,6 +128,8 @@ static func _geste(p: Personnage, geste: String, tg: float) -> Array:
 	match geste:
 		"hache":                       # le fer touche le bois quand on l'entend (Sons.GESTES : à 0,70 s, toutes les 0,9 s)
 			return [["hache", fposmod((tg - 0.70) / 0.9 + 0.27, 1.0), 1.0, ""]]
+		"crochete":                    # un genou à terre, devant la serrure
+			return [["repare", _boucle(tg * 0.6, "repare"), 1.0, ""]]
 		"frappe":
 			if p.objet_tenu.get_slice("/", 0) == "":
 				return [["frappe", clampf(0.10 + tg * 1.0, 0.0, 0.95), 1.0, ""]]
