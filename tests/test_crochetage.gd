@@ -280,16 +280,20 @@ func _bruit() -> void:
 	sim.meteo.actuelle = "orage"
 	ok("L'orage couvre le bruit", sim.crochetage.couvre(b.pos) < beau * 0.6)
 	sim.meteo.actuelle = "beau"
-	var cl := (Donnees.capitale.monuments as Array).filter(func(x): return x.type == "clocher")
-	if not cl.is_empty():
-		var ici := Vector3(float(cl[0].x) + 30.0, 0, float(cl[0].z))
-		var D := float(sim.R.duree_jour)
-		while absf(Regles.heure(sim.temps, D) - 12.0) > 0.02:
-			sim.temps += 0.1
-		sim.temps += 1.0
-		ok("La cloche de midi aussi, près du clocher", sim.crochetage.cloche(ici) and not sim.crochetage.cloche(ici + Vector3(600, 0, 0)))
-		sim.temps += 15.0
-		ok("… pendant qu'elle sonne", not sim.crochetage.cloche(ici))
+	var ancien: Variant = Donnees.capitale.get("monuments")
+	Donnees.capitale.monuments = [{"type": "clocher", "x": 500.0, "z": 500.0}]
+	var ici := Vector3(530.0, 0, 500.0)
+	var D := float(sim.R.duree_jour)
+	while absf(Regles.heure(sim.temps, D) - 12.0) > 0.02:
+		sim.temps += 0.1
+	sim.temps += 1.0
+	ok("La cloche de midi aussi, près du clocher", sim.crochetage.cloche(ici) and not sim.crochetage.cloche(ici + Vector3(600, 0, 0)))
+	sim.temps += 15.0
+	ok("… pendant qu'elle sonne", not sim.crochetage.cloche(ici))
+	if ancien == null:
+		Donnees.capitale.erase("monuments")
+	else:
+		Donnees.capitale.monuments = ancien
 
 
 func _garde() -> void:
