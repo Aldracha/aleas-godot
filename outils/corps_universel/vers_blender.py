@@ -1,6 +1,6 @@
 """Les personnages de base du jeu dans un fichier Blender, à partir de personnages/corps_universel/ (ce que le jeu affiche vraiment).
 
-  python3 vers_blender.py sortie.blend        (depuis outils/corps_universel/ ; pip install bpy numpy pillow)
+  python3 vers_blender.py sortie.blend [/tmp/vetements.json]        (depuis outils/corps_universel/ ; pip install bpy numpy pillow)
 
 Un homme et une femme, avec squelette, réglages du visage et de la silhouette (clés de forme), coiffures, barbes et vêtements.
 Chaque coin de face garde le numéro de son point dans le jeu (attribut « point_du_jeu ») : une retouche peut ainsi revenir.
@@ -57,7 +57,7 @@ def images(c):
         "rugosite": Image.fromarray((np.stack([r[..., 2], r[..., 3], r[..., 2] * 0], -1) * 255).astype("uint8"))}
     d = {}
     for k, im in sorties.items():
-        f = os.path.join(TMP, "%s_%s.png" % (nom, k)); im.save(f)
+        f = os.path.join(TMP, "%s_%s.webp" % (nom, k)); im = im.resize((512, 512), Image.LANCZOS) if nom in ("mailles", "uni", "bois") else im; im.save(f, quality=80 if k == "couleur" else 70, method=6)
         i = bpy.data.images.load(f); i.name = "%s_%s" % (nom, k)
         if k != "couleur": i.colorspace_settings.name = "Non-Color"
         i.pack(); d[k] = i
@@ -172,9 +172,9 @@ def teintes(nom, p):
 
 def piece(nom, s, titre, col, arm):
     p = E["pieces"][nom]
-    V = blender(tr(p[s], "<f4").reshape(-1, 3)); n = len(V)
+    V = np.round(blender(tr(p[s], "<f4").reshape(-1, 3)) * 8192) / 8192; n = len(V)      # au dixième de millimètre : le fichier se tasse mieux
     F = tr(p["lods"][0][0], "<i4").reshape(-1, 3)[:, ::-1]
-    U = tr(p["uv"], "<f4").reshape(-1, 2); cou = tr(p["couche"], "u1")
+    U = np.round(tr(p["uv"], "<f4").reshape(-1, 2) * 16384) / 16384; cou = tr(p["couche"], "u1")
     os_, w = tr(p["os"], "<i4").reshape(-1, 4), tr(p["poids"], "<f4").reshape(-1, 4)
     C, genre = teintes(nom, p)
     nor = blender(tr(p["n" + s], "<f4").reshape(-1, 3)) if "n" + s in p else None
@@ -190,13 +190,16 @@ def piece(nom, s, titre, col, arm):
     idl = bm.loops.layers.float.new("point_du_jeu"); te = bm.loops.layers.float_color.new("teinte")
     mats, idc = [], {}
     ng = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
-    cn = {}
+    envers = {}
+    C = np.round(C * 256) / 256
     for t, f in enumerate(F):
         q = [vs[vers[i]] for i in f]
         if len(set(q)) < 3: continue
         if bm.faces.get(q):                                  # une feuille à deux faces : l'envers a ses propres points
             for k, i in enumerate(f):
-                q[k] = bm.verts.new(V[i]); de.append(i); vs.append(q[k])
+                if vers[i] not in envers: envers[vers[i]] = bm.verts.new(V[i]); de.append(i); vs.append(envers[vers[i]])
+                q[k] = envers[vers[i]]
+            if bm.faces.get(q): continue
         fa = bm.faces.new(q); fa.smooth = True
         c = int(cou[f[0]])
         if c not in idc: idc[c] = len(mats); mats.append(matiere(c, genre))
@@ -224,21 +227,22 @@ def piece(nom, s, titre, col, arm):
     de = np.array(de)
     for k in range(4):
         for i, (j, x) in enumerate(zip(os_[de, k], w[de, k])):
-            if x > .0005: g.setdefault(int(j), {}).setdefault(round(float(x), 4), []).append(i)
+            if x > .002: g.setdefault(int(j), {}).setdefault(round(float(x) * 255) / 255, []).append(i)
     for j in sorted(g):
         vg = o.vertex_groups.new(name=OS[j])
         for x, l in g[j].items(): vg.add(l, x, "ADD")
     # réglages
     cib = {k[:-2]: v["p"][nom] for k, v in E["cibles"].items() if k.endswith("|" + s) and nom in v["p"]}
+    fin = 8192 if nom.startswith("corps") else 2048
     if cib:
         o.shape_key_add(name="Base", from_mix=False)
         base = V[de]
         for k in [x for x in ORDRE if x in cib] + [x for x in cib if x not in ORDRE]:
             i, d = tr(cib[k][0], "<i4"), tr(cib[k][1], "<i2").reshape(-1, 3) * E["pas"]
             D = np.zeros((n, 3)); D[i] = blender(d)
-            if np.abs(D[de]).max() < 1e-5: continue
+            if np.abs(D[de]).max() < (1e-5 if nom.startswith("corps") else 1e-3): continue            # rien qui se voie
             sk = o.shape_key_add(name=DIT.get(k) or "%s %s" % (REGL[k[:-1]], k[-1].replace("-", "−")), from_mix=False)
-            sk.data.foreach_set("co", (base + D[de]).astype("f4").ravel()); sk.slider_max = 1.5; sk.value = 0
+            sk.data.foreach_set("co", (base + np.round(D[de] * fin) / fin).astype("f4").ravel()); sk.slider_max = 1.5; sk.value = 0
     # ce que chaque habit cache : le jeu n'y affiche pas la peau ; ici, un modificateur à allumer par habit
     cv = tr(p["couv"], "<i4")[de]
     voisins = [set() for _ in de]
@@ -257,6 +261,117 @@ def piece(nom, s, titre, col, arm):
 
 def collection(nom, dans):
     c = bpy.data.collections.new(nom); dans.children.link(c); return c
+
+
+# ================================================================ vêtements sortis de l'atelier de couture
+def etoffe(s, nom):
+    """La matière d'une étoffe ou d'un bord : mêmes images et mêmes couleurs que etoffe.gdshader et bord.gdshader, en plus simple."""
+    u = s["u"]; m = bpy.data.materials.new(nom); m.use_backface_culling = False
+    try: m.use_nodes = True
+    except Exception: pass
+    N, L = m.node_tree.nodes, m.node_tree.links; N.clear()
+    def nd(k, x, y, **a):
+        q = N.new(k); q.location = (x, y)
+        for c, v in a.items(): setattr(q, c, v)
+        return q
+    def img(chemin, y, uv, donnees=True):
+        f = os.path.join(R, chemin.replace("res://", "")); i = bpy.data.images.get(os.path.basename(f))
+        if not i:
+            g = os.path.join(TMP, os.path.basename(f)[:-4] + ".webp"); Image.open(f).save(g, quality=82, method=6, exact=True)
+            i = bpy.data.images.load(g); i.name = os.path.basename(f); i.pack()
+            if donnees: i.colorspace_settings.name = "Non-Color"
+            i.alpha_mode = "CHANNEL_PACKED"
+        t = nd("ShaderNodeTexImage", -900, y, image=i); L.new(nd("ShaderNodeUVMap", -1100, y, uv_map=uv).outputs[0], t.inputs[0]); return t
+    so, b = nd("ShaderNodeOutputMaterial", 500, 0), nd("ShaderNodeBsdfPrincipled", 200, 0); L.new(b.outputs[0], so.inputs[0])
+    b.inputs["Roughness"].default_value = .8; b.inputs["Specular IOR Level"].default_value = .3
+    if s["quoi"] == "orne":
+        a = nd("ShaderNodeAttribute", -300, 0, attribute_name="teinte"); L.new(a.outputs["Color"], b.inputs["Base Color"])
+        b.inputs["Metallic"].default_value = .8; b.inputs["Roughness"].default_value = .32
+        return m
+    def teinte(h, y, titre):
+        q = nd("ShaderNodeRGB", -600, y); q.label = titre; q.outputs[0].default_value = (*LIN(h), 1); return q.outputs[0]
+    c = teinte(u["fond"], 300, "Teinture du fond")
+    if "motif" in u:
+        t = img(u["motif"], 0, "motif")
+        if s["quoi"] == "dentelle":
+            g = nd("ShaderNodeMath", -300, -200, operation="GREATER_THAN"); g.inputs[1].default_value = .42
+            L.new(t.outputs["Color"], g.inputs[0]); L.new(g.outputs[0], b.inputs["Alpha"])
+        else:
+            se = nd("ShaderNodeSeparateColor", -600, 0); L.new(t.outputs["Color"], se.inputs[0])
+            for k in range(3):
+                if "m%d" % (k + 1) not in u: continue
+                mx = nd("ShaderNodeMix", -400 + 160 * k, 200 - 60 * k, data_type="RGBA")
+                L.new(se.outputs[k], mx.inputs["Factor"]); L.new(c, mx.inputs[6]); L.new(teinte(u["m%d" % (k + 1)], -200 - 200 * k, "Couleur %d du motif" % (k + 1)), mx.inputs[7]); c = mx.outputs[2]
+    if "grain" in u:
+        t = img(u["etoffe"], -500, "trame")
+        se = nd("ShaderNodeSeparateColor", -600, -900); L.new(t.outputs["Color"], se.inputs[0])
+        k = nd("ShaderNodeMath", -400, -900, operation="MULTIPLY_ADD"); k.inputs[1].default_value = .62; k.inputs[2].default_value = .40; L.new(se.outputs[2], k.inputs[0])
+        v = nd("ShaderNodeVectorMath", 0, 200, operation="SCALE"); L.new(c, v.inputs[0]); L.new(k.outputs[0], v.inputs["Scale"]); c = v.outputs[0]
+        L.new(t.outputs["Alpha"], b.inputs["Roughness"])
+    L.new(c, b.inputs["Base Color"])
+    if u.get("lustre", 0) > 0:
+        b.inputs["Sheen Weight"].default_value = u["lustre"] * .5; L.new(c, b.inputs["Sheen Tint"])
+    return m
+
+
+def cousu(lot, arm, corps, col):
+    """Les vêtements d'un lot, sur ce corps ; les seize os de la jupe ; ce que l'étoffe cache de la peau."""
+    s = lot["sexe"]; faits = []
+    if "baleines" in lot:
+        W = {k: blender(np.array(v).reshape(-1, 3)) for k, v in lot["baleines"].items()}
+        bpy.context.view_layer.objects.active = arm; arm.select_set(True); bpy.ops.object.mode_set(mode="EDIT")
+        eb = arm.data.edit_bones; cb = arm.data.collections.new("Jupe (le jeu les bouge tout seul)")
+        for i in range(16):
+            e = eb.new("baleine_%d" % i); d = i % 8
+            e.head, e.tail = (W["w"][d], W["k"][d]) if i < 8 else (W["k"][d], W["b"][d])
+            if (e.tail - e.head).length < .02: e.tail = e.head + Vector((0, 0, -.05))
+            e.parent = eb["pelvis"] if i < 8 else eb["baleine_%d" % d]; cb.assign(e)
+        bpy.ops.object.mode_set(mode="OBJECT"); arm.select_set(False)
+    noms = OS + ["baleine_%d" % i for i in range(16)]
+    for p in lot["pieces"]:
+        bm = bmesh.new()
+        L = {k: bm.loops.layers.uv.new(k) for k in ("mètres", "motif", "trame")}; te = bm.loops.layers.float_color.new("teinte")
+        pts, poids, vu, mats = [], [], {}, []
+        for q, f in enumerate(p["surfaces"]):
+            u = f["u"]; V = np.round(blender(np.array(f["v"]).reshape(-1, 3)) * 8192) / 8192; U = np.round(np.array(f["uv"]).reshape(-1, 2) * 8192) / 8192; C = np.round(np.array(f["c"]).reshape(-1, 3) ** 2.2 * 256) / 256
+            O, W_ = np.array(f["os"], int).reshape(-1, 4), np.array(f["w"]).reshape(-1, 4)
+            mats.append(etoffe(f, "%s, %s" % (p["nom"], f["etoffe"] or {"orne": "ornements"}.get(f["quoi"], f["quoi"]))))
+            if f["quoi"] in ("galon", "dentelle", "franges"):
+                mo = np.stack([U[:, 0] / u["large"] / (4 if f["quoi"] == "galon" else 2), U[:, 1]], 1); tra = U
+            else:
+                po = u.get("pose", [1, 0]); ca, sa = math.cos(po[1]), math.sin(po[1])
+                mo = np.stack([ca * U[:, 0] - sa * U[:, 1], sa * U[:, 0] + ca * U[:, 1]], 1) * po[0]; tra = U * u.get("grain", 1)
+            vers = []
+            for i in range(len(V)):
+                k = (q, *np.round(V[i], 5).tolist())
+                if k not in vu: vu[k] = bm.verts.new(V[i]); pts.append(k); poids.append((O[i], W_[i]))
+                vers.append(vu[k])
+            for a in np.array(f["ix"], int).reshape(-1, 3)[:, ::-1]:
+                t = [vers[i] for i in a]
+                if len(set(t)) < 3 or bm.faces.get(t): continue
+                fa = bm.faces.new(t); fa.smooth = f["quoi"] != "orne"; fa.material_index = q
+                for l, i in zip(fa.loops, a):
+                    l[L["mètres"]].uv = (U[i, 0], -U[i, 1]); l[L["motif"]].uv = (mo[i, 0], 1 - mo[i, 1]); l[L["trame"]].uv = (tra[i, 0], 1 - tra[i, 1]); l[te] = (*C[i], 1)
+        bm.normal_update()
+        me = bpy.data.meshes.new(p["nom"]); bm.to_mesh(me); bm.free()
+        for m in mats: me.materials.append(m)
+        o = bpy.data.objects.new("Atelier : %s (%s)" % (p["nom"], QUI[s]), me); col.objects.link(o)
+        o["patron"] = json.dumps(p["patron"], ensure_ascii=False)
+        g = {}
+        for i, (js, ws) in enumerate(poids):
+            for j, x in zip(js, ws):
+                if x > .0005:
+                    if int(j) not in g: g[int(j)] = o.vertex_groups.new(name=noms[int(j)])
+                    g[int(j)].add([i], round(float(x) * 255) / 255, "ADD")
+        o.parent = arm; mo = o.modifiers.new("Squelette", "ARMATURE"); mo.object = arm
+        o.hide_set(True); o.hide_render = True; faits.append(p["nom"])
+        bilan[o.name] = (len(me.vertices), len(me.polygons), 0)
+    cv = lot["couvert"]; n = len(cv); ou = [set() for _ in range(len(corps.data.vertices))]
+    for f in corps.data.polygons:
+        for a in f.vertices: ou[a].update(f.vertices)
+    vg = corps.vertex_groups.new(name="Sous l'atelier"); vg.add([i for i in range(n) if cv[i] and all(j < n and cv[j] for j in ou[i])], 1, "REPLACE")
+    mq = corps.modifiers.new("Cacher sous : " + " et ".join(faits), "MASK"); mq.vertex_group = vg.name; mq.invert_vertex_group = True
+    mq.show_viewport = mq.show_render = mq.show_expanded = False
 
 
 COIF, BARB, SOUR = AP["coiffures"], AP["barbes"], AP["sourcils"]
@@ -281,8 +396,13 @@ for s, x in (("m", -1.05), ("f", 1.05)):
         o.hide_set(cache); o.hide_render = cache
         bilan[o.name] = (len(o.data.vertices), len(o.data.polygons), len(o.data.shape_keys.key_blocks) - 1 if o.data.shape_keys else 0)
 
+for lot in json.load(open(SORTIE[1], encoding="utf-8")) if len(SORTIE) > 1 else []:
+    q = QUI[lot["sexe"]]
+    cousu(lot, bpy.data.objects["Squelette " + q], bpy.data.objects["Corps (%s)" % q], collection("5. Cousus par l'atelier " + q, bpy.data.collections[q.upper()]))
+
 mode = bpy.data.texts.new("LISEZ-MOI")
 mode.write(open(os.path.join(ICI, "lisezmoi_blender.txt"), encoding="utf-8").read())
+bpy.data.texts.new("VÊTEMENTS, comment ça marche").write(open(os.path.join(R, "docs/vetements-a-modeler.md"), encoding="utf-8").read())
 # de quoi faire une image tout de suite
 mo = bpy.data.worlds.new("Atelier"); S.world = mo
 try: mo.use_nodes = True

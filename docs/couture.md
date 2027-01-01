@@ -39,6 +39,8 @@ répète bord à bord. Les autres joueurs reçoivent le motif en voyant le vête
 `personnages/couture/motifs/`, et une ligne dans `donnees/p32_couture.json`, « motifs ». Les nôtres sont dessinés par
 `outils/couture/motifs.py`.
 
+Modéliser une pièce, dessiner un galon ou une dentelle : [vetements-a-modeler.md](vetements-a-modeler.md).
+
 ## Comment c'est fait
 - **Le patron** (`scripts/commun/patrons.gd`) est un petit texte d'un ou deux ko. Le serveur (`p32_couture.gd`) le revérifie, compte
   les fournitures, tire la qualité et le garde sous un numéro. L'objet ne porte que ce numéro ; le code d'apparence aussi

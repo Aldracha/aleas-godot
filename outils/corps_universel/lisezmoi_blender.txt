@@ -3,7 +3,9 @@ ALÉAS, LES PERSONNAGES DE BASE
 Ce sont les corps affichés dans le jeu, à l'échelle (1 unité = 1 mètre), bras écartés.
 
 OÙ EST QUOI (liste en haut à droite)
- - HOMME et FEMME, et dans chacun : Corps, Coiffures, Barbes, Vêtements.
+ - HOMME et FEMME, et dans chacun : Corps, Coiffures, Barbes, Vêtements, et « Cousus par l'atelier » (sortis du
+   générateur de vêtements du jeu).
+ - Le générateur et les règles pour modéliser : le texte « VÊTEMENTS, comment ça marche », juste à côté de celui-ci.
  - Presque tout est caché : clique l'œil à côté d'un nom pour le montrer.
 
 HABILLER
