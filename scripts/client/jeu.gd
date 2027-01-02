@@ -1577,12 +1577,13 @@ func _commande_capture(cmd: String) -> void:
 			var ja: Dictionary = sa.joueurs[etat.id]
 			ja.inventaire = {}
 			sa.donner_a(ja.inventaire, "Item_Out_HacheFer", 1, "bonne")
-			for r_a in sa.vue_ressources_proches(ja.pos, ["pin", "chene"], 9.0):
+			for r_a in sa.vue_ressources_proches(ja.pos, ["pin", "chene"], 40.0):
 				sa.ressources[r_a[1]].coups = 0.1
 				ja.pos = Vector3(r_a[2], 0, r_a[3]) + (ja.pos - Vector3(r_a[2], ja.pos.y, r_a[3])).normalized() * 1.5
 				ja.pos.y = monde.hauteur(ja.pos.x, ja.pos.z)
 				ja.derniere_action = -99.0
 				sa._recolter(ja, int(r_a[1]))
+				etat.pos = ja.pos
 				break
 		"BETES":                              # une bête de chaque autour de soi
 			var sb: Simulation = Reseau.simulation

@@ -42,6 +42,36 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var h := v.herbe
 	h.regler()
+	# rien d'aligné : une touffe par petit carreau laissait des rangs bien visibles (2 janvier)
+	var combien := 0
+	var vus := {}
+	var tailles := []
+	var t0 := Time.get_ticks_usec()
+	var carres := 0
+	for dz in range(-3, 4):
+		for dx in range(-3, 4):
+			var c0 := _carre(505, 190) + Vector2i(dx, dz)
+			h._remplir(c0)
+			carres += 1
+	var par_carre := (Time.get_ticks_usec() - t0) / 1000.0 / carres
+	for dz in range(-3, 4):
+		for dx in range(-3, 4):
+			var c0 := _carre(505, 190) + Vector2i(dx, dz)
+			var q0: Dictionary = h._carres[c0]
+			if q0.i == null:
+				continue
+			for p in _places(h, c0):
+				combien += 1
+				var k0 := Vector2i(floori(p.x / 0.45), floori(p.z / 0.45))
+				vus[k0] = int(vus.get(k0, 0)) + 1
+			for k in q0.n:
+				tailles.append(q0.i.multimesh.buffer[k * 16 + 5])
+	var doubles := vus.values().filter(func(n): return n > 1).size()
+	ok("L'herbe ne suit pas de grille : des touffes se serrent, d'autres s'écartent", doubles > vus.size() / 6, "%d touffes, %d carreaux de 45 cm en ont plusieurs" % [combien, doubles])
+	tailles.sort()
+	ok("… et elles n'ont pas la même hauteur", tailles[int(tailles.size() * 0.95)] > tailles[int(tailles.size() * 0.05)] * 2.0, "de %.2f à %.2f" % [tailles[int(tailles.size() * 0.05)], tailles[int(tailles.size() * 0.95)]])
+	ok("Un carré se plante assez vite pour suivre la marche", par_carre < 12.0, "%.1f ms" % par_carre)
+	h.vider()
 
 	print("== herbe ==")
 	var t := Herbe.touffe(1)

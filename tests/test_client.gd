@@ -279,7 +279,10 @@ func _ready() -> void:
 	await attendre(0.3)
 	ok("L'invite propose de parler à cette personne", hud._invite.text.contains("Parler à"), hud._invite.text)
 	await touche("interagir")
-	await attendre(0.4)
+	for k in 30:                                    # une machine chargée met plus de temps à répondre
+		await attendre(0.1)
+		if etat.autres[v.id].nom == v.pseudo:
+			break
 	ok("Elle se présente (nom connu ensuite)", etat.autres[v.id].nom == v.pseudo, etat.autres[v.id].nom)
 
 	print("\n== Fiche et équipement (palier 2)")

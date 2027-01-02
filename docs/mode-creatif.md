@@ -92,6 +92,9 @@ Les 176 pièces du kit sont au catalogue. Dans « Pièces de bâtiment », elles
 encorbellements, balcons, fenêtres et portes dans leur mur, étages. Elles se calent sur une autre pièce, sur une maison tracée ou sur un
 bâtiment. **Alt** tenue, ou « Aimant » éteint : pose libre. Viser un mur avec un mur le pose par-dessus.
 
+**« Cheminée (foyer et hotte) »**, rayon Lumières : un foyer à adosser à un mur. « Conduit de cheminée, un étage » le prolonge à chaque
+niveau ; la souche du toit est au rayon Pièces.
+
 **« Lucarne à poser sur un toit »** et les cheminées se tournent vers le bas de la pente ; la lucarne se taille à la pente du toit et prend la
 couleur de ses tuiles.
 

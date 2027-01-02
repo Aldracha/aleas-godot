@@ -8,6 +8,7 @@ lancer() {   # nom, commande, motif de la ligne de bilan
   local sortie; sortie=$(eval "$2" 2>&1); local code=$?
   local ligne; ligne=$(echo "$sortie" | grep -E "$3" | tail -1)
   BILAN+=("$( [ $code -eq 0 ] && echo "OK    " || echo "ÉCHEC " ) $1 — ${ligne:-code $code}")
+  [ $code -eq 0 ] || BILAN+=("$(echo "$sortie" | grep -E "^ +(ÉCHEC|échec) |SCRIPT ERROR" | head -8)")
 }
 lancer "Relief (serveur = affichage)"  "timeout 120 godot --headless res://tests/test_relief.tscn" "RELIEF (OK|ÉCHEC)"
 lancer "Fonctionnalités (serveur)"     "timeout 300 godot --headless res://tests/test_fonctionnalites.tscn" "^FONCTIONNALITES"
@@ -35,6 +36,7 @@ lancer "Arbres, plantes, rochers : pack nature (30/12)" "timeout 300 godot --hea
 lancer "Animaux animés (30/12)" "timeout 300 godot --headless res://tests/test_animaux.tscn" "^ANIMAUX"
 lancer "Toits, terrasses, étages à part (31/12)" "timeout 300 godot --headless res://tests/test_toits.tscn" "^TOITS"
 lancer "Tous les morceaux du kit : formes, avancées, aimant (31/12)" "timeout 300 godot --headless res://tests/test_morceaux.tscn" "^MORCEAUX"
+lancer "Arbres et rochers solides, ponts, cheminées (02/01)" "timeout 300 godot --headless res://tests/test_solides.tscn" "^SOLIDES"
 lancer "Graphismes : herbe, fumées, reflet, niveaux (01/01)" "timeout 300 godot --headless res://tests/test_rendu.tscn" "^RENDU"
 lancer "Modèles 3D des joueurs (30/12)" "timeout 300 godot --headless res://tests/test_ajouts.tscn" "^AJOUTS"
 lancer "Mode créatif : murs, maisons, objets, personnages (30/12)" "timeout 300 godot --headless res://tests/test_creatif.tscn" "^CREATIF"

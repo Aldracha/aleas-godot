@@ -41,6 +41,15 @@ Vulkan.
   poussières dans le soleil (elles s'éteignent à l'ombre), lucioles des nuits de printemps et d'été, gouttes qui éclatent, feux.
 - **Flammes** (`flammes.gd`) : les plus proches portent des ombres, leur lumière ne traverse plus les murs. Sauf la torche tenue en main.
 
+## Le ciel et la brume
+Le moteur sait voiler le ciel, mais partout pareil. Le ciel du jeu se voile donc lui-même (`brume`, dans `rendu/ciel.gdshader`) : on
+traverse plus de brume en regardant l'horizon qu'en levant la tête, et sa couleur est celle qui noie les lointains. La brume éclairée
+par les lanternes s'étend au ciel la nuit et par temps couvert (`volumetric_fog_sky_affect`), sans quoi les toits se découpent.
+
+## Les feux
+`Flamme` porte la lumière et la flamme. `Flamme.creer` : une langue (torche, lanterne, bougie). `Flamme.foyer` : quatre langues et des
+étincelles (feu de camp, brasero, four, cheminée). `MondeVisuel.flamme_posee` connaît la taille de chacun.
+
 ## Couches d'affichage
 - 18 (`Reflet.COUCHE_CACHEE`) : ce que le miroir de l'eau ne montre pas (eau, herbe, éclaboussures).
 - 19 (`Flamme.COUCHE`) : lanternes, braseros, foyers ; ils n'arrêtent pas la lumière de leur propre flamme.
