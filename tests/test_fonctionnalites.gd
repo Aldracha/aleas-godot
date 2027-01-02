@@ -253,13 +253,46 @@ func _recolte() -> void:
 	titre("Récolte, outils, repousse")
 	var r := ressource("pin")
 	var j := joueur(1, "Bûcheron", Vector2(r[2] + 1.5, r[3]))
+	sim.temps += 1.0
+	sim._action(j, "recolter", int(r[0]))
+	ok("À mains nues, un arbre ne bouge pas", sim.ressources[int(r[0])].coups == float(sim._coups_max("pin")) and res.evenements(1, "refus").any(func(e): return e.texte.contains("hache")), str(res.evenements(1, "refus")))
+	sim.donner_a(j.inventaire, "Item_Out_Pioche", 1)
+	res.vider()
+	sim.temps += 1.0
+	sim._action(j, "recolter", int(r[0]))
+	ok("Avec une pioche non plus", sim.ressources[int(r[0])].coups == float(sim._coups_max("pin")) and not res.evenements(1, "refus").is_empty())
+	var caillou: Array = m.ressources.filter(func(x): return x[1] == "rocher")[0]
+	placer(j, Vector2(caillou[2] + 1.5, caillou[3]))
+	sim.temps += 1.0
+	sim._action(j, "recolter", int(caillou[0]))
+	ok("La pioche entame un rocher", sim.ressources[int(caillou[0])].coups < float(sim._coups_max("rocher")))
+	j.inventaire = {}
+	j.equipement.erase("main")
+	sim.donner_a(j.inventaire, "Item_Out_HachePierre", 1)
+	var avant_roc: float = sim.ressources[int(caillou[0])].coups
+	sim.temps += 1.0
+	sim._action(j, "recolter", int(caillou[0]))
+	ok("… la hache, non", sim.ressources[int(caillou[0])].coups == avant_roc)
+	# de quoi tailler ses premiers outils : bois mort et cailloux, à la main
+	var b: Array = m.menues.filter(func(x): return x[1] == "branche")[0]
+	placer(j, Vector2(b[2] + 0.8, b[3]))
+	j.inventaire = {}
+	j.equipement.erase("main")
+	sim.temps += 1.0
+	sim._action(j, "recolter", int(b[0]))
+	ok("Une branche morte se ramasse à la main", int(j.inventaire.get("Item_Res_Bois", 0)) >= 1, str(j.inventaire))
+	j.inventaire = {}
+	sim.donner_a(j.inventaire, "Item_Out_HachePierre", 1)
+	placer(j, Vector2(r[2] + 1.5, r[3]))
+	res.vider()
 	var coups := 0
 	while sim.ressources[int(r[0])].repousse_a < 0.0 and coups < 20:
 		sim.temps += 1.0
 		j.jauges.energie = 100.0
 		sim._action(j, "recolter", int(r[0]))
 		coups += 1
-	ok("Un pin tombe en %d coups à mains nues" % int(Donnees.types_ressources.pin.coups), coups == int(Donnees.types_ressources.pin.coups), "%d coups" % coups)
+	ok("À la hache de pierre, un pin tombe en deux fois moins de coups que sa dureté", coups == ceili(float(Donnees.types_ressources.pin.coups) / 2.0), "%d coups" % coups)
+	ok("Les clients savent de quel côté il tombe", res.evenements(1, "ressource").any(func(e): return e.has("vers")))
 	ok("Butin : du bois", int(j.inventaire.get("Item_Res_Bois", 0)) >= 3, str(j.inventaire))
 	sim.temps += 1.0
 	res.vider()
@@ -284,6 +317,7 @@ func _recolte() -> void:
 	sim._action(j, "recolter", int(r3[0]))
 	ok("Trop loin : refusé", res.evenements(1, "refus").any(func(e): return e.texte.contains("loin")))
 	placer(j, Vector2(r3[2] + 1.5, r3[3]))
+	sim.donner_a(j.inventaire, "Item_Out_Pioche", 1)
 	j.jauges.energie = 1.0
 	res.vider()
 	sim._action(j, "recolter", int(r3[0]))

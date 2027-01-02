@@ -108,7 +108,7 @@ func _init(p_reseau: Node, p_chemin_sauvegarde := "", p_maitre: Simulation = nul
 	R = Donnees.regles
 	monde = Donnees.monde
 	chemin_sauvegarde = p_chemin_sauvegarde
-	for r in monde.ressources:
+	for r in monde.ressources + monde.menues:
 		var id := int(r[0])
 		ressources[id] = {"type": r[1], "x": float(r[2]), "z": float(r[3]), "coups": float(_coups_max(r[1])), "repousse_a": -1.0, "etage": int(r[6]) if r.size() > 6 else 0}
 		var c := Vector2i(int(r[2]) >> 4, int(r[3]) >> 4)
@@ -151,6 +151,7 @@ func _init(p_reseau: Node, p_chemin_sauvegarde := "", p_maitre: Simulation = nul
 	_charger()
 	# capitale : enceinte (murs, chemin de ronde, porte) et bâtiments de la ville (jamais sauvegardés)
 	Capitale.installer(batiments, monde)
+	batiments.obstacles = Obstacles.new(monde, ressource_presente)
 	for s in Capitale.batiments_ville(monde):
 		structures[int(s.id)] = s
 	prevot.demarrer()
@@ -674,7 +675,7 @@ func _action(j: Dictionary, type: String, cible: int) -> void:
 			if not _recolter(j, cible):
 				return
 		"boire":
-			if not monde.eau_proche(j.pos.x, j.pos.z, A.portee_eau):
+			if not Regles.eau_a_boire(monde, batiments, j.pos, int(j.get("etage", 0)), A.portee_eau):
 				return _refus(j, "Il n'y a pas d'eau à portée.")
 			j.jauges.soif = minf(100.0, j.jauges.soif + R.jauges.boire_gain)
 			_debut_action(j, j.pos.x, j.pos.z, "boire")
@@ -810,6 +811,9 @@ func _recolter(j: Dictionary, cible: int) -> bool:
 		outil = outil_en_main(j, def.outil)
 		if not outil.is_empty():
 			force = float(Donnees.objets[outil.o].get("force", 2)) * Inventaire.effet(outil.q, "force")
+		if outil.is_empty() and def.get("necessaire", false) and not j.robot:
+			_refus(j, {"hache": "Il te faut une hache pour abattre un arbre.", "pioche": "Il te faut une pioche pour casser un rocher."}.get(str(def.outil), "Il te faut un outil.") + _premier_outil(j, str(def.outil)))
+			return false
 		if def.has("durete") and (outil.is_empty() or int(Donnees.objets[outil.o].get("palier", 1)) < int(def.durete)):
 			_refus(j, "Il te faut une pioche en main." if int(def.durete) <= 1 else "Cette roche est trop dure : il te faut une pioche de bronze, ou de fer.")
 			return false
@@ -840,7 +844,10 @@ func _recolter(j: Dictionary, cible: int) -> bool:
 				n += 1
 			butin[objet] = n
 			donner_a(j.inventaire, objet, n)
-		_diffuser_tous({"t": "ressource", "id": cible, "epuisee": true})
+		var ev_r := {"t": "ressource", "id": cible, "epuisee": true}
+		if r.type in ["pin", "chene"]:
+			ev_r.vers = _sens_de_chute(Vector2(r.x, r.z), Vector2(j.pos.x, j.pos.z))
+		_diffuser_tous(ev_r)
 		_message(j, "Tu récupères : " + _liste_objets(butin), "info")
 		prevot.recolte_chez_autrui(j, Vector2(r.x, r.z))
 		# couper dans le village : on le remarque
@@ -853,6 +860,26 @@ func _recolter(j: Dictionary, cible: int) -> bool:
 				modifier_karma(j, float(R.karma.abattage_village))
 				_message(j, "Des villageois te regardent de travers : on ne dépouille pas le village.", "voix")
 	return true
+
+
+## À qui n'a pas encore d'outil, on dit comment faire le premier (une fois).
+func _premier_outil(j: Dictionary, type: String) -> String:
+	if j.avertissements.get("outil_" + type, false):
+		return ""
+	j.avertissements["outil_" + type] = true
+	return " " + str({"hache": "Ramasse du bois mort et des cailloux, tresse une corde avec les fibres des buissons, puis taille une hache de pierre (F).",
+		"pioche": "Elle se taille au billot : bois, pierres et corde."}.get(type, ""))
+
+
+## De quel côté tombe l'arbre : à l'opposé du bûcheron, en évitant les maisons. Tout le monde le voit tomber pareil.
+func _sens_de_chute(arbre: Vector2, qui: Vector2) -> float:
+	var v := arbre - qui
+	var a := v.angle() if v.length() > 0.05 else randf() * TAU
+	a += randf_range(-0.25, 0.25)
+	for d in [0.0, 0.6, -0.6, 1.1, -1.1]:
+		if batiments.segment_libre(arbre, arbre + Vector2.from_angle(a + d) * 7.0):
+			return a + d
+	return a
 
 
 func _fabriquer(j: Dictionary, id_recette: String) -> void:

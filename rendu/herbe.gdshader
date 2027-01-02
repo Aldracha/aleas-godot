@@ -1,5 +1,5 @@
 // Une touffe d'herbe. Sa couleur part de celle du sol (même image, même bruit, même saison) pour s'y fondre au pied ; le vent et les
-// passants la couchent ; elle rapetisse au bord du cercle dessiné, si bien qu'on ne la voit ni apparaître ni disparaître.
+// passants la couchent ; chaque brin est tourné, allongé ou effacé au hasard, pour que deux touffes ne se ressemblent pas ; elle rapetisse au bord du cercle dessiné, si bien qu'on ne la voit ni apparaître ni disparaître.
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 
@@ -15,9 +15,22 @@ uniform vec4 passants[6];              // place et rayon de ceux qui marchent de
 varying vec3 coul;
 varying float haut;
 
+float de(float n) { return fract(sin(n) * 43758.5453); }
+
 void vertex() {
 	vec3 ici = MODEL_MATRIX[3].xyz;
-	haut = clamp(VERTEX.y / 0.5, 0.0, 1.0);
+	// UV : le pied du brin dans la touffe ; UV2.x : lequel ; COLOR.a : le hasard de la touffe
+	float brin = UV2.x * 91.7 + COLOR.a * 517.3;
+	float tourne = (de(brin) - 0.5) * 3.4;
+	float long = de(brin + 3.1) < 0.16 ? 0.0 : mix(0.5, 1.32, de(brin + 7.7));          // un sur six manque
+	vec2 autour = (VERTEX.xz - UV) * mix(0.8, 1.2, long);
+	float ct = cos(tourne);
+	float st = sin(tourne);
+	autour = vec2(ct * autour.x - st * autour.y, st * autour.x + ct * autour.y);
+	VERTEX.xz = UV * mix(0.7, 1.9, de(brin + 12.9)) + autour * step(0.01, long);
+	VERTEX.y *= long;
+	NORMAL.xz = vec2(ct * NORMAL.x - st * NORMAL.z, st * NORMAL.x + ct * NORMAL.z);
+	haut = clamp(VERTEX.y / 0.55, 0.0, 1.0);
 	float loin = distance(ici.xz, MAIN_CAM_INV_VIEW_MATRIX[3].xz);
 	float qui = fract(sin(dot(floor(ici.xz * 9.0), vec2(12.9898, 78.233))) * 43758.5453);
 	float reste = smoothstep(portee, portee * 0.72, loin + qui * portee * 0.12) * grandeur;
@@ -33,7 +46,8 @@ void vertex() {
 	// le vent : de longues rafales qui courent sur le pré, et un frisson par brin
 	float p = haut * haut * reste;
 	float rafale = textureLod(bruit, ici.xz / 46.0 - vec2(TIME * 0.035, TIME * 0.021), 0.0).r;
-	vec2 pousse = vec2(0.85, 0.5) * ((rafale - 0.35) * 0.42 + sin(TIME * 3.1 + w.x * 1.9 + w.z * 1.3 + qui * 6.0) * 0.035);
+	float cap = 0.53 + (g.a - 0.5) * 2.4 + (qui - 0.5) * 1.3;          // le vent tourne d'un pré à l'autre, et chaque touffe y cède à sa façon
+	vec2 pousse = vec2(cos(cap), sin(cap)) * ((rafale - 0.40) * mix(0.18, 0.42, COLOR.a) + sin(TIME * 3.1 + w.x * 1.9 + w.z * 1.3 + qui * 6.0) * 0.035);
 	for (int k = 0; k < 6; k++) {
 		vec2 d = ici.xz - passants[k].xz;
 		float l = length(d);

@@ -6,8 +6,9 @@ func _ready() -> void:
 	preparer()
 	nom_test = "COUTURE"
 	var t0 := Time.get_ticks_msec()
-	for f in [_patrons, _teintures, _atelier, _motifs, _formes]:
+	for f in [_patrons, _teintures, _teinture_comptee, _atelier, _motifs, _formes]:
 		f.call()
+	await _mannequin()
 	bilan(t0)
 
 
@@ -271,3 +272,42 @@ func _formes() -> void:
 	Patrons.recevoir("999", haut)
 	ok("Un patron qui arrive après coup habille le personnage", (sk.get_node("corps") as MeshInstance3D).mesh.get_surface_count() > 1)
 	p.queue_free()
+
+
+## Le mannequin doit toujours finir par montrer le dernier réglage, même quand on revient sur ses pas (figé le 2 janvier).
+func _mannequin() -> void:
+	titre("Mannequin")
+	var avant := CorpsAleas.asynchrone
+	CorpsAleas.asynchrone = true
+	var m := Mannequin.new()
+	m.genes = Apparence.defaut("f")
+	m.size = Vector2(200, 200)
+	add_child(m)
+	var vu := []
+	for suite in [[2], [3], [2, 3, 2], [2], [2], [4, 4], [3, 3, 3], [5]]:
+		for k in suite:
+			m.montrer(_modele(k))
+			await get_tree().process_frame
+		var fin := Time.get_ticks_msec() + 6000
+		while Time.get_ticks_msec() < fin and (m._sale or m.calcule() or not m._anciens.is_empty()):
+			await get_tree().process_frame
+		var q: Dictionary = Apparence.decoder(m._perso.skin).patrons[Patrons.place(_modele(suite[-1]).genre)].duplicate()
+		q.erase("_e")
+		vu.append(not m._sale and m._anciens.is_empty() and q == _modele(suite[-1]))
+	ok("Huit réglages de suite, avec retours en arrière : il montre toujours le dernier", vu.all(func(x): return x), str(vu))
+	m.queue_free()
+	CorpsAleas.asynchrone = avant
+
+
+func _teinture_comptee() -> void:
+	titre("Teintures comptées")
+	var p := Patrons.valider({"genre": "haut", "tissus": [{"m": "laine", "c": {"guede": 5, "m": "alun"}}]})
+	var c := Patrons.cout(p)
+	ok("Cinq guèdes dans la teinte, cinq guèdes à fournir", int(c.get("Item_Tei_Guede", 0)) == 5, str(c))
+	var m: String = str(Donnees.couture.mordants.alun.get("objet", ""))
+	ok("… et un seul alun", m == "" or int(c.get(m, 0)) == 1, str(c))
+	p.tissus.append({"m": "lin", "c": {"guede": 5, "m": "alun"}})
+	p.zones = {"manches": 1}
+	ok("La même teinte sur deux étoffes : un seul bain", int(Patrons.cout(Patrons.valider(p)).Item_Tei_Guede) == 5)
+	p.tissus[1].c = {"guede": 2, "m": "alun"}
+	ok("Deux teintes : on ajoute", int(Patrons.cout(Patrons.valider(p)).Item_Tei_Guede) == 7)

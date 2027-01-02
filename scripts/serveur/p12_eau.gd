@@ -28,7 +28,7 @@ static func en_lac(p: Vector2) -> bool:
 
 
 func dans_l_eau(j: Dictionary) -> bool:
-	return int(j.get("etage", 0)) == 0 and not j.has("barque") and sim.monde.profondeur_eau(j.pos.x, j.pos.z) > float(D().nage.profondeur)
+	return not j.has("barque") and Regles.nage(sim.monde, sim.batiments, j.pos.x, j.pos.z, int(j.get("etage", 0)))
 
 
 ## Après chaque déplacement d'un joueur (20 fois par seconde).

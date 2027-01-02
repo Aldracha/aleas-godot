@@ -91,15 +91,24 @@ func _process(delta: float) -> void:
 	_haut = lerpf(_haut, _voulu[1], k)
 	_dist = lerpf(_dist, _voulu[2], k)
 	_cam.look_at_from_position(Vector3(sin(_angle) * _dist, _haut + _dist * 0.06, cos(_angle) * _dist), Vector3(0, _haut, 0))
-	if _sale and (_code == "" or CorpsAleas.pret(Apparence.decoder(_code))):
+	if (not _sale and _anciens.is_empty()) or calcule():     # un réglage à la fois : le suivant part quand celui-ci est fini
+		return
+	if _sale:
 		_sale = false
 		_refaire()
-	elif not _anciens.is_empty() and _code != "" and CorpsAleas.pret(Apparence.decoder(_code)):
+	else:
+		var garde := CorpsAleas._cle(Apparence.decoder(_code))
 		for c in _anciens:                                 # ce qui a servi aux réglages d'avant ne sert plus
-			CorpsUniversel.oublier(c[0])
+			if CorpsAleas._cle(c[0]) != garde:             # (revenu au même vêtement : il sert encore)
+				CorpsUniversel.oublier(c[0])
 			for n in c[1]:
 				Patrons.connus.erase(str(n))
 		_anciens.clear()
+
+
+## Les formes du réglage affiché sont-elles encore en train de se faire ?
+func calcule() -> bool:
+	return _code != "" and CorpsUniversel.en_calcul(Apparence.decoder(_code))
 
 
 func _donner(p: Dictionary) -> int:

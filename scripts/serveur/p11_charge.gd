@@ -303,7 +303,7 @@ func chaque_seconde() -> void:
 			continue
 		if int(j.get("etage", 0)) != 0:
 			lacher_vehicule(j, "Le corps ne passe pas les marches." if s.type == "corps" else "Elle ne monte pas les marches : tu la laisses en bas.")
-		elif sim.monde.profondeur_eau(j.pos.x, j.pos.z) > 0.7:
+		elif sim.monde.profondeur_eau(j.pos.x, j.pos.z) > 0.7 and not Regles.sur_plancher(sim.batiments, j.pos.x, j.pos.z, 0):
 			lacher_vehicule(j, "L'eau est trop profonde : tu lâches les poignées.")
 		elif j.assis or j.emote == "allonge":
 			lacher_vehicule(j)

@@ -58,6 +58,8 @@ var _phase := 0.0
 var _action_t := 0.0
 var _bulle_t := 0.0
 var _outil: MeshInstance3D
+const OUTILS_KIT := {"hache": ["Axe_Bronze", 1.0, 0.27], "pioche": ["Pickaxe_Bronze", 0.78, 0.27]}          # type -> pièce, échelle, où la main le prend
+static var _outils_kit := {}
 var _torche: Node3D             # torche allumée, main gauche
 var objet_tenu := ""
 var bete := false             # animal ou créature (skin « bete_<espèce> ») : modèle à quatre pattes
@@ -542,11 +544,31 @@ func tenir(objet: String) -> void:
 	if MesModeles.est(objet):                          # mode créatif : un modèle ajouté par le joueur
 		_outil.mesh = FormesCreation.mesh(objet)
 		_outil.material_override = FormesCreation.materiau(objet)
+	elif OUTILS_KIT.has(type) and Kits.disponible():
+		_outil.mesh = _outil_kit(type, objet)
+		_outil.material_override = Kits.materiau()
 	else:
 		_outil.mesh = Formes.mesh("outil_" + type)
 	_outil.position = Vector3(0, -5, 1) * PX
 	_outil.rotation = Vector3(PI / 2.0, 0, 0)
 	avant_bras_d.add_child(_outil)
+
+
+## La hache et la pioche des kits : on les a en main à chaque arbre et à chaque rocher (2 janvier).
+static func _outil_kit(type: String, objet := "") -> Mesh:
+	var quoi := "bronze" if objet.contains("Bronze") else ("fer" if objet.contains("Fer") else "pierre")
+	var cle := type + quoi
+	if not _outils_kit.has(cle):
+		var K: Array = OUTILS_KIT[type]
+		var a := Kits.Assemblage.new()
+		a.piece(K[0], Transform3D(Basis(Vector3.UP, PI * 0.5).scaled(Vector3.ONE * float(K[1])), Vector3(0, K[2], 0)))
+		var t: Color = {"bronze": Color(0.86, 0.58, 0.24), "fer": Color(0.50, 0.54, 0.58), "pierre": Color(0.66, 0.64, 0.60)}[quoi]
+		for k in a.c.size():                               # la tête est peinte en cuivre : elle prend la couleur de sa matière
+			if a.c[k].b < 0.02:
+				var f := a.c[k].r / 0.35
+				a.c[k] = Color(t.r * f * 0.5, t.g * f * 0.5, t.b * f * 0.5, a.c[k].a)
+		_outils_kit[cle] = a.maillage()
+	return _outils_kit[cle]
 
 
 func _tenir_torche(oui: bool) -> void:
@@ -674,6 +696,7 @@ func _animer(delta: float) -> void:
 		if clips:                       # ces bras-là sont plus forts : tenus plus bas et plus écartés, ils cachent moins la vue
 			c[Poses.BD] = Vector3(-0.50 + c[Poses.BD].x * 0.12, 0, -0.16)
 			c[Poses.CD] = Vector3(-1.05, 0, 0.12)
+			_outil.rotation.x = PI / 2.0 + 0.85          # le fer vers l'avant : droit, le manche barrait la vue
 	# vitesse de transition : vive en marchant et pour les gestes, plus lente pour les postures
 	var v := 16.0 if e in [ETAT_MARCHE, ETAT_COURSE, ETAT_FUITE] or Gestes.est_geste(e) else 5.5
 	if e == ETAT_REPOS and _pose[Poses.H].y > 11.0:

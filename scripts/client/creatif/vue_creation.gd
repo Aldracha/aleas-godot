@@ -491,22 +491,23 @@ static func _pente(m: Array, t: float) -> Shape3D:
 func _flammes(n: Node3D, c: String, e: Dictionary, t: float) -> void:
 	var L: Array = FormesCreation.fiche(c).get("flammes", [])
 	var type := c.trim_prefix("forme:")
-	var portee := 6.0
-	var taille := 0.42
+	var d := {}
 	if c.begins_with("forme:"):
-		var d: Dictionary = Donnees.lumieres.lumieres.get(type, Donnees.lumieres.foyers.get(type, {}))
-		if type == "feu_de_camp":
-			L = [[0, 0.35, 0]]
-			portee = 9.0
-			taille = 1.8
-		elif d.has("flamme"):
+		d = {"portee": 9.0, "flamme": [0, 0.14, 0]} if type == "feu_de_camp" else Donnees.lumieres.lumieres.get(type, Donnees.lumieres.foyers.get(type, {}))
+		if d.has("flamme"):
 			L = [d.flamme]
-			portee = float(d.get("portee", 7.0))
-			taille = 1.5 if type == "brasero" or Donnees.lumieres.foyers.has(type) else 0.75
+		if type == "feu_de_camp" or type == "cheminee":
+			var b := MondeVisuel.braises(0.44) if type == "feu_de_camp" else MondeVisuel._braises_atre()
+			b.position *= t
+			b.scale *= t
+			n.add_child(b)
 	if not L.is_empty():
 		Flamme.sur(n)
 	for k in L.size():
-		var f := Flamme.creer(portee * maxf(t, 0.6), taille * t)
+		var f := MondeVisuel.flamme_posee(type, d) if d.has("flamme") else Flamme.creer(6.0 * maxf(t, 0.6), 0.42 * t)
+		if d.has("flamme"):
+			f.scale = Vector3.ONE * t
+			f.portee *= maxf(t, 0.6)
 		f.position = Vector3(float(L[k][0]), float(L[k][1]), float(L[k][2])) * t
 		f.set_meta("feu", quand_feu(e))
 		f.pied = maxf(0.15, f.position.y)

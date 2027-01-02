@@ -42,6 +42,9 @@ var portes: Array = []
 var _fixes := {}
 
 
+var obstacles: Obstacles                # troncs et rochers (null : on passe à travers)
+
+
 ## Murs fixes de cet étage près de ce point.
 func _fixes_pres(p: Vector2, etage: int) -> Array:
 	if _sale:
@@ -791,6 +794,11 @@ func maj(s: Dictionary) -> void:
 			if not sols.has(n):
 				sols[n] = {}
 			sols[n][Vector2i(int(m.i), int(m.j))] = int(m.get("q", -1))
+	var atre := Atres.murs(s)                     # la cheminée de la maison : on ne passe pas à travers
+	for n in atre:
+		if not segs.has(n):
+			segs[n] = []
+		segs[n].append_array(atre[n])
 	_liste[id] = {"s": s, "segments": segs, "sols": sols, "portes": portes_b, "rayon": rayon(s)}
 
 

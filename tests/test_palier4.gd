@@ -66,6 +66,7 @@ func _arbres_du_village() -> void:
 	var arbres := m.ressources.filter(func(r): return r[1] in ["pin", "chene"] and Vector2(r[2], r[3]).distance_to(m.point("village")) < float(R.village.rayon_protege) - 2.0)
 	ok("Il y a des arbres entre les bornes", arbres.size() >= 3, str(arbres.size()))
 	var j := joueur(1, "Bucheron", Vector2(arbres[0][2] + 1.5, arbres[0][3]))
+	sim.donner_a(j.inventaire, "Item_Out_HacheFer", 1)
 	var abattre := func(r: Array) -> void:
 		placer(j, Vector2(r[2] + 1.5, r[3]))
 		for k in 10:
@@ -133,10 +134,11 @@ func _offrandes() -> void:
 	sim.foi.offrir(j, "autel_village", "Item_Ali_Chou")
 	var r := ressource("pin")
 	placer(j, Vector2(r[2] + 1.5, r[3]))
+	sim.donner_a(j.inventaire, "Item_Out_HachePierre", 1)
 	sim.temps += 1.0
 	sim._action(j, "recolter", int(r[0]))
 	var coups: float = float(sim._coups_max("pin")) - float(sim.ressources[int(r[0])].coups)
-	ok("Main sûre : récolte 20 % plus efficace", absf(coups - 1.2) < 0.05, "%.2f" % coups)
+	ok("Main sûre : récolte 20 % plus efficace", absf(coups - 2.4) < 0.1, "%.2f" % coups)
 	sim.temps += 16.0 * 60.0
 	sim.foi.entretenir(j)
 	ok("Au bout de 15 min, les bénédictions s'estompent", j.benedictions.is_empty())

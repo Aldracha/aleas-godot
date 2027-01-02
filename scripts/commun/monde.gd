@@ -13,6 +13,7 @@ var base := ""
 var herbe := 0                        # la matière du sol plat (0 : herbe ; 3 : sable, en pays aride)
 var meta: Dictionary
 var ressources: Array    # [id, type, x, z, rotation, echelle]
+var menues: Array = []   # bois mort et cailloux, à ramasser à la main (Ramassage) ; même forme, mais ils ne gênent ni le pas ni les chantiers
 const SANS_EAU := -1000.0
 var _points_eau: Array[Vector2] = []
 var _par_id := {}         # id -> ressource (les ids ne sont pas les indices : la capitale en retire)
@@ -56,11 +57,15 @@ func hauteur(x: float, z: float) -> float:
 
 ## La ressource d'identifiant id ([id, type, x, z, rotation, echelle]), ou [] si elle n'existe pas.
 func ressource(id: int) -> Array:
-	if _par_id.size() != ressources.size():
+	if _par_id.size() != ressources.size() + menues.size():
 		_par_id.clear()
-		for r in ressources:
+		for r in ressources + menues:
 			_par_id[int(r[0])] = r
 	return _par_id.get(id, [])
+
+
+func oublier_places() -> void:
+	_par_id.clear()
 
 
 ## La surface de l'eau ici : celle de la carte, ou d'une rivière et d'un lac plus hauts.

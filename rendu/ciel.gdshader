@@ -16,6 +16,7 @@ uniform float jour = 1.0;
 uniform float aube = 0.0;
 uniform float couvert = 0.35;        // 0 : ciel vide ; 1 : bouché
 uniform float temps = 0.0;
+uniform float brume = 0.0;          // épaisseur de la brume au-dessus de nos têtes : elle mange l'horizon, puis tout le ciel
 uniform float eclat = 1.0;
 
 float alea(vec3 p) {
@@ -80,7 +81,7 @@ void sky() {
 		vec4 n = nuages(d);
 #endif
 		if (!AT_CUBEMAP_PASS) {
-			float nuit = 1.0 - jour;
+			float nuit = (1.0 - jour) * (1.0 - smoothstep(0.42, 0.8, couvert) * 0.97);          // ni lune ni étoiles sous un ciel bouché
 			if (nuit > 0.02 && d.y > 0.0) {
 				vec3 g = d * 190.0;
 				vec3 q = floor(g);
@@ -101,6 +102,8 @@ void sky() {
 			c += couleur_soleil * smoothstep(0.99975, 0.99990, s) * 14.0 * step(0.0, d.y) * jour * (1.0 - couvert * 0.9);
 		}
 		c = mix(c, n.rgb, n.a);
+		// la brume : on en traverse d'autant plus qu'on regarde bas ; sa couleur est celle qui noie les lointains, rien ne se découpe
+		c = mix(c, horizon, 1.0 - exp(-brume / (max(d.y, 0.0) + 0.03)));
 		COLOR = c * eclat;
 	}
 }

@@ -2240,6 +2240,15 @@
    "rayon": "lumieres",
    "lumiere": true
   },
+  "forme:cheminee": {
+   "nom": "Cheminée (foyer et hotte)",
+   "rayon": "lumieres",
+   "lumiere": true
+  },
+  "forme:conduit": {
+   "nom": "Conduit de cheminée, un étage",
+   "rayon": "lumieres"
+  },
   "forme:blason": {
    "nom": "Écu mural",
    "rayon": "mural",

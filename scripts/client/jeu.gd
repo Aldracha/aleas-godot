@@ -2,7 +2,7 @@ extends Node3D
 ## La partie : relie l'état reçu du serveur (EtatClient) à l'affichage (MondeVisuel, Personnage, Hud),
 ## lit les commandes du joueur et gère la caméra en vue de 3/4.
 
-const NOMS_ACTIONS := {"pin": "Abattre le pin", "chene": "Abattre le chêne", "rocher": "Casser le rocher", "buisson_baies": "Cueillir les baies",
+const NOMS_ACTIONS := {"branche": "Ramasser du bois mort", "cailloux": "Ramasser des cailloux", "pin": "Abattre le pin", "chene": "Abattre le chêne", "rocher": "Casser le rocher", "buisson_baies": "Cueillir les baies",
 	"filon_cuivre": "Extraire le cuivre", "filon_etain": "Extraire l'étain", "filon_fer": "Extraire le fer", "filon_charbon": "Extraire le charbon", "filon_argent": "Extraire l'argent", "filon_or": "Extraire l'or"}
 
 var etat: EtatClient
@@ -58,7 +58,9 @@ func _ready() -> void:
 	_definir_touches()
 	if Donnees.dessinee:                   # une carte dessinée (ou des retouches du val) : elle se construit derrière un voile
 		EcranVoyage.montrer(get_tree(), str(etat.carte.get("titre", "")), "", true)
-		visuel = MondeVisuel.new(Donnees.dessinee.brute())
+		var brut := Donnees.dessinee.brute()
+		brut.menues = Donnees.monde.menues
+		visuel = MondeVisuel.new(brut)
 		visuel.creatif = not Donnees.dessinee.calque
 	else:
 		visuel = MondeVisuel.new(monde)
@@ -92,7 +94,7 @@ func _ready() -> void:
 	hud.arpenter_sur.connect(ouvrir_arpenteur)
 	parcelles = ParcellesVisuel.new(etat)
 	add_child(parcelles)
-	for r in monde.ressources:
+	for r in monde.ressources + monde.menues:
 		var c := Vector2i(int(r[2]) >> 3, int(r[3]) >> 3)
 		if not _grille.has(c):
 			_grille[c] = []
@@ -240,7 +242,7 @@ func _process(delta: float) -> void:
 		moi.etat = Personnage.ETAT_REPOS if etat.etat in [Personnage.ETAT_MARCHE, Personnage.ETAT_COURSE, Personnage.ETAT_FUITE] else etat.etat
 	if etat.mode == 2:
 		moi.etat = Personnage.ETAT_PECHE if etat.etat == Personnage.ETAT_PECHE else Personnage.ETAT_RAME
-	elif etat.mode == 1 and etat.etage == 0 and monde.profondeur_eau(p.x, p.z) > float(Donnees.chasse.nage.profondeur):
+	elif etat.mode == 1 and Regles.nage(monde, etat.batiments, p.x, p.z, etat.etage):
 		moi.etat = Personnage.ETAT_NAGE
 	if int(etat.liens.get(etat.id, {}).get("monte", 0)) != 0:
 		moi.etat = Personnage.ETAT_MONTE
@@ -282,7 +284,9 @@ func _process(delta: float) -> void:
 	_acc_masque += delta
 	if _acc_masque > 0.2:
 		_acc_masque = 0.0
-		var dedans := {} if vue_fp else etat.batiments.dedans(etat.pos.x, etat.pos.z)
+		var maison := etat.batiments.dedans(etat.pos.x, etat.pos.z)
+		visuel.entrer_maison(int(maison.id) if not maison.is_empty() else -1)
+		var dedans := {} if vue_fp else maison
 		visuel.masquer_dessus(int(dedans.id) if not dedans.is_empty() else -1, etat.etage)
 	if _construction != "":
 		_maj_construction()
@@ -979,6 +983,9 @@ func _chercher_interaction() -> void:
 							reste = " (encore %d)" % etat.entamees[id]
 						if r[1] in ["pin", "chene"] and Vector2(r[2], r[3]).distance_to(monde.point("village")) < float(Donnees.regles.village.rayon_protege):
 							reste += " — arbre du village, mal vu"
+						var D_r: Dictionary = Donnees.types_ressources[r[1]]
+						if D_r.get("necessaire", false) and not _a_l_outil(str(D_r.outil)):
+							reste = " : il te faut une %s" % D_r.outil
 						_interaction = ["recolter", id, "[E] %s%s" % [NOMS_ACTIONS[r[1]], reste]]
 	if _interaction.is_empty():
 		for oid in _autres:
@@ -989,7 +996,7 @@ func _chercher_interaction() -> void:
 	if _interaction.is_empty() and monde.eau_proche(p.x, p.z, 4.0) \
 			and Donnees.objets.get(etat.equipement.get("main", {}).get("o", ""), {}).get("outil", "") == "canne":
 		_interaction = ["pecher", 0, "[E] Pêcher"]
-	if _interaction.is_empty() and monde.eau_proche(p.x, p.z, A.portee_eau - 0.3):
+	if _interaction.is_empty() and Regles.eau_a_boire(monde, etat.batiments, p, etat.etage, A.portee_eau - 0.3):
 		_interaction = ["boire", 0, "[E] Boire"]
 	if not etat.bornage.is_empty() and etat.etage == 0:
 		_interaction = ["bornage", 0, parcelles.texte_trace()]
@@ -1003,6 +1010,13 @@ func _chercher_interaction() -> void:
 			"faubourg": "Faubourgs : terrain commun", "campagne": "Campagne : terrain commun"}[Cadastre.zone_de(ici)])
 	else:
 		hud.bandeau("")
+
+
+## A-t-on cet outil, en main ou dans le sac ? (Le serveur le prend en main tout seul.)
+func _a_l_outil(type: String) -> bool:
+	if Donnees.objets.get(etat.equipement.get("main", {}).get("o", ""), {}).get("outil", "") == type:
+		return true
+	return Inventaire.exemplaires(etat.inventaire).any(func(e): return Donnees.objets.get(e.o, {}).get("outil", "") == type)
 
 
 func _interagir() -> void:
@@ -1336,6 +1350,8 @@ func _sur_evenement(ev: Dictionary) -> void:
 	match ev.t:
 		"ressource":
 			visuel.ressource_epuisee(int(ev.id), ev.epuisee)
+			if ev.epuisee and ev.has("vers"):
+				visuel.abattre(int(ev.id), float(ev.vers))
 		"coup":
 			var rp := visuel.position_ressource(int(ev.id))
 			var rr: Array = monde.ressource(int(ev.id))
@@ -1529,6 +1545,12 @@ func _commande_capture(cmd: String) -> void:
 		"YEUX":                               # par les yeux du personnage, le regard un peu baissé
 			basculer_vue(true)
 			_cam_tangage = -0.75
+		"LEVE":                               # par les yeux du personnage, le regard au-dessus des toits
+			basculer_vue(true)
+			_cam_tangage = 0.22
+		"DROIT":
+			basculer_vue(true)
+			_cam_tangage = -0.22
 		"AVANCE":
 			Input.action_press("avancer")
 		"STOP":
@@ -1550,6 +1572,18 @@ func _commande_capture(cmd: String) -> void:
 					Reseau.simulation.equiper(moi_g, int(u.u))
 			for t in [["travail_du_bois", 34.0], ["abattage", 22.0], ["botanique", 14.0], ["ouvrage_textile", 7.0], ["chasse", 3.0]]:
 				moi_g.niveaux[t[0]] = t[1]
+		"ABATTRE":                            # l'arbre le plus proche, d'un dernier coup de hache
+			var sa: Simulation = Reseau.simulation
+			var ja: Dictionary = sa.joueurs[etat.id]
+			ja.inventaire = {}
+			sa.donner_a(ja.inventaire, "Item_Out_HacheFer", 1, "bonne")
+			for r_a in sa.vue_ressources_proches(ja.pos, ["pin", "chene"], 9.0):
+				sa.ressources[r_a[1]].coups = 0.1
+				ja.pos = Vector3(r_a[2], 0, r_a[3]) + (ja.pos - Vector3(r_a[2], ja.pos.y, r_a[3])).normalized() * 1.5
+				ja.pos.y = monde.hauteur(ja.pos.x, ja.pos.z)
+				ja.derniere_action = -99.0
+				sa._recolter(ja, int(r_a[1]))
+				break
 		"BETES":                              # une bête de chaque autour de soi
 			var sb: Simulation = Reseau.simulation
 			var o: Vector3 = sb.joueurs[etat.id].pos

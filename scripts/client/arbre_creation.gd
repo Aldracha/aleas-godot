@@ -509,7 +509,7 @@ func _feu_a_portee() -> bool:
 	for s in etat.structures.values():
 		if s.type == "feu_de_camp" and not s.get("eteint", false) and ici.distance_to(Vector2(float(s.x), float(s.z))) <= portee:
 			return true
-	return false
+	return Atres.proche(etat.batiments, etat.pos, portee + 0.6)          # la cheminée de la maison où l'on est
 
 
 static func poste_a_portee(etat: EtatClient, type: String) -> bool:

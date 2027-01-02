@@ -38,6 +38,7 @@ var _saison := ""
 var _meteo := ""
 var _lum_meteo := 1.0           # 1 = beau temps ; moins sous la pluie, la neige, le brouillard
 var _brouillard_meteo := 0.0
+static var _mat_braises := []          # [éteintes, vives]
 var _couvert := 0.35            # les nuages, et ce vers quoi ils vont
 var _couvert_voulu := 0.35
 var _mouille := 0.0             # le sol se mouille vite et sèche lentement (rendu : « mouille »)
@@ -164,7 +165,7 @@ func _vegetation() -> void:
 	var carres := {}
 	foret = Foret.new(monde)
 	add_child(foret)
-	for r in monde.ressources:
+	for r in monde.ressources + monde.menues:
 		if Foret.connait(str(r[1])):
 			foret.ajouter(r)
 			continue
@@ -231,6 +232,17 @@ func ressource_epuisee(id: int, epuisee: bool) -> void:
 	e[3].multimesh.set_instance_transform(e[1], Transform3D(Basis().scaled(Vector3.ZERO), tr.origin) if epuisee else tr)
 
 
+## Un arbre vient d'être abattu : on le voit tomber, puis rester couché un moment (ArbreTombe). La souche est déjà là.
+func abattre(id: int, vers: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if not foret.a(id) or cam == null:
+		return
+	var tr := foret.place(id)
+	var d := cam.global_position.distance_to(tr.origin)
+	if d < 220.0:
+		add_child(ArbreTombe.new(self, tr, foret.modele_de(id), vers, d > 45.0))
+
+
 func position_ressource(id: int) -> Vector3:
 	if foret.a(id):
 		return foret.place(id).origin
@@ -294,9 +306,7 @@ func ajouter_structure(s: Dictionary) -> void:
 		var existant: MeshInstance3D = _structures[id].get_child(0)
 		existant.mesh = Formes.mesh(type_visuel(s))
 		if s.type == "feu_de_camp":
-			for c in _structures[id].get_children():
-				if c is Flamme or c is CPUParticles3D:
-					c.visible = not s.get("eteint", false)
+			attiser(_structures[id], not s.get("eteint", false))
 		_allumer(s, _structures[id])
 		return
 	if s.type == "corps":
@@ -319,9 +329,7 @@ func ajouter_structure(s: Dictionary) -> void:
 		n.set_meta("tireur", int(s.tireur))
 	if s.type == "feu_de_camp":
 		_ajouter_feu(n)
-		for c in n.get_children():
-			if c is Flamme or c is CPUParticles3D:
-				c.visible = not s.get("eteint", false)
+		attiser(n, not s.get("eteint", false))
 	add_child(n)
 	_structures[id] = n
 	if int(s.get("etage", 0)) >= 0 and int(s.get("bat", -1)) < 0:
@@ -354,6 +362,26 @@ func oeuvre_recue(oid: String, structures: Dictionary) -> void:
 			_habiller_oeuvre(_structures[id], structures[id])
 
 
+## La flamme d'une lanterne, d'une torche sur pied, d'un brasero, d'un four, d'une cheminée, d'un feu de camp.
+static func flamme_posee(type: String, L: Dictionary) -> Flamme:
+	var fl := Flamme.creer(float(L.get("portee", 6.0)), float({"lanterne": 0.75, "lanterne_murale": 0.65, "chandelier": 0.5, "bougeoir": 0.42}.get(type, 1.3)))
+	fl.position = Vector3(float(L.flamme[0]), float(L.flamme[1]), float(L.flamme[2]))
+	fl.pied = maxf(0.2, fl.position.y)
+	match type:
+		"brasero": fl.foyer(0.24, 0.72)
+		"feu_de_camp":
+			fl.foyer(0.26, 0.95)
+			fl.lumiere.position.y = 0.6
+		"cheminee":
+			fl.foyer(0.20, 0.62)
+			fl.lumiere.position = Vector3(0, 0.35, 0.75)          # devant l'âtre : au fond, la hotte la cacherait
+			fl.pied = 0.3
+		"four_pain", "fourneau":
+			fl.foyer(0.13, 0.30)
+			fl.lumiere.position = Vector3(0, 0.15, 0.4)          # devant la bouche : collée à la pierre, elle la brûlait
+	return fl
+
+
 ## Lumières posées et foyers : une flamme, visible quand ça brûle.
 func _allumer(s: Dictionary, n: Node3D) -> void:
 	var foyer := Lumieres.est_foyer(s)
@@ -362,14 +390,16 @@ func _allumer(s: Dictionary, n: Node3D) -> void:
 	var L: Dictionary = Donnees.lumieres.foyers[s.type] if foyer else Donnees.lumieres.lumieres[s.type]
 	var fl := n.get_node_or_null("flamme") as Flamme
 	if fl == null:
-		fl = Flamme.creer(float(L.get("portee", 6.0)), 0.75 if s.type == "lanterne" else (1.5 if foyer or s.type == "brasero" else 1.0))
+		fl = flamme_posee(str(s.type), L)
 		fl.name = "flamme"
-		fl.position = Vector3(float(L.flamme[0]), float(L.flamme[1]), float(L.flamme[2]))
-		fl.pied = maxf(0.2, fl.position.y)
 		fl.s_entend = foyer or s.type == "brasero"
 		Flamme.sur(n)
 		n.add_child(fl)
+		if s.type == "cheminee":
+			n.add_child(_braises_atre())
 	fl.visible = not s.get("eteint", false) if foyer else bool(s.get("allume", false))
+	if s.type == "cheminee":
+		attiser(n, fl.visible)
 
 
 ## Un mort : le même modèle que de son vivant, couché, immobile. Dépecé, il ne reste que des os.
@@ -487,6 +517,7 @@ func suivre_vehicules(qui: Callable, structures: Dictionary, delta: float) -> vo
 var _mat_prevu: StandardMaterial3D
 var _mat_en_cours: StandardMaterial3D
 var vue_fp := false
+var _maison := -1            # celle où l'on est
 var _masque := -1            # bâtiment dont on cache les étages du dessus et le toit (on est dedans)
 
 
@@ -552,6 +583,8 @@ func _ajouter_batiment(s: Dictionary) -> void:
 	add_child(n)
 	_structures[id] = n
 	herbe.occuper(id, float(s.x), float(s.z), Batiments.rayon(s) + 0.5, s)
+	if ville:
+		_feu_de_cheminee(s, n)
 	var conduit := HabitVille.sortie_cheminee(s) if ville else Vector3.INF
 	if conduit.is_finite():
 		ambiance.cheminees[id] = n.transform * conduit
@@ -559,6 +592,40 @@ func _ajouter_batiment(s: Dictionary) -> void:
 		ambiance.cheminees.erase(id)
 	if _masque == id:
 		_masque = -1
+	if _maison == id:
+		_maison = -1
+
+
+## Le feu dans la cheminée d'une maison de la ville. On le voit par les fenêtres ; il n'éclaire et ne crépite que pour qui est entré
+## (sa lumière passerait à travers les murs, et la rue a ses lanternes).
+func _feu_de_cheminee(s: Dictionary, n: Node3D) -> void:
+	var a := Atres.de(s)
+	var mur := n.get_node_or_null("e0") as Node3D
+	if a.is_empty() or mur == null:
+		return
+	var f := Node3D.new()
+	f.name = "feu"
+	f.transform = HabitVille._pose_atre(a, 0.0)
+	var l := flamme_posee("cheminee", Donnees.lumieres.foyers.cheminee)
+	l.name = "flamme"
+	f.add_child(l)
+	var b := _braises_atre()
+	f.add_child(b)
+	for x in l._langues.get_children() + [b]:
+		(x as MeshInstance3D).visibility_range_end = 45.0
+	mur.add_child(f)
+	_animer_cheminee(n, false)
+
+
+static func _animer_cheminee(n: Node3D, dedans: bool) -> void:
+	var l := n.get_node_or_null("e0/feu/flamme") as Flamme
+	if l == null:
+		return
+	l.eclaire = dedans
+	l.s_entend = dedans
+	for c in l.get_children():
+		if c is CPUParticles3D:
+			c.visible = dedans
 
 
 ## De près, le bâtiment détaillé (pierres, tuiles) ; de loin et pour les ombres, une version légère, posée dessous.
@@ -669,6 +736,16 @@ func masquer_dessus(id: int, etage: int) -> void:
 	_masque = id
 
 
+## On est entré dans cette maison (-1 : on en est sorti), par les yeux du personnage ou non : sa cheminée éclaire la pièce.
+func entrer_maison(id: int) -> void:
+	if id == _maison:
+		return
+	for autre in [_maison, id]:
+		if _structures.has(autre):
+			_animer_cheminee(_structures[autre], autre == id)
+	_maison = id
+
+
 ## Le fantôme d'un cadre à accrocher au mur.
 func fantome_mur(t: Vector2) -> MeshInstance3D:
 	var f := fantome("tableau")
@@ -704,13 +781,52 @@ func lieux_feux() -> Array:
 	return Flamme.toutes.filter(func(f): return f.s_entend and f.is_visible_in_tree()).map(func(f): return f.global_position)
 
 
-func _ajouter_feu(n: Node3D) -> void:
-	var l := Flamme.creer(9.0, 1.0, false)
-	l.position = Vector3(0, 0.55, 0)
+static func _ajouter_feu(n: Node3D) -> void:
+	var l := flamme_posee("feu_de_camp", {"portee": 9.0, "flamme": [0, 0.14, 0]})
 	l.s_entend = true
 	Flamme.sur(n)
 	n.add_child(l)
+	n.add_child(braises(0.44))
 	Ambiance.feu(n)
+
+
+## Le lit de braises d'un foyer ; éteint, il n'en reste que de la cendre.
+static func braises(rayon: float) -> MeshInstance3D:
+	if _mat_braises.is_empty():
+		for vif in [0.0, 1.0]:
+			var m := ShaderMaterial.new()
+			m.shader = load("res://rendu/braises.gdshader")
+			m.set_shader_parameter("vif", vif)
+			_mat_braises.append(m)
+	var d := SphereMesh.new()
+	d.radius = rayon
+	d.height = rayon * 0.42
+	d.is_hemisphere = true
+	d.radial_segments = 16
+	d.rings = 4
+	var mi := MeshInstance3D.new()
+	mi.name = "braises"
+	mi.mesh = d
+	mi.material_override = _mat_braises[1]
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.layers = Flamme.COUCHE
+	return mi
+
+
+static func _braises_atre() -> MeshInstance3D:
+	var b := braises(0.3)
+	b.position = Vector3(0, 0.08, 0.3)
+	b.scale.z = 0.72
+	return b
+
+
+## Un foyer brûle, ou non : flammes, fumée, braises.
+static func attiser(n: Node3D, brule: bool) -> void:
+	for c in n.get_children():
+		if c is Flamme or c is CPUParticles3D:
+			c.visible = brule
+		elif c.name == "braises":
+			(c as MeshInstance3D).material_override = _mat_braises[1 if brule else 0]
 
 
 ## Le cimetière, hors des murs : muret bas, entrée tournée vers la ville, une grande stèle au fond.
@@ -945,7 +1061,7 @@ func _ciel_et_lumiere() -> void:
 	environnement.fog_enabled = true
 	environnement.fog_light_color = Color(0.7, 0.76, 0.8)
 	environnement.fog_density = 0.0035
-	environnement.fog_sky_affect = 0.3
+	environnement.fog_sky_affect = 0.0                       # le ciel se voile lui-même (`brume`, dans ciel.gdshader) : plus à l'horizon qu'au zénith
 	var we := WorldEnvironment.new()
 	we.environment = environnement
 	add_child(we)
@@ -1048,12 +1164,14 @@ func _air(heure: float, lever: float, jour: float, aube: float, haut_ciel: Color
 	_couvert = move_toward(_couvert, _couvert_voulu, get_process_delta_time() * 0.06) if _ciel_t >= 0.0 else _couvert_voulu
 	_mouille = move_toward(_mouille, _mouille_voulu, get_process_delta_time() * (0.05 if _mouille_voulu > _mouille else 0.012)) if _ciel_t >= 0.0 else _mouille_voulu
 	# le ciel se redessine quand quelque chose a changé, et vingt fois par seconde au plus pour les nuages
+	var matin := smoothstep(-1.2, 0.3, heure - lever) * (1.0 - smoothstep(1.2, 3.6, heure - lever))         # elle se lève une heure avant le soleil
 	var dit := [snappedf(heure, 0.004), _couvert, _lum_meteo]
 	if dit != _ciel_dit or t - _ciel_t > 0.05:
 		_ciel_dit = dit
 		_ciel_t = t
 		for x in [["haut", haut_ciel], ["horizon", horizon], ["sol", Color(0.05, 0.05, 0.06).lerp(Color(0.3, 0.32, 0.3), jour)], ["vers_soleil", soleil.basis.z], ["couleur_soleil", soleil.light_color],
-				["vers_lune", lune.basis.z], ["jour", jour], ["aube", aube], ["couvert", _couvert], ["temps", t]]:
+				["vers_lune", lune.basis.z], ["jour", jour], ["aube", aube], ["couvert", _couvert], ["temps", t],
+				["brume", 0.012 + 0.03 * matin + _brouillard_meteo * 55.0]]:
 			ciel.set_shader_parameter(x[0], x[1])
 		RenderingServer.global_shader_parameter_set("mouille", _mouille)
 	# la clarté de l'air, pour ce qui n'a pas d'ombre : fumées, neige, éclaboussures
@@ -1066,10 +1184,10 @@ func _air(heure: float, lever: float, jour: float, aube: float, haut_ciel: Color
 	environnement.ssr_enabled = Rendu.avance() and Rendu.niveau == Rendu.TRES_BEAU and _mouille > 0.25
 	if not environnement.volumetric_fog_enabled:
 		return
-	# la brume du matin se lève une heure avant le soleil et se dissipe en trois heures
-	var matin := smoothstep(-1.2, 0.3, heure - lever) * (1.0 - smoothstep(1.2, 3.6, heure - lever))
 	var d := 0.003 + 0.012 * matin * _lum_meteo + _brouillard_meteo * 2.2 + 0.004 * aube + 0.004 * _mouille
 	environnement.volumetric_fog_density = d
+	# cette brume-là est éclairée par les lanternes : si le ciel n'en avait pas sa part, les toits se découperaient sur du noir
+	environnement.volumetric_fog_sky_affect = lerpf(0.3, 1.0, maxf(1.0 - jour, smoothstep(0.004, 0.011, d)))
 	environnement.volumetric_fog_albedo = Color(0.92, 0.94, 1.0).lerp(Color(1.0, 0.9, 0.8), aube)
 	environnement.volumetric_fog_emission = horizon * 0.006
 	soleil.light_volumetric_fog_energy = 0.7 + 0.35 * matin

@@ -12,7 +12,7 @@ const LARGE_JOUEUR := 0.22            # on ne marche pas plus près que ça d'un
 const LOIN := -9000.0                 # là où l'on range les gens et les lieux que cette carte n'a pas
 const ARBRES := {"CommonTree": "chene", "TwistedTree": "chene", "DeadTree": "chene", "Pine": "pin", "Rock_Medium": "rocher", "Bush_Common": "buisson_baies"}
 ## Ce qui sert vraiment en jeu : le serveur en fait ses propres constructions, ouvertes à tous.
-const UTILES := ["feu_de_camp", "fourneau", "four_pain", "forge", "bas_fourneau", "charbonniere", "etabli", "billot", "metier_tisser", "table_architecte", "lit", "lit_bois", "grand_lit", "tabouret", "banc", "chaise", "fauteuil"]
+const UTILES := ["feu_de_camp", "cheminee", "fourneau", "four_pain", "forge", "bas_fourneau", "charbonniere", "etabli", "billot", "metier_tisser", "table_architecte", "lit", "lit_bois", "grand_lit", "tabouret", "banc", "chaise", "fauteuil"]
 ## Bêtes sauvages : ce qu'on trouve selon le réglage de la carte et son biome. espèce -> nombre de groupes, par groupe.
 const BETES := {
 	"tempere": {"paisibles": {"cerf": [3, 1], "biche": [4, 2], "lapin": [6, 2], "lievre": [3, 1], "herisson": [3, 1], "renard": [2, 1]}, "toutes": {"sanglier": [3, 2], "loup": [2, 2], "ours": [1, 1]}},
@@ -64,6 +64,7 @@ func preparer() -> void:
 	for r in monde.ressources:                               # les filons : à quel niveau ?
 		if r.size() > 8 and int(r[6]) < 0:
 			r[6] = niveau_de(Vector2(r[2], r[3]), float(r[8]))
+	Ramassage.semer(monde)
 
 
 func reglage(quoi: String, defaut: Variant) -> Variant:

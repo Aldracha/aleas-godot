@@ -1,5 +1,5 @@
 {
- "_note": "Ressources récoltables du monde. coups = nombre d'actions pour l'épuiser ; outil = type d'outil (en main) qui multiplie la force ; talent = compétence qui progresse (et accélère la récolte).",
+ "_note": "Ressources récoltables du monde. coups = nombre d'actions pour l'épuiser ; outil = type d'outil (en main) qui multiplie la force ; talent = compétence qui progresse (et accélère la récolte). necessaire : sans cet outil en main, on ne peut pas (les mains nues ne suffisent pas). branche et cailloux se ramassent à la main (Ramassage).",
  "pin": {
   "nom": "Pin",
   "coups": 4,
@@ -8,7 +8,8 @@
    "Item_Res_Bois": 3
   },
   "repousse": 600,
-  "talent": "abattage"
+  "talent": "abattage",
+  "necessaire": true
  },
  "chene": {
   "nom": "Chêne",
@@ -18,7 +19,8 @@
    "Item_Res_Bois": 4
   },
   "repousse": 720,
-  "talent": "abattage"
+  "talent": "abattage",
+  "necessaire": true
  },
  "rocher": {
   "nom": "Rocher",
@@ -28,7 +30,8 @@
   },
   "repousse": 900,
   "talent": "excavation",
-  "outil": "pioche"
+  "outil": "pioche",
+  "necessaire": true
  },
  "buisson_baies": {
   "nom": "Buisson de baies",
@@ -43,5 +46,23 @@
   "bonus_outil": {
    "Item_Res_Fibre": 2
   }
+ },
+ "branche": {
+  "nom": "Bois mort",
+  "coups": 1,
+  "butin": {
+   "Item_Res_Bois": 1
+  },
+  "repousse": 420,
+  "talent": "botanique"
+ },
+ "cailloux": {
+  "nom": "Cailloux",
+  "coups": 1,
+  "butin": {
+   "Item_Res_Pierre": 1
+  },
+  "repousse": 420,
+  "talent": "excavation"
  }
 }

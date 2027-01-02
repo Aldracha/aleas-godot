@@ -192,6 +192,8 @@ func _effets() -> void:
 	ok("Force 1 : récolte −10 %", absf(Attributs.facteur(faible, "force_recolte", "force") - 0.9) < 0.001)
 	var arbre := ressource("pin")
 	sim.ressources[int(arbre[0])].coups = 100.0
+	sim.donner_a(fort.inventaire, "Item_Out_HachePierre", 1)
+	sim.donner_a(faible.inventaire, "Item_Out_HachePierre", 1)
 	placer(fort, Vector2(arbre[2] + 1.0, arbre[3]))
 	sim._recolter(fort, int(arbre[0]))
 	var coup_fort := 100.0 - float(sim.ressources[int(arbre[0])].coups)

@@ -65,18 +65,15 @@ static func courbe(l: Array) -> Curve:
 	return c
 
 
-## Un feu de camp : langues de feu, braises qui montent, filet de fumée.
-static func feu(n: Node3D) -> void:
-	var f := nuage(20, 0.75, matiere("etincelle", {"trouble": 1.0, "force": 1.5}), 0.42, {"direction": Vector3.UP, "spread": 10.0, "initial_velocity_min": 0.7, "initial_velocity_max": 1.3, "gravity": Vector3(0, 0.8, 0),
-		"emission_shape": CPUParticles3D.EMISSION_SHAPE_SPHERE, "emission_sphere_radius": 0.13, "angle_max": 360.0, "scale_amount_min": 0.6, "scale_amount_max": 1.0, "scale_amount_curve": courbe([[0, 0.7], [0.3, 1.0], [1, 0.25]]),
-		"color_ramp": degrade([[0.0, Color(1.0, 0.75, 0.28, 0.9)], [0.45, Color(1.0, 0.38, 0.08, 0.7)], [1.0, Color(0.6, 0.08, 0.01, 0.0)]]), "visibility_range_end": 90.0})
-	f.position = Vector3(0, 0.22, 0)
-	n.add_child(f)
-	var b := nuage(9, 1.9, matiere("etincelle", {"force": 4.0}), 0.035, {"direction": Vector3.UP, "spread": 28.0, "initial_velocity_min": 0.6, "initial_velocity_max": 1.5, "gravity": Vector3(0.12, 0.25, 0.05),
-		"emission_shape": CPUParticles3D.EMISSION_SHAPE_SPHERE, "emission_sphere_radius": 0.16, "lifetime_randomness": 0.6, "color_ramp": degrade([[0.0, Color(1.0, 0.6, 0.2)], [0.7, Color(1.0, 0.25, 0.05)], [1.0, Color(0.4, 0.05, 0.0, 0.0)]]),
+## Les étincelles qui s'échappent d'un feu de bois.
+static func etincelles(rayon: float) -> CPUParticles3D:
+	return nuage(roundi(9.0 * clampf(rayon / 0.24, 0.5, 1.6)), 1.9, matiere("etincelle", {"force": 4.0}), 0.03, {"direction": Vector3.UP, "spread": 24.0, "initial_velocity_min": 0.6, "initial_velocity_max": 1.5, "gravity": Vector3(0.12, 0.25, 0.05),
+		"emission_shape": CPUParticles3D.EMISSION_SHAPE_SPHERE, "emission_sphere_radius": rayon * 0.7, "lifetime_randomness": 0.6, "color_ramp": degrade([[0.0, Color(1.0, 0.6, 0.2)], [0.7, Color(1.0, 0.25, 0.05)], [1.0, Color(0.4, 0.05, 0.0, 0.0)]]),
 		"visibility_range_end": 35.0})
-	b.position = Vector3(0, 0.35, 0)
-	n.add_child(b)
+
+
+## La fumée d'un feu de camp (les flammes : Flamme.foyer).
+static func feu(n: Node3D) -> void:
 	var s := nuage(12, 4.2, matiere("particule", {"trouble": 1.0}), 0.9, {"direction": Vector3.UP, "spread": 8.0, "initial_velocity_min": 0.5, "initial_velocity_max": 0.8, "gravity": Vector3(0.10, 0.06, 0.05), "angle_max": 360.0,
 		"angular_velocity_min": -18.0, "angular_velocity_max": 18.0, "scale_amount_curve": courbe([[0, 0.25], [1, 1.5]]), "color_ramp": degrade([[0.0, Color(0.5, 0.48, 0.46, 0.0)], [0.15, Color(0.55, 0.53, 0.52, 0.20)], [1.0, Color(0.7, 0.7, 0.72, 0.0)]]),
 		"visibility_range_end": 90.0})

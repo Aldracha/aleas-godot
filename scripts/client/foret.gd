@@ -37,17 +37,22 @@ func _init(m: Monde) -> void:
 	leger = OS.has_feature("web") or OS.has_feature("mobile")
 
 
+## Le modèle d'une ressource et sa taille. (Obstacles s'en sert aussi, sur le serveur comme chez le joueur.)
+static func modele(r: Array) -> Array:
+	if r.size() > 7:                         # choisi et posé à la main (carte dessinée)
+		return [str(r[7]), float(r[5])]
+	var L: Array = MODELES[str(r[1])]
+	return [L[absi(hash(Vector2i(roundi(float(r[2]) * 7.0), roundi(float(r[3]) * 7.0)))) % L.size()], float(r[5]) * float(GRANDEUR[str(r[1])])]
+
+
 func ajouter(r: Array) -> void:
 	var id := int(r[0])
 	var t := str(r[1])
 	var x := float(r[2])
 	var z := float(r[3])
-	var L: Array = MODELES[t]
-	var m: String = L[absi(hash(Vector2i(roundi(x * 7.0), roundi(z * 7.0)))) % L.size()]
-	var tr := Transform3D(Basis(Vector3.UP, float(r[4])).scaled(Vector3.ONE * float(r[5]) * float(GRANDEUR[t])), Vector3(x, monde.hauteur(x, z) - (0.0 if t != "rocher" else 0.12), z))
-	if r.size() > 7:                         # choisi et posé à la main (carte dessinée)
-		m = str(r[7])
-		tr = Transform3D(Basis(Vector3.UP, float(r[4])).scaled(Vector3.ONE * float(r[5])), Vector3(x, float(r[8]), z))
+	var q := modele(r)
+	var m: String = q[0]
+	var tr := Transform3D(Basis(Vector3.UP, float(r[4])).scaled(Vector3.ONE * float(q[1])), Vector3(x, float(r[8]) if r.size() > 8 else monde.hauteur(x, z) - (0.0 if t != "rocher" else 0.12), z))
 	_p[id] = {"t": t, "m": m, "tr": tr, "l": {}, "coupe": false, "ote": false, "k": _ids.size()}
 	_compte[m] = int(_compte.get(m, 0)) + 1
 	_ids.append(id)
@@ -57,6 +62,10 @@ func ajouter(r: Array) -> void:
 
 func a(id: int) -> bool:
 	return _p.has(id)
+
+
+func modele_de(id: int) -> String:
+	return _p[id].m
 
 
 func place(id: int) -> Transform3D:

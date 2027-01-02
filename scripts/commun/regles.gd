@@ -18,6 +18,8 @@ static func deplacer(monde: Monde, r: Dictionary, pos: Vector3, dir: Vector2, co
 		return _poser(monde, pos.x, pos.z, bat, etage, mode)
 	var d: Dictionary = r.deplacement
 	var prof := monde.profondeur_eau(pos.x, pos.z)
+	if prof > 0.0 and mode != 2 and sur_plancher(bat, pos.x, pos.z, etage):
+		prof = 0.0                        # sur un pont : l'eau est dessous
 	if mode == 1 and etage == 0 and prof > float(Donnees.chasse.nage.profondeur):
 		course = false                    # on nage : pas de course
 	var vitesse: float = (d.vitesse_course if course and mode != 2 else d.vitesse_marche) * facteur_vitesse
@@ -29,6 +31,8 @@ static func deplacer(monde: Monde, r: Dictionary, pos: Vector3, dir: Vector2, co
 	var marge: float = d.marge_bord
 	cible.x = clampf(cible.x, marge, monde.taille * monde.espacement - marge)
 	cible.y = clampf(cible.y, marge, monde.taille * monde.espacement - marge)
+	if bat and bat.obstacles and mode != 2:
+		cible = bat.obstacles.contourner(Vector2(pos.x, pos.z), cible, etage)      # troncs et rochers : on glisse autour
 	if _bloque(monde, d, pos, cible, bat, etage, mode):
 		# on essaie de glisser le long de l'obstacle, axe par axe
 		var cx := Vector2(cible.x, pos.z)
@@ -41,6 +45,21 @@ static func deplacer(monde: Monde, r: Dictionary, pos: Vector3, dir: Vector2, co
 			return _poser(monde, pos.x, pos.z, bat, etage, mode)
 	var e2 := bat.etage_apres(Vector2(pos.x, pos.z), cible, etage) if bat else etage
 	return _poser(monde, cible.x, cible.y, bat, e2, mode)
+
+
+## Marche-t-on ici sur un pont, une dalle ou un plancher ?
+static func sur_plancher(bat: Batiments, x: float, z: float, etage: int) -> bool:
+	return bat != null and not is_nan(bat.hauteur(x, z, etage))
+
+
+## De l'eau à portée de main ? Du haut d'un pont on peut y pêcher, pas y boire.
+static func eau_a_boire(monde: Monde, bat: Batiments, pos: Vector3, etage: int, portee: float) -> bool:
+	return monde.eau_proche(pos.x, pos.z, portee) and not (sur_plancher(bat, pos.x, pos.z, etage) and pos.y - monde.niveau(pos.x, pos.z) > 1.2)
+
+
+## Nage-t-on ici ? L'eau est assez profonde, et il n'y a pas de pont entre elle et nous. Le serveur et le client posent la même question.
+static func nage(monde: Monde, bat: Batiments, x: float, z: float, etage: int) -> bool:
+	return etage == 0 and monde.profondeur_eau(x, z) > float(Donnees.chasse.nage.profondeur) and not sur_plancher(bat, x, z, etage)
 
 
 ## Position 3D en (x, z) : sur un plancher bâti s'il y en a un à cet étage, sinon sur le terrain.

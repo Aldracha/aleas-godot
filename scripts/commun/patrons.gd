@@ -311,18 +311,27 @@ static func _ajouter(r: Dictionary, objet: String, n: float) -> void:
 		r[objet] = float(r.get(objet, 0.0)) + n
 
 
-static func _bain(r: Dictionary, c: Dictionary, m2: float) -> void:
-	var k := float(D().reglages.colorant_par_m2)
+## Un bain de teinture : autant de chaque colorant que la teinte a de doses, et un mordant (demande de Cédric, 2 janvier : cinq guèdes
+## dans la teinte, cinq guèdes à fournir). La même teinte, reprise ailleurs sur le vêtement, sort du même bain.
+static func _bain(r: Dictionary, bains: Dictionary, c: Dictionary, m2: float) -> void:
 	if c.has("fil"):
 		_ajouter(r, str(D().fils[c.fil].objet), m2 * 4.0)
 		return
-	var doses := 0
+	var l := []
+	for q in c:
+		if D().colorants.has(q) and int(c[q]) > 0:
+			l.append("%s%d" % [q, int(c[q])])
+	if l.is_empty():
+		return
+	l.sort()
+	var cle := str(c.get("m", "aucun")) + "|" + "|".join(l)
+	if bains.has(cle):
+		return
+	bains[cle] = true
 	for q in c:
 		if D().colorants.has(q):
-			_ajouter(r, str(D().colorants[q].objet), float(c[q]) * m2 * k)
-			doses += int(c[q])
-	if doses > 0:
-		_ajouter(r, str(D().mordants[c.m].get("objet", "")), m2 * 0.8)
+			_ajouter(r, str(D().colorants[q].objet), float(c[q]))
+	_ajouter(r, str(D().mordants[c.m].get("objet", "")), 1.0)
 
 
 ## Tout ce qu'il faut : {objet: nombre}
@@ -330,30 +339,31 @@ static func cout(p: Dictionary) -> Dictionary:
 	var r := {}
 	var R: Dictionary = D().reglages
 	var A := par_tissu(p)
+	var bains := {}
 	for i in A.size():
 		if A[i] <= 0.0:
 			continue
 		var t: Dictionary = p.tissus[i]
 		_ajouter(r, str(D().matieres[t.m].objet), A[i] / float(R.m2_par_coupon))
-		_bain(r, t.c, A[i])
+		_bain(r, bains, t.c, A[i])
 		if t.has("motif"):
 			for c in t.motif.c:
-				_bain(r, c, A[i] * 0.25)
+				_bain(r, bains, c, A[i] * 0.25)
 	var L := longueurs(p)
 	for b in p.get("bords", {}):
 		var e: Dictionary = p.bords[b]
 		var B: Dictionary = D().bords[e.g]
 		_ajouter(r, str(B.get("objet", "")), float(L[b]) * float(B.get("par_m", 0)) * (0.5 + float(e.l)))
 		for c in e.get("c", []):
-			_bain(r, c, float(L[b]) * lerpf(B.larg[0], B.larg[1], float(e.l)) * 0.5)
+			_bain(r, bains, c, float(L[b]) * lerpf(B.larg[0], B.larg[1], float(e.l)) * 0.5)
 	for o in p.get("orne", []):
 		var O: Dictionary = D().ornements[o.o]
 		_ajouter(r, str(O.objet), combien(p, o) * (0.25 if typeof(O.couleurs) == TYPE_STRING else 1.0))
 		if typeof(O.couleurs) == TYPE_STRING:
-			_bain(r, o.c, combien(p, o) * 0.02)
+			_bain(r, bains, o.c, combien(p, o) * 0.02)
 	if p.has("embleme"):
 		for c in p.embleme.c:
-			_bain(r, c, 0.05)
+			_bain(r, bains, c, 0.05)
 	_ajouter(r, "Item_Res_Corde", 1.0)                    # le fil à coudre
 	for k in r:
 		r[k] = maxi(1, ceili(float(r[k]) - 0.05))

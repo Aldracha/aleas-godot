@@ -32,12 +32,12 @@ static func il_fait_nuit(heure: float, climat: Dictionary) -> bool:
 	return heure > float(climat.get("coucher", 18.0)) - 0.4 or heure < float(climat.get("lever", 6.0)) + 0.3
 
 
-## Sur quoi cuire : un feu de camp, un four ou un fourneau, s'il brûle.
+## Sur quoi cuire : un feu de camp, un four ou un fourneau, s'il brûle ; ou la cheminée de la maison de ville où l'on est.
 func feu_proche(pos: Vector3, rayon: float) -> bool:
 	for s in sim.structures.values():
 		if (s.type == "feu_de_camp" or est_foyer(s)) and not s.get("eteint", false) and Vector2(pos.x, pos.z).distance_to(Vector2(float(s.x), float(s.z))) <= rayon:
 			return true
-	return false
+	return Atres.proche(sim.batiments, pos, rayon)
 
 
 # ================================================================ torche en main
@@ -78,7 +78,7 @@ func eteindre(j: Dictionary, pourquoi := "") -> String:
 
 
 func _mouillee(j: Dictionary) -> bool:
-	if j.etat == "nage" or sim.monde.profondeur_eau(j.pos.x, j.pos.z) > 0.9 and int(j.get("etage", 0)) == 0:
+	if j.etat == "nage" or sim.monde.profondeur_eau(j.pos.x, j.pos.z) > 0.9 and Regles.nage(sim.monde, sim.batiments, j.pos.x, j.pos.z, int(j.get("etage", 0))):
 		return true
 	return str(Donnees.meteo.types.get(sim.meteo.actuelle, {}).get("particules", "")) == "pluie" and sim.batiments.dedans(j.pos.x, j.pos.z).is_empty()
 
@@ -176,7 +176,7 @@ func chaque_seconde() -> void:
 			sim._signaler_apparence(j)
 			sim._message(j, "Ta torche est consumée.", "info")
 	for s in sim.structures.values():
-		if est_foyer(s) and not s.get("eteint", false) and sim.temps >= float(s.get("fin", 0.0)):
+		if est_foyer(s) and not s.get("eteint", false) and not (s.type == "cheminee" and s.get("dessine", false)) and sim.temps >= float(s.get("fin", 0.0)):
 			s.eteint = true
 			sim.maj_structure(s)
 

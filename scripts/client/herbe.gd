@@ -5,6 +5,10 @@ extends Node3D
 ## remplit un ou deux par image quand on avance et on oublie ceux qu'on quitte. De près, la touffe du kit (155 triangles) ; plus
 ## loin, la même en brins de trois triangles.
 ##
+## Rien n'est aligné (2 janvier) : les touffes tombent n'importe où dans le carré, serrées ou rares selon de grandes taches, chacune avec
+## sa hauteur, sa largeur, son penchant et la pente du sol ; et la carte graphique tourne, allonge ou efface chaque brin à part, si bien
+## que deux touffes voisines ne se ressemblent pas.
+##
 ## Portée et quantité suivent le niveau de graphismes (Rendu), et l'herbe se coupe à part (menu Échap).
 
 const CASE := 8.0
@@ -14,9 +18,11 @@ const DENSITE := [0.0, 5.0, 6.5]                      # touffes par mètre carr�
 const PORTEE_LEGERE := 20.0                           # navigateur : un petit cercle, touffes simples
 const DENSITE_LEGERE := 1.2
 const FLEURS := {"Clover_1": 0.5, "Flower_3_Single": 0.25, "Flower_4_Single": 0.25}
+const FOLLES := {"Grass_Wispy_Tall": 0.34, "Grass_Common_Tall": 0.3}          # hautes herbes, par bouquets
 const PORTEE_FLEURS := 26.0
 
-static var _touffes := []                             # [de près, de loin]
+static var _touffes := {}                             # modèle -> [de près, de loin]
+static var _taches: FastNoiseLite                     # où l'herbe est drue, où elle est rase
 
 var visuel: MondeVisuel
 var materiau: ShaderMaterial
@@ -189,6 +195,19 @@ func _niveau(c: Vector2i, d: float) -> void:
 		f.visible = d < PORTEE_FLEURS
 
 
+## De -1 à 1 : de grandes taches aux bords déchirés, les mêmes pour tout le monde.
+static func tache(x: float, z: float) -> float:
+	if _taches == null:
+		_taches = FastNoiseLite.new()
+		_taches.seed = 20
+		_taches.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		_taches.frequency = 0.16
+		_taches.fractal_type = FastNoiseLite.FRACTAL_FBM
+		_taches.fractal_octaves = 3
+		_taches.fractal_gain = 0.55
+	return clampf(_taches.get_noise_2d(x, z) * 1.9, -1.0, 1.0)
+
+
 func _remplir(c: Vector2i) -> void:
 	var coin := Vector2(c) * CASE
 	var q := {"i": null, "f": [], "n": 0, "pres": false}
@@ -204,61 +223,101 @@ func _remplir(c: Vector2i) -> void:
 		var p: Array = _pris[id]
 		if absf(p[0] - coin.x - CASE * 0.5) < p[2] + CASE * 0.5 and absf(p[1] - coin.y - CASE * 0.5) < p[2] + CASE * 0.5:
 			genent.append(p)
-	# une touffe par petit carreau, placée au hasard dedans : ni rangs, ni trous
-	var cote := maxi(1, roundi(CASE * sqrt(densite * (0.2 if _hiver else 1.0))))
-	var n := cote * cote
-	var ordre := range(n)
-	for i in range(n - 1, 0, -1):                           # mêlées : au loin on n'en montre qu'une partie
-		var j := h.randi() % (i + 1)
-		var tmp: int = ordre[i]
-		ordre[i] = ordre[j]
-		ordre[j] = tmp
+	# n'importe où dans le carré, et non une par carreau : on voyait des rangs. Les taches rares en perdent les deux tiers.
+	var n := roundi(CASE * CASE * densite * (0.28 if _hiver else 1.4))
 	var b := PackedFloat32Array()
 	b.resize(n * 16)
 	var k := 0
-	for i in ordre:
-		var x := coin.x + (float(i % cote) + h.randf()) * CASE / cote
-		var z := coin.y + (float(i / cote) + h.randf()) * CASE / cote
-		var tour := h.randf() * TAU
-		var g := h.randf()
+	for i in n:
+		var x := coin.x + h.randf() * CASE
+		var z := coin.y + h.randf() * CASE
+		var dru := tache(x, z)
+		if h.randf() > lerpf(0.3, 1.0, smoothstep(-0.55, 0.35, dru)):
+			continue
 		var y := _pousse(sol, m, x, z, genent)
 		if y == -INF:
 			continue
-		# des prés plus hauts par endroits, et ras au bord de l'eau
-		var s := lerpf(0.42, 0.78, g) * (1.0 + 0.45 * sin(x * 0.11 + sin(z * 0.07) * 2.0) * sin(z * 0.09 + 1.3))
-		var l := lerpf(1.5, 2.1, h.randf())
-		var co := cos(tour)
-		var si := sin(tour)
-		var t: Color = sol.get_color(Vector3(x, 0, z))
-		var o := k * 16
-		b[o] = co * l
-		b[o + 2] = si * l
-		b[o + 3] = x
-		b[o + 5] = s
-		b[o + 7] = y - 0.02
-		b[o + 8] = -si * l
-		b[o + 10] = co * l
-		b[o + 11] = z
-		b[o + 12] = t.r
-		b[o + 13] = t.g
-		b[o + 14] = t.b
-		b[o + 15] = 1.0
+		# des prés plus hauts par endroits ; dans chacun, surtout des moyennes, quelques naines, de rares grandes
+		var g := h.randf()
+		var s := (lerpf(0.3, 0.72, g) + 0.5 * pow(g, 7.0)) * (1.0 + 0.3 * dru) * (1.0 + 0.3 * tache(x * 0.22 + 400.0, z * 0.22))
+		_planter(b, k, sol, h, Vector3(x, y, z), s, h.randf_range(1.0, 2.2), h.randf() * h.randf() * 0.75)
 		k += 1
 	if k == 0:
 		return
+	q.n = k
+	q.i = _noeud(_multi(touffe(1), b, k), materiau)
+	if portee >= PORTEE_FLEURS and m.base != "":
+		if not _hiver:
+			_folles(q, h, sol, coin, genent)
+		if _fleurs:
+			_semer(q, h, sol, coin, genent)
+	var cam := get_viewport().get_camera_3d().global_position
+	_niveau(c, ((Vector2(c) + Vector2(0.5, 0.5)) * CASE).distance_to(Vector2(cam.x, cam.z)))
+
+
+## Une touffe de plus dans le tampon : tournée, penchée de `penche` d'un côté au hasard, et posée dans la pente.
+func _planter(b: PackedFloat32Array, k: int, sol: Object, h: RandomNumberGenerator, p: Vector3, s: float, l: float, penche: float) -> void:
+	var tour := h.randf() * TAU
+	var co := cos(tour) * l
+	var si := sin(tour) * l
+	var l2 := h.randf_range(0.7, 1.3)                       # plus large d'un côté que de l'autre
+	var cote := h.randf() * TAU
+	var t: Color = sol.get_color(Vector3(p.x, 0, p.z))
+	var nn: Vector3 = sol.get_normal(Vector3(p.x, 0, p.z))
+	var px := 0.0
+	var pz := 0.0
+	if is_finite(nn.x) and nn.y > 0.3:
+		px = -nn.x / nn.y
+		pz = -nn.z / nn.y
+	var o := k * 16
+	b[o] = co
+	b[o + 1] = cos(cote) * penche * s
+	b[o + 2] = si * l2
+	b[o + 3] = p.x
+	b[o + 4] = px * co - pz * si
+	b[o + 5] = s
+	b[o + 6] = (px * si + pz * co) * l2
+	b[o + 7] = p.y - 0.02
+	b[o + 8] = -si
+	b[o + 9] = sin(cote) * penche * s
+	b[o + 10] = co * l2
+	b[o + 11] = p.z
+	b[o + 12] = t.r
+	b[o + 13] = t.g
+	b[o + 14] = t.b
+	b[o + 15] = h.randf()                                   # le hasard de ses brins
+
+
+static func _multi(maille: Mesh, b: PackedFloat32Array, k: int) -> MultiMesh:
 	b.resize(k * 16)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
-	mm.mesh = touffe(1)
+	mm.mesh = maille
 	mm.instance_count = k
 	mm.buffer = b
-	q.n = k
-	q.i = _noeud(mm, materiau)
-	if _fleurs and portee >= PORTEE_FLEURS and m.base != "":
-		_semer(q, h, sol, coin, genent)
-	var cam := get_viewport().get_camera_3d().global_position
-	_niveau(c, ((Vector2(c) + Vector2(0.5, 0.5)) * CASE).distance_to(Vector2(cam.x, cam.z)))
+	return mm
+
+
+## Les hautes herbes : des bouquets lâches, près de la caméra seulement.
+func _folles(q: Dictionary, h: RandomNumberGenerator, sol: Object, coin: Vector2, genent: Array) -> void:
+	for nom in FOLLES:
+		if h.randf() > FOLLES[nom] or not Nature.existe(nom):
+			continue
+		var c := coin + Vector2(h.randf(), h.randf()) * CASE
+		var large := h.randf_range(0.5, 2.4)
+		var b := PackedFloat32Array()
+		var combien := h.randi_range(3, 11)
+		b.resize(combien * 16)
+		var k := 0
+		for i in combien:
+			var p := c + Vector2.from_angle(h.randf() * TAU) * sqrt(h.randf()) * large
+			var y := _pousse(sol, visuel.monde, p.x, p.y, genent)
+			if y > -INF:
+				_planter(b, k, sol, h, Vector3(p.x, y, p.y), h.randf_range(0.55, 1.15), h.randf_range(0.7, 1.2), h.randf() * 0.45)
+				k += 1
+		if k > 0:
+			q.f.append(_noeud(_multi(touffe(0, nom), b, k), materiau))
 
 
 ## La hauteur du sol si l'herbe y pousse, -INF sinon.
@@ -312,10 +371,11 @@ func _noeud(mm: MultiMesh, mat: Material) -> MultiMeshInstance3D:
 	return i
 
 
-## La touffe du kit, et la même où chaque brin tient en trois triangles.
-static func touffe(loin: int) -> ArrayMesh:
-	if _touffes.is_empty():
-		var a := Nature.tableaux("Grass_Common_Short")
+## La touffe du kit, et la même où chaque brin tient en trois triangles. Chaque point sait où est le pied de son brin (UV) et lequel
+## c'est (UV2.x, de 0 à 1) : l'herbe.gdshader s'en sert pour varier les brins.
+static func touffe(loin: int, modele := "Grass_Common_Short") -> ArrayMesh:
+	if not _touffes.has(modele):
+		var a := Nature.tableaux(modele)
 		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 		var nn: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 		var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
@@ -328,14 +388,33 @@ static func touffe(loin: int) -> ArrayMesh:
 		t[Mesh.ARRAY_NORMAL] = nn
 		t[Mesh.ARRAY_INDEX] = ix
 		t[Mesh.ARRAY_COLOR] = blanc
+		var brins := _brins(v, ix)
+		_reperer(t, v, brins.values())
 		var pres := ArrayMesh.new()
 		pres.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, t)
-		_touffes = [pres, _simplifier(v, nn, ix)]
-	return _touffes[loin]
+		_touffes[modele] = [pres, _simplifier(v, nn, brins)]
+	return _touffes[modele][loin]
 
 
-static func _simplifier(v: PackedVector3Array, nn: PackedVector3Array, ix: PackedInt32Array) -> ArrayMesh:
-	# les brins : ce qui se tient par les triangles
+static func _reperer(t: Array, v: PackedVector3Array, brins: Array) -> void:
+	var u := PackedVector2Array()
+	var w := PackedVector2Array()
+	u.resize(v.size())
+	w.resize(v.size())
+	for k in brins.size():
+		var bas: Vector3 = v[brins[k][0]]
+		for i in brins[k]:
+			if v[i].y < bas.y:
+				bas = v[i]
+		for i in brins[k]:
+			u[i] = Vector2(bas.x, bas.z)
+			w[i] = Vector2((k + 0.5) / brins.size(), 0.0)
+	t[Mesh.ARRAY_TEX_UV] = u
+	t[Mesh.ARRAY_TEX_UV2] = w
+
+
+## Les brins : ce qui se tient par les triangles. numéro -> points
+static func _brins(v: PackedVector3Array, ix: PackedInt32Array) -> Dictionary:
 	var par := PackedInt32Array(range(v.size()))
 	var tete := func(x: int) -> int:
 		while par[x] != x:
@@ -350,6 +429,10 @@ static func _simplifier(v: PackedVector3Array, nn: PackedVector3Array, ix: Packe
 		if not brins.has(r):
 			brins[r] = []
 		brins[r].append(i)
+	return brins
+
+
+static func _simplifier(v: PackedVector3Array, nn: PackedVector3Array, brins: Dictionary) -> ArrayMesh:
 	var V := PackedVector3Array()
 	var N := PackedVector3Array()
 	var I := PackedInt32Array()
@@ -386,6 +469,7 @@ static func _simplifier(v: PackedVector3Array, nn: PackedVector3Array, ix: Packe
 	t[Mesh.ARRAY_NORMAL] = N
 	t[Mesh.ARRAY_COLOR] = c
 	t[Mesh.ARRAY_INDEX] = I
+	_reperer(t, V, range(V.size() / 5).map(func(k): return range(k * 5, k * 5 + 5)))
 	var am := ArrayMesh.new()
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, t)
 	return am

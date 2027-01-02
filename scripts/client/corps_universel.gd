@@ -170,6 +170,11 @@ static func pret(a: Dictionary) -> bool:
 	return not CorpsAleas.asynchrone or _cache.has(CorpsAleas._cle(a))
 
 
+## Un autre fil est-il en train de composer ces formes ?
+static func en_calcul(a: Dictionary) -> bool:
+	return _attente.has(CorpsAleas._cle(a))
+
+
 static func demander(a: Dictionary, ensuite: Callable) -> void:
 	_lire()
 	var cle := CorpsAleas._cle(a)

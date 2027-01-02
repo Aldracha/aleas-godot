@@ -395,7 +395,9 @@ brasero = Brasero | l
 chandelier = Chandelier sur pied | l
 bougeoir = Bougeoir | l
 lanterne_murale = Lanterne murale | ml
-feu_de_camp = Feu de camp | l""",
+feu_de_camp = Feu de camp | l
+cheminee = Cheminée (foyer et hotte) | l
+conduit = Conduit de cheminée, un étage""",
     "mural": """
 blason = Écu mural | m
 panneau_mural = Panneau mural | m

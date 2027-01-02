@@ -115,8 +115,21 @@ static func assembler(s: Dictionary, modules: Array, loin := false) -> ArrayMesh
 	if not loin:
 		for cle in angles:
 			_angle(a, s, cle, angles[cle])
+	var atre := Atres.de(s)
 	if modules.any(func(m): return Batiments.def(m.t).get("famille", "") == "toit"):
 		_cheminee(a, s, g, toits)
+		if not atre.is_empty() and not loin:
+			_conduit_couche(a, atre, true)
+	elif not atre.is_empty() and not loin and not modules.is_empty():
+		var n := int(modules[0].n)
+		if n < int(atre.niveaux):
+			var P := _pose_atre(atre, float(n) * float(Donnees.construction.reglages.etage))
+			if n == 0:
+				a.forme(Kits.habiller(Formes.mesh("cheminee").surface_get_arrays(0)), P)
+			elif n < int(atre.niveaux) - 1:
+				a.forme(Kits.habiller(Formes.mesh("conduit").surface_get_arrays(0)), P)
+			else:
+				_conduit_couche(a, atre, false)
 	return a.maillage()
 
 
@@ -641,6 +654,39 @@ static func _faitieres(a: Kits.Assemblage, c: Vector3, gx: float, dx: float, tei
 			a.i.append_array([j, j + 2, j + 1, j + 2, j + 3, j + 1])
 
 
+## Le pied de la cheminée à la hauteur y : x le long du mur, z vers la pièce.
+static func _pose_atre(t: Dictionary, y: float) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, atan2(t.d.x, t.d.y)), Vector3(t.o.x, y, t.o.y))
+
+
+## Le conduit sous les combles : il quitte le mur et se couche vers la souche. `haut` : la part au-dessus des murs, rangée avec le
+## toit (on la cache avec lui quand on est dans la maison) ; sinon celle du dernier étage.
+static func _conduit_couche(a: Kits.Assemblage, t: Dictionary, haut: bool) -> void:
+	var et: float = float(Donnees.construction.reglages.etage)
+	var sol := (int(t.niveaux) - 1) * et
+	var P := _pose_atre(t, 0.0)
+	var q: Vector3 = P.affine_inverse() * Vector3(t.sortie.x, 0, t.sortie.y)
+	var coude: float = float(t.ye) - (0.62 if int(t.niveaux) == 1 else 1.3)
+	var fin: float = float(t.yf) - 0.35
+	var rect := func(y: float) -> Array:
+		var u := clampf((y - coude) / (fin - coude), 0.0, 1.0)
+		var x := lerpf(0.0, q.x, u)
+		var z := lerpf(Atres.PROFOND_C * 0.5, q.z, u)
+		return [x - 0.40, x + 0.40, z - 0.21, z + 0.21]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var c := Color("8f8b82")
+	if haut:
+		Formes._prim(st, Formes._tronc(rect.call(t.ye), rect.call(fin), t.ye, fin), Transform3D(), c)
+	else:
+		if coude > sol + 0.01:
+			Formes._prim(st, Formes._tronc(rect.call(sol), rect.call(coude), sol, coude), Transform3D(), c)
+			Formes._prim(st, Formes._boite(Vector3(0.90, 0.16, 0.47)), Transform3D(Basis(), Vector3(0, sol + 0.08, 0.235)), Color("a19d93"), 0.02)
+		Formes._prim(st, Formes._tronc(rect.call(coude), rect.call(t.ye), coude, t.ye), Transform3D(), c)
+	st.generate_normals()
+	a.forme(Kits.habiller(st.commit_to_arrays()), P)
+
+
 ## Une cheminée au faîte, vers un pignon (ni sur les halles, ni sur les granges, ni sur la chapelle).
 static func _cheminee(a: Kits.Assemblage, s: Dictionary, g: int, toits: Dictionary) -> void:
 	var c := _ou_cheminee(s, g, toits)
@@ -654,6 +700,10 @@ static func _ou_cheminee(s: Dictionary, g: int, toits: Dictionary) -> Array:
 	if L.is_empty() or L.any(func(m): return m.t == "toit_chaume") or s.modules.any(func(m): return str(m.t).begins_with("portique")) or str(s.get("plan", "")).contains("chapelle"):
 		return []
 	var haut: float = toits.values().max()
+	var atre := Atres.de(s)                     # au-dessus de son foyer
+	if not atre.is_empty():
+		var T := FormesBatiments.transformation(s, atre.toit)
+		return ["Prop_Chimney" if (g / 5) % 2 == 0 else "Prop_Chimney2", Transform3D(T.basis * Basis(Vector3.UP, PI * 0.5).scaled(Vector3(0.78, 0.8, 0.78)), Vector3(atre.sortie.x, atre.yf - 1.25, atre.sortie.y))]
 	var au_faite := L.filter(func(m): return absf(float(toits[Vector2i(int(m.i), int(m.j))]) - haut) < 0.01)
 	if au_faite.is_empty():
 		return []

@@ -18,6 +18,7 @@ const COUCHE := 1 << 18              # la lanterne ou le brasero qui la porte : 
 
 static var toutes: Array[Flamme] = []
 static var _mat: Array = []
+static var _carre: QuadMesh
 
 var force := 1.5
 var ombre := true                   # faux : tenue à la main, celui qui la porte cacherait la moitié de la clarté
@@ -30,6 +31,9 @@ var part := 1.0                     # combien de flammes voisines sa lumière re
 var _gain := 0.0                    # monte et descend en douceur
 var _voulu := false
 var _q: MeshInstance3D
+var _langues: Node3D                # un feu de bois : plusieurs langues au lieu d'une
+var _ou := Vector3.INF
+var _elan := Vector3.ZERO           # la flamme traîne derrière celui qui court
 var _taille := 1.0
 var _phase := randf() * 10.0
 
@@ -53,41 +57,58 @@ static func creer(p_portee := 8.0, taille := 1.0, avec_flamme := true) -> Flamme
 	f.add_child(f.lumiere)
 	if avec_flamme:
 		f._q = MeshInstance3D.new()
-		f._q.mesh = _forme()
-		f._q.scale = Vector3.ONE * taille
+		f._q.mesh = carre()
+		f._q.material_override = matiere()
+		f._q.scale = Vector3(0.30, 0.46, 0.30) * taille
+		f._q.position.y = -0.06 * taille
 		f._q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		f.add_child(f._q)
 	return f
 
 
-## Deux langues de feu croisées, plus claires au cœur ; toujours visibles, même sans lumière du jour.
-static func _forme() -> ArrayMesh:
-	if not _mat.is_empty():
-		return _mat[0]
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for x in [[0.085, 0.34, Color("ff7a1e")], [0.055, 0.22, Color("ffd25a")]]:
-		for k in 7:
-			var a := TAU * k / 7.0
-			var b := TAU * (k + 1) / 7.0
-			var r: float = x[0]
-			var bas := Vector3(0, -0.03, 0)
-			var ventre := 0.10
-			st.set_color(x[2])
-			for v in [bas, Vector3(cos(b) * r, ventre, sin(b) * r), Vector3(cos(a) * r, ventre, sin(a) * r)]:
-				st.add_vertex(v)
-			st.set_color((x[2] as Color).lerp(Color("ffb038"), 0.4))
-			for v in [Vector3(cos(a) * r, ventre, sin(a) * r), Vector3(cos(b) * r, ventre, sin(b) * r), Vector3(0, x[1], 0)]:
-				st.add_vertex(v)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var am := st.commit()
-	am.surface_set_material(0, m)
-	_mat = [am]
-	return am
+## Le carré où brûle une langue de feu (rendu/flamme.gdshader) : un mètre de haut, le pied à l'origine.
+static func carre() -> QuadMesh:
+	if _carre == null:
+		_carre = QuadMesh.new()
+		_carre.size = Vector2.ONE
+		_carre.center_offset = Vector3(0, 0.5, 0)
+		_carre.custom_aabb = AABB(Vector3(-0.8, -0.1, -0.8), Vector3(1.6, 1.2, 1.6))
+	return _carre
+
+
+## Quatre matières, pour que deux torches voisines ne dansent pas pareil.
+static func matiere(large := false) -> ShaderMaterial:
+	if _mat.is_empty():
+		for k in 8:
+			var m := ShaderMaterial.new()
+			m.shader = load("res://rendu/flamme.gdshader")
+			m.set_shader_parameter("graine", 0.137 + 0.231 * k)
+			m.set_shader_parameter("vite", [1.0, 1.12, 0.9, 1.05][k % 4] * (0.8 if k > 3 else 1.0))
+			m.set_shader_parameter("large", 2.1 if k > 3 else 1.0)
+			_mat.append(m)
+	return _mat[randi() % 4 + (4 if large else 0)]
+
+
+## Un vrai feu de bois : trois langues de tailles différentes autour du centre, et des étincelles. `large` : le rayon du foyer (m).
+func foyer(rayon := 0.24, haut := 0.85) -> void:
+	_q.visible = false
+	_langues = Node3D.new()
+	for k in 4:
+		var l := MeshInstance3D.new()
+		l.mesh = carre()
+		l.material_override = matiere(true)
+		l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var a := TAU * k / 3.0 + 0.4
+		var h: float = haut * [0.74, 0.60, 0.66, 1.0][k]
+		l.position = Vector3(cos(a), 0, sin(a)) * rayon * (0.62 if k < 3 else 0.0) + Vector3(0, -0.06, 0)
+		l.scale = Vector3(h * [0.72, 0.8, 0.7, 0.78][k] * clampf(rayon / 0.24, 0.7, 1.5), h, 1.0)
+		l.set_meta("repos", l.scale)
+		_langues.add_child(l)
+	_langues.position = _q.position
+	add_child(_langues)
+	var b := Ambiance.etincelles(rayon)
+	b.position = _q.position + Vector3(0, 0.15, 0)
+	add_child(b)
 
 
 ## L'objet qui porte cette flamme n'en arrête pas la lumière.
@@ -135,9 +156,25 @@ static func gerer(oeil: Vector3, jour: float, delta: float, cam: Camera3D = null
 		var v := sin(t * 11.0 + f._phase) * 0.10 + sin(t * 27.0 + f._phase * 3.0) * 0.07
 		f.lumiere.light_energy = (f.force + v) * (2.6 if sous_terre else lerpf(1.7, 0.75, jour)) * f._gain * minf(2.2, 1.0 + 0.3 * (f.part - 1.0))
 		f.lumiere.omni_range = f.portee * (1.9 if sous_terre else 1.0) * minf(1.3, 1.0 + 0.06 * (f.part - 1.0))
-		if f._q:
-			f._q.scale = Vector3(1.0 - v * 0.6, 1.0 + v * 1.4, 1.0 - v * 0.6) * f._taille
-			f._q.rotation.y = t * 1.7 + f._phase
+		if f._langues:
+			for l in f._langues.get_children():
+				var s0: Vector3 = l.get_meta("repos")
+				l.scale = Vector3(s0.x, s0.y * (1.0 + 0.16 * sin(t * 6.1 + f._phase + l.get_index() * 2.1)), 1.0)
+		elif f._q:
+			f._q.scale = Vector3(0.30 * (1.0 - v * 0.5), 0.46 * (1.0 + v * 1.2), 0.30) * f._taille
+			if not f.ombre:
+				f._pencher(delta)
+
+
+## En main, la flamme monte toujours vers le ciel, et se couche à l'opposé de la course.
+func _pencher(delta: float) -> void:
+	var p := global_position
+	if _ou.is_finite() and delta > 0.0:
+		_elan = _elan.lerp(((p - _ou) / delta).limit_length(7.0), minf(1.0, delta * 6.0))
+	_ou = p
+	var haut := (Vector3.UP - _elan * 0.13).normalized()
+	var cote := haut.cross(Vector3.BACK).normalized()
+	_q.global_basis = Basis(cote, haut, cote.cross(haut)) * Basis.from_scale(_q.scale)
 
 
 static func _choisir(oeil: Vector3, cam: Camera3D) -> void:

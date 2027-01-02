@@ -115,6 +115,7 @@ func recevoir_bienvenue(d: Dictionary) -> void:
 	for s in d.structures:
 		structures[int(s.id)] = s
 	Capitale.installer(batiments, monde)
+	batiments.obstacles = Obstacles.new(monde, func(id): return not epuisees.has(id))
 	batiments.reconstruire(structures)
 	batiments.passant = cle
 	for p in d.get("parcelles", []):

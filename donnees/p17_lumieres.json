@@ -7,8 +7,9 @@
   "brasero": {"nom": "Brasero", "nuits_max": 6, "nuits_depart": 2, "recharge": ["Item_Res_Bois", 2, 2], "flamme": [0, 0.95, 0], "portee": 10.0, "chauffe": true}
  },
  "foyers": {
-  "four_pain": {"nom": "Four à pain", "bois_s": 600, "max_s": 3600, "flamme": [0, 0.75, 0.5]},
-  "fourneau": {"nom": "Fourneau", "bois_s": 600, "max_s": 3600, "flamme": [0, 0.45, 0.42]}
+  "four_pain": {"nom": "Four à pain", "bois_s": 600, "max_s": 3600, "flamme": [0, 0.70, 0.89]},
+  "fourneau": {"nom": "Fourneau", "bois_s": 600, "max_s": 3600, "flamme": [0, 0.28, 0.45]},
+  "cheminee": {"nom": "Cheminée", "bois_s": 900, "max_s": 7200, "flamme": [0, 0.30, 0.30], "portee": 7.5}
  },
  "objets": {
   "Item_Out_Torche": {"nom": "Torche", "type": "Outil", "stack": 1, "poids": 0.5, "durabilite": 20, "outil": "torche", "emplacement": "main_g", "description": "Se tient de la main gauche. L : l'allumer ou l'éteindre. Elle brûle vingt minutes ; la pluie et l'eau l'éteignent."}

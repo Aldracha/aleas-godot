@@ -59,12 +59,51 @@ static func mesh(type: String) -> Mesh:
 		"souche":
 			_prim(st, _cyl(0.32, 0.4, 0.5, 6), Transform3D(Basis(), Vector3(0, 0.25, 0)), Color("6b4f38"))
 			_prim(st, _cyl(0.3, 0.3, 0.02, 6), Transform3D(Basis(), Vector3(0, 0.51, 0)), Color("c9a77a"))
+		"branche":
+			# bois mort : quelques branches cassées, à même le sol
+			for q in [[Vector3(0.0, 0.05, 0.0), 0.2, 1.15, 0.045], [Vector3(0.12, 0.10, 0.1), 1.25, 0.8, 0.032], [Vector3(-0.18, 0.06, -0.14), -0.75, 0.62, 0.028]]:
+				var b := Basis(Vector3.UP, q[1])
+				_prim(st, _cyl(q[3] * 0.55, q[3], q[2], 5), Transform3D(b * Basis(Vector3.BACK, PI * 0.5 - 0.05), q[0]), Color("6e5138"), 0.006)
+				_prim(st, _cyl(q[3] * 0.3, q[3] * 0.5, q[2] * 0.3, 4), Transform3D(b * Basis(Vector3.UP, 0.8) * Basis(Vector3.BACK, PI * 0.5 - 0.35), q[0] + b * Vector3(-q[2] * 0.22, 0.05, 0.09)), Color("5f4530"), 0.0)
+				_prim(st, _cyl(q[3] * 0.98, q[3] * 0.98, 0.012, 5), Transform3D(b * Basis(Vector3.BACK, PI * 0.5 - 0.05), q[0] + b * Vector3(q[2] * 0.5, -0.02, 0)), Color("cfae80"), 0.0)
+		"cailloux":
+			for q in [[Vector3(0, 0.07, 0), 0.15, 0.0], [Vector3(0.24, 0.05, 0.08), 0.10, 1.2], [Vector3(-0.15, 0.05, 0.19), 0.11, 2.3], [Vector3(0.05, 0.04, -0.22), 0.085, 3.1], [Vector3(-0.24, 0.035, -0.07), 0.07, 4.4]]:
+				_prim(st, _boule(q[1], 7, 4), Transform3D(Basis(Vector3.UP, q[2]).scaled(Vector3(1.15, 0.7, 0.95)), q[0]), Color("8f8c86").darkened(0.05 * q[2] * 0.5), q[1] * 0.22)
 		"feu_de_camp":
-			for k in 8:
-				var a := TAU * k / 8.0
-				_prim(st, _boule(0.2, 5, 3), Transform3D(Basis(), Vector3(cos(a) * 0.7, 0.1, sin(a) * 0.7)), Color("85827a"), 0.2)
-			for k in 4:
-				_prim(st, _cyl(0.06, 0.08, 1.1, 5), Transform3D(Basis(Vector3.UP, k * 0.8) * Basis(Vector3.RIGHT, 1.1), Vector3(0, 0.25, 0)), Color("4a3524"))
+			# un cercle de pierres, et des bûches dressées les unes contre les autres, noircies là où elles se touchent
+			for k in 10:
+				var a: float = TAU * k / 10.0 + [0.0, 0.07, -0.05, 0.04, -0.08][k % 5]
+				var g: float = [0.19, 0.15, 0.21, 0.16, 0.18][k % 5]
+				_prim(st, _boule(g, 7, 4), Transform3D(Basis(Vector3.UP, k * 1.7).scaled(Vector3(1.15, 0.78, 0.9)), Vector3(cos(a) * 0.66, g * 0.45, sin(a) * 0.66)), Color("85827a").darkened(0.06 * (k % 3)), g * 0.22)
+			for k in 6:
+				var a := TAU * k / 6.0 + 0.3 * (k % 2)
+				var pied := Vector3(cos(a) * 0.40, 0.03, sin(a) * 0.40)
+				var bout := Vector3(-cos(a) * 0.07, 0.50 + 0.05 * (k % 3), -sin(a) * 0.07)
+				var axe := (bout - pied).normalized()
+				var cote := axe.cross(Vector3.UP).normalized()
+				var b := Basis(cote, axe, cote.cross(axe))
+				var l := pied.distance_to(bout)
+				var r: float = [0.055, 0.045, 0.062][k % 3]
+				_prim(st, _cyl(r * 0.95, r, l * 0.45, 6), Transform3D(b, pied + axe * l * 0.225), Color("5a3f2a"), 0.006)
+				_prim(st, _cyl(r * 0.72, r * 0.95, l * 0.55, 6), Transform3D(b, pied + axe * l * 0.725), Color("1d1713"), 0.006)
+		"cheminee":
+			# un foyer de pierre contre le mur (z = 0), sa poutre, sa hotte ; les bûches sont prêtes
+			_prim(st, _boite(Vector3(1.6, 0.1, 1.0)), Transform3D(Basis(), Vector3(0, 0.04, 0.44)), Color("85827a"), 0.02)
+			_prim(st, _boite(Vector3(1.2, 1.3, 0.14)), Transform3D(Basis(), Vector3(0, 0.66, 0.06)), Color("1b1714"))
+			for x in [-1.0, 1.0]:
+				_prim(st, _boite(Vector3(0.26, 1.12, 0.56)), Transform3D(Basis(), Vector3(x * 0.65, 0.62, 0.26)), Color("8f8b82"), 0.02)
+				_prim(st, _boite(Vector3(0.34, 0.12, 0.66)), Transform3D(Basis(), Vector3(x * 0.65, 1.15, 0.28)), Color("a19d93"), 0.02)
+				_prim(st, _boite(Vector3(0.02, 1.0, 0.5)), Transform3D(Basis(), Vector3(x * 0.515, 0.6, 0.25)), Color("241e1a"))
+				_prim(st, _boite(Vector3(0.05, 0.2, 0.42)), Transform3D(Basis(), Vector3(x * 0.24, 0.16, 0.30)), Color("26221e"))          # chenets
+			_prim(st, _boite(Vector3(1.72, 0.2, 0.68)), Transform3D(Basis(), Vector3(0, 1.30, 0.30)), Color("5a3f2a"))
+			_prim(st, _tronc([-0.76, 0.76, 0.0, 0.60], [-0.40, 0.40, 0.0, 0.42], 1.40, 2.30), Transform3D(), Color("8f8b82"))
+			_prim(st, _boite(Vector3(0.80, 0.71, 0.42)), Transform3D(Basis(), Vector3(0, 2.645, 0.21)), Color("8f8b82"))
+			for q in [[-0.06, 0.24, 0.22, 0.10, 0.07], [0.05, 0.24, 0.38, -0.12, 0.062], [0.0, 0.35, 0.30, 0.5, 0.055]]:
+				_prim(st, _cyl(q[4], q[4], 0.74, 7), Transform3D(Basis(Vector3.UP, q[3]) * Basis(Vector3.BACK, PI * 0.5), Vector3(q[0], q[1], q[2])), Color("2a1f18"), 0.006)
+		"conduit":
+			# le conduit d'une cheminée, sur un étage
+			_prim(st, _boite(Vector3(0.80, 3.0, 0.42)), Transform3D(Basis(), Vector3(0, 1.5, 0.21)), Color("8f8b82"))
+			_prim(st, _boite(Vector3(0.90, 0.16, 0.47)), Transform3D(Basis(), Vector3(0, 0.08, 0.235)), Color("a19d93"), 0.02)
 		"abri":
 			# appentis de branches : deux montants, une poutre, un toit incliné
 			for x in [-1.4, 1.4]:
@@ -702,6 +741,14 @@ static func _boite(taille: Vector3) -> Array:
 
 ## Deux triangles par face, dans le sens des aiguilles d'une montre vus de l'extérieur (convention de Godot).
 const _FACES_BOITE: PackedInt32Array = [0, 1, 3, 1, 2, 3, 5, 4, 6, 4, 7, 6, 1, 5, 2, 5, 6, 2, 4, 0, 7, 0, 3, 7, 4, 5, 0, 5, 1, 0, 3, 2, 7, 2, 6, 7]
+
+
+## Un volume entre deux rectangles [x0, x1, z0, z1], celui du bas à y0 et celui du haut à y1 (hotte, conduit qui se couche).
+static func _tronc(bas: Array, haut: Array, y0: float, y1: float) -> Array:
+	var v := PackedVector3Array()
+	for z in [3, 2]:
+		v.append_array([Vector3(haut[0], y1, haut[z]), Vector3(haut[1], y1, haut[z]), Vector3(bas[1], y0, bas[z]), Vector3(bas[0], y0, bas[z])])
+	return [v, _FACES_BOITE]
 
 
 ## Ajoute une forme (avec déformation optionnelle, fonction de la position : pas de trous entre facettes).
