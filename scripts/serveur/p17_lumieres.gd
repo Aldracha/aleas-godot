@@ -35,7 +35,7 @@ static func il_fait_nuit(heure: float, climat: Dictionary) -> bool:
 ## Sur quoi cuire : un feu de camp, un four ou un fourneau, s'il brûle ; ou la cheminée de la maison de ville où l'on est.
 func feu_proche(pos: Vector3, rayon: float) -> bool:
 	for s in sim.structures.values():
-		if (s.type == "feu_de_camp" or est_foyer(s)) and not s.get("eteint", false) and Vector2(pos.x, pos.z).distance_to(Vector2(float(s.x), float(s.z))) <= rayon:
+		if (s.type == "feu_de_camp" or est_foyer(s)) and not s.get("eteint", false) and absf(float(s.get("y", pos.y)) - pos.y) < 2.5 and Vector2(pos.x, pos.z).distance_to(Vector2(float(s.x), float(s.z))) <= rayon:
 			return true
 	return Atres.proche(sim.batiments, pos, rayon)
 
@@ -96,8 +96,13 @@ func poser(s: Dictionary) -> void:
 func dialogue(j: Dictionary, s: Dictionary) -> void:
 	if est_foyer(s):
 		var F: Dictionary = D().foyers[s.type]
-		var lignes := ["Il est froid." if s.get("eteint", false) else "Il brûle encore %d minutes : on peut y cuire." % ceili((float(s.fin) - sim.temps) / 60.0)]
-		sim._dialogue(j, F.nom, lignes, [{"texte": "Mettre du bois (1 bois : +%d min)" % int(float(F.bois_s) / 60.0), "type": "lum_recharger", "args": [int(s.id)]}] + _demonter(j, s))
+		var elle: bool = s.type == "cheminee"
+		var lignes := [("Elle est froide." if elle else "Il est froid.") if s.get("eteint", false) else "%s brûle encore %d minutes : on peut y cuire%s." % ["Elle" if elle else "Il", ceili((float(s.fin) - sim.temps) / 60.0), ", et s'y réchauffer" if elle else ""]]
+		var choix := [{"texte": "Mettre du bois (1 bois : +%d min)" % int(float(F.bois_s) / 60.0), "type": "lum_recharger", "args": [int(s.id)]}]
+		var n := _place_bois(j, s)
+		if n > 1:
+			choix.append({"texte": "Bien la garnir (%d bois)" % n if elle else "Bien le garnir (%d bois)" % n, "type": "lum_remplir", "args": [int(s.id)]})
+		sim._dialogue(j, F.nom, lignes, choix + _demonter(j, s))
 		return
 	var L: Dictionary = D().lumieres[s.type]
 	sim._dialogue(j, L.nom, ["De quoi éclairer %d nuit%s. Elle s'allume seule à la tombée du jour." % [int(s.nuits), "s" if int(s.nuits) > 1 else ""] if int(s.nuits) > 0 else "Il n'y a plus rien à brûler."],
@@ -117,7 +122,14 @@ func _pres(j: Dictionary, id: int) -> Dictionary:
 	return s if Vector2(j.pos.x, j.pos.z).distance_to(Vector2(float(s.x), float(s.z))) < 3.4 else {}
 
 
-func recharger(j: Dictionary, id: int) -> String:
+## Combien de bois il peut encore recevoir, avec ce que l'on a sur soi.
+func _place_bois(j: Dictionary, s: Dictionary) -> int:
+	var F: Dictionary = D().foyers[s.type]
+	var reste := maxf(0.0, float(s.get("fin", 0.0)) - sim.temps)
+	return mini(int(j.inventaire.get("Item_Res_Bois", 0)), int((float(F.max_s) - reste) / float(F.bois_s)))
+
+
+func recharger(j: Dictionary, id: int, combien := 1) -> String:
 	var s := _pres(j, id)
 	if s.is_empty():
 		return "Approche-toi."
@@ -126,9 +138,10 @@ func recharger(j: Dictionary, id: int) -> String:
 		if int(j.inventaire.get("Item_Res_Bois", 0)) < 1:
 			return "Il te faut 1 bois."
 		if float(s.get("fin", 0.0)) - sim.temps > float(F.max_s) - float(F.bois_s):
-			return "Il a déjà de quoi brûler longtemps."
-		sim.retirer_de(j.inventaire, "Item_Res_Bois", 1)
-		s.fin = maxf(float(s.get("fin", 0.0)), sim.temps) + float(F.bois_s)
+			return "%s a déjà de quoi brûler longtemps." % ("Elle" if s.type == "cheminee" else "Il")
+		var n := clampi(combien, 1, maxi(1, _place_bois(j, s)))
+		sim.retirer_de(j.inventaire, "Item_Res_Bois", n)
+		s.fin = maxf(float(s.get("fin", 0.0)), sim.temps) + float(F.bois_s) * n
 		s.erase("eteint")
 	else:
 		var L: Dictionary = D().lumieres[s.type]

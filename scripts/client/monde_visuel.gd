@@ -304,7 +304,10 @@ func ajouter_structure(s: Dictionary) -> void:
 			_structures[id].set_meta("oeuvre", str(s.get("oeuvre", "")))
 			_habiller_oeuvre(_structures[id], s)
 		var existant: MeshInstance3D = _structures[id].get_child(0)
-		existant.mesh = Formes.mesh(type_visuel(s))
+		if existant.material_override != null and Kits.disponible() and existant.material_override == Kits.materiau():
+			_poser_forme(existant, type_visuel(s))
+		else:
+			existant.mesh = Formes.mesh(type_visuel(s))
 		if s.type == "feu_de_camp":
 			attiser(_structures[id], not s.get("eteint", false))
 		_allumer(s, _structures[id])
@@ -315,7 +318,7 @@ func ajouter_structure(s: Dictionary) -> void:
 	var n := Node3D.new()
 	var mi := MeshInstance3D.new()
 	mi.mesh = Formes.mesh(type_visuel(s))
-	if s.get("fixe", false) and Kits.disponible() and Capitale.dedans(Vector2(float(s.x), float(s.z))):
+	if s.type == "cheminee" or s.get("fixe", false) and Kits.disponible() and Capitale.dedans(Vector2(float(s.x), float(s.z))):
 		_poser_forme(mi, type_visuel(s))            # boîtes aux lettres, postes de la ville
 	n.add_child(mi)
 	if s.has("oeuvre"):
@@ -400,6 +403,12 @@ func _allumer(s: Dictionary, n: Node3D) -> void:
 	fl.visible = not s.get("eteint", false) if foyer else bool(s.get("allume", false))
 	if s.type == "cheminee":
 		attiser(n, fl.visible)
+		var bat := int(s.get("bat", -1))
+		if bat >= 0:
+			_atres[bat] = int(s.id)
+			_feux[bat] = fl.visible
+			_fumer(bat)
+			_eclairer_piece(fl, bat == _maison)
 
 
 ## Un mort : le même modèle que de son vivant, couché, immobile. Dépecé, il ne reste que des os.
@@ -518,6 +527,9 @@ var _mat_prevu: StandardMaterial3D
 var _mat_en_cours: StandardMaterial3D
 var vue_fp := false
 var _maison := -1            # celle où l'on est
+var _souches := {}           # bâtiment -> [sortie de la fumée (monde), maison de la ville ?]
+var _atres := {}             # bâtiment -> structure « cheminee » d'un joueur
+var _feux := {}              # bâtiment -> son feu brûle-t-il ?
 var _masque := -1            # bâtiment dont on cache les étages du dessus et le toit (on est dedans)
 
 
@@ -586,14 +598,56 @@ func _ajouter_batiment(s: Dictionary) -> void:
 	if ville:
 		_feu_de_cheminee(s, n)
 	var conduit := HabitVille.sortie_cheminee(s) if ville else Vector3.INF
+	if not ville and s.get("atre") is Array:
+		conduit = _conduit(s, n)
+	_souches.erase(id)
 	if conduit.is_finite():
-		ambiance.cheminees[id] = n.transform * conduit
-	else:
-		ambiance.cheminees.erase(id)
+		_souches[id] = [n.transform * conduit, ville]
+	_fumer(id)
 	if _masque == id:
 		_masque = -1
 	if _maison == id:
 		_maison = -1
+
+
+## La cheminée d'une maison de joueur : son conduit dans les étages, et sa souche sur le toit. Rend la sortie de la fumée.
+func _conduit(s: Dictionary, n: Node3D) -> Vector3:
+	var a := Atres.de(s)
+	if a.is_empty():
+		return Vector3.INF
+	var P := FormesAtre.pose(a, 0.0)
+	var poser := func(groupe: String, formes: Array) -> void:
+		var g := n.get_node_or_null(groupe)
+		if g == null:
+			return                                     # cet étage n'est pas encore bâti
+		for f in formes:
+			var mi := MeshInstance3D.new()
+			if Kits.disponible():                          # de vraies pierres, comme en ville
+				var k := Kits.Assemblage.new()
+				k.forme(Kits.habiller(f))
+				mi.mesh = k.maillage()
+				mi.material_override = Kits.materiau()
+			else:
+				mi.mesh = ArrayMesh.new()
+				(mi.mesh as ArrayMesh).add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, f)
+				mi.material_override = Formes.materiau()
+			mi.transform = P
+			g.add_child(mi)
+	for k in range(1, int(a.niveaux)):
+		poser.call("e%d" % k, [FormesAtre.etage(a, k)])
+	poser.call("toit", [FormesAtre.combles(a), FormesAtre.souche(a)])
+	return P * FormesAtre.sortie(a)
+
+
+## Fume-t-elle ? En ville, selon l'heure et le froid (Ambiance) ; chez un joueur, quand son feu brûle.
+func _fumer(id: int) -> void:
+	ambiance.brulent.erase(id)
+	if not _souches.has(id) or not (_souches[id][1] or _feux.get(id, false)):
+		ambiance.cheminees.erase(id)
+		return
+	ambiance.cheminees[id] = _souches[id][0]
+	if not _souches[id][1]:
+		ambiance.brulent[id] = true
 
 
 ## Le feu dans la cheminée d'une maison de la ville. On le voit par les fenêtres ; il n'éclaire et ne crépite que pour qui est entré
@@ -605,7 +659,7 @@ func _feu_de_cheminee(s: Dictionary, n: Node3D) -> void:
 		return
 	var f := Node3D.new()
 	f.name = "feu"
-	f.transform = HabitVille._pose_atre(a, 0.0)
+	f.transform = FormesAtre.pose(a, 0.0)
 	var l := flamme_posee("cheminee", Donnees.lumieres.foyers.cheminee)
 	l.name = "flamme"
 	f.add_child(l)
@@ -618,7 +672,10 @@ func _feu_de_cheminee(s: Dictionary, n: Node3D) -> void:
 
 
 static func _animer_cheminee(n: Node3D, dedans: bool) -> void:
-	var l := n.get_node_or_null("e0/feu/flamme") as Flamme
+	_eclairer_piece(n.get_node_or_null("e0/feu/flamme") as Flamme, dedans)
+
+
+static func _eclairer_piece(l: Flamme, dedans: bool) -> void:
 	if l == null:
 		return
 	l.eclaire = dedans
@@ -743,6 +800,8 @@ func entrer_maison(id: int) -> void:
 	for autre in [_maison, id]:
 		if _structures.has(autre):
 			_animer_cheminee(_structures[autre], autre == id)
+		if _atres.has(autre) and _structures.has(_atres[autre]):
+			_eclairer_piece(_structures[_atres[autre]].get_node_or_null("flamme") as Flamme, autre == id)
 	_maison = id
 
 
@@ -773,7 +832,13 @@ func retirer_structure(id: int) -> void:
 		_structures[id].queue_free()
 		_structures.erase(id)
 		herbe.liberer(id)
-		ambiance.cheminees.erase(id)
+		_souches.erase(id)
+		_fumer(id)
+		for b in _atres.keys():
+			if _atres[b] == id:
+				_atres.erase(b)
+				_feux.erase(b)
+				_fumer(b)
 
 
 ## Où brûlent les feux (pour les entendre).

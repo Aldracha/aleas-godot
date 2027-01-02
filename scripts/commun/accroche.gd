@@ -64,6 +64,8 @@ static func pour(bat: Batiments, structures: Array, vise: Vector2, depuis: Vecto
 		return {"refus": "C'est trop haut pour cet étage."}
 	var p := a + t * u + n * (ep * 0.5 + ECART)
 	var res := {"refus": "", "x": p.x, "z": p.y, "y": float(s.base_y) + etage * etg + hauteur, "angle": atan2(n.x, n.y), "bat": int(s.id), "etage": etage}
+	if Atres.occupe(s, p, etage, larg * 0.5 + 0.05):
+		res.refus = "La cheminée est là."
 	for o in structures:
 		if not o.get("mur", false) or int(o.get("bat", -1)) != int(s.id) or int(o.get("etage", 0)) != etage or absf(angle_difference(float(o.angle), res.angle)) > 0.1:
 			continue

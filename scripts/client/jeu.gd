@@ -843,8 +843,8 @@ func _chercher_interaction() -> void:
 				candidats.append([d_s - 0.2, ["examiner", int(s.id), "[E] %s" % (("Dépecer : " if s.genre == "bete" else "Le corps : ") + str(s.nom).to_lower())]])
 		elif s.type == "tombe" and d_s < 1.8:
 			candidats.append([d_s + 0.4, ["examiner", int(s.id), "[E] Lire la tombe"]])
-		elif (Lumieres.est_lumiere(s) or Lumieres.est_foyer(s)) and d_s < 2.2:
-			candidats.append([d_s + 0.5, ["examiner", int(s.id), "[E] %s%s" % [(Donnees.lumieres.foyers if Lumieres.est_foyer(s) else Donnees.lumieres.lumieres)[s.type].nom, " (froid)" if s.get("eteint", false) else ""]]])
+		elif (Lumieres.est_lumiere(s) or Lumieres.est_foyer(s)) and d_s < 2.2 and (int(s.get("bat", -1)) < 0 or int(s.get("etage", 0)) == etat.etage):
+			candidats.append([d_s + 0.5, ["examiner", int(s.id), "[E] %s%s" % [(Donnees.lumieres.foyers if Lumieres.est_foyer(s) else Donnees.lumieres.lumieres)[s.type].nom, (" (froide)" if s.type == "cheminee" else " (froid)") if s.get("eteint", false) else ""]]])
 		elif s.type == "fleche" and d_s < 1.6:
 			candidats.append([d_s + 0.3, ["ramasser_fleche", int(s.id), "[E] Reprendre la flèche"]])
 		elif Elevage.est_enclos(s) and d_s < float(Donnees.elevage.enclos[s.type].rayon) + 1.2:
@@ -1176,6 +1176,9 @@ func _entrer_construction(recette: String) -> void:
 		hud.toast("Pose le plan : molette ou A/R pour tourner, E ou clic pour poser le chantier, Échap pour annuler.")
 		return
 	visuel.fantome(Donnees.recettes[recette].place)
+	if recette == "cheminee":
+		hud.toast("Dans ta maison, regarde le mur où la bâtir : E ou clic pour construire, Échap pour annuler.")
+		return
 	hud.toast("Place ton bâtiment : A/R ou molette pour tourner, E ou clic pour construire, Échap pour annuler.")
 
 
@@ -1277,6 +1280,8 @@ func _maj_construction() -> void:
 	if etat.etage < 0:
 		f.position.y = etat.pos.y
 	f.rotation.y = _cons_angle
+	if rec.place == "cheminee":
+		_viser_atre(f, avant)
 	# l'ordre des messages : d'abord ce qui ne dépend pas de l'endroit (talent, matériaux), puis l'emplacement
 	var raison := ""
 	if rec.has("talent") and not rec.talent in etat.talents:
@@ -1290,7 +1295,30 @@ func _maj_construction() -> void:
 		raison = Grottes.refus_pose(str(rec.place), etat.pos, _cons_pos.x, _cons_pos.y, etat.structures.values()) if etat.etage < 0 else Regles.refus_pose(monde, etat.structures.values(), func(id): return not etat.epuisees.has(id), etat.pos, _construction, _cons_pos.x, _cons_pos.y, etat.cadastre, etat.cle)
 	_cons_ok = raison == ""
 	visuel.fantome_valide(_cons_ok)
-	hud.invite(("[E] Construire : %s   ·   A/R : tourner   ·   Échap : annuler" % rec.nom) if _cons_ok else raison)
+	hud.invite(("[E] Construire : %s   ·   %sÉchap : annuler" % [rec.nom, "" if rec.place == "cheminee" else "A/R : tourner   ·   "]) if _cons_ok else raison)
+
+
+## Une cheminée se plaque contre le mur qu'on regarde, dans la maison où l'on est.
+func _viser_atre(f: Node3D, avant: Vector2) -> void:
+	var ici := Vector2(etat.pos.x, etat.pos.z)
+	_cons_pos = ici + avant * 1.5
+	var s := etat.batiments.dedans(ici.x, ici.y)
+	if s.is_empty():
+		f.position = monde.position_3d(_cons_pos.x, _cons_pos.y)
+		return
+	f.position = Vector3(_cons_pos.x, float(s.base_y), _cons_pos.y)
+	var v := Atres.viser(s, _cons_pos)
+	if v.is_empty():                                 # au milieu d'une grande salle : le refus dira de s'approcher d'un mur
+		return
+	var essai := s.duplicate()
+	essai.atre = v
+	var a := Atres.de(essai)
+	if a.is_empty():                                 # une porte, une fenêtre : on montre quand même lequel
+		return
+	var pied := Atres.au_monde(s, a.o)
+	_cons_pos = Atres.au_monde(s, a.o + a.d * 0.7)
+	f.position = Vector3(pied.x, float(s.base_y), pied.y)
+	f.rotation.y = Atres.angle(essai)
 
 
 var _cons_r := 0
@@ -1558,6 +1586,36 @@ func _commande_capture(cmd: String) -> void:
 		"HACHER", "PIOCHER", "SCIER", "MARTELER":
 			moi.frapper({"HACHER": "hache", "PIOCHER": "pioche", "SCIER": "scie", "MARTELER": "marteau"}[cmd])
 			moi._action_t = 3.2
+		"LOGER", "LOGER2":                    # une maison à soi, finie, à l'endroit où l'on est ; on se tient dedans (ou devant)
+			var sl: Simulation = Reseau.simulation
+			var jl: Dictionary = sl.joueurs[etat.id]
+			var plan_l := "maison_etage" if cmd == "LOGER" else "cabane_chaume"
+			var PL: Dictionary = Donnees.construction.plans[plan_l]
+			var b_l := {"id": sl.prochaine_structure, "type": "batiment", "plan": plan_l, "nom": PL.nom, "x": jl.pos.x, "z": jl.pos.z, "r": 0, "w": int(PL.w), "d": int(PL.d), "etages": int(PL.etages), "par": jl.pseudo,
+				"proprio": jl.cle, "contenu": {}, "lits": 0, "modules": PL.modules.map(func(q): return (q as Dictionary).merged({"f": 9999.0, "m": true}))}
+			b_l.base_y = Batiments.base_y(monde, b_l)
+			sl.prochaine_structure += 1
+			sl.structures[b_l.id] = b_l
+			sl.maj_structure(b_l)
+			jl.pos.y = float(b_l.base_y)
+			jl.inventaire = {}
+			sl.donner_a(jl.inventaire, "Item_Res_Pierre", 20)
+			sl.donner_a(jl.inventaire, "Item_Res_Poutre", 1)
+		"ATRE0":                              # sa fiche, au menu « Bâtir »
+			hud.arbre_batir.famille = "habitation"
+			hud.arbre_batir.choix = "st:cheminee"
+			hud.basculer("batir")
+		"ATRE":                               # l'aperçu de la cheminée, contre le mur qu'on regarde
+			_entrer_construction("cheminee")
+		"ATRE2":                              # on la bâtit, on y met du bois
+			_maj_construction()
+			_valider_construction()
+			await get_tree().create_timer(1.0).timeout
+			for st_a in Reseau.simulation.structures.values():
+				if st_a.type == "cheminee":
+					st_a.erase("eteint")
+					st_a.fin = Reseau.simulation.temps + 5000.0
+					Reseau.simulation.maj_structure(st_a)
 		"HABITATION":
 			hud.arbre_batir.famille = "habitation"
 			hud.arbre_batir.choix = "st:plan:maison_etage"

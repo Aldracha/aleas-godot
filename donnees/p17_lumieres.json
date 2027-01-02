@@ -20,7 +20,8 @@
   "lanterne": {"nom": "Lanterne sur poteau", "ingredients": {"Item_Res_Planche": 2, "Item_Res_Corde": 1, "Item_Res_Toile": 1}, "place": "lanterne", "emprise": 0.4},
   "brasero": {"nom": "Brasero de pierre", "ingredients": {"Item_Res_Pierre": 6, "Item_Res_Bois": 3}, "place": "brasero", "emprise": 0.6},
   "four_pain": {"nom": "Four à pain", "ingredients": {"Item_Res_Pierre": 22, "Item_Res_Bois": 4}, "place": "four_pain", "emprise": 1.2, "xp": "taille_de_pierre"},
-  "fourneau": {"nom": "Fourneau", "ingredients": {"Item_Res_Pierre": 14, "Item_Res_Bois": 4}, "place": "fourneau", "emprise": 0.8, "xp": "taille_de_pierre"}
+  "fourneau": {"nom": "Fourneau", "ingredients": {"Item_Res_Pierre": 14, "Item_Res_Bois": 4}, "place": "fourneau", "emprise": 0.8, "xp": "taille_de_pierre"},
+  "cheminee": {"nom": "Cheminée", "ingredients": {"Item_Res_Pierre": 20, "Item_Res_Poutre": 1}, "place": "cheminee", "emprise": 0.8, "xp": "taille_de_pierre", "description": "Un foyer dans la maison, contre un mur plein. Son conduit monte tout seul jusqu'au toit. On s'y réchauffe et on y cuit."}
  },
  "ville": []
 }

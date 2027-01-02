@@ -141,7 +141,12 @@ func agrandir(j: Dictionary, s: Dictionary, brut: Dictionary, di: int, dj: int) 
 	var centre := Batiments.vers_monde(s, float(P.w) * c * 0.5 - di * c, float(P.d) * c * 0.5 - dj * c)
 	var nouveau := {"id": int(s.id), "x": centre.x, "z": centre.y, "r": int(s.r), "w": int(P.w), "d": int(P.d)}
 	# le nouvel emplacement : terrain sec, pas d'arbre ni d'autre construction, pas plus haut que le sol fini
-	var autres := sim.structures.values().filter(func(o): return int(o.get("id", -1)) != int(s.id))
+	var autres := sim.structures.values().filter(func(o): return int(o.get("id", -1)) != int(s.id) and int(o.get("bat", -1)) != int(s.id))          # ses meubles ne gênent pas
+	if s.get("atre") is Array:
+		var essai := {"w": int(P.w), "d": int(P.d), "modules": P.modules}
+		var gene := Atres.refus(essai, int(s.atre[0]) + di, int(s.atre[1]) + dj, int(s.atre[2]))
+		if gene != "":
+			return "Ta cheminée ne tiendrait plus (%s). Démonte-la d'abord." % gene.trim_suffix(".").to_lower()
 	var t := Batiments.releve_terrain(sim.monde, nouveau)
 	if not t[2]:
 		return "Le sol est trop humide pour s'étendre là."
@@ -194,6 +199,8 @@ func agrandir(j: Dictionary, s: Dictionary, brut: Dictionary, di: int, dj: int) 
 	s.w = int(P.w)
 	s.d = int(P.d)
 	s.modules = mods
+	if s.get("atre") is Array:
+		s.atre = [int(s.atre[0]) + di, int(s.atre[1]) + dj, int(s.atre[2])]
 	if P.has("toits"):
 		s.toits = P.toits
 	s.etages = 1 + mods.map(func(m): return int(m.n)).max()

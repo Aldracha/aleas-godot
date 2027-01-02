@@ -376,7 +376,8 @@ static func _decor_piece(st: SurfaceTool, mat: String, t: Vector3, c: Vector3, e
 					Formes._prim(st, Formes._boite(Vector3(0.025, h - 0.02, ep + 0.012)), _tr(x, y0 + (k + 0.5) * h, 0), COULEURS.joint)
 					x += 0.5
 		"pierre":
-			# un appareil de pierres inégales, qui dépassent plus ou moins du mortier
+			# un appareil de pierres inégales, qui dépassent plus ou moins du mortier ; d'un pan à l'autre (`v`), jamais d'autant : ils se
+			# chevauchent aux bouts, et deux faces à la même place scintilleraient
 			var y := y0
 			var rang := v
 			while y < y1 - 0.06:
@@ -391,7 +392,7 @@ static func _decor_piece(st: SurfaceTool, mat: String, t: Vector3, c: Vector3, e
 					if x0 + t.x - x - l < 0.16:
 						l = x0 + t.x - x
 					var ton: Color = [COULEURS.pierre, COULEURS.pierre_claire, COULEURS.pierre_sombre, COULEURS.pierre][(k * 11 + rang * 3) % 4]
-					Formes._prim(st, Formes._boite(Vector3(l - 0.035, h - 0.035, ep + 0.035 + 0.03 * ((k * 5) % 3))), _tr(x + l * 0.5, y + h * 0.5, 0), ton.lightened(0.035 * ((k * 3) % 3)), 0.0)
+					Formes._prim(st, Formes._boite(Vector3(l - 0.035, h - 0.035, ep + 0.035 + 0.03 * ((k * 5) % 3) + 0.005 * v)), _tr(x + l * 0.5, y + h * 0.5, 0), ton.lightened(0.035 * ((k * 3) % 3)), 0.0)
 					x += l
 				y += h
 				rang += 1

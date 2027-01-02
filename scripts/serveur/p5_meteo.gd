@@ -80,15 +80,13 @@ func temperature_air(pos: Vector3) -> float:
 func ressentie(j: Dictionary) -> float:
 	var T: Dictionary = D.temperature
 	var t := temperature_air(j.pos)
-	if j.get("_pres_feu", false):
-		t += float(T.feu_proche)
-	if j.get("_pres_abri", false):
-		t += float(T.toit)
 	if sim.temps < float(j.get("mouille_fin", -1.0)) and not j.get("_pres_feu", false):
 		t -= float(Donnees.chasse.nage.froid)          # trempé (un feu sèche)
 	t += sim.chaleur_vetements(j)
 	t += sim.bonus_chaleur(j)
-	return t
+	# le feu et le toit réchauffent qui a froid ; ils ne font pas suffoquer l'été : on s'en tient à l'écart (2 janvier)
+	var lieu := (float(T.feu_proche) if j.get("_pres_feu", false) else 0.0) + (float(T.toit) if j.get("_pres_abri", false) else 0.0)
+	return maxf(t, minf(t + lieu, float(T.confort)))
 
 
 func sensation(t: float) -> String:

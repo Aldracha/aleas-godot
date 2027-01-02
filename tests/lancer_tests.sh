@@ -37,6 +37,7 @@ lancer "Animaux animés (30/12)" "timeout 300 godot --headless res://tests/test_
 lancer "Toits, terrasses, étages à part (31/12)" "timeout 300 godot --headless res://tests/test_toits.tscn" "^TOITS"
 lancer "Tous les morceaux du kit : formes, avancées, aimant (31/12)" "timeout 300 godot --headless res://tests/test_morceaux.tscn" "^MORCEAUX"
 lancer "Arbres et rochers solides, ponts, cheminées (02/01)" "timeout 300 godot --headless res://tests/test_solides.tscn" "^SOLIDES"
+lancer "Cheminées des maisons de joueurs (02/01)" "timeout 300 godot --headless res://tests/test_cheminees.tscn" "^CHEMINEES"
 lancer "Graphismes : herbe, fumées, reflet, niveaux (01/01)" "timeout 300 godot --headless res://tests/test_rendu.tscn" "^RENDU"
 lancer "Modèles 3D des joueurs (30/12)" "timeout 300 godot --headless res://tests/test_ajouts.tscn" "^AJOUTS"
 lancer "Mode créatif : murs, maisons, objets, personnages (30/12)" "timeout 300 godot --headless res://tests/test_creatif.tscn" "^CREATIF"

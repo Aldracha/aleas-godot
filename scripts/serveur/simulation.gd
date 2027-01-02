@@ -967,6 +967,14 @@ func _construire(j: Dictionary, id_recette: String, x: float, z: float, angle: f
 		s.y = monde.hauteur(x, z) if is_nan(y) else y
 		s.bat = int(dans.id)
 		s.etage = 0
+		if rec.place == "cheminee":          # contre le mur visé ; le bâtiment s'en souvient, pour son conduit
+			dans.atre = Atres.viser(dans, Vector2(x, z))
+			var at := Atres.de(dans)
+			var pied := Atres.au_monde(dans, at.o)
+			s.x = pied.x
+			s.z = pied.y
+			s.angle = Atres.angle(dans)
+			maj_structure(dans)
 	if not sous_terre:
 		prevot.signaler_pose(s)
 	if rec.place == "reserve":
@@ -1027,6 +1035,10 @@ func _poser_meuble(j: Dictionary, uid: int, x: float, z: float, angle: float) ->
 
 func retirer_structure(s: Dictionary) -> void:
 	structures.erase(int(s.id))
+	if s.type == "cheminee" and structures.has(int(s.get("bat", -1))):
+		var maison: Dictionary = structures[int(s.bat)]
+		maison.erase("atre")
+		maj_structure(maison)
 	if Batiments.est_batiment(s):
 		batiments.retirer(int(s.id))
 	_diffuser_tous({"t": "structure_retiree", "id": int(s.id)})
@@ -1317,7 +1329,7 @@ func _action_ext(j: Dictionary, type: String, a: Array) -> void:
 			if not _args(a, [TYPE_INT, TYPE_INT]):
 				return
 			erreur = _donner_exemplaire(j, a[0], a[1])
-		"corps_depecer", "corps_fouiller", "corps_enterrer", "corps_trainer", "lum_recharger", "lum_demonter":
+		"corps_depecer", "corps_fouiller", "corps_enterrer", "corps_trainer", "lum_recharger", "lum_remplir", "lum_demonter":
 			if not _args(a, [TYPE_INT]):
 				return
 			match type:
@@ -1331,6 +1343,8 @@ func _action_ext(j: Dictionary, type: String, a: Array) -> void:
 					erreur = corps.trainer(j, a[0])
 				"lum_recharger":
 					erreur = lumieres.recharger(j, a[0])
+				"lum_remplir":
+					erreur = lumieres.recharger(j, a[0], 99)
 				"lum_demonter":
 					erreur = lumieres.demonter(j, a[0])
 		"feu_bois", "feu_disperser":

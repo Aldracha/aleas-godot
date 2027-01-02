@@ -24,11 +24,25 @@ tous les étages, hors du passage des escaliers et loin des portes ; le conduit 
 pour sortir au faîte. N'en ont pas : la chapelle, les halles et les granges. Le feu se voit par les fenêtres, mais il n'éclaire et ne
 crépite que pour qui est entré.
 
-Les maisons bâties par les joueurs n'en ont pas encore. Mode créatif : « Cheminée (foyer et hotte) » et « Conduit de cheminée, un
-étage », au rayon Lumières ; la souche de toit est au rayon Pièces.
+**Chez les joueurs** (ajouté l'après-midi) : touche B, onglet « Habitation », « Cheminée » : 20 pierres et 1 poutre. Dans sa maison finie,
+on regarde un mur : l'aperçu se plaque contre lui, vert ou rouge, avec la raison du refus (porte, fenêtre, escalier, meuble ; aussi à
+l'étage, sur le passage du conduit). Une par maison. Le conduit et la souche se font tout seuls.
+- Un bois brûle un quart d'heure, huit au plus d'avance (« Bien la garnir »). Elle fume quand elle brûle.
+- On ne pose ni n'accroche rien dessus. Démontée, elle rend la moitié. Agrandir la maison la garde à sa place ; percer une ouverture
+  derrière elle est refusé.
+- Le bâtiment retient `atre` ([i, j, côté]) ; la structure `cheminee` tient le feu comme un fourneau. Dessin : `scripts/client/formes_atre.gd`.
+
+Mode créatif : « Cheminée (foyer et hotte) » et « Conduit de cheminée, un étage », au rayon Lumières ; la souche de toit est au rayon
+Pièces.
+
+## Trouvé en chemin
+- L'été, un feu ou un toit ajoutaient leur chaleur à celle de l'air : on suffoquait près d'un foyer. Ils réchauffent maintenant jusqu'à
+  24 °C ressentis, pas au-delà (`confort`, `donnees/p5_meteo.json`).
+- Les pierres des murs de maisons de joueurs scintillaient là où deux pans se chevauchent.
+- On ne pouvait pas agrandir une maison meublée : ses propres meubles comptaient comme une construction voisine.
 
 ## Les formes qui arrêtent
 `outils/obstacles/mesurer.tscn` mesure le pied de chaque modèle et écrit `donnees/p33_obstacles.json`. À relancer après l'ajout d'un
 arbre ou d'un rocher au jeu.
 
-Tests : `tests/test_solides.gd`, `tests/test_couture.gd` (mannequin et teintures).
+Tests : `tests/test_solides.gd`, `tests/test_cheminees.gd`, `tests/test_couture.gd` (mannequin et teintures).

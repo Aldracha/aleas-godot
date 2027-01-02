@@ -114,6 +114,8 @@ static func refus_pose(monde: Monde, structures: Array, ressource_presente: Call
 	var V: Dictionary = Donnees.regles.village
 	if Vector2(pos_joueur.x, pos_joueur.z).distance_to(Vector2(x, z)) > float(V.distance_pose_max):
 		return "Trop loin de toi."
+	if rec.place == "cheminee":
+		return Atres.refus_pose(structures, cle, Vector2(x, z))
 	if Donnees.charges.get("vehicules", {}).has(rec.place):
 		if Donnees.charges.vehicules[rec.place].get("eau", false):
 			return "" if monde.profondeur_eau(x, z) > 0.45 else "Une barque se met à l'eau : tourne-toi vers une eau assez profonde."
@@ -132,6 +134,8 @@ static func refus_pose(monde: Monde, structures: Array, ressource_presente: Call
 					return "Ce bâtiment n'est pas à toi."
 				if Batiments.sur_passage(s, x, z):
 					return "Laisse le passage de l'escalier."
+				if Atres.occupe(s, Vector2(x, z), 0, 0.5):
+					return "La cheminée est là."
 				for o in structures:
 					if not Batiments.est_batiment(o) and Vector2(x, z).distance_to(Vector2(float(o.x), float(o.z))) < 1.1 and int(o.get("etage", 0)) == 0:
 						return "Il y a déjà quelque chose ici."
@@ -206,6 +210,8 @@ static func refus_meuble(_monde: Monde, structures: Array, pos_joueur: Vector3, 
 		if s.type in BATIMENTS_HABITES and s.get("proprio", "") == cle and d <= float(Donnees.recettes[s.type].get("emprise", 2.0)) + 1.0:
 			dedans = true
 		if s.get("type", "") == "batiment" and Batiments.distance(s, x, z) <= 0.01:
+			if Atres.occupe(s, Vector2(x, z), etage, 0.3):
+				return "La cheminée est là."
 			dedans = Cadastre.maitre_etage(s, etage) == cle or (cad != null and Cadastre.droit(cad.en(Vector2(x, z)), cle, "habiter")) or dedans
 		if (s.has("objet") or s.has("ex")) and int(s.get("etage", 0)) == etage:
 			if s.get("mur", false) or (type == "tapis") != (s.get("type", "") == "tapis"):

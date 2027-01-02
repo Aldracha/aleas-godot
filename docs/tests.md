@@ -35,6 +35,7 @@ Dans l'éditeur Godot : ouvrir une scène `tests/test_*.tscn` puis F6. Le résul
 | `test_crochetage` | Serrures à chevilles, bruit, gardes, coffres, rayures | 71 |
 | `test_couture` | Patrons, teintures, fournitures, motifs des joueurs, formes sur tous les corps, teintures comptées, aperçu qui suit les réglages | 85 |
 | `test_solides` | On contourne arbres et rochers, on traverse les ponts à pied, bois mort et cailloux, cheminées des maisons de la ville | 27 |
+| `test_cheminees` | Cheminées des maisons de joueurs : murs possibles, refus, feu, conduit sous le toit, meubles, agrandissement, sauvegarde, affichage | 52 |
 | `test_bornage` | Lot 3 : bornage en marchant, demandes au prévôt, greffier, permis, diviser et réunir | 72 |
 | `test_architecte` | Lot 4 : ouvertures, demi-cases, terrasses, toits par partie, pentes, raccords | 64 |
 | `test_carte` | Lots 5 et 6 : la carte « val », portes des 76 maisons atteintes à pied, remparts, pont, grottes, chaîne des métaux, boîtes de la ville, déménagement d'une sauvegarde, coût du serveur | 88 |

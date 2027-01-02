@@ -8,6 +8,7 @@ const LOIN_FUMEE := 130.0
 
 var visuel: MondeVisuel
 var cheminees := {}                    # id de bâtiment -> sortie du conduit, dans le monde
+var brulent := {}                      # celles qu'un joueur a allumées : elles fument à toute heure
 var _fumees: Array[CPUParticles3D] = []
 var _a_qui := []                       # cheminée de chaque fumée
 var feuilles: CPUParticles3D
@@ -171,7 +172,7 @@ func _fumer(o: Vector3) -> void:
 	for id in cheminees:
 		var p: Vector3 = cheminees[id]
 		var d := p.distance_squared_to(o)
-		if d < LOIN_FUMEE * LOIN_FUMEE and absi(hash(id)) % 10 < (8 if froid else 3):
+		if d < LOIN_FUMEE * LOIN_FUMEE and (brulent.has(id) or absi(hash(id)) % 10 < (8 if froid else 3)):
 			l.append([d, id])
 	l.sort_custom(func(a, b): return a[0] < b[0])
 	l = l.slice(0, n).map(func(x): return x[1])
